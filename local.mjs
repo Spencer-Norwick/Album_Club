@@ -5,7 +5,7 @@ import worker from './worker.mjs'
 export function local(path=':memory:'){
  const db=new DatabaseSync(path)
  db.exec(readFileSync('schema.sql','utf8'))
- return {CLUB:JSON.stringify(['A','B','C'].map(name=>({name:'Listener '+name,key:name}))),
+ return {CLUB:JSON.stringify(['A','B','C'].map((name,id)=>({id,name:'Listener '+name,key:name}))),
  DB:{prepare(sql){const s=db.prepare(sql);return {s,bind:(...a)=>({first:()=>s.get(...a),run:()=>({meta:s.run(...a.map(x=>x instanceof ArrayBuffer?new Uint8Array(x):x))})})}},
  batch:q=>q.map(x=>({results:x.s.all()}))}}
 }

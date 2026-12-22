@@ -1,10 +1,40 @@
 {
- "name":"album-club",
- "main":"worker.mjs",
- "compatibility_date":"2026-01-01",
- "assets":{"directory":"./public","binding":"ASSETS","run_worker_first":["/api/*"]},
- "previews":{
-  "d1_databases":[{"binding":"DB","database_name":"album-club-dev","database_id":"782cab3e-9ba9-436a-ae06-fbb5d006c851"}]
- },
- "d1_databases":[{"binding":"DB","database_name":"album-club","database_id":"REPLACE_WITH_FREE_D1_ID"}]
+  "name": "album-club",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "album-club-dev",
+      "database_id": "782cab3e-9ba9-436a-ae06-fbb5d006c851"
+    }
+  ],
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "album-club-dev",
+        "database_id": "782cab3e-9ba9-436a-ae06-fbb5d006c851"
+      }
+    ]
+  },
+  "env": {
+    "production": {
+      "name": "album-club-production",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "album-club-prod",
+          "database_id": "239cd6a6-6be6-46c7-8404-4ca4bf6e4ce1"
+        }
+      ]
+    }
+  }
 }

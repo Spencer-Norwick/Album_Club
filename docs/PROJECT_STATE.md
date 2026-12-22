@@ -1,36 +1,29 @@
 # Project State
 
-Last updated 2026-12-21 · Album_Club · codex/ops-02-snapshot-restore
-Last known-good baseline 58bcafb — Add automatic checks and branch workflow
+2026-12-22 · Album_Club · codex/ops-02-snapshot-restore
+Baseline 815415f · Stable member IDs
 
 ## Current Objective
-OPS-02 requires a full JSON restore into empty SQLite with matching sorted records.
+OPS-02 restores v2 snapshots into empty local SQLite databases while preserving OPS-03 member IDs.
 
 ## Verified State
-All five tables round-trip with fictional data, including JPEG bytes and saved ownership.
+The Worker uses permanent numeric IDs matching v2 indexes. SQLite and exports retain their existing formats.
 
 ## Recent Progress
-- Added transactional v2 restore and refusal of populated targets.
-- Fixed missing selector and theme imports in the signed-in app.
-- Retained the existing Archive format and schema.
+Added transactional restore of picks, reviews, assignments, themes and JPEG covers. Populated targets are refused.
+
+- Added an explicit preview DB binding to album-club-dev after the Workers check failed on PR #6. Default and production bindings remain unchanged.
 
 ## Validation
-| Check | Result | Evidence on 2026-12-21 |
-| --- | --- | --- |
-| node --test | passed | 9 tests including the preview D1 binding and rollback after an orphan review |
-| node check.mjs | passed | OPS-02 linked to acceptance test |
-| node preview.mjs | passed | Standalone sample regenerated |
-| Automated Chrome at 375 and 1280 px | passed | Home and Archive fit. JSON downloads from the local Worker fixture restored via CLI and matched all source tables. |
-| Manual iPhone and deployed D1 | skipped | No device trial or authenticated D1 round trip |
-
-## Worker preview
-The branch preview uses the shared album-club-dev database. The default binding remains a placeholder. Keep the branch separate from main while production deployment is out of scope. The preview needs a separately configured CLUB secret for signed-in use.
+- All 13 Node tests passed, including identical CSV and club data after reorder and key rotation, review updates and invalid configuration rejection.
+- A fictional reversed roster round-tripped through the CLI. API data and JPEG bytes matched. The suite also verifies rollback on an orphan review.
+- Automated Chrome with a reversed fictional roster showed Home and Archive at 375 and 1280 px without horizontal overflow.
 
 ## Active Problems
-Free hosting and billing remain unverified. Roster order still determines identity. Manual UI checks remain in review.
+Manual phone trials, deployed D1 and free hosting remain unverified.
 
 ## Decisions and Constraints
-Recovery targets local SQLite. Preserve roster order and keep exports private. No schema migration required.
+Before rollout, add IDs in original roster order per README. Restore that order before rollback. No deployment performed.
 
 ## Next Action
-1. Run `node check.mjs must open` and address OPS-03 with a reordered fictional roster.
+Verify OPS-01 free hosting before release.
