@@ -2,16 +2,28 @@
 
 Last updated: 2026-12-22
 Repository: Album Club
-Branch: codex/map-02-evidence
-Last known-good commit: 0a87119 Merge pull request #14 from Spencer-Norwick/codex/exp-02-export-verification
+Branch: codex/ux-02-viewport
+Last known-good commit: 959b756 Merge pull request #15 from Spencer-Norwick/codex/map-02-evidence
 
 ## Current Objective
-MAP-02 replaces the hand-edited CSV workflow ledger with a validated canonical
-registry, exact Node test-event ingestion and reviewed manual evidence. The
-next actionable requirement remains UX-02: verify long titles and text zoom at
-375 px without horizontal scrolling.
+UX-02 is verified and marked tested with reviewed visual evidence recorded
+against revision c1b77bb. The next actionable requirement is ARCH-01: verify
+Archive filtering by artist returns the exact scheduled week.
 
 ## Verified State
+UX-02 · Headless Chrome loaded an in-memory fictional club at a 375 px viewport
+with long unbroken album titles, artist names, theme text, notes and reactions.
+The current-week sleeve with open notes, Archive entries and the edit dialog
+all had document and body scroll width equal to the 375 px viewport, with no
+visible elements extending outside it. The same held at the equivalent of
+200% page zoom (188 CSS px at double density) for home and Archive and with
+computed text and line heights doubled to 200% for home, Archive and the dialog.
+Visual inspection of the rendered screenshots on revision c1b77bb confirmed
+long titles, notes and reactions wrap inside the sleeve, Archive cards and
+dialog without clipped overflow or a horizontal scrollbar. The reviewed manual
+record is docs/evidence/ux-02-viewport.json. This is headless Chrome on macOS;
+physical iPhone Safari checks remain pending.
+
 EXP-02 · An automated acceptance test runs public/app.mjs Archive → Export JSON
 against the real Worker API and local SQLite with the original three-member
 fixture. Parsed output version 2 contains all 4 seeded picks, all 6 reviews with
@@ -29,6 +41,11 @@ IOS-01 · Launch the fictional sleeve from the iPhone Home Screen. Physical veri
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
+Added a repeatable headless-Chrome layout acceptance test for UX-02 and recorded
+reviewed visual evidence under docs/evidence/ux-02-viewport.json against
+revision c1b77bb. Marked UX-02 tested in docs/requirements.json and regenerated
+the ledger. No production UI change was required.
+
 MAP-02 added `docs/requirements.json` as the canonical ledger and generates the
 unchanged six-column `docs/requirements.csv` plus `docs/progress.md` from it.
 Verification now requires exact passing leaf test names from
@@ -48,14 +65,16 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
-- MAP-02 · `node tools/run-tests.mjs` passed 29 tests including six
+- MAP-02 · `node tools/run-tests.mjs` passed 30 tests including six
   `tests/evidence.test.mjs` groups covering migration round-trip, schema and
   cycle rejection, comment/partial/skipped/todo/duplicate/suite/failed-group
-  events, missing runs, stale manual evidence and second-file test matches.
-- MAP-02 · `node tools/evidence.mjs validate`, `node check.mjs`,
-  `node project.mjs check`, `node project.mjs build` and
-  `node project.mjs next` passed on 2026-12-22; generated CSV and map were
-  unchanged and next selected UX-02.
+  events, missing runs, stale manual evidence and second-file test matches, plus
+  the UX-02 headless-Chrome layout check at 375 px, 200% page zoom and 200% text
+  enlargement. The existing baseline check now expects 6 must-have review items
+  after UX-02 moved to tested.
+- `node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs check`
+  and `node project.mjs build` passed on 2026-12-22. `node project.mjs next`
+  selected ARCH-01.
 - `node --test tests/export.test.mjs` passed the EXP-02 three-member fixture comparison.
 - No UI files changed, so Preview.html was not regenerated.
 
@@ -67,8 +86,9 @@ IOS-01 and ART-02 need iPhone Safari installation and portrait/landscape upload 
 Manual phone and Safari checks, deployed D1 upgrade and free hosting checks remain pending.
 
 PICK-01 records an unresolved selector-override policy decision in
-docs/requirements.json; its label is unchanged by this migration. No manual
-evidence records exist yet, so all review items remain awaiting a person.
+docs/requirements.json; its label is unchanged by this migration. UX-02 has a
+passing manual evidence record for revision c1b77bb; other review items remain
+awaiting evidence.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
@@ -83,6 +103,5 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Follow the README iPhone demo steps and check the icon and standalone relaunch on Safari. Then test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Run `node project.mjs next` and verify UX-02 with long titles and text zoom at
-375 px, recording the result under docs/evidence/ without inferring it from a
-desktop check.
+Run `node project.mjs next` and verify ARCH-01: search the Archive by a seeded
+artist and confirm that only the exact scheduled week is returned.
