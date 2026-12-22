@@ -34,3 +34,9 @@ CREATE TABLE IF NOT EXISTS key_state(
  replacement TEXT UNIQUE,
  version INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS owner_recovery(
+ id INTEGER PRIMARY KEY CHECK(id=1),
+ master_digest TEXT NOT NULL,
+ everyday_digest TEXT
+);

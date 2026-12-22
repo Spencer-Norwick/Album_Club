@@ -1,10 +1,12 @@
 # Project State
 
 ## Current Objective
-OPS-01 checks hosting configuration for zero required spend. Live verification remains pending.
+AUTH-03 adds offline owner recovery. OPS-01 live verification remains pending.
 
 ## Verified State
-19 Node tests passed. node check.mjs and node project.mjs check passed. Automated Chrome loaded Blue Hour at 375 and 1280 px without horizontal overflow.
+20 Node tests passed. node check.mjs and node project.mjs check passed. Automated Chrome loaded Blue Hour at 375 and 1280 px without horizontal overflow.
+
+AUTH-03 · Automated Chrome at 375 and 1280 px enrolled a fictional master, rejected a listener key, recovered owner access and opened rotation without horizontal overflow.
 
 AUTH-02 · Automated Chrome at 375 and 1280 px verified suspend, resume, revoke, reissue, old key rejection and replacement login without horizontal overflow.
 
@@ -19,7 +21,7 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 Manual phone and Safari checks, deployed D1 upgrade and free hosting checks remain pending.
 
 ## Decisions and Constraints
-Owner rotation stays in the CLUB secret. Previously delivered content cannot be recalled. No manual deployment or key distribution.
+Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
 
 ## Next Action
 Complete the README OPS-01 account and binding checks before release.

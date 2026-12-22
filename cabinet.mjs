@@ -6,8 +6,12 @@ export const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.d
 export async function authenticate(db,original,token){
  if(!token)return null
  const configured=original.find(m=>m.key===token)
- if(configured?.id===0)return configured
  const hash=await digest(token)
+ if(configured?.id===0||token.startsWith('owner-')){
+  const state=await db.prepare('SELECT everyday_digest FROM owner_recovery WHERE id=?').bind(1).first()
+  if(state?.everyday_digest===hash)return {id:0}
+  if(configured?.id===0)return state?.everyday_digest?null:configured
+ }
  // A suspended or retired original key must never bypass a replacement.
  const person=configured??await db.prepare('SELECT id FROM listeners WHERE digest=?').bind(hash).first()
  if(person){

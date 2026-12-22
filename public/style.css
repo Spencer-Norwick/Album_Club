@@ -76,3 +76,8 @@ main>.cabinet{align-items:start}
 .keycard button{padding:10px;font-size:14px;background:var(--paper)}
 .keycard button:first-child{background:var(--butter)}
 #fields strong{overflow-wrap:anywhere}
+.privateKey{display:block;padding:16px;border-radius:12px;background:var(--butter);overflow-wrap:anywhere;user-select:all;margin:18px 0}
+.recovery{max-width:660px;margin:4vh auto;background:var(--cream);border-radius:24px;padding:clamp(20px,4vw,44px)}
+.recovery h2{font-size:clamp(36px,5vw,58px)}
+#recover{padding-left:0;text-decoration:underline}
+#fields p{margin:12px 0}
