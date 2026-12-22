@@ -1,7 +1,7 @@
 id,priority,component,status,shall,verification
 CAL-01,must,calendar,tested,Assign 52 Monday slots from 2027-01-04 through 2027-12-27,automated
 AUTH-01,must,api,tested,Reject archive reads without a valid member key,automated
-PICK-01,must,api,tested,Accept a pick only from the scheduled selector,automated
+PICK-01,must,api,review,Accept a pick only from the scheduled selector,automated
 REV-01,must,api,tested,Maintain one editable reaction per member per week,automated
 EXP-01,must,export,tested,Export one CSV row per scheduled listener and week,automated
 EXP-02,must,export,review,Download versioned JSON containing all picks and reviews and schedule,Compare parsed content to three-member fixture
