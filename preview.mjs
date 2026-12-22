@@ -1,14 +1,19 @@
 import {readFileSync as read,writeFileSync} from 'node:fs'
 const src=f=>read('public/'+f,'utf8')
-const inline=f=>'data:image/'+(f.endsWith('jpg')?'jpeg':'png')+';base64,'+read('public/'+f).toString('base64')
+const inline=f=>'data:image/'+(f.endsWith('jpg')?'jpeg':'png')+';base64,'+read(f).toString('base64')
 const mock=`
-let key='A',w=1,club={me:0,members:['Listener A','Listener B','Listener C'],picks:[{week:1,title:'Sun Ritual',artist:'The Kiso Trio',note:'For the first train through the mountains.'}],reviews:[{week:1,member:1,reaction:'That long pause before the drums come back.',track:'First Light'}]}
-async function api(action,data){
- if(action==='pick'){club.picks=club.picks.filter(p=>p.week!==w);club.picks.push({...data,owner:0})}
- if(action==='review'){club.reviews=club.reviews.filter(r=>r.week!==w||r.member!==0);club.reviews.push({...data,member:0})}
+let key='A',w=2,club={version:2,me:0,members:['Alex','Jules','Sam'],assignments:[],themes:[{month:'2027-01',theme:'After dark'}],covers:[2],picks:[{week:2,title:'Blue Hour',artist:'The Kiso Trio',note:'For the last train home.',owner:1},{week:1,title:'High Country',artist:'Mara Vale',owner:0}],reviews:[]}
+const art={2:'${inline('docs/art/blue.jpg')}'}
+async function coverBlob(n){return typeof art[n]==='string'? (await fetch(art[n])).blob():art[n]}
+async function upload(n,b){art[n]=b;if(!club.covers.includes(n))club.covers.push(n)}
+async function api(action,d){
+ if(action==='pick'){club.picks=club.picks.filter(p=>p.week!==w);club.picks.push({...d,owner:selector(club,w)})}
+ if(action==='review'){club.reviews=club.reviews.filter(r=>r.week!==w||r.member!==0);club.reviews.push({...d,member:0})}
+ if(action==='assign')club.assignments.unshift(d)
+ if(action==='theme')club.themes.unshift({month:date(w).slice(0,7),theme:d.theme})
  return club
 }
 `
-const app=src('data.mjs').replaceAll('export ','')+src('app.mjs').replace(/^import .*$/m,'').replace(/let key=[\s\S]*?function edit/,mock+'function edit').replace("+' / Exit'","+' / Demo'").replace(/localStorage.removeItem.*?reload\(\)/,'location.reload()').replace("if(pick)$('#review')","if(pick)$('#review')")
-const html=src('index.html').replace(/<link .*head>/,'<style>'+src('style.css')+'</style></head>').replace('<body>','<body><small>Demo / Fictional entries · Reload to reset</small>').replace(/<script.*script>/,()=>'<script>'+app+'</script>').replace('/sun.jpg',inline('sun.jpg'))
+const app=src('data.mjs').replaceAll('export ','').replace(/const current=.*$/m,'const current=()=>2')+src('app.mjs').replace(/^import .*$/m,'').replace(/let key=[\s\S]*?function edit/,()=>mock+'function edit').replace(/async function coverBlob\(week\)[\s\S]*?async function fit/,'async function fit').replace('if(key)load(show);else show()','show()').replace("+' / Exit'","+' / Demo'").replace(/localStorage.removeItem.*?reload\(\)/,'location.reload()')
+const html=src('index.html').replace(/<link .*head>/,'<style>'+src('style.css')+'</style></head>').replace(/<script.*script>/,()=>'<script>'+app+'</script>').replace('/club.jpg',inline('public/club.jpg')).replace('/icon180.png',inline('public/icon180.png')).replace('</body>','<p><small>Fictional demo · Reload to reset</small></p></body>')
 writeFileSync('Preview.html',html)

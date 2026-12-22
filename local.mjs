@@ -6,7 +6,7 @@ export function local(path=':memory:'){
  const db=new DatabaseSync(path)
  db.exec(readFileSync('schema.sql','utf8'))
  return {CLUB:JSON.stringify(['A','B','C'].map(name=>({name:'Listener '+name,key:name}))),
- DB:{prepare(sql){const s=db.prepare(sql);return {s,bind:(...a)=>({run:()=>({meta:s.run(...a)})})}},
+ DB:{prepare(sql){const s=db.prepare(sql);return {s,bind:(...a)=>({first:()=>s.get(...a),run:()=>({meta:s.run(...a.map(x=>x instanceof ArrayBuffer?new Uint8Array(x):x))})})}},
  batch:q=>q.map(x=>({results:x.s.all()}))}}
 }
 if(import.meta.main){
@@ -16,7 +16,7 @@ if(import.meta.main){
  try{
  const url=new URL(req.url,'http://localhost')
  if(url.pathname.startsWith('/api/')){
- let body='';for await(const part of req)body+=part
+ const parts=[];for await(const part of req)parts.push(part);const body=parts.length?Buffer.concat(parts):undefined
  const r=await worker.fetch(new Request(url,{method:req.method,headers:req.headers,body:body||undefined}),env)
  res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text());return
  }

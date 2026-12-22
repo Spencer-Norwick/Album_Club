@@ -17,7 +17,7 @@ flowchart TD
 
 ## Interfaces
 
-GET /api/club returns version 1, viewer index, display names, picks and reviews. POST /api/pick accepts week, title, artist and optional HTTPS link and note. POST /api/review accepts week, reaction and optional track. All use Authorization Bearer and JSON. Treat 400 as validation failure, 401 as missing or revoked membership, 403 as wrong selector, 409 as stale pick. Writes use a single SQL statement each. A review locks the album. Concurrent edits from the same listener currently use last write wins.
+GET /api/club returns version 2, viewer index, display names, picks and reviews. POST /api/pick accepts week, title, artist and optional HTTPS link and note. POST /api/review accepts week, reaction and optional track. All use Authorization Bearer and JSON. Treat 400 as validation failure, 401 as missing or revoked membership, 403 as wrong selector, 409 as stale pick. Writes use a single SQL statement each. A review locks the album. Concurrent edits from the same listener currently use last write wins.
 
 ## Decisions
 
@@ -32,3 +32,8 @@ Dec 22–23 · Resolve repository access, stabilize member IDs and selector over
 Dec 24–25 · Validate free hosting configuration and run a private staging test with fictional records. Test backup and restore.
 Dec 26–27 · Exercise three iPhones, long reactions, disconnected saves and exports. Confirm ownership after edits. Verify baseline musts.
 Dec 28 · Release only after gates pass. Otherwise keep the existing private tracker available for the first pick. Optional messaging, media and publication tools can follow.
+
+## Sleeve revision · schema 2
+
+Run schema.sql again on existing stores to add assignments, themes and covers. GET /api/club v2 adds those assignment and theme rows and only week IDs for covers. The first roster member administers POST /api/assign {week, member} and POST /api/theme {week, theme}. The Monday determines the month. Assignment overrides change editing rights while the pick retains its saved owner until another edit. The admin may also edit picks. Reviewed picks lock metadata but allow cover replacement.
+GET and PUT /api/cover/{week} carry authenticated JPEG bytes. Clients center crop to 800 square, reduce quality to fit 400 KiB, then upload separately after saving metadata. A failed upload leaves the pick intact. The Worker checks size and JPEG frame dimensions. D1 holds only the derivative. Personal photo originals remain a separate future feature. JSON v2 includes data URLs by week. CSV includes selector overrides and month theme.

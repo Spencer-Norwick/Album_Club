@@ -12,9 +12,12 @@ ARCH-01,must,ui,review,Filter archive entries by artist,Search seeded artist and
 OPS-01,must,hosting,open,Operate with zero required spend,Check free plan and no billable bindings before release
 OPS-02,must,backup,open,Restore a complete snapshot into an empty test database,Compare sorted records after restore
 OPS-03,must,identity,open,Preserve authorship across changes to roster order,Reorder fixture and compare exported attribution
-OPS-04,must,admin,open,Let the owner swap two future selectors without editing source,Swap weeks 7 and 8 and verify authorization
-THEME-01,should,calendar,open,Allow an optional monthly theme,Verify February boundary
+OPS-04,must,admin,tested,Let the owner swap two future selectors without editing source,Swap weeks 7 and 8 and verify authorization
+THEME-01,should,calendar,tested,Allow an optional monthly theme,Verify February boundary
 MEDIA-01,should,archive,open,Reference private photo originals with stable IDs,Export and resolve a test photo
 MSG-01,could,reminder,open,Offer opt-in weekly email only at zero cost,Verify opt-out and deduplication with a fake sender
 BOOK-01,should,publishing,open,Generate a printable spread from one exported week,Check three reactions in PDF
 WRAP-01,should,publishing,open,Generate a recap from exported data without hosting access,Run offline against sample JSON
+ART-01,must,api,tested,Store only authenticated 800px square JPEG covers up to 400 KiB,automated
+ART-02,must,ui,review,Fit uploaded artwork automatically on the phone,Check portrait and landscape uploads on Safari
+HOME-01,must,ui,review,Show the current pick with its theme and a secondary previous pick,Check 375px and 1280px displays
