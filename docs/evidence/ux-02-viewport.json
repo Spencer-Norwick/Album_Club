@@ -1,11 +1,11 @@
 {
   "requirement": "UX-02",
   "criterion": "UX-02.narrow-fit",
-  "revision": "c1b77bbbc13d61b4cda9081a38840658b17f76cd",
+  "revision": "5f256cdeceff45f26101e2261c257e37e1b42838",
   "procedure": "Visually inspect rendered screenshots of the current-week sleeve with open reactions, Archive and edit dialog at 375px using long unbroken fictional title, artist, theme, note and reaction text. Review at 100%, 200% page zoom equivalent (188 CSS px at 2x density) and 200% computed text and line-height enlargement, looking for horizontal scrollbars, clipped text or content crossing the viewport edge.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",
   "date": "2026-12-22",
-  "evidence": "PR review note for codex/ux-02-viewport and docs/PROJECT_STATE.md: inspected screenshots on revision c1b77bb showed long titles and enlarged text wrapping inside the sleeve, open reactions, Archive cards and dialog without horizontal scrolling or viewport overflow; automated Chrome bounds reported viewport and scroll width 375px (188px at 200% page zoom) with zero elements outside. No private data or committed screenshots.",
-  "digest": "3337dcda570f4583e125e6f09e0befaac6bf0b76c7b0794321a42319aff11e74"
+  "evidence": "Reviewed the long club name, sleeve with reactions, Archive and dialog at 375 px and the sleeve at 188 CSS px. Long text wrapped inside the viewport. Automated bounds checks also passed for page zoom and doubled text size.",
+  "digest": "af45b5c261b3ac7bbf87318f144e886ead9bb00d0109a99614bb2f4c2bb0e036"
 }

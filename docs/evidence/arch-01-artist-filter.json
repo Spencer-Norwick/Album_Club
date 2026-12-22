@@ -1,11 +1,11 @@
 {
   "requirement": "ARCH-01",
   "criterion": "ARCH-01.artist",
-  "revision": "2edb2782540bb997de360fb243a8195f2704ff9d",
+  "revision": "5f256cdeceff45f26101e2261c257e37e1b42838",
   "procedure": "Visually inspect the rendered Archive at 375px with seeded fictional albums in weeks 1-3. Enter the seeded artist The Kiso Trio in the search field, confirm only the matching entry remains and shows its exact date and week, click that entry and confirm the sleeve opens the same week and artist.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",
   "date": "2026-12-22",
-  "evidence": "PR review note for codex/arch-01-artist-filter and docs/PROJECT_STATE.md: inspected screenshots on revision 2edb278. Unfiltered Archive listed the seeded 01-04, 01-11 and 01-18 entries; filtering The Kiso Trio showed only the 01-11 card (Blue Hour / The Kiso Trio, Listener B), and selecting it opened Week 02 with Blue Hour by The Kiso Trio. Automated Chrome checks also confirmed case-insensitive matching, an empty-state message, clearing restores 52 weeks, and viewport/scroll width remained 375px. No private data or committed screenshots.",
-  "digest": "bffcb0b1edbb113c7edbff5c8fe567cf76bc3d31e929ac0bead371ca42e38712"
+  "evidence": "At 375 px the refreshed Archive showed High Country, Blue Hour and Paper Lanterns. Filtering by The Kiso Trio left only Blue Hour dated Jan 11. Opening it showed the matching artist and Week 02. Reviewed the unfiltered, filtered and opened screenshots.",
+  "digest": "d5e72c5222a2bf97d9562ee0b09ecc7085e29e0545fc6623e08720bd59b80fdb"
 }

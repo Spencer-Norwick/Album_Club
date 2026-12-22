@@ -59,3 +59,7 @@ GET /api/keys returns status, version and permitted clubs only to the owner. POS
 ## Owner recovery
 
 POST /api/owner/master requires the owner bearer. Browser-generated master keys use two random UUIDs and a distinct prefix. The first enrollment inserts a singleton row. Rotation requires the existing master digest to match. POST /api/owner/recover accepts the master in a JSON body without a bearer. A conditional update replaces the everyday digest only if both stored digests still match. The response returns the new everyday key once with no-store. The master remains reusable until rotated. Once an everyday digest exists, the original configured owner key no longer authenticates. Neither digest appears in club exports, the cabinet or the listener directory. Preserve the owner_recovery table through upgrades. Protect all Worker environments sharing a database equally.
+
+## Phone key handoff
+
+Issued and replacement listener keys use a named copy button. The read-only field stays hidden until clipboard access fails. Master and recovered owner keys retain visible read-only fields and separate copy buttons. Copy runs on user activation and reports success only after a clipboard write or a successful browser copy command. If both fail, the app selects the full key for manual copying. Member sign-in trims surrounding whitespace, disables mobile autocorrection, autocapitalization and spellcheck, and offers clipboard paste with an honest permission fallback. Keys remain in local storage until Exit and are never placed in URLs.

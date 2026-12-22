@@ -26,3 +26,5 @@ CLUB-02,must,identity,tested,Manage membership by week with owner-selected histo
 AUTH-02,must,identity,tested,Manage listener keys across clubs without changing memberships or history,Verify suspension resume revocation and reissue for original and added listeners
 AUTH-03,must,identity,tested,Recover the owner sign-in with a separate offline master key,Verify recovery retires old keys and preserves club records and listener access
 OPS-05,must,workflow,tested,Select actionable work and enforce development handoffs,Check queue order and rejected incomplete changes
+AUTH-04,must,identity,tested,Make one-time keys easy to copy and member sign-in practical on phones,"Exercise issued, master and recovered keys plus pasted sign-in at 375 and 1280 px"
+UX-03,must,ui,tested,Show the selected club name and group owner controls under Manage,"Check club switching, owner actions and keyboard dismissal at 375 and 1280 px"

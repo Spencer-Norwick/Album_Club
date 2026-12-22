@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {mkdirSync,writeFileSync} from 'node:fs'
+import {join} from 'node:path'
 import {launchChrome,skipWithoutChrome,startAlbumClub} from './browser.mjs'
 
 test('UX-02 long titles and 200% zoom fit a 375px viewport without horizontal scrolling',
@@ -27,6 +29,8 @@ test('UX-02 long titles and 200% zoom fit a 375px viewport without horizontal sc
  await call('A','review',{week:2,reaction:'The final movement stayed with me for the entire walk home. '+('ReflectionWithoutSpacesThatNeedsToWrapSafely'.repeat(2)),track:'A Favorite Track With A Very Long Name That Should Wrap'})
  await call('B','review',{week:2,reaction:'Short and warm.',track:''})
  await call('C','review',{week:2,reaction:'I would play this again on Sunday morning. '+('AnotherLongWordWithoutBreaksForTheReviewPanel'.repeat(2)),track:'Closing Track'})
+ const screenshots=process.env.UX_SCREENSHOT_DIR
+ if(screenshots)mkdirSync(screenshots,{recursive:true})
 
  browser=await launchChrome()
  const {send,evaluate,wait,waitFor,resize}=browser
@@ -63,6 +67,11 @@ test('UX-02 long titles and 200% zoom fit a 375px viewport without horizontal sc
    if(Number.isFinite(values[i][1])&&values[i][1]>0)el.style.lineHeight=(values[i][1]*2)+'px'
   })
  })()`)
+ const capture=async name=>{
+  if(!screenshots)return
+  const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true})
+  writeFileSync(join(screenshots,name),Buffer.from(shot.data,'base64'))
+ }
 
  await send('Page.enable')
  await send('Emulation.setTimezoneOverride',{timezoneId:'UTC'})
@@ -73,16 +82,19 @@ test('UX-02 long titles and 200% zoom fit a 375px viewport without horizontal sc
  assert.equal(await evaluate('document.querySelector("h2").textContent'),longTitle)
  await evaluate("document.querySelector('details').open=true")
  await assertFits('home at 375px',375)
+ await capture('ux-02-home-375.png')
 
  await evaluate("document.querySelector('#archive').click()")
  await waitFor("document.querySelectorAll('.entry').length>0",'archive entries')
  await assertFits('archive at 375px',375)
+ await capture('ux-02-archive-375.png')
 
  await evaluate("document.querySelector('#now').click()")
  await waitFor("Boolean(document.querySelector('.sleeve'))",'home')
  await evaluate("document.querySelector('#pick').click()")
  await waitFor("Boolean(document.querySelector('dialog[open]'))",'edit dialog')
  await assertFits('dialog at 375px',375)
+ await capture('ux-02-dialog-375.png')
  await evaluate("document.querySelector('#cancel').click()")
  await waitFor("!document.querySelector('dialog').open",'dialog close')
  await evaluate("document.querySelector('details').open=true")
@@ -91,6 +103,7 @@ test('UX-02 long titles and 200% zoom fit a 375px viewport without horizontal sc
  await resize(188,406,2)
  await wait()
  await assertFits('home at 200% page zoom',188)
+ await capture('ux-02-home-zoom-188.png')
  await evaluate("document.querySelector('#archive').click()")
  await waitFor("document.querySelectorAll('.entry').length>0",'zoomed archive entries')
  await assertFits('archive at 200% page zoom',188)

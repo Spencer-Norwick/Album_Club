@@ -57,14 +57,50 @@ function manageMembers(){
  }
  person.onchange()
 }
+async function copyKey(value,field,status){
+ status.textContent=''
+ try{
+  await navigator.clipboard.writeText(value)
+  if(field.closest('.slip'))field.hidden=true
+  status.textContent='Copied to clipboard.'
+  return
+ }catch{}
+ field.hidden=false
+ let copied=false
+ try{
+  field.focus()
+  field.select()
+  field.setSelectionRange?.(0,value.length)
+  copied=typeof document.execCommand==='function'&&document.execCommand('copy')
+ }catch{}
+ if(copied&&field.closest('.slip'))field.hidden=true
+ status.textContent=copied?'Copied to clipboard.':'Selected — copy the key before continuing.'
+}
 function showKey(person,key,replacement=false){
  const slip=document.createElement('aside')
  slip.className='slip'
  slip.dataset.person=person.id
- slip.innerHTML=brassKey+'<b>'+esc(person.name)+(replacement?' · Replacement key':' · Member key')+'</b><p>Copy now and give privately. This key appears only once. '+(replacement?'The old key no longer works.':'Use Members to add this listener to a club.')+'</p><code>'+esc(key)+'</code><button type="button">Dismiss</button>'
- slip.querySelector('button').onclick=()=>slip.remove()
+ slip.innerHTML=`
+  <button type="button" class="copy-key">
+   ${brassKey}
+   <span><strong>${esc(person.name)}’s key</strong><span class="copyHint">Tap to copy</span></span>
+   <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>
+  </button>
+  <textarea hidden class="keyValue" rows="4" readonly aria-label="Member key"></textarea>
+  <p class="copyStatus" role="status"></p>
+  <p>${replacement?'Replacement key. The old key no longer works.':'Add this listener through Manage → Members.'} Copy now and share privately. You can’t view this key again.</p>
+  <button class="dismiss" type="button">Dismiss</button>`
+ const field=slip.querySelector('textarea')
+ field.value=key
+ const button=slip.querySelector('.copy-key')
+ button.onclick=()=>copyKey(key,field,slip.querySelector('[role=status]'))
+ slip.querySelector('.dismiss').onclick=()=>slip.remove()
  $('#clubs').after(slip)
- slip.scrollIntoView({block:'nearest'})
+ requestAnimationFrame(()=>{
+  if(!slip.isConnected)return
+  button.focus({preventScroll:true})
+  slip.scrollIntoView({block:'nearest'})
+ })
 }
 
 async function openCabinet(){
@@ -132,8 +168,13 @@ function masterSetup(){
  })
  $('#fields').insertAdjacentHTML('afterbegin',brassKey+
   '<p>Save this in a password manager or offline. Anyone with it can replace your owner sign-in. You won’t see it again.</p>'+
-  '<code class="privateKey">'+master+'</code>'+
+  '<textarea id="generatedMaster" class="privateKey keyValue" rows="3" readonly aria-label="New master key"></textarea>'+
+  '<div class="keyActions"><button type="button" id="copyMaster" class="copy-key">Copy master key</button></div>'+
+  '<p id="masterStatus" class="copyStatus" role="status"></p>'+
   (rotating?'<p>Activating this key retires your previous master key.</p>':''))
+ const masterField=$('#generatedMaster')
+ masterField.value=master
+ $('#copyMaster').onclick=()=>copyKey(master,masterField,$('#masterStatus'))
  for(const input of document.querySelectorAll('#fields input'))input.autocomplete='off'
  $('form .solid').textContent='Activate master key'
 }
@@ -146,7 +187,13 @@ function recoverOwner(){
   if(!response.ok)throw Error(result.error)
   main.innerHTML='<article class="recovery">'+brassKey+'<h2>Your new owner key</h2>'+
    '<p>The old sign-in has been retired. Save this new everyday key now. Your offline master key still works for recovery.</p>'+
-   '<code class="privateKey">'+esc(result.key)+'</code><button id="saved" class="solid">I saved it · Sign in</button></article>'
+   '<textarea id="recoveredKey" class="privateKey keyValue" rows="3" readonly aria-label="New owner key"></textarea>'+
+   '<div class="keyActions"><button type="button" id="copyRecovered" class="copy-key">Copy key</button></div>'+
+   '<p id="recoveryStatus" class="copyStatus" role="status"></p>'+
+   '<button id="saved" class="solid">I saved it · Sign in</button></article>'
+  const recoveredField=$('#recoveredKey')
+  recoveredField.value=result.key
+  $('#copyRecovered').onclick=()=>copyKey(result.key,recoveredField,$('#recoveryStatus'))
   $('#saved').onclick=()=>{
    localStorage.clubKey=result.key
    location.reload()
@@ -159,10 +206,34 @@ function recoverOwner(){
 }
 function renderClubs(){
  const bar=$('#clubs')
- bar.innerHTML=listing.campaigns.length?`<label>My clubs<select id="switch">${listing.campaigns.map(c=>`<option value="${c.id}" ${c.id===campaignId?'selected':''}>${phase(c)} · ${esc(c.name)} · ${c.start} · #${c.id}</option>`).join('')}</select></label>`:''
- if(campaignId)$('#switch').onchange=e=>location.assign('?club='+e.target.value)
+ const selected=listing.campaigns.find(c=>c.id===campaignId)
+ bar.innerHTML=selected?`<label class="clubPicker">
+  <small aria-hidden="true">My clubs</small>
+  <span class="clubName" aria-hidden="true">${esc(selected.name)}</span>
+  <select id="switch" aria-label="My clubs">${listing.campaigns.map(c=>
+   `<option value="${c.id}" ${c===selected?'selected':''}>${esc(c.name)} · ${phase(c)} · ${c.start} · #${c.id}</option>`).join('')}</select>
+ </label>`:''
+ if(selected)$('#switch').onchange=e=>location.assign('?club='+e.target.value)
  if(!listing.directory)return
- bar.insertAdjacentHTML('beforeend','<button id="manage">Members</button><button id="cabinet">Key Cabinet</button><button id="master"></button><button id="issue">Issue key</button><button class="solid" id="create">+ New club</button>')
+ bar.insertAdjacentHTML('beforeend',`
+  <button id="ownerToggle" aria-expanded="false" aria-controls="ownerActions">Manage</button>
+  <div id="ownerActions" role="group" aria-label="Owner controls" hidden>
+   <button id="manage">Members</button><button id="create">+ New club</button>
+   <button id="cabinet">Key Cabinet</button><button id="issue">Issue key</button>
+   <button id="master"></button>
+  </div>`)
+ const toggle=$('#ownerToggle'),actions=$('#ownerActions')
+ function expand(open){
+  actions.hidden=!open
+  toggle.setAttribute('aria-expanded',String(open))
+ }
+ toggle.onclick=()=>expand(actions.hidden)
+ bar.onkeydown=e=>{
+  if(e.key==='Escape'&&!actions.hidden){expand(false);toggle.focus()}
+ }
+ actions.addEventListener('click',e=>{
+  if(e.target.closest('button')){expand(false);toggle.focus()}
+ },true)
  $('#clubs').insertAdjacentHTML('afterend','<div role="status" id="membershipStatus"></div>')
  $('#manage').onclick=manageMembers
  $('#cabinet').onclick=openCabinet
@@ -228,7 +299,33 @@ function login(){
  key=data.key.trim()
  try{await enter();localStorage.clubKey=key}catch(e){key=old;throw e}
  })
- $('#fields').insertAdjacentHTML('beforeend','<button type="button" id="recover">Recover owner access</button>')
+ const keyInput=$('[name=key]')
+ keyInput.autocomplete='off'
+ keyInput.setAttribute('autocapitalize','none')
+ keyInput.setAttribute('autocorrect','off')
+ keyInput.setAttribute('spellcheck','false')
+ $('#fields').insertAdjacentHTML('beforeend','<div class="keyActions"><button type="button" id="pasteKey">Paste key</button></div><p id="keyStatus" class="copyStatus" role="status"></p><button type="button" id="recover">Recover owner access</button>')
+ $('#pasteKey').onclick=async()=>{
+  const status=$('#keyStatus')
+  let text
+  try{
+   const clipboard=navigator.clipboard
+   if(!clipboard?.readText)throw Error('Clipboard unavailable')
+   text=await clipboard.readText()
+  }catch{
+   keyInput.focus()
+   status.textContent='Paste unavailable — press and hold the field and choose Paste.'
+   return
+  }
+  if(typeof text!=='string'||!text.trim()){
+   keyInput.focus()
+   status.textContent='Clipboard is empty. Paste into the field instead.'
+   return
+  }
+  keyInput.value=text.trim()
+  keyInput.focus()
+  status.textContent='Key pasted.'
+ }
  $('#recover').onclick=recoverOwner
 }
 async function coverBlob(week){

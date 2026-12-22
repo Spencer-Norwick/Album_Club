@@ -44,7 +44,11 @@ The command prints the stable UUID used for the reference and stores the origina
 
 ## Clubs and member keys
 
-Run `node local.mjs` and sign in with A to try the owner controls. **Issue key** creates a new listener. Copy the key before dismissing it and keep it private. Reuse the listener in **New club** for every campaign they join. Choose a name or theme, first Monday, duration of 1–52 weeks and at least one other listener. The owner always participates. Use **Members** to change a lineup. **My clubs** lists only joined campaigns, including past and upcoming ones. Former members have read-only access to any history you keep available. Archive exports cover the selected campaign only. Preview.html remains a single fictional sleeve demo.
+Run `node local.mjs` and sign in with A. Tap the club name to switch clubs. As owner, tap **Manage** to open the five owner actions.
+
+**Issue key** creates a new listener. Tap the gold card with the listener’s name and wait for **Copied to clipboard**. If copying fails, copy the selected text manually. Save or share the key privately before tapping **Dismiss**. The card also appears when you reissue a key. On sign-in, use **Paste key** or paste manually. The key stays on that device until **Exit**.
+
+Reuse the listener in **New club** for every campaign they join. Choose a name or theme, first Monday, duration of 1–52 weeks and at least one other listener. The owner always participates. Use **Members** to change a lineup. **My clubs** lists only joined campaigns, including past and upcoming ones. Former members have read-only access to any history you keep available. Archive exports cover the selected campaign only. Preview.html remains a single fictional sleeve demo.
 
 The original three CLUB entries start as members of campaign 1. Reapplying schema.sql imports legacy records into that campaign. Back up first and pause writes during migration. The old tables do not receive subsequent edits. New listener keys are shown once and only their digests are stored in D1. Use Key Cabinet to replace a lost key. A local restore of another campaign creates disabled listener credentials and reserves slot zero for the owner. Never point an unrelated roster at restored data.
 
@@ -58,7 +62,7 @@ Use an owner JSON export for recovery. Member downloads are personal copies. Exi
 
 ### Owner’s Key Cabinet
 
-Sign in as owner and open **Key Cabinet** to see each listener’s status and club permissions. Select a listener’s action and confirm it. **Suspend** pauses access across all clubs. **Resume** restores the same key. **Revoke** permanently retires the key. **Reissue** activates a new key and immediately retires any previous one, even when the listener was suspended. Copy the replacement before dismissing it. The cabinet cannot display existing keys.
+Sign in as owner and open **Manage → Key Cabinet** to see each listener’s status and club permissions. Select a listener’s action and confirm it. **Suspend** pauses access across all clubs. **Resume** restores the same key. **Revoke** permanently retires the key. **Reissue** activates a new key and immediately retires any previous one, even when the listener was suspended. Copy the replacement before dismissing it. The cabinet cannot display existing keys.
 
 These controls preserve weekly permissions, selection turns, attribution and history. Use **Members** for changes in a single club. The initial owner key comes from CLUB. After recovery, only the replacement everyday key signs in as owner. Archive JSON excludes credentials. After restoring campaign 1, reissue listener keys before use. A backup of the complete database includes private credential state and must be protected separately.
 
@@ -72,7 +76,7 @@ Before release, verify Workers Free in the target Cloudflare account. Compare de
 
 Use the signed-in app on HTTPS or localhost. Reapply schema.sql before updating the Worker. In a fictional demo, start `node local.mjs` and use A for the first owner login. The standalone sleeve preview has no sign-in.
 
-1. Select **Set up master key** while signed in as owner. Save the generated key offline or in a password manager, separately from the everyday sign-in. Paste the saved copy to activate it. Anyone holding this key can take over the owner account.
+1. Select **Manage → Set up master key** while signed in as owner. Save the generated key offline or in a password manager, separately from the everyday sign-in. Paste the saved copy to activate it. Anyone holding this key can take over the owner account.
 2. If locked out, select **Member key → Recover owner access** and enter the master key. Recovery retires the old everyday key immediately. Save the new everyday key and choose **I saved it · Sign in**. The master remains valid if the response is lost.
 3. To replace the master, use **Master key settings** while signed in. Provide the current master and save the new one. Activation invalidates the previous master.
 
