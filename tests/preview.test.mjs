@@ -2,12 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
-import '../preview.mjs'
+import {html} from '../preview.mjs'
 test('HOME-01 EXP-02',async()=>{
  const nodes={},querySelector=s=>nodes[s]??={value:'',children:[],replaceChildren(){},append(){}}
  const document={querySelector,querySelectorAll:()=>[],createElement:()=>({})}
  class FileReader{async readAsDataURL(b){this.result='data:image/jpeg;base64,'+Buffer.from(await b.arrayBuffer()).toString('base64');this.onload()}}
- const source=readFileSync('Preview.html','utf8').split('<script>')[1].split('</script>')[0]
+ const source=html.split('<script>')[1].split('</script>')[0]
  const result=await runInNewContext(source+`
  ;(async()=>{
  const home=main.innerHTML
