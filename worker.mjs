@@ -132,7 +132,10 @@ export default {
    if(!visibleWeeks.includes(w))return denied()
    if(req.method==='GET'){
     const row=await db.prepare('SELECT jpeg FROM artwork WHERE campaign=? AND week=?').bind(id,w).first()
-    return row?new Response(row.jpeg,{headers:{'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}}):json({error:'Missing cover'},404)
+    if(!row)return json({error:'Missing cover'},404)
+    // D1 BLOBs can be number arrays. Response would stringify them as CSV.
+    const bytes=Array.isArray(row.jpeg)?new Uint8Array(row.jpeg):row.jpeg
+    return new Response(bytes,{headers:{'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
    }
    if(!canWrite(w))return denied()
    if(req.method!=='PUT'||Number(req.headers.get('content-length'))>409600)return json({error:'Cover too large'},413)
