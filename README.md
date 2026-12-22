@@ -49,3 +49,9 @@ Use an owner JSON export for recovery. Member downloads are personal copies. Exi
 Sign in as owner and open **Key Cabinet** to see each listener’s status and club permissions. Select a listener’s action and confirm it. **Suspend** pauses access across all clubs. **Resume** restores the same key. **Revoke** permanently retires the key. **Reissue** activates a new key and immediately retires any previous one, even when the listener was suspended. Copy the replacement before dismissing it. The cabinet cannot display existing keys.
 
 These controls preserve weekly permissions, selection turns, attribution and history. Use **Members** for changes in a single club. The owner key stays in the CLUB secret and must be rotated there. Archive JSON excludes credentials. After restoring campaign 1, reissue listener keys before use. A backup of the complete database includes private credential state and must be protected separately.
+
+## OPS-01 hosting check
+
+Run `node check.mjs` before release. CI runs the same offline check. Keep wrangler.jsonc in strict JSON syntax. The check allows static assets and one D1 binding per target, requires previews to share staging and keeps production separate. Review any new configuration field for cost before updating tools/hosting.mjs and its tests.
+
+Before release, verify Workers Free in the target Cloudflare account. Compare deployed bindings and database IDs with wrangler.jsonc for staging, previews and production. Check that no paid services or upgrades are required and expected usage fits the free quotas. If anything differs or is unknown, hold release. Record the date and outcome without account details or secrets.

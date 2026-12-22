@@ -1,10 +1,12 @@
 # Project State
 
 ## Current Objective
-AUTH-02 lets the owner manage listener credentials without modifying club access rules or history.
+OPS-01 checks hosting configuration for zero required spend. Live verification remains pending.
 
 ## Verified State
-17 Node tests passed. Automated Chrome at 375 and 1280 px verified suspend, resume, revoke, reissue, old key rejection and replacement login without horizontal overflow.
+19 Node tests passed. node check.mjs and node project.mjs check passed. Automated Chrome loaded Blue Hour at 375 and 1280 px without horizontal overflow.
+
+AUTH-02 · Automated Chrome at 375 and 1280 px verified suspend, resume, revoke, reissue, old key rejection and replacement login without horizontal overflow.
 
 IOS-01 · Launch the fictional sleeve from the iPhone Home Screen. Physical verification pending.
 
@@ -20,5 +22,6 @@ Manual phone and Safari checks, deployed D1 upgrade and free hosting checks rema
 Owner rotation stays in the CLUB secret. Previously delivered content cannot be recalled. No manual deployment or key distribution.
 
 ## Next Action
+Complete the README OPS-01 account and binding checks before release.
 Back up and reapply schema.sql to a fictional staging database before switching Workers. Verify key changes there and preserve key_state through operational recovery.
 Follow the README iPhone demo steps and check the icon and standalone relaunch on Safari. Then test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
