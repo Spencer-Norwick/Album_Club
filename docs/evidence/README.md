@@ -33,5 +33,5 @@ Store one record per `*.json` file:
 - Do not commit private screenshots, credentials, personal records or member
   content. Use fictional data only and reference non-sensitive evidence.
 
-No manual evidence records exist in this checkout yet. Pending review items stay
-unverified until a person performs the procedure and records a result.
+For timed trials, record each reported result. If only a time bound is known,
+preserve that bound without estimating exact times.

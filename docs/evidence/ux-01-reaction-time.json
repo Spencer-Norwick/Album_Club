@@ -1,0 +1,11 @@
+{
+  "requirement": "UX-01",
+  "criterion": "UX-01.reaction-time",
+  "revision": "d3ae1473abfcdf950c211994b1ce79769fb50316",
+  "procedure": "Time three returning-member trials from opening the demo to saving a short reaction using + React and Save. The flow requires no row selection or rating. Reset the demo between trials using Alex / Demo.",
+  "environment": "Physical iPhone running the fictional Blue Hour demo from the Home Screen.",
+  "outcome": "pass",
+  "date": "2026-12-22",
+  "evidence": "The tester reported trial 1 under 30 seconds, trial 2 under 30 seconds and trial 3 under 30 seconds. Exact times were not reported. The tester confirmed the saved reaction appeared in Club notes and reported no usability issues.",
+  "digest": "03d7218d2d471397b4c0af6ae5ca1f7b4d545fbc9a34d47b614f0b5fb6916d84"
+}

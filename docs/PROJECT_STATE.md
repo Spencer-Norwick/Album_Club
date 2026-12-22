@@ -2,15 +2,12 @@
 
 Last updated: 2026-12-22
 Repository: Album Club
-Branch: codex/media-01-originals
-Last known-good commit: fcfd102 Merge pull request #19 from Spencer-Norwick/codex/art-02-artwork
+Branch: codex/iphone-verification
+Last known-good commit: d3ae147 Merge pull request #20 from Spencer-Norwick/codex/media-01-originals
 
 ## Current Objective
-MEDIA-01 is implemented and verified: private photo originals use stable UUIDs
-with week, caption and credit metadata, Archive JSON exports them, restore
-preserves them, and media.mjs imports and resolves originals locally. All
-remaining must-have review items (IOS-01, UX-01, OPS-01) are blocked on device,
-person or account checks; the next unblocked row is BOOK-01 (should, open).
+The iPhone launch and reaction checks passed. OPS-01 is the only must-have
+still in review. BOOK-01 is the next unblocked development task.
 
 ## Verified State
 MEDIA-01 · Automated acceptance tests add owner-created private photo references
@@ -66,7 +63,7 @@ Visual inspection of the rendered screenshots on revision c1b77bb confirmed
 long titles, notes and reactions wrap inside the sleeve, Archive cards and
 dialog without clipped overflow or a horizontal scrollbar. The reviewed manual
 record is docs/evidence/ux-02-viewport.json. This is headless Chrome on macOS;
-physical iPhone Safari checks remain pending.
+physical Safari zoom and long-text checks remain pending.
 
 EXP-02 · An automated acceptance test runs public/app.mjs Archive → Export JSON
 against the real Worker API and local SQLite with the original three-member
@@ -80,11 +77,21 @@ AUTH-03 · Automated Chrome at 375 and 1280 px enrolled a fictional master, reje
 
 AUTH-02 · Automated Chrome at 375 and 1280 px verified suspend, resume, revoke, reissue, old key rejection and replacement login without horizontal overflow.
 
-IOS-01 · Launch the fictional sleeve from the iPhone Home Screen. Physical verification pending.
+IOS-01 · On a physical iPhone, the existing club icon opened Blue Hour without
+Safari controls or a key prompt. A saved reaction appeared in Club notes and
+the app reopened after being fully closed. The tester reused the existing
+installation. See docs/evidence/ios-01-home-screen.json.
+
+UX-01 · The tester reported three returning-member trials on the same fictional
+demo. Each took under 30 seconds from launch to saving a reaction. No usability
+issues were reported. See docs/evidence/ux-01-reaction-time.json.
 
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
+Recorded the two physical iPhone checks against d3ae147, marked IOS-01 and
+UX-01 tested and documented the demo reset control. No app behavior changed.
+
 Implemented MEDIA-01 with a campaign-scoped media table storing stable id, week,
 caption and credit; owner-only POST /api/media and DELETE /api/media/{id};
 visible-week media refs in GET /api/club and Archive JSON; restore support for
@@ -137,6 +144,9 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- On 2026-12-22 both iPhone evidence records passed validation. All 35 automated
+  tests passed, along with `node project.mjs build`, `node check.mjs` and
+  `node project.mjs check`. The ledger shows 21 of 22 must-haves tested.
 - `node tools/run-tests.mjs` passed 35 tests on 2026-12-22, including the MEDIA-01
   export/restore/resolver groups and the UX-02
   layout check, the ARCH-01 artist-filter check, the HOME-01 375x812 and
@@ -160,17 +170,16 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 - No UI files changed, so Preview.html was not regenerated.
 
 ## Active Problems
-Blocked IDs: IOS-01 UX-01 OPS-01
+Blocked IDs: OPS-01
 
-IOS-01 needs iPhone Safari installation and standalone relaunch. UX-01 needs three timed phone trials. OPS-01 requires the account plan and deployed bindings checks in README.md. ART-02 is verified by headless-Chrome browser emulation; physical Safari upload was not run.
-
-Manual phone and Safari checks, deployed D1 upgrade and free hosting checks remain pending.
+OPS-01 requires access to the target Cloudflare account to confirm Workers Free,
+deployed bindings and expected usage against README.md. The local configuration
+passes. Deployed D1 upgrades and physical Safari artwork upload remain untested.
 
 PICK-01 records an unresolved selector-override policy decision in
 docs/requirements.json; its label is unchanged by this migration. UX-02,
 ARCH-01, HOME-01 and ART-02 have passing reviewed records from headless-Chrome
-checks; the three blocked musts remain awaiting person, device or account
-evidence.
+checks.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
@@ -185,8 +194,8 @@ local folder and never relies on public share URLs.
 ## Release prerequisites
 Complete the README OPS-01 account and binding checks before release.
 With explicit deployment authorization, back up and reapply schema.sql to a fictional staging database before switching Workers. Verify key changes there and preserve key_state through operational recovery.
-Follow the README iPhone demo steps and check the icon and standalone relaunch on Safari. Then test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
+Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Run `node project.mjs next`; it now selects BOOK-01. Unblock IOS-01, UX-01 or
-OPS-01 when person, device or account checks are available.
+Verify OPS-01 against the target Cloudflare account when access is available.
+Until then, `node project.mjs next` selects BOOK-01 for a printable weekly spread.

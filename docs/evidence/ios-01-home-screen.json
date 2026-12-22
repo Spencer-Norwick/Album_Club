@@ -1,0 +1,11 @@
+{
+  "requirement": "IOS-01",
+  "criterion": "IOS-01.install",
+  "revision": "d3ae1473abfcdf950c211994b1ce79769fb50316",
+  "procedure": "Launch the fictional demo from the existing iPhone Home Screen installation. Check the icon and standalone view, save a reaction, open Club notes, then fully close and relaunch the app.",
+  "environment": "Physical iPhone with an existing Home Screen web app and the local Blue Hour demo.",
+  "outcome": "pass",
+  "date": "2026-12-22",
+  "evidence": "The tester confirmed all five checks. The orange and black club icon appeared correctly. Blue Hour opened without Safari controls or a member key prompt. The saved reaction appeared in Club notes. The app reopened successfully after being closed. The existing icon was reused.",
+  "digest": "0c05e42669f46c4f42de5f468847377b344b68cafca71c6a2bc63a55c9d52b7b"
+}

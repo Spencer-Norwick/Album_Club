@@ -193,7 +193,7 @@
           "procedure": "On iPhone Safari over the demo network use Share, Add to Home Screen and enable Open as Web App if offered. Close Safari, launch Album Club, confirm Blue Hour opens without browser controls or a key prompt, react, save, check Club notes and record the outcome under docs/evidence/."
         }
       ],
-      "legacy": {"status": "review"}
+      "legacy": {"status": "tested"}
     },
     {
       "id": "UX-01",
@@ -219,7 +219,7 @@
           "procedure": "Time three fictional returning-member phone trials from opening the app to a saved reaction and record each trial and the outcome under docs/evidence/."
         }
       ],
-      "legacy": {"status": "review"}
+      "legacy": {"status": "tested"}
     },
     {
       "id": "UX-02",
