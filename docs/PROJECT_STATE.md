@@ -6,9 +6,9 @@ Branch: codex/arch-01-artist-filter
 Last known-good commit: f7bae13 Merge pull request #16 from Spencer-Norwick/codex/ux-02-viewport
 
 ## Current Objective
-ARCH-01 artist filtering passes the automated headless-Chrome check. Record
-reviewed visual evidence against the tested revision, then continue with
-HOME-01.
+ARCH-01 is verified and marked tested with reviewed visual evidence recorded
+against revision 2edb278. The next actionable requirement is HOME-01: show the
+current pick with its theme and a secondary previous pick at 375 and 1280 px.
 
 ## Verified State
 ARCH-01 · Headless Chrome loaded the real app at 375 px with three fictional
@@ -16,8 +16,13 @@ picks by distinct artists. Searching for The Kiso Trio, including lowercase,
 returned only the 01-11 entry for Blue Hour / The Kiso Trio selected by
 Listener B; Mara Vale returned only 01-04; an unknown artist showed No matches;
 clearing the search restored all 52 weeks. Clicking the Kiso Trio result opened
-Week 02 with Blue Hour and The Kiso Trio. Visual screenshot review and the
-manual evidence record are pending.
+Week 02 with Blue Hour and The Kiso Trio. Visual inspection of screenshots on
+revision 2edb278 confirmed the unfiltered list showed the seeded 01-04, 01-11
+and 01-18 entries, filtering The Kiso Trio left only the 01-11 card, and
+selecting it opened WEEK 02 · JAN 11, 2027 with Blue Hour, The Kiso Trio and
+Listener B as selector. The reviewed record is
+docs/evidence/arch-01-artist-filter.json. This is headless Chrome on macOS,
+not physical iPhone Safari.
 
 UX-02 · Headless Chrome loaded an in-memory fictional club at a 375 px viewport
 with long unbroken album titles, artist names, theme text, notes and reactions.
@@ -50,8 +55,10 @@ The suite also covers the demo launch URL, icon sizes and isolation from the API
 
 ## Recent Progress
 Extracted the reusable headless-Chrome server and DevTools setup from
-tests/viewport.test.mjs into tests/browser.mjs and added tests/archive.test.mjs
-for ARCH-01. No production UI change was required.
+tests/viewport.test.mjs into tests/browser.mjs, added tests/archive.test.mjs,
+and recorded reviewed visual evidence under docs/evidence/arch-01-artist-filter.json
+against revision 2edb278. Marked ARCH-01 tested in docs/requirements.json and
+regenerated the ledger. No production UI change was required.
 
 Added a repeatable headless-Chrome layout acceptance test for UX-02 and recorded
 reviewed visual evidence under docs/evidence/ux-02-viewport.json against
@@ -79,8 +86,8 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 ## Validation
 - `node tools/run-tests.mjs` passed 31 tests on 2026-12-22, including the
   refactored UX-02 layout check and the new ARCH-01 artist-filter check.
-- `node check.mjs` and `node project.mjs check` passed on 2026-12-22; next
-  selected ARCH-01 pending its reviewed manual evidence record.
+- `node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs check`
+  and `node project.mjs build` passed on 2026-12-22; next selected HOME-01.
 - MAP-02 · `node tools/run-tests.mjs` passed 30 tests including six
   `tests/evidence.test.mjs` groups covering migration round-trip, schema and
   cycle rejection, comment/partial/skipped/todo/duplicate/suite/failed-group
@@ -103,9 +110,8 @@ Manual phone and Safari checks, deployed D1 upgrade and free hosting checks rema
 
 PICK-01 records an unresolved selector-override policy decision in
 docs/requirements.json; its label is unchanged by this migration. UX-02 has a
-passing manual evidence record for revision c1b77bb. ARCH-01 automated browser
-behavior passes; its visual manual evidence record is still to be added. Other
-review items remain awaiting evidence.
+passing manual evidence record for revision c1b77bb and ARCH-01 has one for
+revision 2edb278. Other review items remain awaiting evidence.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
@@ -120,5 +126,5 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Follow the README iPhone demo steps and check the icon and standalone relaunch on Safari. Then test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Inspect rendered ARCH-01 screenshots for this revision and record pass evidence
-under docs/evidence/ with the tested commit and digest.
+Run `node project.mjs next` and verify HOME-01: the current pick shows its
+theme and a secondary previous pick at 375 px and 1280 px.
