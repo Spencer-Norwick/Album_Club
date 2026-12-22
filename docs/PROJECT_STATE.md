@@ -6,12 +6,15 @@ Branch: codex/auth-04-phone-keys
 Last known-good commit: 157b017 Merge pull request #24 from Spencer-Norwick/codex/d1-cover-bytes
 
 ## Current Objective
-AUTH-04 makes one-time member, replacement, master and recovered owner keys
-copyable and gives member sign-in mobile-safe paste behavior. OPS-01 is the
-only must-have in review. Refresh UX-01 on a physical phone after the shared UI
-inputs change, then continue with BOOK-01 if it remains open.
+UX-03 and AUTH-04 · Keep the selected club readable and group owner actions
+under Manage. Tap a named card to copy an issued or replacement key.
 
 ## Verified State
+UX-03 · A 375 px owner home with a long club name now wraps it and keeps
+the action list closed initially. At 375 and 1280 px, Manage revealed five
+controls, Escape restored focus, and switching clubs loaded the selected club.
+Regular listeners had no owner controls.
+
 AUTH-04 · Headless Chrome at 375 and 1280 px verified explicit copy controls
 for issued, replacement, master and recovered owner keys, clipboard success
 and manual-selection fallback feedback, and mobile-safe member sign-in with
@@ -24,8 +27,8 @@ ART-01 · The hosted response contained comma-separated decimal numbers even
 though the content type was image/jpeg. A D1-shaped regression reproduced
 932,292 bytes of text for a 260,897-byte fictional JPEG. Converting numeric
 arrays to a Uint8Array preserves the JPEG for display and Archive export.
-The change leaves stored records and access checks intact.
-
+After the merge, an existing hosted cover decoded at 800×800 inside a
+375 px Chrome viewport using a former listener’s read-only week.
 
 MEDIA-01 · Automated acceptance tests add owner-created private photo references
 with stable UUIDs, export them in Archive JSON scoped to the selected campaign,
@@ -99,16 +102,21 @@ Safari controls or a key prompt. A saved reaction appeared in Club notes and
 the app reopened after being fully closed. The tester reused the existing
 installation. See docs/evidence/ios-01-home-screen.json.
 
-UX-01 · The tester reported three returning-member trials on the same fictional
-demo. Each took under 30 seconds from launch to saving a reaction. No usability
-issues were reported. See docs/evidence/ux-01-reaction-time.json.
+UX-01 · With the refreshed UI on the fictional iPhone demo the tester timed
+three trials from launch to saving a reaction. All three were under 30 seconds.
+See docs/evidence/ux-01-reaction-time.json.
 
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
-Implemented AUTH-04 in public/app.mjs and public/style.css. One-time key
-surfaces now use read-only textareas with explicit Copy key controls and live
-status feedback; clipboard denial selects the full key for manual copying.
+Owner testing on staging confirmed club setup, assignment, themes, member
+history and restricted access after removal. A lost fictional listener key was
+reissued and the tester confirmed Test 8 passed. The new Manage panel and
+named copy buttons have only been checked in Chrome with fictional data.
+
+AUTH-04 · Issued and replacement keys have a named Tap to copy button.
+If automatic copying fails, the full key appears selected for manual copying.
+Master and recovered owner keys have separate copy buttons.
 Member sign-in exposes Paste key with empty/permission fallbacks and disables
 mobile autocorrection, autocapitalization and spellcheck. Added
 tests/onboarding.test.mjs covering the full issued, replacement, master and
@@ -203,12 +211,10 @@ OPS-01 requires access to the target Cloudflare account to confirm Workers Free,
 deployed bindings and expected usage against README.md. The local configuration
 passes. The staging schema was upgraded and both staging and a branch preview used
 the dev database. The separate production Worker binding remains unverified.
-Physical Safari showed broken art before this fix. Repeat the check after release to staging.
+Physical Safari showed broken art before the fix. Confirm the repaired cover on device.
 
-AUTH-04 is covered by headless-Chrome browser emulation at 375 and 1280 px, not
-physical iPhone Safari. The shared public/app.mjs and public/style.css inputs
-invalidate the existing UX-01 manual digest; its stale record remains untouched
-until the three physical phone trials are repeated and replaced.
+Check the new Manage panel, clipboard permission handling and sign-in on
+physical iPhone Safari. The reaction timing trials used the fictional demo.
 
 PICK-01 records an unresolved selector-override policy decision in
 docs/requirements.json; its label is unchanged by this migration. UX-02,
@@ -231,6 +237,5 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Repeat the three UX-01 phone trials on the refreshed fictional demo and replace
-its stale evidence record. Then verify OPS-01 against the target Cloudflare
-account when access is available; BOOK-01 is the next unblocked development row.
+On staging, reopen the repaired cover and try Manage → Issue key with a
+fictional listener on iPhone. Verify the confirmation and paste before dismissal.

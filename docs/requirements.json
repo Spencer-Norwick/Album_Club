@@ -779,6 +779,38 @@
           "method": "automated",
           "expect": "Member sign-in trims pasted clipboard keys, disables phone autocorrect, autocapitalization and spellcheck, focuses the field with an honest fallback when clipboard access is unavailable, accepts an issued listener key and retains the copied recovered owner key across reload until Exit.",
           "tests": [{"file": "tests/onboarding.test.mjs", "name": "AUTH-04 phone key handoff and sign-in work at 375 and 1280 px"}]
+        },
+        {
+          "key": "AUTH-04.named",
+          "method": "automated",
+          "expect": "Issued and replacement keys show a named Tap to copy button with the key concealed. Failed copying reveals the selected key and a successful retry hides it again.",
+          "tests": [{"file": "tests/onboarding.test.mjs", "name": "AUTH-04 phone key handoff and sign-in work at 375 and 1280 px"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "UX-03",
+      "title": "Compact club and owner controls",
+      "requirement": "Show the selected club name and group owner controls under Manage",
+      "verification": "Check club switching, owner actions and keyboard dismissal at 375 and 1280 px",
+      "capability": "Phone experience",
+      "component": "ui",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 29,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["public/app.mjs", "public/style.css", "tests/onboarding.test.mjs"],
+      "implementation": ["public/app.mjs", "public/style.css"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "UX-03.menu",
+          "method": "automated",
+          "expect": "At 375 and 1280 px the club name fits and the picker switches clubs. Manage starts collapsed, exposes five touch targets at least 44 px high and regains focus on Escape.",
+          "tests": [{"file": "tests/onboarding.test.mjs", "name": "UX-03 club name and owner menu stay compact and accessible at both widths"}]
         }
       ],
       "legacy": {"status": "tested"}

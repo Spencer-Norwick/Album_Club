@@ -84,21 +84,33 @@ test('AUTH-04 phone key handoff and sign-in work at 375 and 1280 px',
       await waitFor("document.querySelector('#account')?.textContent==='Listener A / Exit' && Boolean(document.querySelector('#issue'))",
         'session retained across reload')
 
-      await evaluate("document.querySelector('#issue').click()")
+      const ownerAction=async id=>{
+        await evaluate("document.querySelector('#ownerToggle').click()")
+        assert(await evaluate("document.querySelector('#"+id+"').getBoundingClientRect().height>=44"))
+        await evaluate("document.querySelector('#"+id+"').click()")
+        assert(await evaluate("document.querySelector('#ownerActions').hidden"))
+      }
+      await ownerAction('issue')
       await waitFor("Boolean(document.querySelector('dialog[open] [name=name]'))",'issue key dialog')
       await evaluate(`document.querySelector('dialog [name=name]').value='Justin'
         document.querySelector('dialog form').requestSubmit()`)
-      await waitFor("Boolean(document.querySelector('.slip .copy-key'))",'issued key slip')
+      await waitFor("document.activeElement.matches('.slip .copy-key')",'issued key receives focus after the dialog closes')
       const slip=await evaluate(`(()=>{
         const slip=document.querySelector('.slip')
         const field=slip.querySelector('[aria-label="Member key"]')
         return {
           key:field?.value,
+          concealed:field?.getClientRects().length===0,
+          label:slip.querySelector('.copy-key')?.innerText,
           copyType:slip.querySelector('.copy-key')?.type,
           dismissType:slip.querySelector('.dismiss')?.type,
           status:Boolean(slip.querySelector('[role=status]'))
         }
       })()`)
+      assert.equal(slip.concealed,true)
+      assert.match(slip.label,/Justin/)
+      assert.match(slip.label,/tap to copy/i)
+      await screenshot('named-key')
       assert.ok(slip.key&&slip.key.length>=72,`${width}px issued key is a private random key`)
       assert.equal(slip.copyType,'button',`${width}px copy control is not a submit button`)
       assert.equal(slip.dismissType,'button',`${width}px dismiss control is not a submit button`)
@@ -124,8 +136,11 @@ test('AUTH-04 phone key handoff and sign-in work at 375 and 1280 px',
       assert.deepEqual(selection,{start:0,end:slip.key.length,length:slip.key.length,focused:true},
         `${width}px clipboard failure selects the full key for manual copying`)
       assert.equal(await evaluate("window.__copied"),null,`${width}px failure never claims a clipboard write`)
-      await screenshot('issued-key-slip')
+      assert(await evaluate("document.querySelector('.slip textarea').getBoundingClientRect().width>0"))
 
+      await evaluate(`navigator.clipboard.writeText=async text=>{window.__copied=text}
+        document.querySelector('.slip .copy-key').click()`)
+      await waitFor("document.querySelector('.slip textarea').hidden && document.querySelector('.slip [role=status]').textContent.includes('Copied')",'manual field hidden on retry')
       await evaluate("document.querySelector('.slip .dismiss').click()")
       await waitFor("!document.querySelector('.slip')",'dismissed key slip')
 
@@ -143,6 +158,7 @@ test('AUTH-04 phone key handoff and sign-in work at 375 and 1280 px',
       await evaluate("document.querySelector('dialog form').requestSubmit()")
       await waitFor("document.querySelector('#account')?.textContent==='Justin / Exit'",'listener signs in')
       await noOverflow('issued listener home')
+      assert(await evaluate("!document.querySelector('#ownerToggle,#ownerActions')"))
 
       await evaluate("document.querySelector('#account').click()")
       await waitFor("Boolean(document.querySelector('#enter'))",'signed out after listener test')
@@ -152,7 +168,7 @@ test('AUTH-04 phone key handoff and sign-in work at 375 and 1280 px',
         document.querySelector('dialog form').requestSubmit()`)
       await waitFor("document.querySelector('#account')?.textContent==='Listener A / Exit'",'owner signed in again')
 
-      await evaluate("document.querySelector('#cabinet').click()")
+      await ownerAction('cabinet')
       await waitFor(`[...document.querySelectorAll('.keycard')].some(card=>
         card.querySelector('h3')?.textContent==='Justin'&&
         [...card.querySelectorAll('button')].some(button=>button.textContent==='Reissue'))`,'Justin cabinet card')
@@ -164,7 +180,7 @@ test('AUTH-04 phone key handoff and sign-in work at 375 and 1280 px',
         'reissue confirmation')
       await evaluate("document.querySelector('dialog form').requestSubmit()")
       await waitFor(`document.querySelector('.slip')?.textContent.includes('Replacement key')&&
-        Boolean(document.querySelector('.slip .copy-key'))`,'replacement key slip')
+        document.activeElement.matches('.slip .copy-key')`,'replacement key receives focus after the dialog closes')
       const replacement=await evaluate(`(()=>{
         const slip=document.querySelector('.slip')
         return {
@@ -172,6 +188,8 @@ test('AUTH-04 phone key handoff and sign-in work at 375 and 1280 px',
           copyType:slip.querySelector('.copy-key')?.type
         }
       })()`)
+      assert(await evaluate("document.querySelector('.slip textarea').getClientRects().length===0"))
+      assert.match(await evaluate("document.querySelector('.slip .copy-key').textContent"),/Justin/)
       assert.ok(replacement.key&&replacement.key.length>=72&&replacement.key!==slip.key,
         `${width}px replacement slip carries a new private key`)
       assert.equal(replacement.copyType,'button',`${width}px replacement copy control is not a submit button`)
@@ -185,7 +203,7 @@ test('AUTH-04 phone key handoff and sign-in work at 375 and 1280 px',
       await evaluate("document.querySelector('.slip .dismiss').click()")
       await waitFor("!document.querySelector('.slip')",'dismissed replacement slip')
 
-      await evaluate("document.querySelector('#master').click()")
+      await ownerAction('master')
       await waitFor("Boolean(document.querySelector('#copyMaster'))",'master key dialog')
       const master=await evaluate(`(()=>{
         const field=document.querySelector('#generatedMaster')
@@ -211,7 +229,6 @@ test('AUTH-04 phone key handoff and sign-in work at 375 and 1280 px',
         `${width}px copying the master key does not submit the dialog`)
       assert.equal(await evaluate("document.querySelector('[role=alert]').textContent"),'',
         `${width}px copying the master key raises no form error`)
-      await screenshot('master-key-dialog')
 
       await evaluate(`document.querySelector('dialog [name=confirm]').value=document.querySelector('#generatedMaster').value
         document.querySelector('dialog form').requestSubmit()`)
@@ -243,7 +260,6 @@ test('AUTH-04 phone key handoff and sign-in work at 375 and 1280 px',
       await evaluate("window.__copied=null; document.querySelector('#copyRecovered').click()")
       await waitFor("document.querySelector('#recoveryStatus')?.textContent.includes('Copied')",'recovery copy confirmation')
       assert.equal(await evaluate("window.__copied"),recovered.key,`${width}px copies the exact replacement owner key`)
-      await screenshot('recovered-owner-key')
 
       await evaluate("document.querySelector('#saved').click()")
       await waitFor("document.querySelector('#account')?.textContent==='Listener A / Exit' && Boolean(document.querySelector('#issue'))",
@@ -255,5 +271,46 @@ test('AUTH-04 phone key handoff and sign-in work at 375 and 1280 px',
       await browser.close()
       await app.close()
     }
+  }
+})
+
+test('UX-03 club name and owner menu stay compact and accessible at both widths',
+ {skip:skipWithoutChrome},async t=>{
+  const app=await startAlbumClub()
+  const b=await launchChrome()
+  t.after(async()=>{await b.close();await app.close()})
+  const {send,resize,waitFor,evaluate}=b
+  const name='Staging • Three listeners'
+  const club=await app.call('A','campaigns',{name,start:'2027-01-04',weeks:3,members:[1,2]})
+  app.setCampaign(club.id)
+  await app.call('A','pick',{week:1,title:'Blue Hour',artist:'The Kiso Trio'})
+  await send('Page.enable')
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.clubKey='A'"})
+  for(const width of [375,1280]){
+    await resize(width,812,1,width,812)
+    await send('Page.navigate',{url:app.origin+'/?club='+club.id})
+    await waitFor("document.querySelector('#switch')?.value==='"+club.id+"'",'test club')
+    const capture=async label=>{
+      const dir=process.env.AUTH04_SCREENSHOT_DIR
+      if(!dir)return
+      mkdirSync(dir,{recursive:true})
+      const shot=await send('Page.captureScreenshot',{format:'png'})
+      writeFileSync(join(dir,label+'-'+width+'.png'),Buffer.from(shot.data,'base64'))
+    }
+    assert(await evaluate("document.querySelector('#ownerActions')?.hidden===true"))
+    assert.equal(await evaluate("document.querySelector('.clubName').textContent"),name)
+    assert(await evaluate("document.querySelector('#clubs').offsetHeight<110"))
+    assert(await evaluate("document.querySelector('.clubName').scrollWidth<=document.querySelector('.clubName').clientWidth"))
+    await capture('clubs')
+    await evaluate("document.querySelector('#ownerToggle').click()")
+    assert(await evaluate("document.querySelector('#ownerToggle').getAttribute('aria-expanded')==='true'"))
+    assert(await evaluate("['manage','cabinet','issue','master','create'].every(id=>document.getElementById(id).offsetHeight>=44)"))
+    assert(await evaluate("document.documentElement.scrollWidth===innerWidth"))
+    await capture('owner')
+    await evaluate("document.querySelector('#manage').focus()")
+    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'})
+    assert(await evaluate("document.activeElement.id==='ownerToggle' && document.querySelector('#ownerActions').hidden"))
+    await evaluate("const picker=document.querySelector('#switch');picker.value='1';picker.dispatchEvent(new Event('change'))")
+    await waitFor("document.querySelector('#switch')?.value==='1'",'switch to original club')
   }
 })

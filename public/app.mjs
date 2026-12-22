@@ -58,14 +58,14 @@ function manageMembers(){
  person.onchange()
 }
 async function copyKey(value,field,status){
- const clipboard=navigator.clipboard
- if(clipboard?.writeText){
-  try{
-   await clipboard.writeText(value)
-   status.textContent='Copied to clipboard.'
-   return
-  }catch{}
- }
+ status.textContent=''
+ try{
+  await navigator.clipboard.writeText(value)
+  if(field.closest('.slip'))field.hidden=true
+  status.textContent='Copied to clipboard.'
+  return
+ }catch{}
+ field.hidden=false
  let copied=false
  try{
   field.focus()
@@ -73,22 +73,34 @@ async function copyKey(value,field,status){
   field.setSelectionRange?.(0,value.length)
   copied=typeof document.execCommand==='function'&&document.execCommand('copy')
  }catch{}
+ if(copied&&field.closest('.slip'))field.hidden=true
  status.textContent=copied?'Copied to clipboard.':'Selected — copy the key before continuing.'
 }
 function showKey(person,key,replacement=false){
  const slip=document.createElement('aside')
  slip.className='slip'
  slip.dataset.person=person.id
- slip.innerHTML=brassKey+'<b>'+esc(person.name)+(replacement?' · Replacement key':' · Member key')+'</b><p>Copy now and give privately. This key appears only once. '+(replacement?'The old key no longer works.':'Use Members to add this listener to a club.')+'</p>'+
-  '<textarea class="keyValue" rows="3" readonly aria-label="Member key"></textarea>'+
-  '<div class="keyActions"><button type="button" class="copy-key">Copy key</button><button type="button" class="dismiss">Dismiss</button></div>'+
-  '<p class="copyStatus" role="status"></p>'
- const field=slip.querySelector('[aria-label="Member key"]')
+ slip.innerHTML=`
+  <button type="button" class="copy-key">
+   ${brassKey}
+   <span><strong>${esc(person.name)}’s key</strong><span class="copyHint">Tap to copy</span></span>
+   <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>
+  </button>
+  <textarea hidden class="keyValue" rows="4" readonly aria-label="Member key"></textarea>
+  <p class="copyStatus" role="status"></p>
+  <p>${replacement?'Replacement key. The old key no longer works.':'Add this listener through Manage → Members.'} Copy now and share privately. You can’t view this key again.</p>
+  <button class="dismiss" type="button">Dismiss</button>`
+ const field=slip.querySelector('textarea')
  field.value=key
- slip.querySelector('.copy-key').onclick=()=>copyKey(key,field,slip.querySelector('[role=status]'))
+ const button=slip.querySelector('.copy-key')
+ button.onclick=()=>copyKey(key,field,slip.querySelector('[role=status]'))
  slip.querySelector('.dismiss').onclick=()=>slip.remove()
  $('#clubs').after(slip)
- slip.scrollIntoView({block:'nearest'})
+ requestAnimationFrame(()=>{
+  if(!slip.isConnected)return
+  button.focus({preventScroll:true})
+  slip.scrollIntoView({block:'nearest'})
+ })
 }
 
 async function openCabinet(){
@@ -194,10 +206,34 @@ function recoverOwner(){
 }
 function renderClubs(){
  const bar=$('#clubs')
- bar.innerHTML=listing.campaigns.length?`<label>My clubs<select id="switch">${listing.campaigns.map(c=>`<option value="${c.id}" ${c.id===campaignId?'selected':''}>${phase(c)} · ${esc(c.name)} · ${c.start} · #${c.id}</option>`).join('')}</select></label>`:''
- if(campaignId)$('#switch').onchange=e=>location.assign('?club='+e.target.value)
+ const selected=listing.campaigns.find(c=>c.id===campaignId)
+ bar.innerHTML=selected?`<label class="clubPicker">
+  <small aria-hidden="true">My clubs</small>
+  <span class="clubName" aria-hidden="true">${esc(selected.name)}</span>
+  <select id="switch" aria-label="My clubs">${listing.campaigns.map(c=>
+   `<option value="${c.id}" ${c===selected?'selected':''}>${esc(c.name)} · ${phase(c)} · ${c.start} · #${c.id}</option>`).join('')}</select>
+ </label>`:''
+ if(selected)$('#switch').onchange=e=>location.assign('?club='+e.target.value)
  if(!listing.directory)return
- bar.insertAdjacentHTML('beforeend','<button id="manage">Members</button><button id="cabinet">Key Cabinet</button><button id="master"></button><button id="issue">Issue key</button><button class="solid" id="create">+ New club</button>')
+ bar.insertAdjacentHTML('beforeend',`
+  <button id="ownerToggle" aria-expanded="false" aria-controls="ownerActions">Manage</button>
+  <div id="ownerActions" role="group" aria-label="Owner controls" hidden>
+   <button id="manage">Members</button><button id="create">+ New club</button>
+   <button id="cabinet">Key Cabinet</button><button id="issue">Issue key</button>
+   <button id="master"></button>
+  </div>`)
+ const toggle=$('#ownerToggle'),actions=$('#ownerActions')
+ function expand(open){
+  actions.hidden=!open
+  toggle.setAttribute('aria-expanded',String(open))
+ }
+ toggle.onclick=()=>expand(actions.hidden)
+ bar.onkeydown=e=>{
+  if(e.key==='Escape'&&!actions.hidden){expand(false);toggle.focus()}
+ }
+ actions.addEventListener('click',e=>{
+  if(e.target.closest('button')){expand(false);toggle.focus()}
+ },true)
  $('#clubs').insertAdjacentHTML('afterend','<div role="status" id="membershipStatus"></div>')
  $('#manage').onclick=manageMembers
  $('#cabinet').onclick=openCabinet

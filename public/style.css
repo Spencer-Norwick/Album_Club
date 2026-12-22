@@ -54,15 +54,43 @@ h2{margin:10px 0 4px}.actions{gap:5px}.actions>*{font-size:14px;padding:13px 12p
 .tiles{display:grid;gap:12px;margin-top:12px}.tiles>button{padding:20px 24px;min-height:114px}#theme{padding-right:36%}#last img{max-width:72px}
 }
 @media(max-width:560px){nav{width:100%}#account{margin-left:auto}header{padding-bottom:10px}}
-#clubs{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-#clubs:not(:empty){margin-bottom:24px;padding:14px 0;border-block:1px solid var(--ink)}
-#clubs label{flex:1 1 280px;min-width:0;margin:0;font-size:13px}
-#switch{width:100%;margin:4px 0 0}
+#clubs{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+#clubs:not(:empty){margin-bottom:16px;padding-top:12px;border-top:1px solid #29162a38}
+.clubPicker{position:relative;margin:0;min-height:44px;min-width:0;padding:3px 0}
+.clubPicker small{font-size:10px;letter-spacing:.12em;color:#694d5f;margin-bottom:3px}
+.clubName{display:block;width:fit-content;max-width:100%;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.clubName:after,#ownerToggle:after{content:"";display:inline-block;width:6px;height:6px;margin:0 3px 3px 10px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+#switch{position:absolute;inset:0;margin:0;height:100%;padding:0;opacity:0;cursor:pointer}
+.clubPicker:focus-within{outline:2px solid currentColor;outline-offset:3px;border-radius:6px}
+#ownerToggle{background:var(--cream);font-size:14px;padding:10px 16px;overflow-wrap:anywhere}
+#ownerToggle[aria-expanded=true]{background:var(--ink);color:var(--cream)}
+#ownerToggle[aria-expanded=true]:after{transform:rotate(225deg);margin-bottom:0}
+#ownerActions:not([hidden]){grid-column:1/-1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:var(--cream);padding:8px;border-radius:18px}
+#ownerActions button{overflow-wrap:anywhere;font-size:14px;padding:12px 8px}
+#ownerActions button:hover,#ownerToggle[aria-expanded=false]:hover{background:#29162a12}
+@media(max-width:760px){
+ #ownerActions:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #ownerActions button{text-align:left;padding-left:14px}
+ #master{grid-column:1/-1;border-top:1px solid #29162a26;border-radius:0}
+}
+@media(max-width:330px){
+ #clubs,#ownerActions:not([hidden]){grid-template-columns:minmax(0,1fr)}
+}
 fieldset{min-width:0;border:1px solid;border-radius:12px}
 fieldset input{width:auto}
 fieldset label,.slip{overflow-wrap:anywhere}
-.slip{padding:22px;background:var(--butter);border-radius:16px;margin-bottom:20px}
-.slip code{display:block;user-select:all}
+.slip{max-width:490px;margin:0 auto 18px;padding:14px;background:var(--cream);border-radius:24px}
+.slip .copy-key{display:flex;align-items:center;gap:14px;width:100%;text-align:left;color:var(--ink);background:var(--butter);padding:16px;border-radius:15px}
+.slip .copy-key:hover{background:#ffd34b!important}
+.slip .copy-key>span{flex:1;min-width:0}
+.slip .brass{width:44px;flex-shrink:0;margin:0;transform:rotate(-24deg)}
+.slip strong{display:block;font:bold 24px/1.1 var(--display);letter-spacing:-.03em}
+.copyHint{display:block;font-size:14px;margin-top:5px}
+.slip p{margin:12px 6px 0;font-size:14px}
+.slip .copyStatus:empty{margin:0;min-height:0}
+.slip .dismiss{display:block;margin:6px 0 0 auto}
+.slip textarea[hidden]{display:none}
+@media(max-width:330px){.slip svg{display:none}}
 nav{flex-wrap:wrap}
 #account{overflow-wrap:anywhere;max-width:100%}
 .brass{display:block;width:84px;margin:6px 0 16px;fill:#c18d35;stroke:var(--ink);stroke-width:1.5}
@@ -77,7 +105,7 @@ main>.cabinet{align-items:start}
 .keycard button:first-child{background:var(--butter)}
 #fields strong{overflow-wrap:anywhere}
 .keyValue{display:block;width:100%;min-height:0;height:auto;margin:10px 0 0;padding:14px;border-radius:12px;background:var(--butter);color:inherit;font:600 14px/1.35 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap;resize:none}
-.slip .keyValue{background:#fff8}
+.slip .keyValue{background:var(--paper);font-size:16px}
 .keyActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
 .copy-key{background:var(--ink);color:white}
 .copy-key:hover{background:#50334e!important}
