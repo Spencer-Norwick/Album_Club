@@ -2,14 +2,20 @@
 
 Last updated: 2026-12-22
 Repository: Album Club
-Branch: codex/iphone-verification
-Last known-good commit: d3ae147 Merge pull request #20 from Spencer-Norwick/codex/media-01-originals
+Branch: codex/d1-cover-bytes
+Last known-good commit: 2e7b18a Merge pull request #21 from Spencer-Norwick/codex/iphone-verification
 
 ## Current Objective
-The iPhone launch and reaction checks passed. OPS-01 is the only must-have
-still in review. BOOK-01 is the next unblocked development task.
+ART-01 · Serve stored JPEG covers as bytes for both Cloudflare D1 and local
+SQLite. Verify the existing upload in staging after integration.
 
 ## Verified State
+ART-01 · The hosted response contained comma-separated decimal numbers even
+though the content type was image/jpeg. A D1-shaped regression reproduced
+932,292 bytes of text for a 260,897-byte fictional JPEG. Converting numeric
+arrays to a Uint8Array preserves the JPEG for display and Archive export.
+The change leaves stored records and access checks intact.
+
 MEDIA-01 · Automated acceptance tests add owner-created private photo references
 with stable UUIDs, export them in Archive JSON scoped to the selected campaign,
 preserve them through restore including older v2 snapshots without media, and
@@ -144,6 +150,8 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- ART-01 · 35 tests passed on 6509fe8. Visually reviewed both 375 px ART-02
+  crops in headless Chrome after the Worker change.
 - On 2026-12-22 both iPhone evidence records passed validation. All 35 automated
   tests passed, along with `node project.mjs build`, `node check.mjs` and
   `node project.mjs check`. The ledger shows 21 of 22 must-haves tested.
@@ -174,7 +182,9 @@ Blocked IDs: OPS-01
 
 OPS-01 requires access to the target Cloudflare account to confirm Workers Free,
 deployed bindings and expected usage against README.md. The local configuration
-passes. Deployed D1 upgrades and physical Safari artwork upload remain untested.
+passes. The staging schema was upgraded and both staging and a branch preview used
+the dev database. The separate production Worker binding remains unverified.
+Physical Safari showed broken art before this fix. Repeat the check after release to staging.
 
 PICK-01 records an unresolved selector-override policy decision in
 docs/requirements.json; its label is unchanged by this migration. UX-02,
@@ -197,5 +207,4 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Verify OPS-01 against the target Cloudflare account when access is available.
-Until then, `node project.mjs next` selects BOOK-01 for a printable weekly spread.
+Reopen the uploaded Week 02 cover in staging on iPhone and confirm it displays.
