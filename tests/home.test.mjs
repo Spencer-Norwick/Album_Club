@@ -58,6 +58,7 @@ test('HOME-01 current pick, theme and previous pick render at 375 and 1280 px',
       }).map(child=>(el.id || el.className)+' '+child.tagName)
     })
     return {
+      innerWidth:window.innerWidth,
       clientWidth:vw,
       scrollWidth:document.documentElement.scrollWidth,
       bodyScrollWidth:document.body.scrollWidth,
@@ -97,9 +98,10 @@ test('HOME-01 current pick, theme and previous pick render at 375 and 1280 px',
     assert.equal(state.nowCurrent, 'true', label+' current week navigation')
   }
   const assertNoOverflow = (state, label, width)=>{
-    assert.equal(state.clientWidth, width, label+' viewport width')
-    assert.equal(state.scrollWidth, width, label+' document scroll width')
-    assert.ok(state.bodyScrollWidth<=width, label+' body content fits the viewport')
+    assert.equal(state.innerWidth, width, label+' emulated viewport width')
+    assert.ok(state.clientWidth<=width && state.clientWidth>=width-20, label+' client width fits the viewport')
+    assert.equal(state.scrollWidth, state.clientWidth, label+' document has no horizontal overflow')
+    assert.ok(state.bodyScrollWidth<=state.clientWidth, label+' body content fits the viewport')
     assert.deepEqual(state.outside, [], label+' elements extending outside viewport')
     assert.deepEqual(state.clipped, [], label+' clipped tile content')
   }
