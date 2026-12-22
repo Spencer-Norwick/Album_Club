@@ -1,11 +1,11 @@
 {
   "requirement": "UX-02",
   "criterion": "UX-02.narrow-fit",
-  "revision": "b1b8d7c596d71bac372ccc4b7492224cba267bc8",
+  "revision": "5f256cdeceff45f26101e2261c257e37e1b42838",
   "procedure": "Visually inspect rendered screenshots of the current-week sleeve with open reactions, Archive and edit dialog at 375px using long unbroken fictional title, artist, theme, note and reaction text. Review at 100%, 200% page zoom equivalent (188 CSS px at 2x density) and 200% computed text and line-height enlargement, looking for horizontal scrollbars, clipped text or content crossing the viewport edge.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",
   "date": "2026-12-22",
-  "evidence": "PR review note for codex/auth-04-phone-keys and docs/PROJECT_STATE.md: re-ran the long-content layout emulation and inspected fresh phone-width screenshots on revision b1b8d7c after adding phone key handoff controls. Long titles and reactions wrapped inside the sleeve, Archive cards and edit dialog without horizontal scrolling or viewport overflow; automated Chrome bounds reported viewport and scroll width 375px (188px at 200% page zoom) with zero elements outside, including 200% text enlargement. No private data or committed screenshots.",
-  "digest": "976ffb74ff96b737f4f0211f4d372985236e9cfb85af235b27c7d6abbf60e35c"
+  "evidence": "Reviewed the long club name, sleeve with reactions, Archive and dialog at 375 px and the sleeve at 188 CSS px. Long text wrapped inside the viewport. Automated bounds checks also passed for page zoom and doubled text size.",
+  "digest": "af45b5c261b3ac7bbf87318f144e886ead9bb00d0109a99614bb2f4c2bb0e036"
 }
