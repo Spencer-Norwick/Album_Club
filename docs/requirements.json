@@ -271,7 +271,7 @@
           "procedure": "Search a seeded artist in Archive, verify the exact week and record the result under docs/evidence/."
         }
       ],
-      "legacy": {"status": "review"}
+      "legacy": {"status": "tested"}
     },
     {
       "id": "OPS-01",
