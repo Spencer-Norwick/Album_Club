@@ -1,0 +1,34 @@
+# Listening journal · system baseline 0.1
+
+Three friends take turns choosing an album each Monday. A listener should be able to open the current pick and leave a sentence without finding a row or filling in a rating. The year must survive the application. Keep structured records portable and photographs at original resolution. Prioritize usability and visual clarity, then resilience, reuse and simplicity.
+
+## Component and trust boundaries
+
+```mermaid
+flowchart TD
+  A[Member browser] -->|HTTPS| B[Public static shell]
+  A -->|Member key| C[Worker API]
+  C -->|read only| D[CLUB secret]
+  C -->|prepared statements| E[(Private D1)]
+  A -->|manual snapshot| F[JSON and CSV]
+  F --> G[Local book and recap tools / planned]
+  H[Private media folder / planned] --> G
+```
+
+## Interfaces
+
+GET /api/club returns version 1, viewer index, display names, picks and reviews. POST /api/pick accepts week, title, artist and optional HTTPS link and note. POST /api/review accepts week, reaction and optional track. All use Authorization Bearer and JSON. Treat 400 as validation failure, 401 as missing or revoked membership, 403 as wrong selector, 409 as stale pick. Writes use a single SQL statement each. A review locks the album. Concurrent edits from the same listener currently use last write wins.
+
+## Decisions
+
+1. Plain browser modules for the prototype. No package installation or build service. Keep the API independent so SvelteKit can replace the view later. Local Node SQLite exercises the production SQL through a D1-shaped adapter.
+2. D1 owns structured records. One pick per week and one review per week and listener. ISO dates and UTC edit times. Calendar uses the device's local Monday. A single season is supported. Introduce season and immutable member IDs before reusing or reordering. Roster order currently defines identity. Never reorder live entries.
+3. The public repository holds code, design tokens, original graphic assets and links to third-party references. No member content. Private media will live in a restricted folder with a local backup. Store file ID, week, caption and credit in a future media table. Never depend on public share URLs. Sheets can import CSV. No live sync. JSON preserves original strings. CSV protects formula-like cells with an apostrophe.
+4. The prototype remembers a bearer key in local storage. Rotate a lost key in the same roster slot. Before real use review session storage, revocation, rate limits and the production origin. Do not log headers. No public user data, analytics, SMS, AI calls or paid services.
+
+## Release target · December 28, 2026
+
+Dec 22–23 · Resolve repository access, stabilize member IDs and selector overrides, confirm visual direction.
+Dec 24–25 · Validate free hosting configuration and run a private staging test with fictional records. Test backup and restore.
+Dec 26–27 · Exercise three iPhones, long reactions, disconnected saves and exports. Confirm ownership after edits. Verify baseline musts.
+Dec 28 · Release only after gates pass. Otherwise keep the existing private tracker available for the first pick. Optional messaging, media and publication tools can follow.

@@ -1,0 +1,20 @@
+id,priority,component,status,shall,verification
+CAL-01,must,calendar,tested,Assign 52 Monday slots from 2027-01-04 through 2027-12-27,automated
+AUTH-01,must,api,tested,Reject archive reads without a valid member key,automated
+PICK-01,must,api,tested,Accept a pick only from the scheduled selector,automated
+REV-01,must,api,tested,Maintain one editable reaction per member per week,automated
+EXP-01,must,export,tested,Export one CSV row per scheduled listener and week,automated
+EXP-02,must,export,review,Download versioned JSON containing all picks and reviews and schedule,Compare parsed content to three-member fixture
+IOS-01,must,ui,review,Launch from the iPhone Home Screen with the club icon,Install from Safari and relaunch
+UX-01,must,ui,review,Allow returning members to submit a short reaction within 30 seconds,Time three phone trials
+UX-02,must,ui,review,Fit 375px viewport without horizontal scrolling,Check long titles and text zoom
+ARCH-01,must,ui,review,Filter archive entries by artist,Search seeded artist and verify exact week
+OPS-01,must,hosting,open,Operate with zero required spend,Check free plan and no billable bindings before release
+OPS-02,must,backup,open,Restore a complete snapshot into an empty test database,Compare sorted records after restore
+OPS-03,must,identity,open,Preserve authorship across changes to roster order,Reorder fixture and compare exported attribution
+OPS-04,must,admin,open,Let the owner swap two future selectors without editing source,Swap weeks 7 and 8 and verify authorization
+THEME-01,should,calendar,open,Allow an optional monthly theme,Verify February boundary
+MEDIA-01,should,archive,open,Reference private photo originals with stable IDs,Export and resolve a test photo
+MSG-01,could,reminder,open,Offer opt-in weekly email only at zero cost,Verify opt-out and deduplication with a fake sender
+BOOK-01,should,publishing,open,Generate a printable spread from one exported week,Check three reactions in PDF
+WRAP-01,should,publishing,open,Generate a recap from exported data without hosting access,Run offline against sample JSON

@@ -1,0 +1,29 @@
+import {DatabaseSync} from 'node:sqlite'
+import {readFileSync} from 'node:fs'
+import {createServer} from 'node:http'
+import worker from './worker.mjs'
+export function local(path=':memory:'){
+ const db=new DatabaseSync(path)
+ db.exec(readFileSync('schema.sql','utf8'))
+ return {CLUB:JSON.stringify(['A','B','C'].map(name=>({name:'Listener '+name,key:name}))),
+ DB:{prepare(sql){const s=db.prepare(sql);return {s,bind:(...a)=>({run:()=>({meta:s.run(...a)})})}},
+ batch:q=>q.map(x=>({results:x.s.all()}))}}
+}
+if(import.meta.main){
+ const env=local('demo.sqlite')
+ const types={html:'text/html',css:'text/css',mjs:'text/javascript',png:'image/png',webmanifest:'application/manifest+json',jpg:'image/jpeg'}
+ createServer(async(req,res)=>{
+ try{
+ const url=new URL(req.url,'http://localhost')
+ if(url.pathname.startsWith('/api/')){
+ let body='';for await(const part of req)body+=part
+ const r=await worker.fetch(new Request(url,{method:req.method,headers:req.headers,body:body||undefined}),env)
+ res.writeHead(r.status,Object.fromEntries(r.headers));res.end(await r.text());return
+ }
+ const file=url.pathname==='/'?'index.html':url.pathname.slice(1)
+ if(!/^[\w.-]+$/.test(file))throw Error()
+ const data=readFileSync('public/'+file)
+ res.setHeader('Content-Type',types[file.split('.').pop()]||'text/plain');res.end(data)
+ }catch{res.writeHead(404);res.end()}
+ }).listen(4321,'127.0.0.1',()=>console.log('http://127.0.0.1:4321'))
+}

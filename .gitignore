@@ -1,0 +1,12 @@
+.env*
+.dev.vars*
+.wrangler/
+node_modules/
+*.sqlite*
+private/
+exports/
+.DS_Store
+generated_images/
+Preview.html
+*.bundle
+*.zip
