@@ -750,6 +750,38 @@
         }
       ],
       "legacy": {"status": "tested"}
+    },
+    {
+      "id": "AUTH-04",
+      "title": "Phone key handoff and sign-in",
+      "requirement": "Make one-time keys easy to copy and member sign-in practical on phones",
+      "verification": "Exercise issued, master and recovered keys plus pasted sign-in at 375 and 1280 px",
+      "capability": "Access and operations",
+      "component": "identity",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 28,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["public/app.mjs", "public/style.css", "tests/onboarding.test.mjs", "README.md"],
+      "implementation": ["public/app.mjs", "public/style.css"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "AUTH-04.handoff",
+          "method": "automated",
+          "expect": "One-time member, replacement, master and recovered owner keys provide an explicit copy control with confirmed clipboard feedback; when clipboard access fails, the full key is selected and the interface asks for manual copying without submitting a dialog, fitting at 375 and 1280 px without horizontal overflow.",
+          "tests": [{"file": "tests/onboarding.test.mjs", "name": "AUTH-04 phone key handoff and sign-in work at 375 and 1280 px"}]
+        },
+        {
+          "key": "AUTH-04.signin",
+          "method": "automated",
+          "expect": "Member sign-in trims pasted clipboard keys, disables phone autocorrect, autocapitalization and spellcheck, focuses the field with an honest fallback when clipboard access is unavailable, accepts an issued listener key and retains the copied recovered owner key across reload until Exit.",
+          "tests": [{"file": "tests/onboarding.test.mjs", "name": "AUTH-04 phone key handoff and sign-in work at 375 and 1280 px"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
     }
   ]
 }

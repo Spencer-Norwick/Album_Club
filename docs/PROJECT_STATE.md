@@ -2,14 +2,24 @@
 
 Last updated: 2026-12-22
 Repository: Album Club
-Branch: codex/iphone-verification
-Last known-good commit: d3ae147 Merge pull request #20 from Spencer-Norwick/codex/media-01-originals
+Branch: codex/auth-04-phone-keys
+Last known-good commit: 2e7b18a Merge pull request #21 from Spencer-Norwick/codex/iphone-verification
 
 ## Current Objective
-The iPhone launch and reaction checks passed. OPS-01 is the only must-have
-still in review. BOOK-01 is the next unblocked development task.
+AUTH-04 makes one-time member, replacement, master and recovered owner keys
+copyable and gives member sign-in mobile-safe paste behavior. OPS-01 is the
+only original must-have still in review. Re-run UX-01 on a physical phone after
+the shared UI inputs change, then continue with BOOK-01 if it remains open.
 
 ## Verified State
+AUTH-04 · Headless Chrome at 375 and 1280 px verified explicit copy controls
+for issued, replacement, master and recovered owner keys, clipboard success
+and manual-selection fallback feedback, and mobile-safe member sign-in with
+pasted-key trimming and honest empty/unavailable fallback messages. An issued
+listener key opened that listener's club, and the copied replacement owner key
+stayed signed in across reload. All tested surfaces had no horizontal overflow.
+This is browser emulation, not physical iPhone clipboard testing.
+
 MEDIA-01 · Automated acceptance tests add owner-created private photo references
 with stable UUIDs, export them in Archive JSON scoped to the selected campaign,
 preserve them through restore including older v2 snapshots without media, and
@@ -89,6 +99,14 @@ issues were reported. See docs/evidence/ux-01-reaction-time.json.
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
+Implemented AUTH-04 in public/app.mjs and public/style.css. One-time key
+surfaces now use read-only textareas with explicit Copy key controls and live
+status feedback; clipboard denial selects the full key for manual copying.
+Member sign-in exposes Paste key with empty/permission fallbacks and disables
+mobile autocorrection, autocapitalization and spellcheck. Added
+tests/onboarding.test.mjs covering the full issued, replacement, master and
+recovery flow at 375 and 1280 px.
+
 Recorded the two physical iPhone checks against d3ae147, marked IOS-01 and
 UX-01 tested and documented the demo reset control. No app behavior changed.
 
@@ -176,6 +194,11 @@ OPS-01 requires access to the target Cloudflare account to confirm Workers Free,
 deployed bindings and expected usage against README.md. The local configuration
 passes. Deployed D1 upgrades and physical Safari artwork upload remain untested.
 
+AUTH-04 is covered by headless-Chrome browser emulation at 375 and 1280 px, not
+physical iPhone Safari. The shared public/app.mjs and public/style.css inputs
+also invalidate the existing UX-01 manual digest, so three fresh phone trials
+are required before its record can be refreshed.
+
 PICK-01 records an unresolved selector-override policy decision in
 docs/requirements.json; its label is unchanged by this migration. UX-02,
 ARCH-01, HOME-01 and ART-02 have passing reviewed records from headless-Chrome
@@ -197,5 +220,7 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Verify OPS-01 against the target Cloudflare account when access is available.
-Until then, `node project.mjs next` selects BOOK-01 for a printable weekly spread.
+Repeat the three UX-01 phone trials on the updated fictional demo, refresh the
+affected evidence records and rebuild the ledger. Then verify OPS-01 against
+the target Cloudflare account when access is available; BOOK-01 is the next
+unblocked development row.

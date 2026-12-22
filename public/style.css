@@ -76,7 +76,14 @@ main>.cabinet{align-items:start}
 .keycard button{padding:10px;font-size:14px;background:var(--paper)}
 .keycard button:first-child{background:var(--butter)}
 #fields strong{overflow-wrap:anywhere}
+.keyValue{display:block;width:100%;min-height:0;height:auto;margin:10px 0 0;padding:14px;border-radius:12px;background:var(--butter);color:inherit;font:600 14px/1.35 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap;resize:none}
+.slip .keyValue{background:#fff8}
+.keyActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.copy-key{background:var(--ink);color:white}
+.copy-key:hover{background:#50334e!important}
+.copyStatus{min-height:1.4em;margin:4px 0 12px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .privateKey{display:block;padding:16px;border-radius:12px;background:var(--butter);overflow-wrap:anywhere;user-select:all;margin:18px 0}
+textarea.privateKey{margin:18px 0 0}
 .recovery{max-width:660px;margin:4vh auto;background:var(--cream);border-radius:24px;padding:clamp(20px,4vw,44px)}
 .recovery h2{font-size:clamp(36px,5vw,58px)}
 #recover{padding-left:0;text-decoration:underline}
