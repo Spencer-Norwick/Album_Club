@@ -814,6 +814,44 @@
         }
       ],
       "legacy": {"status": "tested"}
+    },
+    {
+      "id": "VIS-01",
+      "title": "Art-backed landing and bar prototype",
+      "requirement": "Provide an art-backed prototype for the exterior entry flow and the guest's bar view, with overlaid album and reaction cards backed by the existing member and campaign API",
+      "verification": "Check entry choices, album and reaction cards, permissions and responsive layouts",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 30,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["public/prototype.html", "public/prototype.css", "public/prototype.mjs", "public/prototype-exterior.png", "public/prototype-interior.png", "tests/prototype.test.mjs", "README.md"],
+      "implementation": ["public/prototype.html", "public/prototype.css", "public/prototype.mjs", "public/prototype-exterior.png", "public/prototype-interior.png"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "VIS-01.entry",
+          "method": "automated",
+          "expect": "The exterior landing shows the entry card over the artwork. No returns to the exterior landing state. Yes exposes a key card with an invalid-key error and a successful trimmed member-key sign-in that stores the session and opens the interior with the member's welcome. Exit clears the session and returns outside.",
+          "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-01 exterior entry card asks for a key and supports yes, no, mistakes and exit"}]
+        },
+        {
+          "key": "VIS-01.cards",
+          "method": "automated",
+          "expect": "The bar screen shows the interior artwork with overlaid album and reactions cards. An authorized selector can add an album with cover artwork and save and edit a reaction; saved content survives reload; a non-selector listener can add a reaction but sees no album editing controls.",
+          "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-01 bar cards add albums and save reactions through the existing member API"}]
+        },
+        {
+          "key": "VIS-01.layout",
+          "method": "automated",
+          "expect": "At 375x812 and 1280x800 the landing and bar screens load their artwork and keep all visible cards within the viewport without horizontal overflow, including long album titles, notes, themes and reactions.",
+          "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-01 exterior and bar cards fit at 375 and 1280 px with long content"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
     }
   ]
 }

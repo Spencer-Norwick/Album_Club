@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08131d">
+  <title>Album Club · The listening bar</title>
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="icon" href="/icon180.png">
+  <link rel="apple-touch-icon" href="/icon180.png">
+  <link rel="stylesheet" href="/prototype.css">
+  <script type="module" src="/prototype.mjs"></script>
+</head>
+<body>
+  <div id="app" class="prototype" data-screen="landing" data-scene="exterior">
+    <div class="ambient" aria-hidden="true"></div>
+    <main class="layout">
+      <div class="art-frame">
+        <img id="scene-art" class="scene-art" src="/prototype-exterior.png" alt="Rainy night outside the timber front door of Album Club, with a warm lantern glowing through the rain.">
+      </div>
+      <section class="overlay-column" aria-label="Album Club entry">
+        <article class="card entry-card">
+          <p class="eyebrow">Members-only listening bar</p>
+          <h1>Album Club</h1>
+          <p class="entry-copy">Unlocking the door…</p>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="form-card" class="form-dialog" aria-labelledby="form-title">
+    <form id="card-form" novalidate>
+      <p class="eyebrow" id="form-eyebrow"></p>
+      <h2 id="form-title"></h2>
+      <div id="form-fields"></div>
+      <p class="form-error" id="form-error" role="alert"></p>
+      <div class="form-actions">
+        <button type="submit" class="btn primary" id="form-submit">Save</button>
+        <button type="button" class="btn" id="form-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  <noscript>Album Club needs JavaScript to open the door and show the listening room.</noscript>
+</body>
+</html>

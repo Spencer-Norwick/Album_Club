@@ -2,14 +2,31 @@
 
 Last updated: 2026-12-22
 Repository: Album Club
-Branch: codex/auth-04-phone-keys
-Last known-good commit: 157b017 Merge pull request #24 from Spencer-Norwick/codex/d1-cover-bytes
+Branch: codex/visual-prototype
+Last known-good commit: 4a657f3 Merge pull request #22 from Spencer-Norwick/codex/auth-04-phone-keys
 
 ## Current Objective
-UX-03 and AUTH-04 · Keep the selected club readable and group owner actions
-under Manage. Tap a named card to copy an issued or replacement key.
+VIS-01 · Add an art-backed landing and bar prototype with overlaid entry,
+album and reaction cards using the approved painterly pixel art.
 
 ## Verified State
+VIS-01 · Headless Chrome at 375 and 1280 px verified the exterior landing over
+the rainy pixel-art building. Knock brings up the bartender's members-only
+question. No returns outside with a message. Yes opens the key card, invalid
+keys stay outside with an inline error, and a trimmed valid key stores the
+session and opens the interior with a named welcome. Exit clears the session
+and returns outside. A valid stored key opens the bar directly.
+
+VIS-01 · On the interior bar screen, the album and Club notes cards sit over
+the artwork. A scheduled selector added Blue Hour with a center-cropped cover,
+saved a reaction, edited that reaction, and saw both survive reload. A
+nonselector member saw no album editing controls and could still add a
+reaction. Long album titles, notes, themes, tracks and reactions stayed
+within the viewport without horizontal overflow at 375x812 and 1280x800.
+Screenshots were visually inspected. This is browser emulation, not physical
+iPhone Safari testing. The concept paintings are static per screen; layered
+ambient animation and a production sprite atlas are not implemented.
+
 UX-03 · A 375 px owner home with a long club name now wraps it and keeps
 the action list closed initially. At 375 and 1280 px, Manage revealed five
 controls, Escape restored focus, and switching clubs loaded the selected club.
@@ -109,6 +126,15 @@ See docs/evidence/ux-01-reaction-time.json.
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
+Implemented VIS-01 as an isolated `/prototype.html` static route using the
+approved painterly pixel-art exterior and interior in
+public/prototype-exterior.png and public/prototype-interior.png. Added simple
+overlaid cards for the entry conversation, member-key entry, album and cover
+editing, reactions and attributed Club notes. The prototype uses the existing
+member and campaign API and shares the clubKey browser session with the full
+app. Added tests/prototype.test.mjs and registered VIS-01 in the canonical
+ledger. The original `/` app, Worker and schema are unchanged.
+
 Owner testing on staging confirmed club setup, assignment, themes, member
 history and restricted access after removal. A lost fictional listener key was
 reissued and the tester confirmed Test 8 passed. The new Manage panel and
@@ -177,6 +203,10 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- On 2026-12-22 `node tools/run-tests.mjs` passed 40 tests on the
+  `codex/visual-prototype` branch, including the three VIS-01 browser groups
+  at 375x812 and 1280x800. `node project.mjs build` regenerated the ledger:
+  30 requirements, 26 tested, 1 review (OPS-01), and 3 open.
 - ART-01 · 35 tests passed on 6509fe8. Visually reviewed both 375 px ART-02
   crops in headless Chrome after the Worker change.
 - On 2026-12-22 both iPhone evidence records passed validation. All 35 automated
@@ -221,6 +251,12 @@ docs/requirements.json; its label is unchanged by this migration. UX-02,
 ARCH-01, HOME-01 and ART-02 have passing reviewed records from headless-Chrome
 checks.
 
+VIS-01 is an isolated visual prototype. It has been checked in headless Chrome
+only. The artwork is a static concept painting per screen; rain, noren, lantern,
+turntable and bartender animation, a production sprite atlas, and promotion to
+the default `/` experience remain future work. The classic app stays available
+through the Full controls link in the prototype.
+
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
 Edit docs/requirements.json only; regenerate docs/requirements.csv and
@@ -237,5 +273,6 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-On staging, reopen the repaired cover and try Manage → Issue key with a
-fictional listener on iPhone. Verify the confirmation and paste before dismissal.
+Review `/prototype.html` on phone and desktop, then decide whether to promote
+the art-backed shell to the default experience with layered animation and a
+production sprite atlas. The next unblocked backlog row remains BOOK-01.
