@@ -1,11 +1,11 @@
 {
   "requirement": "ART-02",
   "criterion": "ART-02.upload",
-  "revision": "bc172c6cd593eeeb055c26d9ce7744f5d04eb768",
+  "revision": "b1b8d7c596d71bac372ccc4b7492224cba267bc8",
   "procedure": "Opened the real Album Club app in headless Google Chrome at a 375x812 mobile viewport with a fictional campaign and unreviewed pick Blue Hour. Through the edit dialog file input, uploaded a synthetic 600x1200 portrait PNG with red, green and blue horizontal bands, then a synthetic 1200x600 landscape PNG with red, teal and blue vertical bands. Waited for the app's centre crop, canvas conversion and cover upload to complete; fetched the stored cover and confirmed an 800x800 JPEG under 400 KiB whose centre and corners sample only the middle band, and inspected screenshots of the rendered square covers inside the phone-width sleeve with no horizontal overflow.",
   "environment": "Headless Google Chrome on macOS at a 375x812 mobile CSS px viewport with fictional in-memory Album Club data and synthetic generated PNG source images; browser emulation, not physical iPhone Safari.",
   "outcome": "pass",
   "date": "2026-12-22",
-  "evidence": "PR review note for codex/media-01-originals and docs/PROJECT_STATE.md: re-ran the ART-02 upload emulation and inspected art-02-portrait.png and art-02-landscape.png on revision bc172c6 after adding private media reference endpoints to worker.mjs. The portrait upload displayed the green centre band as an 800x800 square cover; the landscape upload displayed the teal centre band as an 800x800 square cover; both sat inside the sleeve at phone width with no horizontal scrolling. Automated checks reported the stored JPEG at 800x800 and under 400 KiB with only the centre band sampled at the centre and corners. The revised digest reflects the shared worker.mjs input change. Screenshots were reviewed locally and are not committed; no private data.",
-  "digest": "e20443e8bad2fbcde238a1ca0a55906009fb80c6cfb1855ad3a41ce0a9396a15"
+  "evidence": "PR review note for codex/auth-04-phone-keys and docs/PROJECT_STATE.md: re-ran the ART-02 upload emulation and inspected art-02-portrait.png and art-02-landscape.png on revision b1b8d7c after adding phone key handoff controls. The portrait upload displayed the green centre band as an 800x800 square cover; the landscape upload displayed the teal centre band as an 800x800 square cover; both sat inside the sleeve at phone width with no horizontal scrolling. Automated checks reported the stored JPEG at 800x800 and under 400 KiB with only the centre band sampled at the centre and corners. Screenshots were reviewed locally and are not committed; no private data.",
+  "digest": "7b6ee866493a71aced44f359b22452e8680d7c348d7537eb744a28d2e0b4094f"
 }

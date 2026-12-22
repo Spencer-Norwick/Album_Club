@@ -15,7 +15,9 @@ test('AUTH-04 phone key handoff and sign-in work at 375 and 1280 px',
       const {send,evaluate,waitFor,resize}=browser
       await send('Page.enable')
       await send('Emulation.setTimezoneOverride',{timezoneId:'UTC'})
-      await resize(width,height,1,width,height)
+      if(width===375)await resize(width,height,1)
+      else await send('Emulation.setDeviceMetricsOverride',
+        {width,height,deviceScaleFactor:1,mobile:false,screenWidth:width,screenHeight:height})
       await send('Page.addScriptToEvaluateOnNewDocument',{source:`
         window.__clipboardRead=''
         window.__copied=null

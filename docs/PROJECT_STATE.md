@@ -8,8 +8,8 @@ Last known-good commit: 2e7b18a Merge pull request #21 from Spencer-Norwick/code
 ## Current Objective
 AUTH-04 makes one-time member, replacement, master and recovered owner keys
 copyable and gives member sign-in mobile-safe paste behavior. OPS-01 is the
-only original must-have still in review. Re-run UX-01 on a physical phone after
-the shared UI inputs change, then continue with BOOK-01 if it remains open.
+only must-have in review. Refresh UX-01 on a physical phone after the shared UI
+inputs change, then continue with BOOK-01 if it remains open.
 
 ## Verified State
 AUTH-04 · Headless Chrome at 375 and 1280 px verified explicit copy controls
@@ -196,8 +196,8 @@ passes. Deployed D1 upgrades and physical Safari artwork upload remain untested.
 
 AUTH-04 is covered by headless-Chrome browser emulation at 375 and 1280 px, not
 physical iPhone Safari. The shared public/app.mjs and public/style.css inputs
-also invalidate the existing UX-01 manual digest, so three fresh phone trials
-are required before its record can be refreshed.
+invalidate the existing UX-01 manual digest; its stale record remains untouched
+until the three physical phone trials are repeated and replaced.
 
 PICK-01 records an unresolved selector-override policy decision in
 docs/requirements.json; its label is unchanged by this migration. UX-02,
@@ -220,7 +220,6 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Repeat the three UX-01 phone trials on the updated fictional demo, refresh the
-affected evidence records and rebuild the ledger. Then verify OPS-01 against
-the target Cloudflare account when access is available; BOOK-01 is the next
-unblocked development row.
+Repeat the three UX-01 phone trials on the refreshed fictional demo and replace
+its stale evidence record. Then verify OPS-01 against the target Cloudflare
+account when access is available; BOOK-01 is the next unblocked development row.
