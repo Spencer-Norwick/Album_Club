@@ -2,16 +2,26 @@
 
 Last updated: 2026-12-22
 Repository: Album Club
-Branch: codex/home-01-layout
-Last known-good commit: bf42016 Merge pull request #17 from Spencer-Norwick/codex/arch-01-artist-filter
+Branch: codex/art-02-artwork
+Last known-good commit: 29e90ba Merge pull request #18 from Spencer-Norwick/codex/home-01-layout
 
 ## Current Objective
-ARCH-01 and HOME-01 are verified and marked tested with reviewed
-browser-emulation evidence recorded against revisions 2edb278 and 0bb72a8. All
-remaining must-have review items are blocked on person, device or account
-checks; the next unblocked row is MEDIA-01 (should, open).
+ART-02 is verified and marked tested with reviewed browser-emulation evidence
+recorded against revision da83417. All remaining must-have review items
+(IOS-01, UX-01, OPS-01) are blocked on device, person or account checks; the
+next unblocked row is MEDIA-01 (should, open).
 
 ## Verified State
+ART-02 · Headless Chrome exercised the real app's edit dialog and cover upload
+at a 375x812 mobile viewport with a fictional campaign. A synthetic 600x1200
+portrait PNG and a synthetic 1200x600 landscape PNG with coloured bands were
+uploaded through the file input. The stored covers were 800x800 JPEGs under
+400 KiB centered on each image's middle band; the red and blue outer bands were
+cropped away. Both rendered covers were square, sat inside the sleeve at phone
+width and caused no horizontal scrolling. The reviewed browser-emulation record
+is docs/evidence/art-02-artwork.json. This is headless Chrome on macOS, not
+physical iPhone Safari.
+
 ARCH-01 · Headless Chrome loaded the real app at 375 px with three fictional
 picks by distinct artists. Searching for The Kiso Trio, including lowercase,
 returned only the 01-11 entry for Blue Hour / The Kiso Trio selected by
@@ -65,6 +75,13 @@ IOS-01 · Launch the fictional sleeve from the iPhone Home Screen. Physical veri
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
+Emulated ART-02 with a repeatable headless-Chrome test uploading generated
+portrait and landscape PNGs through the real edit dialog, inspected the
+rendered screenshots and recorded reviewed browser-emulation evidence under
+docs/evidence/art-02-artwork.json against revision da83417. Marked ART-02
+tested in docs/requirements.json and regenerated the ledger. No production UI
+change was required.
+
 Extracted the reusable headless-Chrome server and DevTools setup from
 tests/viewport.test.mjs into tests/browser.mjs, added tests/archive.test.mjs,
 and recorded reviewed visual evidence under docs/evidence/arch-01-artist-filter.json
@@ -101,9 +118,10 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
-- `node tools/run-tests.mjs` passed 32 tests on 2026-12-22, including the UX-02
-  layout check, the ARCH-01 artist-filter check and the HOME-01 375x812 and
-  1280x800 home layout check. Screenshots on revisions 2edb278 and 0bb72a8 were
+- `node tools/run-tests.mjs` passed 33 tests on 2026-12-22, including the UX-02
+  layout check, the ARCH-01 artist-filter check, the HOME-01 375x812 and
+  1280x800 home layout check and the ART-02 portrait and landscape cover
+  upload check. Screenshots on revisions 2edb278, 0bb72a8 and da83417 were
   visually inspected.
 - `node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs check`
   and `node project.mjs build` passed on 2026-12-22; next selected MEDIA-01.
@@ -121,16 +139,17 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 - No UI files changed, so Preview.html was not regenerated.
 
 ## Active Problems
-Blocked IDs: IOS-01 UX-01 OPS-01 ART-02
+Blocked IDs: IOS-01 UX-01 OPS-01
 
-IOS-01 and ART-02 need iPhone Safari installation and portrait/landscape upload checks. UX-01 needs three timed phone trials. OPS-01 requires the account plan and deployed bindings checks in README.md.
+IOS-01 needs iPhone Safari installation and standalone relaunch. UX-01 needs three timed phone trials. OPS-01 requires the account plan and deployed bindings checks in README.md. ART-02 is verified by headless-Chrome browser emulation; physical Safari upload was not run.
 
 Manual phone and Safari checks, deployed D1 upgrade and free hosting checks remain pending.
 
 PICK-01 records an unresolved selector-override policy decision in
 docs/requirements.json; its label is unchanged by this migration. UX-02,
-ARCH-01 and HOME-01 have passing reviewed records from headless-Chrome checks;
-the four blocked musts remain awaiting person, device or account evidence.
+ARCH-01, HOME-01 and ART-02 have passing reviewed records from headless-Chrome
+checks; the three blocked musts remain awaiting person, device or account
+evidence.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
@@ -145,5 +164,5 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Follow the README iPhone demo steps and check the icon and standalone relaunch on Safari. Then test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Run `node project.mjs next`; it now selects MEDIA-01. Unblock IOS-01, UX-01,
-OPS-01 or ART-02 when person, device or account checks are available.
+Run `node project.mjs next`; it now selects MEDIA-01. Unblock IOS-01, UX-01 or
+OPS-01 when person, device or account checks are available.

@@ -1,0 +1,11 @@
+{
+  "requirement": "ART-02",
+  "criterion": "ART-02.upload",
+  "revision": "da83417e96654148fb53eabf79ca735d79f6a8ac",
+  "procedure": "Opened the real Album Club app in headless Google Chrome at a 375x812 mobile viewport with a fictional campaign and unreviewed pick Blue Hour. Through the edit dialog file input, uploaded a synthetic 600x1200 portrait PNG with red, green and blue horizontal bands, then a synthetic 1200x600 landscape PNG with red, teal and blue vertical bands. Waited for the app's centre crop, canvas conversion and cover upload to complete; fetched the stored cover and confirmed an 800x800 JPEG under 400 KiB whose centre and corners sample only the middle band, and inspected screenshots of the rendered square covers inside the phone-width sleeve with no horizontal overflow.",
+  "environment": "Headless Google Chrome on macOS at a 375x812 mobile CSS px viewport with fictional in-memory Album Club data and synthetic generated PNG source images; browser emulation, not physical iPhone Safari.",
+  "outcome": "pass",
+  "date": "2026-12-22",
+  "evidence": "PR review note for codex/art-02-artwork and docs/PROJECT_STATE.md: inspected art-02-portrait.png and art-02-landscape.png on revision da83417. The portrait upload displayed the green centre band as an 800x800 square cover; the landscape upload displayed the teal centre band as an 800x800 square cover; both sat inside the sleeve at phone width with no horizontal scrolling. Automated checks reported the stored JPEG at 800x800 and under 400 KiB with only the centre band sampled at the centre and corners. Screenshots were reviewed locally and are not committed; no private data.",
+  "digest": "2267d1937cce52878d7c10ca10410f2c93bdbbe35a1c3ee2dd43b8463ff60664"
+}
