@@ -2,16 +2,26 @@
 
 Last updated: 2026-12-22
 Repository: Album Club
-Branch: codex/art-02-artwork
-Last known-good commit: 29e90ba Merge pull request #18 from Spencer-Norwick/codex/home-01-layout
+Branch: codex/media-01-originals
+Last known-good commit: fcfd102 Merge pull request #19 from Spencer-Norwick/codex/art-02-artwork
 
 ## Current Objective
-ART-02 is verified and marked tested with reviewed browser-emulation evidence
-recorded against revision da83417. All remaining must-have review items
-(IOS-01, UX-01, OPS-01) are blocked on device, person or account checks; the
-next unblocked row is MEDIA-01 (should, open).
+MEDIA-01 is implemented and verified: private photo originals use stable UUIDs
+with week, caption and credit metadata, Archive JSON exports them, restore
+preserves them, and media.mjs imports and resolves originals locally. All
+remaining must-have review items (IOS-01, UX-01, OPS-01) are blocked on device,
+person or account checks; the next unblocked row is BOOK-01 (should, open).
 
 ## Verified State
+MEDIA-01 · Automated acceptance tests add owner-created private photo references
+with stable UUIDs, export them in Archive JSON scoped to the selected campaign,
+preserve them through restore including older v2 snapshots without media, and
+resolve a test original from the private folder with media.mjs. The resolver
+rejects missing, duplicate, ambiguous, invalid and escaping references, and
+failed registration removes the imported original. ART-02 was re-verified
+after the shared worker.mjs input changed; its refreshed evidence digest
+confirmed the upload flow was unaffected.
+
 ART-02 · Headless Chrome exercised the real app's edit dialog and cover upload
 at a 375x812 mobile viewport with a fictional campaign. A synthetic 600x1200
 portrait PNG and a synthetic 1200x600 landscape PNG with coloured bands were
@@ -75,6 +85,15 @@ IOS-01 · Launch the fictional sleeve from the iPhone Home Screen. Physical veri
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
+Implemented MEDIA-01 with a campaign-scoped media table storing stable id, week,
+caption and credit; owner-only POST /api/media and DELETE /api/media/{id};
+visible-week media refs in GET /api/club and Archive JSON; restore support for
+optional media arrays; and local media.mjs add/resolve commands that keep
+private originals outside D1 and the Worker. Added tests/media.test.mjs,
+updated the registry criteria with a recorded criterionChanges reason, and
+refreshed ART-02 evidence after the worker input changed invalidated its prior
+digest.
+
 Emulated ART-02 with a repeatable headless-Chrome test uploading generated
 portrait and landscape PNGs through the real edit dialog, inspected the
 rendered screenshots and recorded reviewed browser-emulation evidence under
@@ -118,13 +137,15 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
-- `node tools/run-tests.mjs` passed 33 tests on 2026-12-22, including the UX-02
+- `node tools/run-tests.mjs` passed 35 tests on 2026-12-22, including the MEDIA-01
+  export/restore/resolver groups and the UX-02
   layout check, the ARCH-01 artist-filter check, the HOME-01 375x812 and
   1280x800 home layout check and the ART-02 portrait and landscape cover
-  upload check. Screenshots on revisions 2edb278, 0bb72a8 and da83417 were
+  upload check. Screenshots on revisions 2edb278, 0bb72a8 and bc172c6 were
   visually inspected.
-- `node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs check`
-  and `node project.mjs build` passed on 2026-12-22; next selected MEDIA-01.
+- `node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs check`,
+  `node project.mjs build` and `node project.mjs changes origin/main` passed on
+  2026-12-22 after refreshing the ART-02 digest; next selected BOOK-01.
 - MAP-02 · `node tools/run-tests.mjs` passed 30 tests including six
   `tests/evidence.test.mjs` groups covering migration round-trip, schema and
   cycle rejection, comment/partial/skipped/todo/duplicate/suite/failed-group
@@ -157,6 +178,9 @@ Edit docs/requirements.json only; regenerate docs/requirements.csv and
 docs/progress.md with node project.mjs build after a full test run. Manual
 results are reviewed JSON records under docs/evidence/; automated passing tests
 never satisfy manual criteria.
+Private photo originals never enter D1, the Worker or Git. The media table holds
+stable IDs and metadata only; media.mjs resolves originals from the restricted
+local folder and never relies on public share URLs.
 
 ## Release prerequisites
 Complete the README OPS-01 account and binding checks before release.
@@ -164,5 +188,5 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Follow the README iPhone demo steps and check the icon and standalone relaunch on Safari. Then test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Run `node project.mjs next`; it now selects MEDIA-01. Unblock IOS-01, UX-01 or
+Run `node project.mjs next`; it now selects BOOK-01. Unblock IOS-01, UX-01 or
 OPS-01 when person, device or account checks are available.
