@@ -11,19 +11,19 @@ flowchart TD
   C -->|read only| D[CLUB secret]
   C -->|prepared statements| E[(Private D1)]
   A -->|manual snapshot| F[JSON and CSV]
-  F --> G[Local book and recap tools / planned]
-  H[Private media folder / planned] --> G
+  F --> G[Local book, recap and media tools]
+  H[Private media folder] --> G
 ```
 
 ## Interfaces
 
-GET /api/club returns version 2, viewer index, display names, picks and reviews. POST /api/pick accepts week, title, artist and optional HTTPS link and note. POST /api/review accepts week, reaction and optional track. All use Authorization Bearer and JSON. Treat 400 as validation failure, 401 as missing or revoked membership, 403 as wrong selector, 409 as stale pick. Writes use a single SQL statement each. A review locks the album. Concurrent edits from the same listener currently use last write wins.
+GET /api/club returns version 2, viewer index, display names, picks, reviews and media references. POST /api/pick accepts week, title, artist and optional HTTPS link and note. POST /api/review accepts week, reaction and optional track. Owner-only POST /api/media accepts week, caption, credit and an optional UUID id; DELETE /api/media/{id} removes that reference. All use Authorization Bearer and JSON. Treat 400 as validation failure, 401 as missing or revoked membership, 403 as wrong selector or non-owner action, 409 as stale pick or unavailable media reference. Writes use a single SQL statement each. A review locks the album. Concurrent edits from the same listener currently use last write wins.
 
 ## Decisions
 
 1. Plain browser modules for the prototype. No package installation or build service. Keep the API independent so SvelteKit can replace the view later. Local Node SQLite exercises the production SQL through a D1-shaped adapter.
 2. D1 owns structured records. One pick per week and one review per week and listener. ISO dates and UTC edit times. Calendar uses the device's local Monday. Each campaign has stable member slots, Monday start and 1–52 weeks. The Worker sorts CLUB by permanent numeric ID before authentication. IDs 0 through 2 match the original database slots and v2 members array indexes. Never reassign IDs. Duplicate keys or incomplete ID sets disable API access.
-3. The public repository holds code, design tokens, original graphic assets and links to third-party references. No member content. Private media will live in a restricted folder with a local backup. Store file ID, week, caption and credit in a future media table. Never depend on public share URLs. Sheets can import CSV. No live sync. JSON preserves original strings. CSV protects formula-like cells with an apostrophe.
+3. The public repository holds code, design tokens, original graphic assets and links to third-party references. No member content. Private photo originals live in a restricted local folder with a local backup, outside the repository and the Worker. The media table stores stable file ID, week, caption and credit. JSON exports carry those references and local tools resolve them from the private folder. Never depend on public share URLs. Sheets can import CSV. No live sync. JSON preserves original strings. CSV protects formula-like cells with an apostrophe.
 4. The prototype remembers a bearer key in local storage. Rotate a lost key in the same member ID. Before real use review session storage, revocation, rate limits and the production origin. Do not log headers. No public user data, analytics, SMS, AI calls or paid services.
 
 ## Release target · December 28, 2026
@@ -36,7 +36,13 @@ Dec 28 · Release only after gates pass. Otherwise keep the existing private tra
 ## Sleeve revision · schema 2
 
 Run schema.sql again on existing stores to add assignments, themes and covers. GET /api/club v2 adds those assignment and theme rows and only week IDs for covers. The member with ID 0 administers POST /api/assign {week, member} and POST /api/theme {week, theme}. The Monday determines the month. Assignment overrides change editing rights while the pick retains its saved owner until another edit. The admin may also edit picks. Reviewed picks lock metadata but allow cover replacement.
-GET and PUT /api/cover/{week} carry authenticated JPEG bytes. Clients center crop to 800 square, reduce quality to fit 400 KiB, then upload separately after saving metadata. A failed upload leaves the pick intact. The Worker checks size and JPEG frame dimensions. D1 holds only the derivative. Personal photo originals remain a separate future feature. JSON v2 includes data URLs by week. CSV includes selector overrides and month theme.
+GET and PUT /api/cover/{week} carry authenticated JPEG bytes. Clients center crop to 800 square, reduce quality to fit 400 KiB, then upload separately after saving metadata. A failed upload leaves the pick intact. The Worker checks size and JPEG frame dimensions. D1 holds only the derivative. Personal photo originals remain separate private references. JSON v2 includes data URLs by week. CSV includes selector overrides and month theme.
+
+## Private photo references
+
+schema.sql adds media(campaign, id, week, caption, credit). POST /api/media is owner-only and accepts week, caption (1–500 characters) and credit (1–180 characters) plus an optional UUID id, defaulting to a generated UUID. The week must have a pick; reviewed weeks may carry references. DELETE /api/media/{id} removes a reference for the current campaign. GET /api/club returns references only for weeks visible to the viewer. Archive JSON exports include them; CSV is unchanged. restore accepts an optional media array in v2 snapshots so IDs survive recovery, while older v2 snapshots without media remain valid.
+
+Original photo bytes never go to D1 or the Worker. `node media.mjs add <origin> <owner-key> <private-folder> <photo> --week N --caption TEXT --credit TEXT` copies the original into the restricted folder as `<id>.<extension>` with owner-only permissions, then registers the metadata and removes the copy if registration fails. `node media.mjs resolve <snapshot.json> <private-folder>` validates exported UUIDs and resolves each ID to exactly one original inside the folder, refusing missing, duplicate, ambiguous or escaping paths. Keep the private folder and originals out of Git; private/ is ignored.
 
 ## Campaign access
 

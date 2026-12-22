@@ -2,6 +2,7 @@ import {masterReady,setMaster,recoverOwner} from './recovery.mjs'
 import {authenticate,cabinet,changeKey,digest,newKey} from './cabinet.mjs'
 import {rosterFor,joined,readable,changeMembership} from './membership.mjs'
 import {date} from './public/data.mjs'
+const mediaIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export function squareJpeg(b){
  if(b.length>409600||b[0]!==255||b[1]!==216||b.at(-2)!==255||b.at(-1)!==217)return false
  for(let i=2;i+9<b.length&&b[i]===255;){
@@ -105,12 +106,13 @@ export default {
   const canWrite=w=>self.active&&joined(self,w)
   if(path==='/api/club' && req.method==='GET'){
    const names=new Map((await directory()).map(m=>[m.id,m.name]))
-   const [p,r,a,t,c]=await db.batch([
+   const [p,r,a,t,c,m]=await db.batch([
     'SELECT week,title,artist,link,note,owner,updated FROM records WHERE campaign=? ORDER BY week',
     'SELECT week,member,reaction,track,updated FROM reactions WHERE campaign=? ORDER BY week',
     'SELECT week,member FROM selectors WHERE campaign=?',
     'SELECT month,theme FROM monthly WHERE campaign=?',
-    'SELECT week FROM artwork WHERE campaign=?'
+    'SELECT week FROM artwork WHERE campaign=?',
+    'SELECT id,week,caption,credit FROM media WHERE campaign=? ORDER BY week,id'
    ].map(sql=>db.prepare(sql).bind(id)))
    const visible=row=>visibleWeeks.includes(row.week)
    const months=new Set(visibleWeeks.map(w=>date(w,campaign).slice(0,7)))
@@ -120,6 +122,7 @@ export default {
    return json({version:2,...summary,visibleWeeks,participants,editableWeeks:visibleWeeks.filter(canWrite),
     membership:admin?entries:undefined,assignments:a.results.filter(x=>visible(x)&&participants[x.week].includes(x.member)),
     themes:t.results.filter(x=>months.has(x.month)),covers:c.results.filter(visible).map(x=>x.week),
+    media:m.results.filter(visible),
     me,members:entries.map((m,i)=>known.has(i)?names.get(m.id):''),picks,reviews})
   }
   const ownerSql='COALESCE((SELECT member FROM selectors WHERE campaign=? AND week=? AND member IN (SELECT value FROM json_each(?))),?)'
@@ -137,6 +140,33 @@ export default {
    if(!squareJpeg(new Uint8Array(jpeg)))return json({error:'Expected 800px square JPEG'},400)
    const result=await db.prepare('INSERT OR REPLACE INTO artwork SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=?) AND EXISTS(SELECT 1 FROM campaigns WHERE id=? AND roster=?) AND (?=0 OR ?='+ownerSql+')').bind(id,w,jpeg,id,w,id,roster,me,me,id,w,JSON.stringify(lineup(w)),rotation(w)).run()
    return result.meta.changes?json({saved:true}):json({error:'Pick missing or assignment changed'},403)
+  }
+  if(path==='/api/media'){
+   if(req.method!=='POST')return json({error:'Unknown action'},404)
+   if(!admin)return denied()
+   const body=await req.json().catch(()=>null)
+   const w=body?.week
+   const caption=typeof body?.caption==='string'?body.caption.trim():''
+   const credit=typeof body?.credit==='string'?body.credit.trim():''
+   if(!Number.isInteger(w)||w<1||w>campaign.weeks||!caption||caption.length>500||!credit||credit.length>180)
+    return json({error:'Check the week and required fields'},400)
+   const rawId=body.id??crypto.randomUUID()
+   if(typeof rawId!=='string'||!mediaIdPattern.test(rawId))return json({error:'Check the week and required fields'},400)
+   const mediaId=rawId.toLowerCase()
+   const pick=await db.prepare('SELECT 1 FROM records WHERE campaign=? AND week=?').bind(id,w).first()
+   if(!pick)return json({error:'Pick missing for that week'},409)
+   const result=await db.prepare('INSERT OR IGNORE INTO media (campaign,id,week,caption,credit) VALUES (?,?,?,?,?)')
+    .bind(id,mediaId,w,caption,credit).run()
+   return result.meta.changes?json({id:mediaId,week:w,caption,credit}):json({error:'Media ID already exists in this club'},409)
+  }
+  const mediaRef=path.match(/^\/api\/media\/([0-9a-fA-F-]{36})$/)
+  if(mediaRef){
+   if(req.method!=='DELETE')return json({error:'Unknown action'},404)
+   if(!admin)return denied()
+   const mediaId=mediaRef[1].toLowerCase()
+   if(!mediaIdPattern.test(mediaId))return json({error:'Media reference not found'},404)
+   const result=await db.prepare('DELETE FROM media WHERE campaign=? AND id=?').bind(id,mediaId).run()
+   return result.meta.changes?json({removed:true}):json({error:'Media reference not found'},404)
   }
   if(req.method!=='POST'||!['/api/pick','/api/review','/api/assign','/api/theme'].includes(path))return json({error:'Unknown action'},404)
   const body=await req.json().catch(()=>null)

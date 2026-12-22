@@ -434,18 +434,24 @@
       "order": 16,
       "dependencies": [],
       "decisions": [],
-      "paths": ["docs/architecture.md", "worker.mjs", "restore.mjs"],
-      "implementation": [],
+      "paths": ["docs/architecture.md", "worker.mjs", "schema.sql", "restore.mjs", "media.mjs", "tests/media.test.mjs", "README.md"],
+      "implementation": ["worker.mjs", "schema.sql", "restore.mjs", "media.mjs"],
       "inputs": [],
       "criteria": [
         {
           "key": "MEDIA-01.originals",
-          "method": "manual",
-          "expect": "Archive exports reference private photo originals by stable IDs and a test photo resolves.",
-          "procedure": "Export a fictional week with a private photo original and resolve the recorded stable ID from the private folder."
+          "method": "automated",
+          "expect": "Owners can reference private photo originals with stable IDs and week, caption and credit metadata; Archive JSON exports them, restore preserves them, and media.mjs resolves a test original from the private folder.",
+          "tests": [
+            {"file": "tests/media.test.mjs", "name": "MEDIA-01 owner references private photo originals with stable IDs and exports them"},
+            {"file": "tests/media.test.mjs", "name": "MEDIA-01 exported media references resolve a test photo from the private folder"}
+          ]
         }
       ],
-      "legacy": {"status": "open"}
+      "criterionChanges": {
+        "MEDIA-01.originals": "Implemented private photo references and replaced the placeholder manual check with automated export, restore and resolver acceptance tests."
+      },
+      "legacy": {"status": "tested"}
     },
     {
       "id": "MSG-01",

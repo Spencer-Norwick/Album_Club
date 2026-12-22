@@ -14,7 +14,7 @@ OPS-02,must,backup,tested,Restore a complete snapshot into an empty test databas
 OPS-03,must,identity,tested,Preserve authorship across changes to roster order,Reorder fixture and compare exported attribution
 OPS-04,must,admin,tested,Let the owner swap two future selectors without editing source,Swap weeks 7 and 8 and verify authorization
 THEME-01,should,calendar,tested,Allow an optional monthly theme,Verify February boundary
-MEDIA-01,should,archive,open,Reference private photo originals with stable IDs,Export and resolve a test photo
+MEDIA-01,should,archive,tested,Reference private photo originals with stable IDs,Export and resolve a test photo
 MSG-01,could,reminder,open,Offer opt-in weekly email only at zero cost,Verify opt-out and deduplication with a fake sender
 BOOK-01,should,publishing,open,Generate a printable spread from one exported week,Check three reactions in PDF
 WRAP-01,should,publishing,open,Generate a recap from exported data without hosting access,Run offline against sample JSON
