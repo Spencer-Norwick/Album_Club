@@ -1,4 +1,4 @@
-# Album Club 2027
+# Album Club
 
 [Feature map](docs/progress.md) · Run `node project.mjs build` after editing the requirements. Use `node project.mjs status --json` for this checkout.
 
@@ -10,7 +10,7 @@ Run `node --test` for SQLite and API checks. Run `node check.mjs must open` to f
 
 ## Staging only
 
-Use a free Worker and empty free D1 database. Default and branch preview Workers share album-club-dev. Use fictional records only. The production environment has a separate binding. Apply schema.sql to album-club-dev for staging. Configure CLUB as a Worker secret containing a JSON array of three objects with id, name and key fields. Use unique private random keys of at least 32 bytes. Never use local demo keys. Before upgrading, add numeric IDs 0, 1 and 2 in the original database roster order. ID 0 administers the club. Keep IDs with their people through reordering and key rotation. Missing or invalid IDs cause HTTP 503. No database changes are needed. Restore original order before rolling back to older code. Deploy only public/ as static assets alongside worker.mjs. Verify unauthorized reads fail, each selector can pick and exports match a fresh read. Review release gates before real use.
+Use a free Worker and empty free D1 database. Default and branch preview Workers share album-club-dev. Use fictional records only. The production environment has a separate binding. Apply schema.sql to album-club-dev for staging. Configure CLUB as a Worker secret containing a JSON array of three objects with id, name and key fields. Use unique private random keys of at least 32 bytes. Never use local demo keys. Before upgrading, add numeric IDs 0, 1 and 2 in the original database roster order. ID 0 administers the club. Keep IDs with their people through reordering and key rotation. Missing or invalid IDs cause HTTP 503. Pause writes and reapply schema.sql before switching Workers. Restore original order before rolling back to older code. Deploy only public/ as static assets alongside worker.mjs. Verify unauthorized reads fail, each selector can pick and exports match a fresh read. Review release gates before real use.
 
 ## Sleeve revision
 
@@ -21,3 +21,9 @@ Use member ID 0 to change assignment and theme. Click the selector name or theme
 Use **Archive → Export JSON** in the signed-in app. Keep the download private. With Node 24.2+ and a trusted version 2 export, run `node restore.mjs exports/snapshot.json restored.sqlite` using your download path. Choose a new file or an empty Album Club database. The command refuses populated club tables and rolls back failed imports.
 
 The restore copies picks, reviews, selector overrides, themes and JPEG covers. Keep the JSON to match each member to their permanent ID (their zero-based position in the exported members array). The schedule uses those IDs and the overrides. Member keys are configured separately. CSV and the standalone Preview's incomplete sample records are unsuitable for recovery. This command only writes local SQLite.
+
+## Clubs and member keys
+
+Run `node local.mjs` and sign in with A to try the owner controls. **Issue key** creates a new listener. Copy the key before dismissing it and keep it private. Reuse the listener in **New club** for every campaign they join. Choose a name or theme, first Monday, duration of 1–52 weeks and at least one other listener. The owner always participates. Rosters are fixed at creation. **My clubs** lists only joined campaigns, including past and upcoming ones. Past records remain editable under the same rules. Archive exports cover the selected campaign only. Preview.html remains a single fictional sleeve demo.
+
+The original three CLUB entries retain access to campaign 1. Reapplying schema.sql imports legacy records into that campaign. Back up first and pause writes during migration. The old tables do not receive subsequent edits. New listener keys are shown once and only their digests are stored in D1. Key replacement for issued listeners is not yet available in the UI. A local restore of another campaign creates disabled listener credentials and reserves slot zero for the owner. Never point an unrelated roster at restored data.

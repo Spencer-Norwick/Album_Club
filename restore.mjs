@@ -20,16 +20,19 @@ function coverBytes(url){
 
 export function restore(db,snapshot){
  if(snapshot?.version!==2)throw Error('Expected snapshot version 2')
- const {members,covers,artwork}=snapshot
- if(!Array.isArray(members)||members.length!==3||!members.every(name=>typeof name==='string'))
-  throw Error('Expected three members in original roster order')
+ const {members,covers,artwork,id=1,weeks=52,start='2027-01-04',name='Album Club 2027'}=snapshot
+ if(!Number.isSafeInteger(id)||id<1||typeof name!=='string'||typeof start!=='string'||new Date(start).getUTCDay()!==1||
+    new Date(start).toISOString().slice(0,10)!==start||!Number.isInteger(weeks)||weeks<1||weeks>52||
+    (id===1&&(weeks!==52||start!=='2027-01-04')))throw Error('Invalid campaign')
+ if(!Array.isArray(members)||(id===1?members.length!==3:members.length<2)||!members.every(name=>typeof name==='string'))
+  throw Error('Expected members in original roster order')
  if(!Array.isArray(covers)||!artwork||typeof artwork!=='object'||Array.isArray(artwork)||
     Object.keys(artwork).length!==covers.length)throw Error('Incomplete cover index')
- const validWeek=w=>Number.isInteger(w)&&w>=1&&w<=52
+ const validWeek=w=>Number.isInteger(w)&&w>=1&&w<=weeks
  db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE')
  try{
   db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
-  for(const table of [...Object.keys(columns),'covers']){
+  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','listeners','campaigns WHERE id<>1']){
    if(db.prepare('SELECT 1 FROM '+table+' LIMIT 1').get())throw Error('Target club tables must be empty')
   }
   for(const [table,fields] of Object.entries(columns)){
@@ -51,6 +54,20 @@ export function restore(db,snapshot){
    if(!validWeek(week))throw Error('Invalid cover week')
    insertCover.run(week,coverBytes(artwork[week]))
   }
+  // Legacy tables validate references before moving a non-original snapshot.
+  if(id!==1){
+   const roster=[0]
+   for(const listener of members.slice(1)){
+    const uuid=crypto.randomUUID()
+    db.prepare('INSERT INTO listeners VALUES(?,?,?)').run(uuid,listener,'disabled-'+uuid)
+    roster.push(uuid)
+   }
+   db.prepare('INSERT INTO campaigns VALUES(?,?,?,?,?)').run(id,name,start,weeks,JSON.stringify(roster))
+  }
+  for(const [source,target] of Object.entries({picks:'records',reviews:'reactions',assignments:'selectors',themes:'monthly',covers:'artwork'})){
+   db.prepare('INSERT INTO '+target+' SELECT ?,* FROM '+source).run(id)
+  }
+  if(id!==1)db.exec('DELETE FROM covers; DELETE FROM reviews; DELETE FROM picks; DELETE FROM assignments; DELETE FROM themes')
   db.exec('COMMIT')
  }catch(error){
   db.exec('ROLLBACK')

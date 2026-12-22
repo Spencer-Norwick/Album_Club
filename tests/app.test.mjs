@@ -111,3 +111,37 @@ test('OPS-02 restores all v2 tables atomically into an empty database',async t=>
  }
  assert.deepEqual(db.prepare('SELECT week,jpeg FROM covers').all().map(r=>[r.week,Buffer.from(r.jpeg)]),[[7,jpeg]])
 })
+
+test('CLUB-01 one key opens only joined campaigns, including history',async()=>{
+ const db=local()
+ const request=(key,path,body,id=1)=>worker.fetch(new Request('https://example.org/api/'+path,{
+  method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'X-Campaign':String(id)},body:JSON.stringify(body)
+ }),db)
+ const {key,id}=await (await request('A','keys',{name:'River'})).json()
+ assert.equal((await request(key,'club')).status,403)
+ const spec={name:'Late nights',start:'2028-07-03',weeks:6,members:[id]}
+ assert.equal((await request('B','campaigns',spec)).status,403)
+ const room=(await (await request('A','campaigns',spec)).json()).id
+ assert.equal((await request('A','pick',album,room)).status,200)
+ assert.equal((await request(key,'review',{week:1,reaction:'Warm'},room)).status,200)
+ assert.equal((await request(key,'pick',{...album,week:2},room)).status,200)
+ for(const [route,data] of [['club'],['cover/1'],['review',{week:1,reaction:'Hidden'}],['pick',album]]){
+  assert.equal((await request('B',route,data,room)).status,403)
+ }
+ await request('A','campaigns',{...spec,start:'2025-01-06',members:[1,id]})
+ const list=await (await request(key,'campaigns')).json()
+ assert.equal(list.campaigns.length,2)
+ assert.equal(list.directory,undefined)
+ assert.equal((await (await request('B','campaigns')).json()).campaigns.some(c=>c.id===room),false)
+ const view=await (await request(key,'club',undefined,room)).json()
+ assert.deepEqual(view.members,['Listener A','River'])
+ const restored=new DatabaseSync(':memory:')
+ const {restore}=await import('../restore.mjs')
+ restore(restored,{...view,artwork:{}})
+ assert.equal(restored.prepare('SELECT count(*) AS n FROM records WHERE campaign=1').get().n,0)
+ assert.equal(restored.prepare('SELECT count(*) AS n FROM records WHERE campaign=2').get().n,2)
+ restored.close()
+ assert.equal(rows(view).length,12)
+ assert.equal(rows(view)[0][0],spec.start)
+ assert.equal((await (await request('A','club')).json()).picks.length,0)
+})

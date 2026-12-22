@@ -54,3 +54,15 @@ h2{margin:10px 0 4px}.actions{gap:5px}.actions>*{font-size:14px;padding:13px 12p
 .tiles{display:grid;gap:12px;margin-top:12px}.tiles>button{padding:20px 24px;min-height:114px}#theme{padding-right:36%}#last img{max-width:72px}
 }
 @media(max-width:560px){nav{width:100%}#account{margin-left:auto}header{padding-bottom:10px}}
+#clubs{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#clubs:not(:empty){margin-bottom:24px;padding:14px 0;border-block:1px solid var(--ink)}
+#clubs label{flex:1 1 280px;min-width:0;margin:0;font-size:13px}
+#switch{width:100%;margin:4px 0 0}
+fieldset{min-width:0;border:1px solid;border-radius:12px}
+fieldset input{width:auto}
+fieldset label,.slip{overflow-wrap:anywhere}
+.slip{padding:22px;background:var(--butter);border-radius:16px;margin-bottom:20px}
+.slip code{display:block;user-select:all}
+nav{flex-wrap:wrap}
+#account{overflow-wrap:anywhere;max-width:100%}
+.brass{display:block;width:84px;margin:6px 0 16px;fill:#c18d35;stroke:var(--ink);stroke-width:1.5}

@@ -1,29 +1,19 @@
 # Project State
 
-2026-12-22 · Album_Club · codex/ops-02-snapshot-restore
-Baseline 815415f · Stable member IDs
-
 ## Current Objective
-OPS-02 restores v2 snapshots into empty local SQLite databases while preserving OPS-03 member IDs.
+CLUB-01 gives each listener one key for all joined campaigns.
 
 ## Verified State
-The Worker uses permanent numeric IDs matching v2 indexes. SQLite and exports retain their existing formats.
+14 Node tests passed. Automated Chrome at 375 and 1280 px exercised owner key issuance, campaign creation, listener login and past archive access without horizontal overflow.
 
 ## Recent Progress
-Added transactional restore of picks, reviews, assignments, themes and JPEG covers. Populated targets are refused.
-
-- Added an explicit preview DB binding to album-club-dev after the Workers check failed on PR #6. Default and production bindings remain unchanged.
-
-## Validation
-- All 13 Node tests passed, including identical CSV and club data after reorder and key rotation, review updates and invalid configuration rejection.
-- A fictional reversed roster round-tripped through the CLI. API data and JPEG bytes matched. The suite also verifies rollback on an orphan review.
-- Automated Chrome with a reversed fictional roster showed Home and Archive at 375 and 1280 px without horizontal overflow.
+Integrated OPS-02 local restore and retained OPS-03 original IDs. Tested denied cross-club reads, writes and cover requests, variable schedules and two-member restore.
 
 ## Active Problems
-Manual phone trials, deployed D1 and free hosting remain unverified.
+Manual Safari and phone trials, deployed D1 migration and free hosting checks remain pending. Issued keys have no self-service recovery or rotation.
 
 ## Decisions and Constraints
-Before rollout, add IDs in original roster order per README. Restore that order before rollback. No deployment performed.
+The owner participates in every club. Fixed membership grants access to the whole campaign. No deployment or invitations.
 
 ## Next Action
-Verify OPS-01 free hosting before release.
+Test schema migration on a fictional D1 copy before rollout. Verify key recovery and revocation before real use.
