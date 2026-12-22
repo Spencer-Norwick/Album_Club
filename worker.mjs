@@ -1,3 +1,4 @@
+import {authenticate,cabinet,changeKey,digest,newKey} from './cabinet.mjs'
 import {rosterFor,joined,readable,changeMembership} from './membership.mjs'
 import {date} from './public/data.mjs'
 export function squareJpeg(b){
@@ -31,12 +32,22 @@ export default {
   if(!original)return json({error:'Club not configured'},503)
   const db=env.DB
   const token=req.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1]
-  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),n=>n.toString(16).padStart(2,'0')).join('')
-  const viewer=original.find(m=>m.key===token)??(token&&await db.prepare('SELECT id FROM listeners WHERE digest=?').bind(await digest(token)).first())
+  const viewer=await authenticate(db,original,token)
   if(!viewer)return json({error:'Check your member key'},401)
   const admin=viewer.id===0
   const denied=()=>json({error:'Access denied'},403)
   const directory=async()=>original.map(({id,name})=>({id,name})).concat((await db.prepare('SELECT id,name FROM listeners').all()).results)
+  if(path==='/api/keys'&&req.method==='GET'){
+   if(!admin)return denied()
+   return json({listeners:await cabinet(db,await directory())})
+  }
+  if(path==='/api/keys/change'&&req.method==='POST'){
+   if(!admin)return denied()
+   const input=await req.json().catch(()=>null)
+   if(input?.id===0)return denied()
+   const result=await changeKey(db,await directory(),input)
+   return result?json(result):json({error:'Key unavailable or changed. Reopen the cabinet.'},409)
+  }
   if(path==='/api/campaigns'&&req.method==='GET'){
    const campaigns=(await db.prepare('SELECT * FROM campaigns ORDER BY start DESC,id DESC').all()).results
     .filter(c=>rosterFor(c).some(m=>m.id===viewer.id&&m.history!=='revoke'))
@@ -49,7 +60,7 @@ export default {
    const name=typeof input?.name==='string'&&input.name.trim()
    if(!name||name.length>80)return json({error:'Enter a name up to 80 characters'},400)
    if(path==='/api/keys'){
-    const id=crypto.randomUUID(),key=crypto.randomUUID()+crypto.randomUUID()
+    const id=crypto.randomUUID(),key=newKey()
     await db.prepare('INSERT INTO listeners VALUES(?,?,?)').bind(id,name,await digest(key)).run()
     return json({id,key})
    }

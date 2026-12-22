@@ -18,7 +18,7 @@ Reload resets edits. Keep the Mac awake and the server running at the same addre
 
 ## Staging only
 
-Use a free Worker and empty free D1 database. Default and branch preview Workers share album-club-dev. Use fictional records only. The production environment has a separate binding. Apply schema.sql to album-club-dev for staging. Configure CLUB as a Worker secret containing a JSON array of three objects with id, name and key fields. Use unique private random keys of at least 32 bytes. Never use local demo keys. Before upgrading, add numeric IDs 0, 1 and 2 in the original database roster order. ID 0 administers the club. Keep IDs with their people through reordering and key rotation. Missing or invalid IDs cause HTTP 503. Pause writes and reapply schema.sql before switching Workers. Restore original order before rolling back to older code. Deploy only public/ as static assets alongside worker.mjs. Verify unauthorized reads fail, each selector can pick and exports match a fresh read. Review release gates before real use.
+Use a free Worker and empty free D1 database. Default and branch preview Workers share album-club-dev. Use fictional records only. The production environment has a separate binding. Apply schema.sql to album-club-dev for staging. Configure CLUB as a Worker secret containing a JSON array of three objects with id, name and key fields. Use unique private random keys of at least 32 bytes. Never use local demo keys. Before upgrading, add numeric IDs 0, 1 and 2 in the original database roster order. ID 0 administers the club. Keep IDs with their people through reordering and key rotation. Missing or invalid IDs cause HTTP 503. Pause writes and reapply schema.sql before switching Workers. Do not roll back to Workers that ignore key_state. Deploy only public/ as static assets alongside worker.mjs. Verify unauthorized reads fail, each selector can pick and exports match a fresh read. Review release gates before real use.
 
 ## Sleeve revision
 
@@ -34,7 +34,7 @@ The restore copies picks, reviews, selector overrides, themes and JPEG covers. K
 
 Run `node local.mjs` and sign in with A to try the owner controls. **Issue key** creates a new listener. Copy the key before dismissing it and keep it private. Reuse the listener in **New club** for every campaign they join. Choose a name or theme, first Monday, duration of 1–52 weeks and at least one other listener. The owner always participates. Use **Members** to change a lineup. **My clubs** lists only joined campaigns, including past and upcoming ones. Former members have read-only access to any history you keep available. Archive exports cover the selected campaign only. Preview.html remains a single fictional sleeve demo.
 
-The original three CLUB entries start as members of campaign 1. Reapplying schema.sql imports legacy records into that campaign. Back up first and pause writes during migration. The old tables do not receive subsequent edits. New listener keys are shown once and only their digests are stored in D1. Key replacement for issued listeners is not yet available in the UI. A local restore of another campaign creates disabled listener credentials and reserves slot zero for the owner. Never point an unrelated roster at restored data.
+The original three CLUB entries start as members of campaign 1. Reapplying schema.sql imports legacy records into that campaign. Back up first and pause writes during migration. The old tables do not receive subsequent edits. New listener keys are shown once and only their digests are stored in D1. Use Key Cabinet to replace a lost key. A local restore of another campaign creates disabled listener credentials and reserves slot zero for the owner. Never point an unrelated roster at restored data.
 
 ### Changing membership
 
@@ -42,4 +42,10 @@ Select the club and open **Members** as owner. For a new listener, issue a key f
 
 When removing a listener, choose their last included week. Saving immediately ends editing. Keep only their member weeks, keep everything from week 1 through their last week, or revoke access to this club. **Change history access** lets you revise that choice later. Rejoining starts a new period after the last one. Member-only access skips gaps. Access changes cannot recall information already viewed or downloaded.
 
-Use an owner JSON export for recovery. Member downloads are personal copies. Existing v2 backups remain supported. No additional schema change is needed after CLUB-01.
+Use an owner JSON export for recovery. Member downloads are personal copies. Existing v2 backups remain supported. Reapply schema.sql before enabling Key Cabinet.
+
+### Owner’s Key Cabinet
+
+Sign in as owner and open **Key Cabinet** to see each listener’s status and club permissions. Select a listener’s action and confirm it. **Suspend** pauses access across all clubs. **Resume** restores the same key. **Revoke** permanently retires the key. **Reissue** activates a new key and immediately retires any previous one, even when the listener was suspended. Copy the replacement before dismissing it. The cabinet cannot display existing keys.
+
+These controls preserve weekly permissions, selection turns, attribution and history. Use **Members** for changes in a single club. The owner key stays in the CLUB secret and must be rotated there. Archive JSON excludes credentials. After restoring campaign 1, reissue listener keys before use. A backup of the complete database includes private credential state and must be protected separately.
