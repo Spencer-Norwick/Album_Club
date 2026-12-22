@@ -83,3 +83,31 @@ test('OPS-03 ambiguous rosters fail closed',async()=>{
   assert.equal(response.status,503)
  }
 })
+import {DatabaseSync} from 'node:sqlite'
+test('OPS-02 restores all v2 tables atomically into an empty database',async t=>{
+ const {restore}=await import('../restore.mjs')
+ const db=new DatabaseSync(':memory:')
+ t.after(()=>db.close())
+ const jpeg=readFileSync('docs/art/blue.jpg')
+ const updated='2027-01-08T12:00:00.000Z'
+ const snapshot={
+  version:2,members:['Listener A','Listener B','Listener C'],me:2,
+  picks:[7,1].map(week=>({...album,week,owner:week===7?1:0,link:'',note:'🎵\nEncore',updated})),
+  reviews:[2,0].map(member=>({week:7,member,reaction:'Again!',track:'Intro',updated})),
+  assignments:[{week:8,member:0},{week:7,member:1}],
+  themes:[{month:'2027-02',theme:'Blue'}],
+  covers:[7],artwork:{7:'data:image/jpeg;base64,'+jpeg.toString('base64')}
+ }
+ assert.throws(()=>restore(db,{...snapshot,version:3}),/version/i)
+ assert.throws(()=>restore(db,{...snapshot,artwork:{}}),/cover/i)
+ const orphan={...snapshot.reviews[0],week:9}
+ assert.throws(()=>restore(db,{...snapshot,reviews:[...snapshot.reviews,orphan]}),/foreign key/i)
+ restore(db,JSON.parse(JSON.stringify(snapshot)))
+ assert.throws(()=>restore(db,snapshot),/empty/i)
+ for(const table of ['picks','reviews','assignments','themes']){
+  const actual=db.prepare('SELECT * FROM '+table+' ORDER BY 1,2').all().map(row=>({...row}))
+  const expected=snapshot[table].toSorted((a,b)=>table==='themes'?a.month.localeCompare(b.month):a.week-b.week||(a.member??0)-(b.member??0))
+  assert.deepEqual(actual,expected)
+ }
+ assert.deepEqual(db.prepare('SELECT week,jpeg FROM covers').all().map(r=>[r.week,Buffer.from(r.jpeg)]),[[7,jpeg]])
+})

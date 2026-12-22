@@ -14,4 +14,10 @@ Use a free Worker and empty free D1 database. Default and branch preview Workers
 
 ## Sleeve revision
 
-Use member ID 0 to change assignment and theme. Click the selector name or theme tile. Edit album includes a file picker. Reapply schema.sql before updating an existing database. The standalone demo is week two, with fictional data and memory-only edits. JSON embeds images. Leave Preview.html at the root alongside docs/ and public/ when viewing the board. Six automated groups cover the API and a simulated demo DOM. Browser layout, Safari upload and deployed D1 checks are pending.
+Use member ID 0 to change assignment and theme. Click the selector name or theme tile. Edit album includes a file picker. Reapply schema.sql before updating an existing database. The standalone demo is week two, with fictional data and memory-only edits. JSON embeds images. Leave Preview.html at the root alongside docs/ and public/ when viewing the board. Automated tests cover the API, restore and simulated browser views. Browser layout, Safari upload and deployed D1 checks are pending.
+
+## Restore an Archive backup locally
+
+Use **Archive → Export JSON** in the signed-in app. Keep the download private. With Node 24.2+ and a trusted version 2 export, run `node restore.mjs exports/snapshot.json restored.sqlite` using your download path. Choose a new file or an empty Album Club database. The command refuses populated club tables and rolls back failed imports.
+
+The restore copies picks, reviews, selector overrides, themes and JPEG covers. Keep the JSON to match each member to their permanent ID (their zero-based position in the exported members array). The schedule uses those IDs and the overrides. Member keys are configured separately. CSV and the standalone Preview's incomplete sample records are unsuitable for recovery. This command only writes local SQLite.
