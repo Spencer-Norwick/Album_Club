@@ -492,10 +492,20 @@
       "order": 18,
       "dependencies": [],
       "decisions": [],
-      "paths": ["docs/architecture.md", "public/data.mjs"],
-      "implementation": [],
+      "paths": ["docs/architecture.md", "public/data.mjs", "book.mjs", "tests/book.test.mjs", "tests/book-fixture.mjs", "README.md"],
+      "implementation": ["book.mjs"],
       "inputs": [],
       "criteria": [
+        {
+          "key": "BOOK-01.generate",
+          "method": "automated",
+          "expect": "book.mjs renders a self-contained 297mm x 210mm spread from an existing version 2 export with week, date, title, artist, selector, selection note, monthly theme, artwork or a fallback, and three attributed reactions with optional favorite tracks; it escapes special characters, fits long content, writes a one-page PDF through local Chrome, and rejects invalid files, versions, weeks, missing picks and unsafe overwrites.",
+          "tests": [
+            {"file": "tests/book.test.mjs", "name": "BOOK-01 validates exports, selects a week and renders editorial spread HTML"},
+            {"file": "tests/book.test.mjs", "name": "BOOK-01 handles missing artwork, long reactions and special characters without breaking the spread"},
+            {"file": "tests/book.test.mjs", "name": "BOOK-01 generates a print-ready PDF from the command line and rejects invalid input"}
+          ]
+        },
         {
           "key": "BOOK-01.spread",
           "method": "manual",
@@ -503,7 +513,7 @@
           "procedure": "Check three reactions in the generated PDF for a fictional exported week."
         }
       ],
-      "legacy": {"status": "open"}
+      "legacy": {"status": "tested"}
     },
     {
       "id": "WRAP-01",

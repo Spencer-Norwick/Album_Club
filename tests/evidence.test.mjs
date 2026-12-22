@@ -69,7 +69,7 @@ test('MAP-02 migrate the ledger and preserve fields, statuses and filters', ()=>
   assert.equal(render(rows), readFileSync('docs/progress.md', 'utf8'))
   assert.deepEqual(parse(csv), rows)
   assert.deepEqual(rows.filter(row=>matches(row, ['must','review'])).map(row=>row.id), ['OPS-01'])
-  assert.deepEqual(rows.filter(row=>matches(row, ['should','open'])).map(row=>row.id), ['BOOK-01','WRAP-01'])
+  assert.deepEqual(rows.filter(row=>matches(row, ['should','open'])).map(row=>row.id), ['WRAP-01'])
   const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   for (const entry of registry.items) {
     for (const criterion of entry.criteria) {

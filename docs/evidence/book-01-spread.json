@@ -1,0 +1,11 @@
+{
+  "requirement": "BOOK-01",
+  "criterion": "BOOK-01.spread",
+  "revision": "dfaef57d7e6cb57fc22c9f524c3c66f3e0440517",
+  "procedure": "Generated the fictional week 2 Blue Hour export from tests/book-fixture.mjs and ran node book.mjs exports/book-01-week-02.json 2 exports/book-01-week-02.pdf. Rendered the entire single-page PDF to PNG at 144 and 300 dpi, inspected the complete page and 300 dpi artwork and typography crops, checked margins, attribution, artwork resolution, clipping and print readability, and extracted text with Ghostscript.",
+  "environment": "Local Node.js 26.9.0 and headless Google Chrome 159 on macOS with Poppler pdfinfo/pdftoppm and Ghostscript; fictional version 2 Album Club export using the repository's Blue Hour artwork. Offline PDF render review, not a physical printer proof.",
+  "outcome": "pass",
+  "date": "2026-12-22",
+  "evidence": "PR review note for codex/book-01 and docs/PROJECT_STATE.md: the generated PDF is one A4 landscape page (841.92 x 594.96 pts, 467686 bytes) with selectable embedded fonts and only the 800x800 exported artwork embedded as raster. Visual inspection of the full page and 300 dpi crops confirmed Week 02, January 11 2027, Blue Hour by The Kiso Trio, selector Maya Chen, the January After dark theme, the selection note and three clearly attributed reactions: Alex Rowan with favorite track Harbour Light, Maya Chen with no track shown, and Theo Brooks with favorite track After the Rain. Typography remained crisp and readable, margins and columns were balanced, and no text, artwork or attribution was clipped or overlapped. Ghostscript text extraction and rendering completed without errors. Local PDF and preview PNGs remain ignored; no private data is committed.",
+  "digest": "c6303886e4e85e310bc2bfc8d9a6cddec04364e103b6b57c54012d1317e58e36"
+}

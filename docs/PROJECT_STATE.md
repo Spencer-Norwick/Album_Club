@@ -2,14 +2,25 @@
 
 Last updated: 2026-12-22
 Repository: Album Club
-Branch: codex/iphone-verification
-Last known-good commit: d3ae147 Merge pull request #20 from Spencer-Norwick/codex/media-01-originals
+Branch: codex/book-01
+Last known-good commit: 2e7b18a Merge pull request #21 from Spencer-Norwick/codex/iphone-verification
 
 ## Current Objective
-The iPhone launch and reaction checks passed. OPS-01 is the only must-have
-still in review. BOOK-01 is the next unblocked development task.
+BOOK-01 is implemented, visually verified and marked tested. WRAP-01 is the
+next unblocked development row. OPS-01 remains the only blocked must-have.
 
 ## Verified State
+BOOK-01 · Generated the fictional week 2 Blue Hour spread from an existing
+version 2 Archive JSON export at commit dfaef57. The PDF is one A4 landscape
+page with embedded fonts, the exported 800x800 artwork and only that artwork
+as a raster resource. Full-page 144 dpi and detail 300 dpi renders confirmed
+the week and date, album and artist, selector, selection note, monthly theme,
+three attributed reactions with available favorite tracks, legible print
+typography, balanced margins and no clipping or overlap. Automated tests also
+exercise the HTML content, missing-artwork fallback, long reactions and
+special characters at spread dimensions, PDF command-line output, and rejected
+invalid inputs. The reviewed manual record is docs/evidence/book-01-spread.json.
+
 MEDIA-01 · Automated acceptance tests add owner-created private photo references
 with stable UUIDs, export them in Archive JSON scoped to the selected campaign,
 preserve them through restore including older v2 snapshots without media, and
@@ -89,6 +100,19 @@ issues were reported. See docs/evidence/ux-01-reaction-time.json.
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
+Implemented BOOK-01 in `book.mjs`: `node book.mjs <export.json> <week>
+<output.pdf>` validates an existing version 2 Archive JSON export, resolves the
+week date, selector, theme, note, artwork and attributed reactions, and prints
+one offline A4 landscape PDF through local headless Chrome. Long content is
+fitted inside the fixed page, missing or unsafe artwork uses a vector Album
+Club fallback sleeve, and user strings are HTML-escaped. Added
+`tests/book.test.mjs` and the fictional `tests/book-fixture.mjs` fixture,
+updated README and architecture notes, and registered the BOOK-01 automated
+acceptance criterion while preserving the original manual PDF criterion.
+Generated the fictional week 2 proof from commit dfaef57, inspected the
+complete page and 300 dpi crops, recorded docs/evidence/book-01-spread.json
+and marked BOOK-01 tested.
+
 Recorded the two physical iPhone checks against d3ae147, marked IOS-01 and
 UX-01 tested and documented the demo reset control. No app behavior changed.
 
@@ -144,6 +168,15 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- On 2026-12-22 `node tools/run-tests.mjs` passed 38 tests, including the
+  BOOK-01 HTML validation, missing-artwork/long-content headless Chrome layout
+  and command-line PDF generation checks. `node project.mjs build`,
+  `node check.mjs`, `node project.mjs check` and
+  `node project.mjs changes origin/main` passed for the BOOK-01 checkpoint.
+- `node tools/evidence.mjs validate`, `node project.mjs build`,
+  `node check.mjs`, `node project.mjs check` and
+  `node project.mjs changes origin/main` passed after recording the BOOK-01
+  manual evidence. The ledger shows 24 tested, 1 review and 2 open.
 - On 2026-12-22 both iPhone evidence records passed validation. All 35 automated
   tests passed, along with `node project.mjs build`, `node check.mjs` and
   `node project.mjs check`. The ledger shows 21 of 22 must-haves tested.
@@ -197,5 +230,6 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Verify OPS-01 against the target Cloudflare account when access is available.
-Until then, `node project.mjs next` selects BOOK-01 for a printable weekly spread.
+Take WRAP-01, the next unblocked development row, when work resumes on the
+post-BOOK-01 queue. OPS-01 remains blocked until target Cloudflare account
+access is available.

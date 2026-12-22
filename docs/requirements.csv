@@ -16,7 +16,7 @@ OPS-04,must,admin,tested,Let the owner swap two future selectors without editing
 THEME-01,should,calendar,tested,Allow an optional monthly theme,Verify February boundary
 MEDIA-01,should,archive,tested,Reference private photo originals with stable IDs,Export and resolve a test photo
 MSG-01,could,reminder,open,Offer opt-in weekly email only at zero cost,Verify opt-out and deduplication with a fake sender
-BOOK-01,should,publishing,open,Generate a printable spread from one exported week,Check three reactions in PDF
+BOOK-01,should,publishing,tested,Generate a printable spread from one exported week,Check three reactions in PDF
 WRAP-01,should,publishing,open,Generate a recap from exported data without hosting access,Run offline against sample JSON
 ART-01,must,api,tested,Store only authenticated 800px square JPEG covers up to 400 KiB,automated
 ART-02,must,ui,tested,Fit uploaded artwork automatically on the phone,Check portrait and landscape uploads on Safari

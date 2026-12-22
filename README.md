@@ -32,6 +32,16 @@ Use **Archive → Export JSON** as the owner for a restorable backup. Keep the d
 
 The restore copies picks, reviews, selector overrides, themes and JPEG covers. Keep the JSON to match each member to their permanent ID (their zero-based position in the exported members array). The schedule uses those IDs and the overrides. Member keys are configured separately. CSV and the standalone Preview's incomplete sample records are unsuitable for recovery. This command only writes local SQLite.
 
+## Print a weekly spread
+
+With Node 24.2+ and an installed Chrome (set `CHROME_PATH` if it is outside the usual locations), turn one week from an existing version 2 Archive JSON export into a printable A4 landscape PDF spread:
+
+```sh
+node book.mjs exports/snapshot.json 2 exports/album-club-week-02.pdf
+```
+
+The command uses only the local export and Chrome and makes no network or hosted-app calls. It includes the week, date, album and artist, selector, selection note, monthly theme, artwork when embedded, and every attributed listener reaction for that week with any favorite tracks. Missing artwork uses an Album Club fallback sleeve; long notes and reactions wrap and fit the page; special characters are escaped. Invalid exports, week numbers and weeks without a pick fail with a message, and the output cannot overwrite the export. The JSON export format is unchanged.
+
 ## Private photo references
 
 Private photo originals stay outside the repository and the Worker in a restricted local folder such as `private/media` (`private/` is ignored by Git). Start the app locally, then attach a fictional photo to a week that already has a pick:
