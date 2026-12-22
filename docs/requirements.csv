@@ -4,7 +4,7 @@ AUTH-01,must,api,tested,Reject archive reads without a valid member key,automate
 PICK-01,must,api,tested,Accept a pick only from the scheduled selector,automated
 REV-01,must,api,tested,Maintain one editable reaction per member per week,automated
 EXP-01,must,export,tested,Export one CSV row per scheduled listener and week,automated
-EXP-02,must,export,review,Download versioned JSON containing all picks and reviews and schedule,Compare parsed content to three-member fixture
+EXP-02,must,export,tested,Download versioned JSON containing all picks and reviews and schedule,Compare parsed content to three-member fixture
 IOS-01,must,ui,review,Launch from the iPhone Home Screen with the club icon,Install from Safari and relaunch
 UX-01,must,ui,review,Allow returning members to submit a short reaction within 30 seconds,Time three phone trials
 UX-02,must,ui,review,Fit 375px viewport without horizontal scrolling,Check long titles and text zoom
