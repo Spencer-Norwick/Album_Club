@@ -21,3 +21,17 @@ test('HOME-01 EXP-02',async()=>{
  assert.equal(result.output.schedule.length,52)
  assert.deepEqual(Buffer.from(result.output.artwork[2].split(',')[1],'base64'),readFileSync('docs/art/blue.jpg'))
 })
+
+test('OPS-02 signed-in app reaches Archive with its declared imports',async()=>{
+ const nodes={},querySelector=s=>nodes[s]??={value:'',children:[],replaceChildren(){},append(b){this.children.push(b)}}
+ const document={querySelector,querySelectorAll:()=>[],createElement:()=>({})}
+ const club={members:['A','B','C'],me:0,picks:[],reviews:[],covers:[]}
+ // Keep the browser import list intact. Preview inlines every data helper.
+ const source=readFileSync('public/app.mjs','utf8').replace(/^import (.*) from .*$/m,'const $1=data')
+ await runInNewContext(source,{document,localStorage:{clubKey:'A'},data:await import('../public/data.mjs'),
+  fetch:async()=>Response.json(club)})
+ await nodes['#archive'].onclick()
+ assert.equal(nodes.main.textContent,undefined)
+ assert.equal(nodes['main section'].children.length,52)
+ assert.equal(typeof nodes['#json'].onclick,'function')
+})

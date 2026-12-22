@@ -1,5 +1,5 @@
 import {date} from './public/data.mjs'
-function squareJpeg(b){
+export function squareJpeg(b){
  if(b.length>409600||b[0]!==255||b[1]!==216||b.at(-2)!==255||b.at(-1)!==217)return false
  for(let i=2;i+9<b.length&&b[i]===255;){
   const mark=b[i+1],size=256*b[i+2]+b[i+3]
