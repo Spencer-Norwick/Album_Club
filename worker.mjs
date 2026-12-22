@@ -1,3 +1,4 @@
+import {rosterFor,joined,readable,changeMembership} from './membership.mjs'
 import {date} from './public/data.mjs'
 export function squareJpeg(b){
  if(b.length>409600||b[0]!==255||b[1]!==216||b.at(-2)!==255||b.at(-1)!==217)return false
@@ -13,7 +14,7 @@ function json(data,status=200){
  return Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}})
 }
 // Keep v2 member indexes stable even when the secret is reordered.
-function roster(secret){
+function originalRoster(secret){
  let members
  try{members=JSON.parse(secret)}catch{return null}
  if(!Array.isArray(members)||members.length!==3)return null
@@ -26,7 +27,7 @@ export default {
  async fetch(req,env){
   const path=new URL(req.url).pathname
   if(!path.startsWith('/api/'))return env.ASSETS.fetch(req)
-  const original=roster(env.CLUB)
+  const original=originalRoster(env.CLUB)
   if(!original)return json({error:'Club not configured'},503)
   const db=env.DB
   const token=req.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1]
@@ -37,7 +38,9 @@ export default {
   const denied=()=>json({error:'Access denied'},403)
   const directory=async()=>original.map(({id,name})=>({id,name})).concat((await db.prepare('SELECT id,name FROM listeners').all()).results)
   if(path==='/api/campaigns'&&req.method==='GET'){
-   const campaigns=(await db.prepare('SELECT id,name,start,weeks FROM campaigns WHERE EXISTS (SELECT 1 FROM json_each(campaigns.roster) WHERE value=?) ORDER BY start DESC,id DESC').bind(viewer.id).all()).results
+   const campaigns=(await db.prepare('SELECT * FROM campaigns ORDER BY start DESC,id DESC').all()).results
+    .filter(c=>rosterFor(c).some(m=>m.id===viewer.id&&m.history!=='revoke'))
+    .map(({roster,...summary})=>summary)
    return json({campaigns,directory:admin?await directory():undefined})
   }
   if(req.method==='POST'&&(path==='/api/keys'||path==='/api/campaigns')){
@@ -63,11 +66,20 @@ export default {
   if(!Number.isSafeInteger(id))return denied()
   const campaign=await db.prepare('SELECT * FROM campaigns WHERE id=?').bind(id).first()
   if(!campaign)return denied()
-  const rosterIds=JSON.parse(campaign.roster)
-  delete campaign.roster
-  const me=rosterIds.indexOf(viewer.id)
-  if(me<0)return denied()
-  const size=rosterIds.length
+  const entries=rosterFor(campaign)
+  const me=entries.findIndex(m=>m.id===viewer.id)
+  const self=entries[me]
+  if(!self||self.history==='revoke')return denied()
+  if(path==='/api/membership'&&req.method==='POST'){
+   if(!admin)return denied()
+   const error=await changeMembership(db,campaign,entries,await req.json().catch(()=>null),await directory())
+   return error?json({error},400):json({saved:true})
+  }
+  const {roster,...summary}=campaign
+  const visibleWeeks=Array.from({length:campaign.weeks},(_,i)=>i+1).filter(w=>readable(self,w))
+  const lineup=w=>entries.flatMap((m,i)=>joined(m,w)?[i]:[])
+  const rotation=w=>{const slots=lineup(w);return slots[(w-1)%slots.length]}
+  const canWrite=w=>self.active&&joined(self,w)
   if(path==='/api/club' && req.method==='GET'){
    const names=new Map((await directory()).map(m=>[m.id,m.name]))
    const [p,r,a,t,c]=await db.batch([
@@ -77,20 +89,30 @@ export default {
     'SELECT month,theme FROM monthly WHERE campaign=?',
     'SELECT week FROM artwork WHERE campaign=?'
    ].map(sql=>db.prepare(sql).bind(id)))
-   return json({version:2,...campaign,assignments:a.results,themes:t.results,covers:c.results.map(x=>x.week),me,members:rosterIds.map(i=>names.get(i)),picks:p.results,reviews:r.results})
+   const visible=row=>visibleWeeks.includes(row.week)
+   const months=new Set(visibleWeeks.map(w=>date(w,campaign).slice(0,7)))
+   const participants=Object.fromEntries(visibleWeeks.map(w=>[w,lineup(w)]))
+   const picks=p.results.filter(visible),reviews=r.results.filter(visible)
+   const known=new Set([...Object.values(participants).flat(),...picks.map(p=>p.owner),...reviews.map(r=>r.member)])
+   return json({version:2,...summary,visibleWeeks,participants,editableWeeks:visibleWeeks.filter(canWrite),
+    membership:admin?entries:undefined,assignments:a.results.filter(x=>visible(x)&&participants[x.week].includes(x.member)),
+    themes:t.results.filter(x=>months.has(x.month)),covers:c.results.filter(visible).map(x=>x.week),
+    me,members:entries.map((m,i)=>known.has(i)?names.get(m.id):''),picks,reviews})
   }
-  const ownerSql='COALESCE((SELECT member FROM selectors WHERE campaign=? AND week=?),?)'
+  const ownerSql='COALESCE((SELECT member FROM selectors WHERE campaign=? AND week=? AND member IN (SELECT value FROM json_each(?))),?)'
   const cover=path.match(/^\/api\/cover\/(\d{1,2})$/)
   if(cover){
    const w=Number(cover[1])
+   if(!visibleWeeks.includes(w))return denied()
    if(req.method==='GET'){
     const row=await db.prepare('SELECT jpeg FROM artwork WHERE campaign=? AND week=?').bind(id,w).first()
     return row?new Response(row.jpeg,{headers:{'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}}):json({error:'Missing cover'},404)
    }
+   if(!canWrite(w))return denied()
    if(req.method!=='PUT'||Number(req.headers.get('content-length'))>409600)return json({error:'Cover too large'},413)
    const jpeg=await req.arrayBuffer()
    if(!squareJpeg(new Uint8Array(jpeg)))return json({error:'Expected 800px square JPEG'},400)
-   const result=await db.prepare('INSERT OR REPLACE INTO artwork SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=?) AND (?=0 OR ?='+ownerSql+')').bind(id,w,jpeg,id,w,me,me,id,w,(w-1)%size).run()
+   const result=await db.prepare('INSERT OR REPLACE INTO artwork SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=?) AND EXISTS(SELECT 1 FROM campaigns WHERE id=? AND roster=?) AND (?=0 OR ?='+ownerSql+')').bind(id,w,jpeg,id,w,id,roster,me,me,id,w,JSON.stringify(lineup(w)),rotation(w)).run()
    return result.meta.changes?json({saved:true}):json({error:'Pick missing or assignment changed'},403)
   }
   if(req.method!=='POST'||!['/api/pick','/api/review','/api/assign','/api/theme'].includes(path))return json({error:'Unknown action'},404)
@@ -98,13 +120,14 @@ export default {
   const w=body?.week
   const bad=()=>json({error:'Check the week and required fields'},400)
   if(!Number.isInteger(w)||w<1||w>campaign.weeks)return bad()
+  if(!canWrite(w))return denied()
   const field=k=>typeof body[k]==='string'?body[k].trim():''
   const time=new Date().toISOString()
   let sql,args
   if(path==='/api/assign'||path==='/api/theme'){
    if(me!==0)return json({error:'Owner only'},403)
    if(path==='/api/assign'){
-    if(!Number.isInteger(body.member)||body.member<0||body.member>=size)return bad()
+    if(!Number.isInteger(body.member)||!lineup(w).includes(body.member))return bad()
     await db.prepare('INSERT OR REPLACE INTO selectors VALUES(?,?,?)').bind(id,w,body.member).run()
    }else{
     if(typeof body.theme!=='string'||field('theme').length>64)return bad()
@@ -113,18 +136,18 @@ export default {
    return json({saved:true})
   }
   if(path==='/api/pick'){
-   const {owner}=await db.prepare('SELECT '+ownerSql+' AS owner').bind(id,w,(w-1)%size).first()
+   const {owner}=await db.prepare('SELECT '+ownerSql+' AS owner').bind(id,w,JSON.stringify(lineup(w)),rotation(w)).first()
    if(me!==0&&owner!==me)return json({error:'Only the selector can pick'},403)
    const title=field('title'), artist=field('artist'), link=field('link'), note=field('note')
    if(!title||!artist||title.length>180||artist.length>180||note.length>2000||link.length>1000||
     (link&&(!URL.canParse(link)||new URL(link).protocol!=='https:')))return bad()
-   sql='INSERT INTO records SELECT ?,?,?,?,?,?,?,? WHERE '+ownerSql+'=? ON CONFLICT(campaign,week) DO UPDATE SET title=excluded.title,artist=excluded.artist,link=excluded.link,note=excluded.note,updated=excluded.updated WHERE NOT EXISTS(SELECT 1 FROM reactions WHERE campaign=? AND week=excluded.week)'
-   args=[id,w,title,artist,link,note,owner,time,id,w,(w-1)%size,owner,id]
+   sql='INSERT INTO records SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM campaigns WHERE id=? AND roster=?) AND '+ownerSql+'=? ON CONFLICT(campaign,week) DO UPDATE SET title=excluded.title,artist=excluded.artist,link=excluded.link,note=excluded.note,updated=excluded.updated WHERE NOT EXISTS(SELECT 1 FROM reactions WHERE campaign=? AND week=excluded.week)'
+   args=[id,w,title,artist,link,note,owner,time,id,roster,id,w,JSON.stringify(lineup(w)),rotation(w),owner,id]
   }else{
    const reaction=field('reaction'),track=field('track')
    if(!reaction||reaction.length>4000||track.length>180)return bad()
-   sql='INSERT INTO reactions SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=?) ON CONFLICT(campaign,week,member) DO UPDATE SET reaction=excluded.reaction,track=excluded.track,updated=excluded.updated'
-   args=[id,w,me,reaction,track,time,id,w]
+   sql='INSERT INTO reactions SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=?) AND EXISTS(SELECT 1 FROM campaigns WHERE id=? AND roster=?) ON CONFLICT(campaign,week,member) DO UPDATE SET reaction=excluded.reaction,track=excluded.track,updated=excluded.updated'
+   args=[id,w,me,reaction,track,time,id,w,id,roster]
   }
   const result=await db.prepare(sql).bind(...args).run()
   return result.meta.changes?json({saved:true}):json({error:'Pick missing or already reviewed. Refresh the page.'},409)

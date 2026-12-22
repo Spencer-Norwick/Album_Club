@@ -1,19 +1,19 @@
 # Project State
 
 ## Current Objective
-CLUB-01 gives each listener one key for all joined campaigns.
+CLUB-02 adds owner-managed membership periods and history access.
 
 ## Verified State
-14 Node tests passed. Automated Chrome at 375 and 1280 px exercised owner key issuance, campaign creation, listener login and past archive access without horizontal overflow.
+15 Node tests passed. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
-Integrated OPS-02 local restore and retained OPS-03 original IDs. Tested denied cross-club reads, writes and cover requests, variable schedules and two-member restore.
+Verified rejoining with gaps, retroactive read-only access, denied covers, isolated revocation, retained review attribution and owner backup restore.
 
 ## Active Problems
 Manual Safari and phone trials, deployed D1 migration and free hosting checks remain pending. Issued keys have no self-service recovery or rotation.
 
 ## Decisions and Constraints
-The owner participates in every club. Fixed membership grants access to the whole campaign. No deployment or invitations.
+Removal ends editing immediately. Owner remains a member. No invitations or manual deployment. Previously downloaded data cannot be recalled.
 
 ## Next Action
-Test schema migration on a fictional D1 copy before rollout. Verify key recovery and revocation before real use.
+Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.

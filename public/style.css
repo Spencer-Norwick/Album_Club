@@ -66,3 +66,4 @@ fieldset label,.slip{overflow-wrap:anywhere}
 nav{flex-wrap:wrap}
 #account{overflow-wrap:anywhere;max-width:100%}
 .brass{display:block;width:84px;margin:6px 0 16px;fill:#c18d35;stroke:var(--ink);stroke-width:1.5}
+#membershipStatus:not(:empty){margin-bottom:16px;overflow-wrap:anywhere;font-weight:bold}
