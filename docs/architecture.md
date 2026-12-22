@@ -26,6 +26,10 @@ GET /api/club returns version 2, viewer index, display names, picks, reviews and
 3. The public repository holds code, design tokens, original graphic assets and links to third-party references. No member content. Private photo originals live in a restricted local folder with a local backup, outside the repository and the Worker. The media table stores stable file ID, week, caption and credit. JSON exports carry those references and local tools resolve them from the private folder. Never depend on public share URLs. Sheets can import CSV. No live sync. JSON preserves original strings. CSV protects formula-like cells with an apostrophe.
 4. The prototype remembers a bearer key in local storage. Rotate a lost key in the same member ID. Before real use review session storage, revocation, rate limits and the production origin. Do not log headers. No public user data, analytics, SMS, AI calls or paid services.
 
+## Visual prototype · VIS-01
+
+`public/prototype.html` is a separate static presentation shell for the approved painterly pixel-art direction. It serves `public/prototype-exterior.png` and `public/prototype-interior.png` as static artwork and calls the existing `/api/campaigns`, `/api/club`, `/api/pick`, `/api/review` and `/api/cover/{week}` endpoints. It uses the same member bearer key and `clubKey` local-storage entry as the main app, so a signed-in member can move between `/prototype.html` and the full controls at `/` without a second sign-in. The prototype is isolated from `index.html`, `app.mjs` and `style.css`; the existing app remains the full-controls fallback. No new Worker routes, tables or third-party services are introduced.
+
 ## Release target · December 28, 2026
 
 Dec 22–23 · Resolve repository access, stabilize member IDs and selector overrides, confirm visual direction.

@@ -10,6 +10,16 @@ Use Node 24.2+ for `node local.mjs`. Visit http://127.0.0.1:4321 with demo keys 
 
 Run `node tools/run-tests.mjs` for SQLite, API and headless Chrome browser checks; it runs the full suite, writes ignored test events to `.test-results.jsonl` and feeds `node check.mjs`. The UX-02, ARCH-01, HOME-01 and ART-02 browser checks use an installed Chrome; set `CHROME_PATH` if it is outside the usual macOS or Linux locations. Run `node check.mjs must open` to filter [requirements](docs/requirements.csv). See [architecture and release plan](docs/architecture.md). Edit public/style.css for site-wide styles and icon.mjs for the mark. Run `node icon.mjs` to regenerate PNGs.
 
+## Visual prototype
+
+Run `node local.mjs`, then open http://127.0.0.1:4321/prototype.html to try the art-backed landing and bar screens. The visual direction and source prompts are recorded in [the painterly pixel-art concept notes](docs/concept-art/painterly-pixel/README.md).
+
+The landing uses the rainy exterior artwork and an entry card. **Knock on the door** brings up the bartender's question. **No** returns to the street with a short message. **Yes, I have a key** opens the member-key card: an invalid key stays outside with a correction message, and a valid key enters the bar with the member's name in the welcome. A valid key already kept in this browser opens the bar directly. **Exit** clears the session and returns outside.
+
+The bar screen layers two simple paper cards over the interior artwork. The album card shows the current week's record, selector, theme, note, cover and listening link. The notes card shows attributed reactions and favorite tracks. The active selector or owner can add or edit an unreviewed album and upload its cover. The active selector or owner can change the cover after notes lock the album details. Members with write access for the week can write a reaction and edit their own reaction later. **Full controls ↗** opens the original app with the same session for Archive, exports, membership, key management and recovery.
+
+This prototype is a separate static route and uses the existing member and campaign API with no schema or Worker changes. The original app at `/` remains the full-controls interface. The artwork is currently a static concept painting per screen. Layered rain, cloth, lantern, turntable and bartender sprite animation are not implemented yet, and the bartender pose sheet is a concept reference rather than a runtime sprite atlas. Production work still needs dedicated portrait and landscape layers, a fixed native pixel grid and accessible HTML overlays for the menu-board labels.
+
 ## iPhone Home Screen demo
 
 On a Mac with Node 24.2+ run `node iphone.mjs`. It starts on loopback and lists restart commands. Stop with Ctrl+C and run the command for the Mac’s trusted Wi-Fi address. Anyone who can reach that address can see the fictional sample over HTTP. Use fictional input only.

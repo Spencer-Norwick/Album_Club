@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const columns=['id','priority','component','status','shall','verification']
 const groups={
   'Schedule and themes':['CAL','OPS-04','THEME'],
-  'Listening and artwork':['PICK','REV','ART','HOME'],
+  'Listening and artwork':['PICK','REV','ART','HOME','VIS'],
   'Phone experience':['IOS','UX'],
   'Archive and portability':['ARCH','EXP','OPS-02'],
   'Access and operations':['CLUB','AUTH','OPS-01','OPS-03','OPS-05'],
