@@ -1,5 +1,7 @@
 # Album Club 2027
 
+[Feature map](docs/progress.md) · Run `node project.mjs build` after editing the requirements. Use `node project.mjs status --json` for this checkout.
+
 Open Preview.html after running `node preview.mjs`. This standalone fictional sample resets on refresh. Open [the moodboard](docs/board.html) alongside it.
 
 Use Node 24.2+ for `node local.mjs`. Visit http://127.0.0.1:4321 with demo keys A, B or C. Use separate browser profiles to simulate members. A chooses the first album. B and C can react. Use Archive to filter or download JSON and CSV. Demo writes stay in demo.sqlite.

@@ -14,5 +14,6 @@ jobs:
         with:
           node-version: '24'
       - run: node check.mjs
+      - run: node project.mjs check
       - run: node --test
       - run: git diff --exit-code
