@@ -12,12 +12,22 @@ function squareJpeg(b){
 function json(data,status=200){
  return Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}})
 }
+// Keep v2 member indexes stable even when the secret is reordered.
+function roster(secret){
+ let members
+ try{members=JSON.parse(secret)}catch{return null}
+ if(!Array.isArray(members)||members.length!==3)return null
+ if(!members.every(m=>Number.isInteger(m?.id)&&typeof m.name==='string'&&m.name.trim()&&typeof m.key==='string'&&m.key.trim()))return null
+ members.sort((a,b)=>a.id-b.id)
+ if(!members.every((m,i)=>m.id===i)||new Set(members.map(m=>m.key)).size!==3)return null
+ return members
+}
 export default {
  async fetch(req,env){
   const path=new URL(req.url).pathname
   if(!path.startsWith('/api/'))return env.ASSETS.fetch(req)
-  if(!env.CLUB)return json({error:'Club not configured'},503)
-  const members=JSON.parse(env.CLUB)
+  const members=roster(env.CLUB)
+  if(!members)return json({error:'Club not configured'},503)
   const me=members.findIndex(m=>m.key && req.headers.get('Authorization')==='Bearer '+m.key)
   if(me<0)return json({error:'Check your member key'},401)
   const db=env.DB
