@@ -1,6 +1,6 @@
 # Album Club 2027
 
-[Feature map](docs/progress.md) · Run `node project.mjs build` after editing [requirements.json](docs/requirements.json) or changing a tested input. The CSV, map and verification snapshot are generated. Use `node project.mjs status --json` for this checkout.
+[Feature map](docs/progress.md) · [Pick up a task](docs/workflow.md) · Run `node project.mjs build` after editing [requirements.json](docs/requirements.json) or changing a tested input. The CSV, map and verification snapshot are generated. Use `node project.mjs status --json` for this checkout.
 
 Open Preview.html after running `node preview.mjs`. This standalone fictional sample resets on refresh. Open [the moodboard](docs/board.html) alongside it.
 

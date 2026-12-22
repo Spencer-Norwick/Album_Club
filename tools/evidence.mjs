@@ -24,11 +24,11 @@ export function validate(data){
     assert(Array.isArray(criteria)&&(criteria.length||r.scope!=='approved'),id+' missing criteria')
     const keys=new Set()
     for(const c of criteria){
-      assert(/^[a-z][a-z0-9-]*$/.test(c.key)&&!keys.has(c.key)&&nonempty(c.expected),id+' invalid criterion')
+      assert(nonempty(c.key)&&/^[a-z][a-z0-9-]*$/.test(c.key)&&!keys.has(c.key)&&nonempty(c.expected),id+' invalid criterion')
       keys.add(c.key)
       assert(['automated','manual','both'].includes(c.method),id)
       if(c.method!=='automated') assert(nonempty(c.procedure),id+' missing procedure')
-      if(c.test) assert(c.method!=='manual'&&Array.isArray(c.test)&&c.test.length===2&&validPath(c.test[0])&&
+      if('test' in c) assert(c.method!=='manual'&&Array.isArray(c.test)&&c.test.length===2&&validPath(c.test[0])&&
         /^tests\/.+\.test\.mjs$/.test(c.test[0])&&nonempty(c.test[1]),id+' invalid test')
     }
   }
