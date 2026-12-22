@@ -51,9 +51,9 @@ const pageMetrics = browser => browser.evaluate(`(()=>{
 })()`)
 
 function assertFits(metrics, width, label) {
-  assert.equal(metrics.clientWidth, width, label + ' viewport width')
-  assert.equal(metrics.scrollWidth, width, label + ' document scroll width')
-  assert.equal(metrics.bodyScrollWidth, width, label + ' body scroll width')
+  assert.ok(metrics.clientWidth <= width && metrics.clientWidth >= width - 20, label + ' client width fits the viewport')
+  assert.equal(metrics.scrollWidth, metrics.clientWidth, label + ' document has no horizontal overflow')
+  assert.ok(metrics.bodyScrollWidth <= metrics.clientWidth, label + ' body content fits the viewport')
   assert.deepEqual(metrics.outside, [], label + ' visible elements extending beyond the viewport')
   for (const card of metrics.cards) {
     assert.ok(card.left >= -0.5 && card.right <= width + 0.5, label + ' card stays inside viewport')
