@@ -607,7 +607,7 @@
           "procedure": "Check the home screen at 375px and 1280px, confirming the theme, current pick and secondary previous pick layout, and record the result under docs/evidence/."
         }
       ],
-      "legacy": {"status": "review"}
+      "legacy": {"status": "tested"}
     },
     {
       "id": "CLUB-01",

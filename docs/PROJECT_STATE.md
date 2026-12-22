@@ -6,11 +6,21 @@ Branch: codex/ux-02-viewport
 Last known-good commit: 959b756 Merge pull request #15 from Spencer-Norwick/codex/map-02-evidence
 
 ## Current Objective
-UX-02 is verified and marked tested with reviewed visual evidence recorded
-against revision c1b77bb. The next actionable requirement is ARCH-01: verify
-Archive filtering by artist returns the exact scheduled week.
+HOME-01 is verified and marked tested with reviewed browser-emulation evidence
+recorded against revision 0bb72a8. The next actionable requirement is ARCH-01:
+verify Archive filtering by artist returns the exact scheduled week.
 
 ## Verified State
+HOME-01 · Headless Chrome rendered the current-week home screen at 375x812 and
+1280x800 CSS px with a fictional campaign. The main sleeve showed the current
+pick Blue Hour, its artist The Dusk Ensemble and the Night drive theme tile; the
+secondary Last week tile showed the previous pick High Country by The First
+Ensemble. At 375 px the theme and previous tiles stacked below the sleeve; at
+1280 px they sat side by side in a shorter row. Both widths had no horizontal
+document overflow and no clipped tile text. The reviewed browser-emulation
+record is docs/evidence/home-01-layout.json. This is headless Chrome on macOS,
+not physical iPhone Safari.
+
 UX-02 · Headless Chrome loaded an in-memory fictional club at a 375 px viewport
 with long unbroken album titles, artist names, theme text, notes and reactions.
 The current-week sleeve with open notes, Archive entries and the edit dialog
@@ -41,6 +51,12 @@ IOS-01 · Launch the fictional sleeve from the iPhone Home Screen. Physical veri
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
+Emulated HOME-01 with a repeatable headless-Chrome test at 375 and 1280 px,
+inspected the rendered screenshots and recorded reviewed browser-emulation
+evidence under docs/evidence/home-01-layout.json against revision 0bb72a8.
+Marked HOME-01 tested in docs/requirements.json and regenerated the ledger. No
+production UI change was required.
+
 Added a repeatable headless-Chrome layout acceptance test for UX-02 and recorded
 reviewed visual evidence under docs/evidence/ux-02-viewport.json against
 revision c1b77bb. Marked UX-02 tested in docs/requirements.json and regenerated
@@ -65,6 +81,11 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- HOME-01 · `node --test tests/home.test.mjs` passed the 375x812 and 1280x800
+  headless-Chrome layout assertions; screenshots on revision 0bb72a8 were
+  visually inspected. `node tools/run-tests.mjs` passed 31 tests and the
+  ledger/evidence checks passed on 2026-12-22. `node project.mjs next` then
+  selected ARCH-01.
 - MAP-02 · `node tools/run-tests.mjs` passed 30 tests including six
   `tests/evidence.test.mjs` groups covering migration round-trip, schema and
   cycle rejection, comment/partial/skipped/todo/duplicate/suite/failed-group
@@ -86,9 +107,9 @@ IOS-01 and ART-02 need iPhone Safari installation and portrait/landscape upload 
 Manual phone and Safari checks, deployed D1 upgrade and free hosting checks remain pending.
 
 PICK-01 records an unresolved selector-override policy decision in
-docs/requirements.json; its label is unchanged by this migration. UX-02 has a
-passing manual evidence record for revision c1b77bb; other review items remain
-awaiting evidence.
+docs/requirements.json; its label is unchanged by this migration. UX-02 and
+HOME-01 have passing reviewed records from headless-Chrome layout checks;
+other review items remain awaiting evidence.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
