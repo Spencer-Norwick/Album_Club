@@ -17,11 +17,14 @@ All five tables round-trip with fictional data, including JPEG bytes and saved o
 ## Validation
 | Check | Result | Evidence on 2026-12-21 |
 | --- | --- | --- |
-| node --test | passed | 8 tests including rollback after an orphan review |
+| node --test | passed | 9 tests including the preview D1 binding and rollback after an orphan review |
 | node check.mjs | passed | OPS-02 linked to acceptance test |
 | node preview.mjs | passed | Standalone sample regenerated |
 | Automated Chrome at 375 and 1280 px | passed | Home and Archive fit. JSON downloads from the local Worker fixture restored via CLI and matched all source tables. |
-| Manual iPhone and deployed D1 | skipped | No device trial or deployment |
+| Manual iPhone and deployed D1 | skipped | No device trial or authenticated D1 round trip |
+
+## Worker preview
+The branch preview uses the shared album-club-dev database. The default binding remains a placeholder. Keep the branch separate from main while production deployment is out of scope. The preview needs a separately configured CLUB secret for signed-in use.
 
 ## Active Problems
 Free hosting and billing remain unverified. Roster order still determines identity. Manual UI checks remain in review.
