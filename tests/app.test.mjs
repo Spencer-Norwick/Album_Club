@@ -49,6 +49,23 @@ test('ART-01',async()=>{
  assert.equal((await cover('A',jpg)).status,200)
  assert.equal((await cover('x')).status,401)
  assert.deepEqual(Buffer.from(await (await cover('B')).arrayBuffer()),jpg)
+ // D1 returns an array of numbers for a BLOB, SQLite returns a Uint8Array.
+ const prepare=db.DB.prepare
+ db.DB.prepare=sql=>{
+  const statement=prepare(sql)
+  if(!sql.startsWith('SELECT jpeg FROM artwork'))return statement
+  return {bind:(...args)=>({first:()=>{
+   const row=statement.bind(...args).first()
+   return row&&{jpeg:Array.from(row.jpeg)}
+  }})}
+ }
+ const hosted=await cover('B')
+ assert.equal(hosted.status,200)
+ assert.equal(hosted.headers.get('content-type'),'image/jpeg')
+ assert.equal(hosted.headers.get('cache-control'),'private, no-store')
+ const bytes=Buffer.from(await hosted.arrayBuffer())
+ assert.equal(bytes.length,jpg.length)
+ assert.deepEqual(bytes,jpg)
 })
 
 test('OPS-03 roster order and key rotation preserve attribution and permissions',async()=>{
