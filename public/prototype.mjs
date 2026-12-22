@@ -20,6 +20,7 @@ const state = {
   screen: 'landing',
   entry: 'locked',
   entryMessage: '',
+  entrySpeaker: '',
   entryStatus: '',
   listing: null,
   club: null,
@@ -31,6 +32,7 @@ const state = {
 
 let formSubmit = null
 let returnFocus = null
+let dialogueTimer = null
 
 function announce(message) {
   announcer.textContent = ''
@@ -107,76 +109,142 @@ function revokeCover() {
   }
 }
 
-function renderLanding() {
-  revokeCover()
-  app.dataset.screen = 'landing'
-  app.dataset.scene = 'exterior'
-  document.title = 'Album Club · The listening bar'
-
-  let heading = 'Album Club'
-  let eyebrow = 'Members-only listening bar'
-  let copy = 'A quiet room for one record a week. The rain is falling on the door.'
-  let content = ''
-
-  if (state.entry === 'checking') {
-    copy = 'Unlocking the door…'
-  } else if (state.entry === 'question') {
-    eyebrow = 'At the door · a quiet welcome'
-    heading = 'Good evening.'
-    copy = 'Members only, I’m afraid. Do you have a key?'
-    content = `
-      <div class="entry-actions">
-        <button type="button" class="btn primary" id="has-key">Yes, I have a key</button>
-        <button type="button" class="btn" id="no-key">No</button>
-      </div>`
-  } else if (state.entry === 'key') {
-    eyebrow = 'Members-only listening bar'
-    heading = 'Your key'
-    copy = 'Slide your private member key across the counter.'
-    content = `
-      <form id="key-form" class="entry-form" novalidate>
-        <label for="key-input">Private member key
-          <input id="key-input" name="key" type="password" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Paste or type your key">
-        </label>
-        <div class="key-entry-actions card-actions">
-          <button type="submit" class="btn primary" id="enter-bar">Enter the bar</button>
-          <button type="button" class="btn" id="paste-key">Paste key</button>
-          <button type="button" class="btn quiet" id="back-to-door">Back</button>
-        </div>
-        <p id="key-status" class="entry-message" role="status" aria-live="polite">${esc(state.entryStatus)}</p>
-      </form>`
-  } else {
-    content = `
-      <div class="entry-actions">
-        <button type="button" class="btn primary" id="knock">${state.entryMessage ? 'Knock again' : 'Knock on the door'}</button>
-      </div>`
+function rainMarkup() {
+  let drops = ''
+  for (let index = 0; index < 28; index++) {
+    const back = index < 16
+    const x = ((index * 37 + 11) % 100).toFixed(2)
+    const length = back ? 7 + (index * 3) % 9 : 15 + (index * 5) % 13
+    const width = back ? 1 : 2
+    const duration = back ? 1.25 + (index % 5) * .13 : .82 + (index % 5) * .11
+    const delay = (-((index * .371) % duration)).toFixed(2)
+    const drift = back ? 6 + (index % 3) * 3 : 13 + (index % 4) * 3
+    const alpha = back ? .24 + (index % 3) * .04 : .38 + (index % 3) * .05
+    drops += `<i class="rain-drop ${back ? 'rain-back' : 'rain-front'}" style="--x:${x}%;--len:${length}px;--w:${width}px;--dur:${duration.toFixed(2)}s;--delay:${delay}s;--drift:${drift}px;--alpha:${alpha.toFixed(2)}"></i>`
   }
+  const rings = [[10, 82, .1, 2.9], [84, 80, 1.2, 3.3], [24, 72, 2.1, 3.1], [72, 86, .7, 3.5]]
+    .map(([x, y, delay, duration]) => `<span class="puddle-ring" style="--x:${x}%;--y:${y}%;--delay:-${delay}s;--dur:${duration}s"></span>`).join('')
+  return drops + rings
+}
 
-  app.innerHTML = `
+function landingSceneMarkup() {
+  return `
     <div class="ambient" aria-hidden="true"></div>
     <main class="layout">
       <div class="art-frame">
-        <img id="scene-art" class="scene-art" src="/prototype-exterior.png" alt="Rainy night outside the timber front door of Album Club, with a warm lantern glowing through the rain.">
+        <div class="art-view">
+          <img id="scene-art" class="scene-art" src="/prototype-exterior-base.png" alt="Rainy night outside the timber front door of Album Club, with a warm lantern, wet street reflections and an oxblood noren with a record-groove crest." draggable="false">
+          <img id="noren-cloth" class="noren-cloth" src="/prototype-noren.png" alt="" aria-hidden="true" draggable="false">
+        </div>
+        <div class="landing-shade" aria-hidden="true"></div>
+        <div class="scene-fx" aria-hidden="true" data-rain-count="28">${rainMarkup()}</div>
       </div>
-      <section class="overlay-column" aria-label="Album Club entry">
-        <article class="card entry-card${state.entry === 'question' ? ' entry-question' : ''}">
-          <p class="eyebrow">${esc(eyebrow)}</p>
-          <h1 id="entry-title" tabindex="-1">${esc(heading)}</h1>
-          <p class="entry-copy">${esc(copy)}</p>
-          ${state.entry === 'locked' && state.entryMessage ? `<p class="entry-message" role="status">${esc(state.entryMessage)}</p>` : ''}
-          ${content}
-        </article>
-      </section>
+      <section class="overlay-column" id="dialogue-layer" aria-label="Album Club entry"></section>
+      <h1 class="visually-hidden">Album Club · members-only listening bar</h1>
     </main>`
+}
 
+function dialogueMarkup() {
+  let speaker = ''
+  let text = ''
+  let body = ''
+  let extraClass = ''
+
+  if (state.entry === 'checking') {
+    speaker = 'Album Club'
+    text = 'Unlocking the door…'
+  } else if (state.entry === 'question') {
+    speaker = 'Bartender'
+    text = 'Good evening. Members only, I’m afraid. Do you have a key?'
+    extraClass = ' dialogue-question'
+    body = `
+      <div class="dialogue-options" role="group" aria-label="Answer the bartender">
+        <button type="button" class="dialogue-choice" id="has-key" style="--i:0"><span aria-hidden="true">▸</span> Yes, I have a key</button>
+        <button type="button" class="dialogue-choice" id="no-key" style="--i:1"><span aria-hidden="true">▸</span> No</button>
+      </div>`
+  } else if (state.entry === 'key') {
+    speaker = 'Bartender'
+    text = 'Then let’s see it. Type or paste your key.'
+    extraClass = ' dialogue-key'
+    body = `
+      <form id="key-form" class="dialogue-form" novalidate>
+        <label class="visually-hidden" for="key-input">Private member key</label>
+        <div class="dialogue-field-row">
+          <span class="dialogue-prompt" aria-hidden="true">›</span>
+          <input id="key-input" class="dialogue-input" name="key" type="password" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Private member key">
+        </div>
+        <div class="dialogue-options dialogue-key-options" role="group" aria-label="Key actions">
+          <button type="submit" class="dialogue-choice dialogue-primary" id="enter-bar" style="--i:1">Enter the bar</button>
+          <button type="button" class="dialogue-choice" id="paste-key" style="--i:2">Paste key</button>
+          <button type="button" class="dialogue-choice dialogue-quiet" id="back-to-door" style="--i:3">Back</button>
+        </div>
+        <p id="key-status" class="dialogue-status" role="status" aria-live="polite">${esc(state.entryStatus)}</p>
+      </form>`
+  } else if (state.entryMessage) {
+    speaker = state.entrySpeaker
+    text = state.entryMessage
+    body = `
+      <div class="dialogue-options" role="group" aria-label="Door">
+        <button type="button" class="dialogue-choice" id="knock" style="--i:0"><span aria-hidden="true">▸</span> Enter</button>
+      </div>`
+  } else {
+    body = `<button type="button" class="dialogue-enter" id="knock"><span class="dialogue-caret" aria-hidden="true">▶</span><span>Enter</span></button>`
+  }
+
+  return `
+    <section class="dialogue-box${extraClass}${state.entry === 'locked' && !state.entryMessage ? ' dialogue-start' : ''}" id="dialogue-box" aria-label="At the door">
+      ${speaker ? `<p class="dialogue-speaker">${esc(speaker)}</p>` : ''}
+      ${text ? `<p class="dialogue-text">${esc(text)}</p>` : ''}
+      ${body}
+    </section>`
+}
+
+function renderLanding() {
+  revokeCover()
+  const keepScene = app.dataset.screen === 'landing'
+    && document.querySelector('#dialogue-layer')
+    && document.querySelector('#noren-cloth')
+    && document.querySelector('.scene-fx')
+  app.dataset.screen = 'landing'
+  app.dataset.scene = 'exterior'
+  document.title = 'Album Club · The listening bar'
+  if (!keepScene) app.innerHTML = landingSceneMarkup()
+  const layer = $('#dialogue-layer')
+  if (dialogueTimer) window.clearTimeout(dialogueTimer)
+  dialogueTimer = null
+  layer.innerHTML = dialogueMarkup()
+  bindDialogue()
+}
+
+function swapDialogue(focusSelector) {
+  const layer = $('#dialogue-layer')
+  if (!layer) return
+  const current = layer.querySelector('.dialogue-box')
+  const swap = () => {
+    dialogueTimer = null
+    if (state.screen !== 'landing' || !layer.isConnected) return
+    layer.innerHTML = dialogueMarkup()
+    bindDialogue()
+    if (focusSelector) focusSoon(focusSelector)
+  }
+  if (dialogueTimer) window.clearTimeout(dialogueTimer)
+  if (current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    current.classList.add('dialogue-leaving')
+    dialogueTimer = window.setTimeout(swap, 170)
+  } else {
+    swap()
+  }
+}
+
+function bindDialogue() {
   if (state.entry === 'checking') return
   if (state.entry === 'locked') {
     $('#knock').onclick = () => {
       state.entry = 'question'
       state.entryMessage = ''
+      state.entrySpeaker = ''
       state.entryStatus = ''
-      renderLanding()
-      focusSoon('#has-key')
+      swapDialogue('#has-key')
       announce('The bartender looks up and asks if you have a key.')
     }
     return
@@ -185,15 +253,14 @@ function renderLanding() {
     $('#has-key').onclick = () => {
       state.entry = 'key'
       state.entryStatus = ''
-      renderLanding()
-      focusSoon('#key-input')
+      swapDialogue('#key-input')
     }
     $('#no-key').onclick = () => {
       state.entry = 'locked'
-      state.entryMessage = 'No key, no entry tonight. The bartender wishes you a dry walk home.'
+      state.entryMessage = 'No key, no entry tonight. Come back when you have one.'
+      state.entrySpeaker = 'Bartender'
       state.entryStatus = ''
-      renderLanding()
-      focusSoon('#knock')
+      swapDialogue('#knock')
       announce(state.entryMessage)
     }
     return
@@ -202,8 +269,7 @@ function renderLanding() {
     $('#back-to-door').onclick = () => {
       state.entry = 'question'
       state.entryStatus = ''
-      renderLanding()
-      focusSoon('#has-key')
+      swapDialogue('#has-key')
     }
     $('#paste-key').onclick = pasteKey
     $('#key-form').onsubmit = event => {
@@ -256,6 +322,7 @@ async function signIn(rawKey) {
     state.screen = 'bar'
     state.entry = 'locked'
     state.entryMessage = ''
+    state.entrySpeaker = ''
     state.entryStatus = ''
     state.notice = ''
     render()
@@ -346,7 +413,9 @@ function renderBar() {
     <div class="ambient" aria-hidden="true"></div>
     <main class="layout">
       <div class="art-frame">
-        <img id="scene-art" class="scene-art" src="/prototype-interior.png" alt="Inside Album Club: a warm wooden listening bar with a bartender polishing a glass, a turntable, record shelves, paper lanterns and rain at the left window.">
+        <div class="art-view">
+          <img id="scene-art" class="scene-art" src="/prototype-interior.png" alt="Inside Album Club: a warm wooden listening bar with a bartender polishing a glass, a turntable, record shelves, paper lanterns and rain at the left window.">
+        </div>
       </div>
       <section class="overlay-column" aria-label="At the bar">
         <header class="bar-toolbar">
@@ -393,6 +462,7 @@ function renderBar() {
     state.screen = 'landing'
     state.entry = 'locked'
     state.entryMessage = 'You step back outside. The rain keeps falling.'
+    state.entrySpeaker = 'Outside'
     state.entryStatus = ''
     render()
     focusSoon('#knock')
@@ -635,6 +705,7 @@ async function boot() {
   state.entry = state.key ? 'checking' : 'locked'
   render()
   if (!state.key) {
+    focusSoon('#knock')
     return
   }
   try {
@@ -643,6 +714,7 @@ async function boot() {
     state.screen = 'bar'
     state.entry = 'locked'
     state.entryMessage = ''
+    state.entrySpeaker = ''
     state.notice = ''
     render()
     announce('Welcome back, ' + state.club.members[state.club.me] + '. What can I do for you?')
@@ -652,12 +724,15 @@ async function boot() {
       state.key = ''
       state.entryMessage = error.code === 'empty'
         ? error.message
-        : 'That key no longer opens the door. Knock again.'
+        : 'That key no longer opens the door. Enter when you have another.'
+      state.entrySpeaker = 'Outside'
     } else {
-      state.entryMessage = 'The bar is quiet right now. Knock again in a moment.'
+      state.entryMessage = 'The bar is quiet right now. Enter again in a moment.'
+      state.entrySpeaker = 'Outside'
     }
     state.entry = 'locked'
     render()
+    focusSoon('#knock')
   }
 }
 

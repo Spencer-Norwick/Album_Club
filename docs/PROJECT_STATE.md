@@ -2,18 +2,28 @@
 
 Last updated: 2026-12-22
 Repository: Album Club
-Branch: codex/visual-prototype
-Last known-good commit: 4a657f3 Merge pull request #22 from Spencer-Norwick/codex/auth-04-phone-keys
+Branch: codex/immersive-landing
+Last known-good commit: a232bbc Merge pull request #25 from Spencer-Norwick/codex/visual-prototype
 
 ## Current Objective
-VIS-01 · Add an art-backed landing and bar prototype with overlaid entry,
-album and reaction cards using the approved painterly pixel art.
+VIS-02 · Replace the prototype landing cards with a full-scene game dialogue,
+sequential choices, gently moving rain and a waving noren on the exterior art.
 
 ## Verified State
-VIS-01 · Headless Chrome at 375 and 1280 px verified the exterior landing over
-the rainy pixel-art building. Knock brings up the bartender's members-only
-question. No returns outside with a message. Yes opens the key card, invalid
-keys stay outside with an inline error, and a trimmed valid key stores the
+VIS-02 · Headless Chrome at 375x812 and 1280x800 verified the exterior landing
+fills the viewport with no paper cards. A pixel-bordered, monospaced floating
+dialogue box starts on Enter. Selecting it collapses the old box before the
+bartender's question rises in; Yes and No unfurl one after the other. Layered
+rain drops fall, puddle rings expand, and a separate masked noren layer sways
+gently around its rod. Under reduced-motion emulation the rain and ripple
+overlays are hidden, the noren and floating box stay still, and choices appear
+immediately. Screenshots were visually inspected; this is browser emulation,
+not physical iPhone Safari testing.
+
+VIS-01 · Headless Chrome at 375 and 1280 px verified the game-style exterior
+flow: Enter brings up the bartender's members-only question; No returns
+outside with a message; Yes opens a key prompt inside the dialogue box;
+invalid keys stay outside with an error; a trimmed valid key stores the
 session and opens the interior with a named welcome. Exit clears the session
 and returns outside. A valid stored key opens the bar directly.
 
@@ -24,8 +34,9 @@ nonselector member saw no album editing controls and could still add a
 reaction. Long album titles, notes, themes, tracks and reactions stayed
 within the viewport without horizontal overflow at 375x812 and 1280x800.
 Screenshots were visually inspected. This is browser emulation, not physical
-iPhone Safari testing. The concept paintings are static per screen; layered
-ambient animation and a production sprite atlas are not implemented.
+iPhone Safari testing. The interior remains a static concept painting with its
+cards; lantern, turntable and bartender animation and a production sprite
+atlas are not implemented.
 
 UX-03 · A 375 px owner home with a long club name now wraps it and keeps
 the action list closed initially. At 375 and 1280 px, Manage revealed five
@@ -126,6 +137,16 @@ See docs/evidence/ux-01-reaction-time.json.
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
+Implemented VIS-02 on the immersive exterior landing. Split the painted noren
+from the exterior background into public/prototype-noren.png and
+public/prototype-exterior-base.png, filled the landing with the full scene,
+and replaced the entry card with a floating game-style dialogue box. Previous
+box contents collapse before the next box rises; Yes and No unfold in
+sequence; key entry and error feedback happen inside the same box. Added CSS
+rain, puddle rings and gentle cloth sway with a reduced-motion path. Updated
+VIS-01's landing criteria with recorded reasons, added VIS-02, and kept the
+bar cards and existing API unchanged.
+
 Implemented VIS-01 as an isolated `/prototype.html` static route using the
 approved painterly pixel-art exterior and interior in
 public/prototype-exterior.png and public/prototype-interior.png. Added simple
@@ -203,6 +224,11 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- On 2026-12-22 `node tools/run-tests.mjs` passed 41 tests on
+  `codex/immersive-landing`, including four VIS-01 browser groups and the
+  VIS-02 motion, sequential-choice and reduced-motion checks at 375x812 and
+  1280x800. `node project.mjs build` regenerated the ledger: 31 requirements,
+  27 tested, 1 review (OPS-01), and 3 open.
 - On 2026-12-22 `node tools/run-tests.mjs` passed 40 tests on the
   `codex/visual-prototype` branch, including the three VIS-01 browser groups
   at 375x812 and 1280x800. `node project.mjs build` regenerated the ledger:
@@ -251,11 +277,14 @@ docs/requirements.json; its label is unchanged by this migration. UX-02,
 ARCH-01, HOME-01 and ART-02 have passing reviewed records from headless-Chrome
 checks.
 
-VIS-01 is an isolated visual prototype. It has been checked in headless Chrome
-only. The artwork is a static concept painting per screen; rain, noren, lantern,
-turntable and bartender animation, a production sprite atlas, and promotion to
-the default `/` experience remain future work. The classic app stays available
-through the Full controls link in the prototype.
+VIS-01 / VIS-02 remain an isolated visual prototype checked in headless Chrome
+only. The exterior has layered rain and noren motion and a dialogue landing;
+the interior still uses paper cards over a static concept painting. Lantern
+and turntable motion, bartender animation, a production sprite atlas and
+promotion to the default `/` experience remain future work. Local demo keys
+remain A, B and C; keys in private/staging/CLUB.json are staging credentials
+and are not loaded by local.mjs. The classic app stays available through Full
+controls.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
@@ -273,6 +302,7 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Review `/prototype.html` on phone and desktop, then decide whether to promote
-the art-backed shell to the default experience with layered animation and a
-production sprite atlas. The next unblocked backlog row remains BOOK-01.
+Review the immersive landing and dialogue transitions in `/prototype.html` at
+phone and desktop widths, then decide whether to replace the bar cards with
+the same in-scene game language and build production animation layers. The
+next unblocked backlog row remains BOOK-01.

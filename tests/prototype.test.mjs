@@ -14,7 +14,7 @@ async function setViewport(browser, width, height) {
 async function capture(browser, name) {
   const dir = process.env.PROTOTYPE_SCREENSHOT_DIR
   if (!dir) return
-  await new Promise(resolve => setTimeout(resolve, 420))
+  await new Promise(resolve => setTimeout(resolve, 850))
   mkdirSync(dir, {recursive: true})
   const shot = await browser.send('Page.captureScreenshot', {format: 'png'})
   writeFileSync(join(dir, name + '.png'), Buffer.from(shot.data, 'base64'))
@@ -26,6 +26,7 @@ const pageMetrics = browser => browser.evaluate(`(()=>{
     const style = getComputedStyle(el)
     if (style.display === 'none' || style.visibility === 'hidden' || el.closest('dialog:not([open])')
       || el.classList.contains('ambient') || el.classList.contains('visually-hidden')
+      || el.closest('.visually-hidden') || el.closest('.art-view') || el.closest('.scene-fx')
       || el.id === 'announcer' || el.tagName === 'NOSCRIPT') return false
     const rect = el.getBoundingClientRect()
     return rect.width > 0 && (rect.right > vw + 0.5 || rect.left < -0.5)
@@ -61,7 +62,7 @@ function assertFits(metrics, width, label) {
   }
 }
 
-test('VIS-01 exterior entry card asks for a key and supports yes, no, mistakes and exit',
+test('VIS-01 exterior dialogue asks for a key and supports yes, no, mistakes and exit',
   {skip: skipWithoutChrome}, async t => {
     const app = await startAlbumClub()
     let browser
@@ -83,49 +84,64 @@ test('VIS-01 exterior entry card asks for a key and supports yes, no, mistakes a
     `})
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
     await waitFor("document.querySelector('#knock') && document.querySelector('#app')?.dataset.screen === 'landing'", 'exterior landing')
+    await new Promise(resolve => setTimeout(resolve, 320))
 
     const landing = await evaluate(`(()=>{
       const img = document.querySelector('#scene-art')
-      const card = document.querySelector('.entry-card').getBoundingClientRect()
+      const noren = document.querySelector('#noren-cloth')
+      const box = document.querySelector('.dialogue-box').getBoundingClientRect()
       return {
         screen: document.querySelector('#app').dataset.screen,
         scene: document.querySelector('#app').dataset.scene,
         src: img.getAttribute('src'),
         loaded: img.complete && img.naturalWidth > 0,
-        title: document.querySelector('#entry-title').textContent,
-        button: document.querySelector('#knock').textContent,
-        card: {left: card.left, right: card.right, top: card.top, bottom: card.bottom}
+        norenSrc: noren.getAttribute('src'),
+        norenLoaded: noren.complete && noren.naturalWidth > 0,
+        cards: document.querySelectorAll('.card').length,
+        button: document.querySelector('#knock').textContent.replace(/[▶▸]/g, '').trim(),
+        text: document.querySelector('.dialogue-box').innerText.replace(/\\s+/g, ' ').trim(),
+        box: {left: box.left, right: box.right, top: box.top, bottom: box.bottom}
       }
     })()`)
     assert.equal(landing.screen, 'landing')
     assert.equal(landing.scene, 'exterior')
-    assert.equal(landing.src, '/prototype-exterior.png')
+    assert.equal(landing.src, '/prototype-exterior-base.png')
     assert.equal(landing.loaded, true, 'exterior artwork loads')
-    assert.equal(landing.title, 'Album Club')
-    assert.equal(landing.button, 'Knock on the door')
-    assert.ok(landing.card.left >= 0 && landing.card.right <= 375.5, 'landing card fits on the phone screen')
-    assert.ok(landing.card.bottom <= 812.5 && landing.card.top > 300, 'landing card sits low over the exterior artwork')
+    assert.equal(landing.norenSrc, '/prototype-noren.png')
+    assert.equal(landing.norenLoaded, true, 'separate noren cloth layer loads')
+    assert.equal(landing.cards, 0, 'immersive landing has no paper cards')
+    assert.equal(landing.button, 'Enter')
+    assert.match(landing.text, /Enter/i)
+    assert.ok(landing.box.left >= 0 && landing.box.right <= 375.5, 'dialogue box fits on the phone screen')
+    assert.ok(landing.box.bottom <= 812.5 && landing.box.top > 600, 'dialogue box floats low over the exterior artwork')
     await capture(browser, 'landing-375')
 
     await evaluate("document.querySelector('#knock').click()")
     await waitFor("Boolean(document.querySelector('#has-key'))", 'bartender question')
-    const question = await evaluate("document.querySelector('.entry-card').innerText")
+    await waitFor("document.querySelector('#has-key').getBoundingClientRect().height >= 44 && document.querySelector('#no-key').getBoundingClientRect().height >= 44", 'bartender choices visible')
+    await capture(browser, 'question-375')
+    const question = await evaluate("document.querySelector('.dialogue-box').innerText.replace(/\\s+/g, ' ').trim()")
+    assert.match(question, /Bartender/i)
     assert.match(question, /Members only/i)
     assert.match(question, /Do you have a key\?/i)
+    assert.equal(await evaluate("document.querySelectorAll('.card').length"), 0)
     assert.ok(await evaluate("document.querySelector('#has-key').getBoundingClientRect().height >= 44"))
     assert.ok(await evaluate("document.querySelector('#no-key').getBoundingClientRect().height >= 44"))
-    await capture(browser, 'question-375')
 
     await evaluate("document.querySelector('#no-key').click()")
-    await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('.entry-message')?.textContent.includes('No key')", 'no returns outside')
+    await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('.dialogue-text')?.textContent.includes('No key')", 'no returns outside')
     assert.equal(await evaluate("document.querySelector('#app').dataset.scene"), 'exterior')
     assert.equal(await evaluate("localStorage.getItem('clubKey')"), null)
-    assert.match(await evaluate("document.querySelector('.entry-message').textContent"), /No key, no entry/i)
+    assert.match(await evaluate("document.querySelector('.dialogue-text').textContent"), /No key, no entry/i)
+    assert.equal(await evaluate("document.querySelector('.dialogue-speaker').textContent"), 'Bartender')
 
     await evaluate("document.querySelector('#knock').click()")
     await waitFor("Boolean(document.querySelector('#has-key'))", 'second bartender question')
     await evaluate("document.querySelector('#has-key').click()")
-    await waitFor("Boolean(document.querySelector('#key-input'))", 'member key card')
+    await waitFor("Boolean(document.querySelector('#key-input'))", 'member key dialogue')
+    assert.equal(await evaluate("Boolean(document.querySelector('#key-input').closest('.dialogue-box'))"), true, 'key input lives inside the dialogue box')
+    assert.equal(await evaluate("document.querySelectorAll('.card').length"), 0)
+    await capture(browser, 'key-375')
     assert.deepEqual(await evaluate(`(()=>{
       const input = document.querySelector('#key-input')
       return {
@@ -172,7 +188,8 @@ test('VIS-01 exterior entry card asks for a key and supports yes, no, mistakes a
     await evaluate("document.querySelector('#exit').click()")
     await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#app')?.dataset.scene === 'exterior'", 'exit returns outside')
     assert.equal(await evaluate("localStorage.getItem('clubKey')"), null)
-    assert.match(await evaluate("document.querySelector('.entry-message')?.textContent || ''"), /back outside/i)
+    assert.equal(await evaluate("document.querySelector('.dialogue-speaker')?.textContent"), 'Outside')
+    assert.match(await evaluate("document.querySelector('.dialogue-text')?.textContent || ''"), /back outside/i)
   })
 
 test('VIS-01 bar cards add albums and save reactions through the existing member API',
@@ -304,7 +321,7 @@ test('VIS-01 bar cards add albums and save reactions through the existing member
     assert.match(await evaluate("document.querySelector('.note-count').textContent"), /2 notes/)
   })
 
-test('VIS-01 exterior and bar cards fit at 375 and 1280 px with long content',
+test('VIS-01 exterior dialogue and bar cards fit at 375 and 1280 px with long content',
   {skip: skipWithoutChrome}, async t => {
     const app = await startAlbumClub()
     let browser
@@ -332,16 +349,32 @@ test('VIS-01 exterior and bar cards fit at 375 and 1280 px with long content',
     await setViewport(browser, 375, 812)
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
     await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#app')?.dataset.screen === 'landing'", 'landing for phone')
+    await new Promise(resolve => setTimeout(resolve, 320))
     let metrics = await pageMetrics(browser)
     assert.equal(metrics.scene, 'exterior')
-    assert.equal(metrics.sceneSrc, '/prototype-exterior.png')
+    assert.equal(metrics.sceneSrc, '/prototype-exterior-base.png')
     assert.equal(metrics.sceneLoaded, true)
+    assert.equal(metrics.cards.length, 0, 'phone landing uses the immersive dialogue, not cards')
     assertFits(metrics, 375, '375px landing')
+    const phoneLanding = await evaluate(`(()=>{
+      const art = document.querySelector('#scene-art').getBoundingClientRect()
+      const box = document.querySelector('.dialogue-box').getBoundingClientRect()
+      return {
+        art: {left: art.left, right: art.right, top: art.top, bottom: art.bottom},
+        box: {left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width}
+      }
+    })()`)
+    assert.ok(phoneLanding.art.left <= .5 && phoneLanding.art.right >= 374.5 && phoneLanding.art.top <= .5 && phoneLanding.art.bottom >= 811.5,
+      'phone exterior artwork fills the whole viewport behind the dialogue')
+    assert.ok(phoneLanding.box.left >= 0 && phoneLanding.box.right <= 375.5 && phoneLanding.box.bottom <= 812.5,
+      'phone dialogue box stays inside the viewport')
     await capture(browser, 'landing-375')
 
     await evaluate("document.querySelector('#knock').click()")
     await waitFor("Boolean(document.querySelector('#has-key'))", 'entry question for phone')
+    await capture(browser, 'question-375')
     metrics = await pageMetrics(browser)
+    assert.equal(metrics.cards.length, 0, 'question stays in the immersive dialogue')
     assertFits(metrics, 375, '375px entry question')
 
     await evaluate("localStorage.setItem('clubKey','A')")
@@ -375,15 +408,175 @@ test('VIS-01 exterior and bar cards fit at 375 and 1280 px with long content',
     await evaluate("localStorage.removeItem('clubKey')")
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
     await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#app')?.dataset.screen === 'landing'", 'landing for desktop')
+    await new Promise(resolve => setTimeout(resolve, 320))
     metrics = await pageMetrics(browser)
     assertFits(metrics, 1280, '1280px landing')
     assert.equal(metrics.scene, 'exterior')
+    assert.equal(metrics.cards.length, 0, 'desktop landing has no overlaid cards')
     const desktopLanding = await evaluate(`(()=>{
-      const card = document.querySelector('.entry-card').getBoundingClientRect()
-      const img = document.querySelector('#scene-art').getBoundingClientRect()
-      return {card: {left: card.left, right: card.right, width: card.width}, img: {left: img.left, right: img.right}}
+      const box = document.querySelector('.dialogue-box').getBoundingClientRect()
+      const art = document.querySelector('#scene-art').getBoundingClientRect()
+      return {
+        box: {left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width},
+        art: {left: art.left, right: art.right, top: art.top, bottom: art.bottom},
+        viewport: document.documentElement.clientWidth
+      }
     })()`)
-    assert.ok(desktopLanding.card.left >= desktopLanding.img.right - 2, 'desktop entry card sits beside the sharp exterior artwork')
-    assert.ok(desktopLanding.card.width <= 460, 'desktop entry card keeps a calm narrow measure')
+    assert.ok(desktopLanding.art.left <= .5 && desktopLanding.art.right >= desktopLanding.viewport - .5 && desktopLanding.art.top <= .5 && desktopLanding.art.bottom >= 799.5,
+      'desktop exterior artwork fills the whole viewport behind the dialogue')
+    assert.ok(desktopLanding.box.left >= 0 && desktopLanding.box.right <= desktopLanding.viewport, 'desktop dialogue box stays on screen')
+    assert.ok(desktopLanding.box.width <= 764, 'desktop dialogue box keeps a readable game-box measure')
+    assert.ok(Math.abs((desktopLanding.box.left + desktopLanding.box.right) / 2 - desktopLanding.viewport / 2) <= 2, 'desktop dialogue box is centered')
+    assert.ok(desktopLanding.box.bottom <= 800.5, 'desktop dialogue box floats above the bottom edge')
     await capture(browser, 'landing-1280')
+  })
+
+test('VIS-02 immersive landing animates rain and noren, reveals choices sequentially and respects reduced motion',
+  {skip: skipWithoutChrome}, async t => {
+    const app = await startAlbumClub()
+    let browser
+    t.after(async () => {
+      await browser?.close()
+      await app.close()
+    })
+    browser = await launchChrome()
+    const {send, evaluate, waitFor} = browser
+    await send('Page.enable')
+    await send('Emulation.setTimezoneOverride', {timezoneId: 'UTC'})
+    await setViewport(browser, 375, 812)
+    await send('Page.navigate', {url: app.origin + '/prototype.html'})
+    await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#noren-cloth')?.complete && document.querySelectorAll('.rain-drop').length === 28", 'immersive landing ready')
+
+    const motion = await evaluate(`(async()=>{
+      const noren = document.querySelector('#noren-cloth')
+      const drop = document.querySelector('.rain-drop')
+      const overlay = document.querySelector('.overlay-column')
+      const box = document.querySelector('.dialogue-box')
+      const norenAnimation = noren.getAnimations()[0]
+      const rainAnimation = drop.getAnimations()[0]
+      const running = document.getAnimations().filter(animation => animation.playState === 'running').map(animation => animation.animationName)
+      const read = value => {
+        const match = value.match(/matrix\\(([^)]+)\\)/)
+        if (!match) return {a: 1, c: 0, e: 0}
+        const values = match[1].split(',').map(Number)
+        return {a: values[0], c: values[2], e: values[4]}
+      }
+      norenAnimation.pause()
+      const norenSamples = [0, 1400, 2800, 4200].map(time => {
+        norenAnimation.currentTime = time
+        return read(getComputedStyle(noren).transform)
+      })
+      norenAnimation.play()
+      rainAnimation.pause()
+      rainAnimation.currentTime = 0
+      const rainStart = getComputedStyle(drop).transform
+      rainAnimation.currentTime = 520
+      const rainLater = getComputedStyle(drop).transform
+      rainAnimation.play()
+      return {
+        cards: document.querySelectorAll('.card').length,
+        rainCount: document.querySelectorAll('.rain-drop').length,
+        ringCount: document.querySelectorAll('.puddle-ring').length,
+        norenName: norenAnimation.animationName,
+        rainName: rainAnimation.animationName,
+        overlayFloat: getComputedStyle(overlay).animationName,
+        boxEnter: getComputedStyle(box).animationName,
+        running,
+        norenSamples,
+        rainStart,
+        rainLater,
+        norenLoaded: noren.complete && noren.naturalWidth > 0,
+        sceneLoaded: document.querySelector('#scene-art').complete && document.querySelector('#scene-art').naturalWidth > 0
+      }
+    })()`)
+    assert.equal(motion.cards, 0, 'immersive landing has no cards')
+    assert.equal(motion.norenLoaded, true, 'noren cloth layer loads')
+    assert.equal(motion.sceneLoaded, true, 'exterior base artwork loads')
+    assert.equal(motion.rainCount, 28, 'layered rain drops are present')
+    assert.ok(motion.ringCount >= 3, 'puddle rings are present')
+    assert.equal(motion.norenName, 'noren-sway')
+    assert.equal(motion.rainName, 'rain-fall')
+    assert.equal(motion.overlayFloat, 'dialogue-float')
+    assert.equal(motion.boxEnter, 'dialogue-enter')
+    for (const name of ['noren-sway', 'rain-fall', 'dialogue-float']) {
+      assert.ok(motion.running.includes(name), name + ' is running')
+    }
+    assert.notEqual(motion.rainStart, motion.rainLater, 'rain moves between animation frames')
+    assert.ok(motion.norenSamples.some(sample => Math.abs(sample.c) > .002), 'noren cloth visibly sways')
+    assert.ok(motion.norenSamples.every(sample => Math.abs(sample.c) <= .03), 'noren skew stays gentle')
+    assert.ok(motion.norenSamples.every(sample => sample.a > .99 && sample.a < 1.01), 'noren scale stays gentle')
+    assert.ok(motion.norenSamples.every(sample => Math.abs(sample.e) <= 2), 'noren horizontal drift stays small')
+
+    const leaving = await evaluate(`(()=>{
+      document.querySelector('#knock').click()
+      const box = document.querySelector('.dialogue-box')
+      return {
+        leaving: box.classList.contains('dialogue-leaving'),
+        animation: getComputedStyle(box).animationName,
+        nextBoxAlreadyHere: Boolean(document.querySelector('#has-key'))
+      }
+    })()`)
+    assert.equal(leaving.leaving, true, 'old dialogue box enters its leave transition')
+    assert.equal(leaving.animation, 'dialogue-leave')
+    assert.equal(leaving.nextBoxAlreadyHere, false, 'next box waits for the previous box to leave')
+    await waitFor("Boolean(document.querySelector('#has-key')) && Boolean(document.querySelector('#no-key'))", 'bartender choices appear')
+    const choices = await evaluate(`(()=>{
+      const yes = document.querySelector('#has-key')
+      const no = document.querySelector('#no-key')
+      const yesStyle = getComputedStyle(yes)
+      const noStyle = getComputedStyle(no)
+      return {
+        cards: document.querySelectorAll('.card').length,
+        speaker: document.querySelector('.dialogue-speaker').textContent,
+        text: document.querySelector('.dialogue-text').textContent,
+        yesAnimation: yesStyle.animationName,
+        noAnimation: noStyle.animationName,
+        yesDelay: parseFloat(yesStyle.animationDelay),
+        noDelay: parseFloat(noStyle.animationDelay),
+        yesTiming: yesStyle.animationTimingFunction,
+        boxAnimation: yesStyle.animationDuration
+      }
+    })()`)
+    assert.equal(choices.cards, 0)
+    assert.equal(choices.speaker, 'Bartender')
+    assert.match(choices.text, /Do you have a key\?/)
+    assert.equal(choices.yesAnimation, 'choice-unroll')
+    assert.equal(choices.noAnimation, 'choice-unroll')
+    assert.ok(choices.noDelay > choices.yesDelay, 'No unfurls after Yes')
+    assert.ok(choices.noDelay - choices.yesDelay >= .15, 'choices reveal one after another')
+    assert.match(choices.yesTiming, /^steps\(/)
+    assert.notEqual(choices.yesTiming, 'linear')
+    await capture(browser, 'question-375')
+    await waitFor("document.querySelector('#has-key').getBoundingClientRect().height >= 44 && document.querySelector('#no-key').getBoundingClientRect().height >= 44", 'sequential choices fully revealed')
+    assert.ok(await evaluate("document.querySelector('#has-key').getBoundingClientRect().height >= 44"))
+    assert.ok(await evaluate("document.querySelector('#no-key').getBoundingClientRect().height >= 44"))
+
+    await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]})
+    await send('Page.reload')
+    await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#noren-cloth')?.complete", 'reduced-motion landing')
+    const reduced = await evaluate(`(()=>{
+      const noren = document.querySelector('#noren-cloth')
+      const drop = document.querySelector('.rain-drop')
+      const box = document.querySelector('.dialogue-box')
+      return {
+        norenAnimations: noren.getAnimations().length,
+        norenAnimation: getComputedStyle(noren).animationName,
+        norenTransform: getComputedStyle(noren).transform,
+        rainDisplay: getComputedStyle(drop).display,
+        overlayAnimation: getComputedStyle(document.querySelector('.overlay-column')).animationName,
+        boxAnimation: getComputedStyle(box).animationName
+      }
+    })()`)
+    assert.equal(reduced.norenAnimations, 0, 'reduced motion stops the noren animation')
+    assert.equal(reduced.norenAnimation, 'none')
+    assert.equal(reduced.norenTransform, 'none')
+    assert.equal(reduced.rainDisplay, 'none', 'animated rain overlay is hidden under reduced motion')
+    assert.equal(reduced.overlayAnimation, 'none')
+    assert.equal(reduced.boxAnimation, 'none')
+    await evaluate("document.querySelector('#knock').click()")
+    await waitFor("Boolean(document.querySelector('#has-key')) && Boolean(document.querySelector('#no-key'))", 'reduced-motion choices')
+    assert.ok(await evaluate("document.querySelector('#has-key').getBoundingClientRect().height >= 44"))
+    assert.ok(await evaluate("document.querySelector('#no-key').getBoundingClientRect().height >= 44"))
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('#has-key')).animationName"), 'none')
+    await send('Emulation.setEmulatedMedia', {features: []})
   })
