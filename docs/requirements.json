@@ -245,7 +245,7 @@
           "procedure": "Check long titles and text zoom at 375px and record the observed overflow result under docs/evidence/."
         }
       ],
-      "legacy": {"status": "review"}
+      "legacy": {"status": "tested"}
     },
     {
       "id": "ARCH-01",

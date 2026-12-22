@@ -6,9 +6,9 @@ Branch: codex/ux-02-viewport
 Last known-good commit: 959b756 Merge pull request #15 from Spencer-Norwick/codex/map-02-evidence
 
 ## Current Objective
-UX-02 long titles and text zoom fit 375 px in automated headless Chrome
-measurements. Record the reviewed manual evidence against the tested revision
-before marking UX-02 tested; then continue with ARCH-01.
+UX-02 is verified and marked tested with reviewed visual evidence recorded
+against revision c1b77bb. The next actionable requirement is ARCH-01: verify
+Archive filtering by artist returns the exact scheduled week.
 
 ## Verified State
 UX-02 · Headless Chrome loaded an in-memory fictional club at a 375 px viewport
@@ -18,7 +18,11 @@ all had document and body scroll width equal to the 375 px viewport, with no
 visible elements extending outside it. The same held at the equivalent of
 200% page zoom (188 CSS px at double density) for home and Archive and with
 computed text and line heights doubled to 200% for home, Archive and the dialog.
-This is automated Chrome evidence; physical iPhone Safari checks remain pending.
+Visual inspection of the rendered screenshots on revision c1b77bb confirmed
+long titles, notes and reactions wrap inside the sleeve, Archive cards and
+dialog without clipped overflow or a horizontal scrollbar. The reviewed manual
+record is docs/evidence/ux-02-viewport.json. This is headless Chrome on macOS;
+physical iPhone Safari checks remain pending.
 
 EXP-02 · An automated acceptance test runs public/app.mjs Archive → Export JSON
 against the real Worker API and local SQLite with the original three-member
@@ -37,9 +41,10 @@ IOS-01 · Launch the fictional sleeve from the iPhone Home Screen. Physical veri
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
-Added a repeatable headless-Chrome layout acceptance test for UX-02 covering
-long unbroken titles, open reactions, Archive and the edit dialog at 375 px,
-200% page zoom and 200% text enlargement. No production UI change was required.
+Added a repeatable headless-Chrome layout acceptance test for UX-02 and recorded
+reviewed visual evidence under docs/evidence/ux-02-viewport.json against
+revision c1b77bb. Marked UX-02 tested in docs/requirements.json and regenerated
+the ledger. No production UI change was required.
 
 MAP-02 added `docs/requirements.json` as the canonical ledger and generates the
 unchanged six-column `docs/requirements.csv` plus `docs/progress.md` from it.
@@ -65,9 +70,11 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
   cycle rejection, comment/partial/skipped/todo/duplicate/suite/failed-group
   events, missing runs, stale manual evidence and second-file test matches, plus
   the UX-02 headless-Chrome layout check at 375 px, 200% page zoom and 200% text
-  enlargement.
+  enlargement. The existing baseline check now expects 6 must-have review items
+  after UX-02 moved to tested.
 - `node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs check`
-  and `node project.mjs build` passed on 2026-12-22 after integrating MAP-02.
+  and `node project.mjs build` passed on 2026-12-22. `node project.mjs next`
+  selected ARCH-01.
 - `node --test tests/export.test.mjs` passed the EXP-02 three-member fixture comparison.
 - No UI files changed, so Preview.html was not regenerated.
 
@@ -79,8 +86,9 @@ IOS-01 and ART-02 need iPhone Safari installation and portrait/landscape upload 
 Manual phone and Safari checks, deployed D1 upgrade and free hosting checks remain pending.
 
 PICK-01 records an unresolved selector-override policy decision in
-docs/requirements.json; its label is unchanged by this migration. UX-02 is in
-review until its reviewed manual evidence record is committed.
+docs/requirements.json; its label is unchanged by this migration. UX-02 has a
+passing manual evidence record for revision c1b77bb; other review items remain
+awaiting evidence.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
@@ -95,5 +103,5 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Follow the README iPhone demo steps and check the icon and standalone relaunch on Safari. Then test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Inspect the rendered headless Chrome captures for this revision and record the
-UX-02 manual evidence under docs/evidence/ with its tested commit and digest.
+Run `node project.mjs next` and verify ARCH-01: search the Archive by a seeded
+artist and confirm that only the exact scheduled week is returned.
