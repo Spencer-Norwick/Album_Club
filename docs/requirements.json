@@ -1,0 +1,676 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "CAL-01",
+      "priority": "must",
+      "component": "calendar",
+      "shall": "Assign 52 Monday slots from 2027-01-04 through 2027-12-27",
+      "verification": "automated",
+      "capability": "Schedule and themes",
+      "title": "Monday calendar",
+      "imported": "tested",
+      "scope": "approved",
+      "release": "v1",
+      "order": 100,
+      "implemented": true,
+      "paths": [
+        "worker.mjs",
+        "schema.sql",
+        "public/data.mjs",
+        "local.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Assign 52 Monday slots from 2027-01-04 through 2027-12-27",
+          "test": [
+            "tests/app.test.mjs",
+            "CAL-01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "AUTH-01",
+      "priority": "must",
+      "component": "api",
+      "shall": "Reject archive reads without a valid member key",
+      "verification": "automated",
+      "capability": "Access and operations",
+      "title": "Member access",
+      "imported": "tested",
+      "scope": "approved",
+      "release": "v1",
+      "order": 101,
+      "implemented": true,
+      "paths": [
+        "worker.mjs",
+        "schema.sql",
+        "public/data.mjs",
+        "local.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Reject archive reads without a valid member key",
+          "test": [
+            "tests/app.test.mjs",
+            "AUTH-01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "PICK-01",
+      "priority": "must",
+      "component": "api",
+      "shall": "Accept a pick only from the scheduled selector",
+      "verification": "automated",
+      "capability": "Listening and artwork",
+      "title": "Pick permissions",
+      "imported": "tested",
+      "scope": "approved",
+      "release": "v1",
+      "order": 102,
+      "implemented": true,
+      "paths": [
+        "worker.mjs",
+        "schema.sql",
+        "public/data.mjs",
+        "local.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Accept a pick only from the scheduled selector",
+          "test": [
+            "tests/app.test.mjs",
+            "PICK-01 REV-01 EXP-01"
+          ]
+        }
+      ],
+      "decision": "Should administrators retain the selector override documented in architecture.md? Resolve the discrepancy and test the agreed policy."
+    },
+    {
+      "id": "REV-01",
+      "priority": "must",
+      "component": "api",
+      "shall": "Maintain one editable reaction per member per week",
+      "verification": "automated",
+      "capability": "Listening and artwork",
+      "title": "Edit a reaction",
+      "imported": "tested",
+      "scope": "approved",
+      "release": "v1",
+      "order": 103,
+      "implemented": true,
+      "paths": [
+        "worker.mjs",
+        "schema.sql",
+        "public/data.mjs",
+        "local.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Maintain one editable reaction per member per week",
+          "test": [
+            "tests/app.test.mjs",
+            "PICK-01 REV-01 EXP-01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EXP-01",
+      "priority": "must",
+      "component": "export",
+      "shall": "Export one CSV row per scheduled listener and week",
+      "verification": "automated",
+      "capability": "Archive and portability",
+      "title": "CSV export",
+      "imported": "tested",
+      "scope": "approved",
+      "release": "v1",
+      "order": 104,
+      "implemented": true,
+      "paths": [
+        "public/app.mjs",
+        "public/style.css",
+        "public/index.html",
+        "public/data.mjs",
+        "preview.mjs",
+        "worker.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Export one CSV row per scheduled listener and week",
+          "test": [
+            "tests/app.test.mjs",
+            "PICK-01 REV-01 EXP-01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EXP-02",
+      "priority": "must",
+      "component": "export",
+      "shall": "Download versioned JSON containing all picks and reviews and schedule",
+      "verification": "Compare parsed content to three-member fixture",
+      "capability": "Archive and portability",
+      "title": "Archive JSON",
+      "imported": "review",
+      "scope": "approved",
+      "release": "v1",
+      "order": 3,
+      "implemented": true,
+      "paths": [
+        "public/app.mjs",
+        "public/style.css",
+        "public/index.html",
+        "public/data.mjs",
+        "preview.mjs",
+        "worker.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "preview",
+          "method": "automated",
+          "expected": "Sample exports 52 weeks and the cover bytes",
+          "test": [
+            "tests/preview.test.mjs",
+            "HOME-01 EXP-02"
+          ]
+        },
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Compare parsed content to three-member fixture"
+        }
+      ]
+    },
+    {
+      "id": "IOS-01",
+      "priority": "must",
+      "component": "ui",
+      "shall": "Launch from the iPhone Home Screen with the club icon",
+      "verification": "Install from Safari and relaunch",
+      "capability": "Phone experience",
+      "title": "Home Screen install",
+      "imported": "review",
+      "scope": "approved",
+      "release": "v1",
+      "order": 106,
+      "implemented": true,
+      "paths": [
+        "public/app.mjs",
+        "public/style.css",
+        "public/index.html",
+        "public/data.mjs",
+        "preview.mjs",
+        "public/icon180.png",
+        "public/app.webmanifest"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "trial",
+          "method": "manual",
+          "expected": "Launch from the iPhone Home Screen with the club icon",
+          "procedure": "Install from Safari and relaunch"
+        }
+      ]
+    },
+    {
+      "id": "UX-01",
+      "priority": "must",
+      "component": "ui",
+      "shall": "Allow returning members to submit a short reaction within 30 seconds",
+      "verification": "Time three phone trials",
+      "capability": "Phone experience",
+      "title": "Reaction time",
+      "imported": "review",
+      "scope": "approved",
+      "release": "v1",
+      "order": 107,
+      "implemented": true,
+      "paths": [
+        "public/app.mjs",
+        "public/style.css",
+        "public/index.html",
+        "public/data.mjs",
+        "preview.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "trial",
+          "method": "manual",
+          "expected": "Allow returning members to submit a short reaction within 30 seconds",
+          "procedure": "Time three phone trials"
+        }
+      ]
+    },
+    {
+      "id": "UX-02",
+      "priority": "must",
+      "component": "ui",
+      "shall": "Fit 375px viewport without horizontal scrolling",
+      "verification": "Check long titles and text zoom",
+      "capability": "Phone experience",
+      "title": "Small screens",
+      "imported": "review",
+      "scope": "approved",
+      "release": "v1",
+      "order": 108,
+      "implemented": true,
+      "paths": [
+        "public/app.mjs",
+        "public/style.css",
+        "public/index.html",
+        "public/data.mjs",
+        "preview.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "trial",
+          "method": "manual",
+          "expected": "Fit 375px viewport without horizontal scrolling",
+          "procedure": "Check long titles and text zoom"
+        }
+      ]
+    },
+    {
+      "id": "ARCH-01",
+      "priority": "must",
+      "component": "ui",
+      "shall": "Filter archive entries by artist",
+      "verification": "Search seeded artist and verify exact week",
+      "capability": "Archive and portability",
+      "title": "Artist filter",
+      "imported": "review",
+      "scope": "approved",
+      "release": "v1",
+      "order": 4,
+      "implemented": true,
+      "paths": [
+        "public/app.mjs",
+        "public/style.css",
+        "public/index.html",
+        "public/data.mjs",
+        "preview.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Search seeded artist and verify exact week"
+        }
+      ]
+    },
+    {
+      "id": "OPS-01",
+      "priority": "must",
+      "component": "hosting",
+      "shall": "Operate with zero required spend",
+      "verification": "Check free plan and no billable bindings before release",
+      "capability": "Access and operations",
+      "title": "Free hosting",
+      "imported": "open",
+      "scope": "approved",
+      "release": "v1",
+      "order": 110,
+      "implemented": false,
+      "paths": [
+        "wrangler.jsonc",
+        "README.md"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "trial",
+          "method": "manual",
+          "expected": "Operate with zero required spend",
+          "procedure": "Check free plan and no billable bindings before release"
+        }
+      ]
+    },
+    {
+      "id": "OPS-02",
+      "priority": "must",
+      "component": "backup",
+      "shall": "Restore a complete snapshot into an empty test database",
+      "verification": "Compare sorted records after restore",
+      "capability": "Archive and portability",
+      "title": "Restore a snapshot",
+      "imported": "open",
+      "scope": "approved",
+      "release": "v1",
+      "order": 2,
+      "implemented": false,
+      "paths": [
+        "worker.mjs",
+        "schema.sql",
+        "public/data.mjs",
+        "local.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Compare sorted records after restore"
+        }
+      ]
+    },
+    {
+      "id": "OPS-03",
+      "priority": "must",
+      "component": "identity",
+      "shall": "Preserve authorship across changes to roster order",
+      "verification": "Reorder fixture and compare exported attribution",
+      "capability": "Access and operations",
+      "title": "Stable member identity",
+      "imported": "open",
+      "scope": "approved",
+      "release": "v1",
+      "order": 1,
+      "implemented": false,
+      "paths": [
+        "worker.mjs",
+        "schema.sql",
+        "public/data.mjs",
+        "local.mjs",
+        "public/app.mjs"
+      ],
+      "depends": [
+        "AUTH-01"
+      ],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Reorder fixture and compare exported attribution"
+        }
+      ]
+    },
+    {
+      "id": "OPS-04",
+      "priority": "must",
+      "component": "admin",
+      "shall": "Let the owner swap two future selectors without editing source",
+      "verification": "Swap weeks 7 and 8 and verify authorization",
+      "capability": "Schedule and themes",
+      "title": "Selector overrides",
+      "imported": "tested",
+      "scope": "approved",
+      "release": "v1",
+      "order": 113,
+      "implemented": true,
+      "paths": [
+        "worker.mjs",
+        "schema.sql",
+        "public/data.mjs",
+        "local.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Let the owner swap two future selectors without editing source",
+          "test": [
+            "tests/app.test.mjs",
+            "OPS-04 THEME-01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "THEME-01",
+      "priority": "should",
+      "component": "calendar",
+      "shall": "Allow an optional monthly theme",
+      "verification": "Verify February boundary",
+      "capability": "Schedule and themes",
+      "title": "Monthly themes",
+      "imported": "tested",
+      "scope": "idea",
+      "release": "later",
+      "order": 114,
+      "implemented": true,
+      "paths": [
+        "worker.mjs",
+        "schema.sql",
+        "public/data.mjs",
+        "local.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Allow an optional monthly theme",
+          "test": [
+            "tests/app.test.mjs",
+            "OPS-04 THEME-01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "MEDIA-01",
+      "priority": "should",
+      "component": "archive",
+      "shall": "Reference private photo originals with stable IDs",
+      "verification": "Export and resolve a test photo",
+      "capability": "Future projects",
+      "title": "Private originals",
+      "imported": "open",
+      "scope": "idea",
+      "release": "later",
+      "order": 115,
+      "implemented": false,
+      "paths": [],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Export and resolve a test photo"
+        }
+      ]
+    },
+    {
+      "id": "MSG-01",
+      "priority": "could",
+      "component": "reminder",
+      "shall": "Offer opt-in weekly email only at zero cost",
+      "verification": "Verify opt-out and deduplication with a fake sender",
+      "capability": "Future projects",
+      "title": "Email reminders",
+      "imported": "open",
+      "scope": "idea",
+      "release": "later",
+      "order": 116,
+      "implemented": false,
+      "paths": [],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Verify opt-out and deduplication with a fake sender"
+        }
+      ]
+    },
+    {
+      "id": "BOOK-01",
+      "priority": "should",
+      "component": "publishing",
+      "shall": "Generate a printable spread from one exported week",
+      "verification": "Check three reactions in PDF",
+      "capability": "Future projects",
+      "title": "Printed spread",
+      "imported": "open",
+      "scope": "idea",
+      "release": "later",
+      "order": 117,
+      "implemented": false,
+      "paths": [],
+      "depends": [
+        "EXP-02"
+      ],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Check three reactions in PDF"
+        }
+      ]
+    },
+    {
+      "id": "WRAP-01",
+      "priority": "should",
+      "component": "publishing",
+      "shall": "Generate a recap from exported data without hosting access",
+      "verification": "Run offline against sample JSON",
+      "capability": "Future projects",
+      "title": "Offline recap",
+      "imported": "open",
+      "scope": "idea",
+      "release": "later",
+      "order": 118,
+      "implemented": false,
+      "paths": [],
+      "depends": [
+        "EXP-02"
+      ],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Run offline against sample JSON"
+        }
+      ]
+    },
+    {
+      "id": "ART-01",
+      "priority": "must",
+      "component": "api",
+      "shall": "Store only authenticated 800px square JPEG covers up to 400 KiB",
+      "verification": "automated",
+      "capability": "Listening and artwork",
+      "title": "Cover storage",
+      "imported": "tested",
+      "scope": "approved",
+      "release": "v1",
+      "order": 119,
+      "implemented": true,
+      "paths": [
+        "worker.mjs",
+        "schema.sql",
+        "public/data.mjs",
+        "local.mjs",
+        "docs/art/blue.jpg"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "contract",
+          "method": "automated",
+          "expected": "Store only authenticated 800px square JPEG covers up to 400 KiB",
+          "test": [
+            "tests/app.test.mjs",
+            "ART-01"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ART-02",
+      "priority": "must",
+      "component": "ui",
+      "shall": "Fit uploaded artwork automatically on the phone",
+      "verification": "Check portrait and landscape uploads on Safari",
+      "capability": "Listening and artwork",
+      "title": "Phone uploads",
+      "imported": "review",
+      "scope": "approved",
+      "release": "v1",
+      "order": 120,
+      "implemented": true,
+      "paths": [
+        "public/app.mjs",
+        "public/style.css",
+        "public/index.html",
+        "public/data.mjs",
+        "preview.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "trial",
+          "method": "manual",
+          "expected": "Fit uploaded artwork automatically on the phone",
+          "procedure": "Check portrait and landscape uploads on Safari"
+        }
+      ]
+    },
+    {
+      "id": "HOME-01",
+      "priority": "must",
+      "component": "ui",
+      "shall": "Show the current pick with its theme and a secondary previous pick",
+      "verification": "Check 375px and 1280px displays",
+      "capability": "Listening and artwork",
+      "title": "Current and previous picks",
+      "imported": "review",
+      "scope": "approved",
+      "release": "v1",
+      "order": 121,
+      "implemented": true,
+      "paths": [
+        "public/app.mjs",
+        "public/style.css",
+        "public/index.html",
+        "public/data.mjs",
+        "preview.mjs"
+      ],
+      "depends": [],
+      "criteria": [
+        {
+          "key": "preview",
+          "method": "automated",
+          "expected": "Preview includes both titles and the month theme",
+          "test": [
+            "tests/preview.test.mjs",
+            "HOME-01 EXP-02"
+          ]
+        },
+        {
+          "key": "trial",
+          "method": "manual",
+          "expected": "Show the current pick with its theme and a secondary previous pick",
+          "procedure": "Check 375px and 1280px displays"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,254 @@
+[
+  {
+    "id": "CAL-01",
+    "digest": "b6e069a30650fd9323c92fe6b8a41ea43f7a8321287bc7b756c9675ce5e52d94",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "pass",
+        "passed": true
+      }
+    ]
+  },
+  {
+    "id": "AUTH-01",
+    "digest": "1ff5474b66bfec6063517e0de15b65970c91008ecb83ec762c1c95f9c4307370",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "pass",
+        "passed": true
+      }
+    ]
+  },
+  {
+    "id": "PICK-01",
+    "digest": "a8a58a06994a00807188f24f8def5b96466712b8e5e9685ed848e1be34d60208",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "pass",
+        "passed": true
+      }
+    ]
+  },
+  {
+    "id": "REV-01",
+    "digest": "03895026c6d582163e08953b26a8d006a0fd052cef10c4333da72bf9fcf68291",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "pass",
+        "passed": true
+      }
+    ]
+  },
+  {
+    "id": "EXP-01",
+    "digest": "2d9fd46a5d53a7f658b3331354af2ca47cb781e5f571b4684d9f641cef90e58a",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "pass",
+        "passed": true
+      }
+    ]
+  },
+  {
+    "id": "EXP-02",
+    "digest": "74700986f9f8e7f330bd9d974affc452ce4c778b46fde0a9a6b28d666a82ec3e",
+    "checks": [
+      {
+        "key": "preview",
+        "automated": "pass",
+        "passed": true
+      },
+      {
+        "key": "contract",
+        "automated": "unbound",
+        "passed": false
+      }
+    ]
+  },
+  {
+    "id": "IOS-01",
+    "digest": "3c0c7039ba7150d70f92cf7fb4166bd6681b6491432da82dd97018075cae37bd",
+    "checks": [
+      {
+        "key": "trial",
+        "manual": "missing",
+        "passed": false
+      }
+    ]
+  },
+  {
+    "id": "UX-01",
+    "digest": "8b3142d14f571f4c923d5a725a1e1b1a80517e2e01f8bd54f31c0265df5402b6",
+    "checks": [
+      {
+        "key": "trial",
+        "manual": "missing",
+        "passed": false
+      }
+    ]
+  },
+  {
+    "id": "UX-02",
+    "digest": "db09aec2df76a3acf3a9cc0f6dd5ac3f79c7e1efb760876bc412028520af87bb",
+    "checks": [
+      {
+        "key": "trial",
+        "manual": "missing",
+        "passed": false
+      }
+    ]
+  },
+  {
+    "id": "ARCH-01",
+    "digest": "a408fc8aeebe6a207136432260404ecc8727d58ad66fe8706eff4912796539e2",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "unbound",
+        "passed": false
+      }
+    ]
+  },
+  {
+    "id": "OPS-01",
+    "digest": "25cc395ece47630ae1b24249c2d11d3d70315b402d47624201d74caf97198826",
+    "checks": [
+      {
+        "key": "trial",
+        "manual": "missing",
+        "passed": false
+      }
+    ]
+  },
+  {
+    "id": "OPS-02",
+    "digest": "9a11f756f97672c56f32b395f301a65bbf2fd7ab5251df0b26910dcd746208ea",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "unbound",
+        "passed": false
+      }
+    ]
+  },
+  {
+    "id": "OPS-03",
+    "digest": "ee181bde36829582e94532790607c53e773e9cccab9b9929fb3af94b9f4eb83f",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "unbound",
+        "passed": false
+      }
+    ]
+  },
+  {
+    "id": "OPS-04",
+    "digest": "7ac2a3ac3a44dec64fd41d153265f6503f4b72b4f24e7b97ddb7dd59b5e39c34",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "pass",
+        "passed": true
+      }
+    ]
+  },
+  {
+    "id": "THEME-01",
+    "digest": "815d151e72e36ac25ea4143cba3ee2de9428ce03d6b2fea2eb9abc20410dd418",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "pass",
+        "passed": true
+      }
+    ]
+  },
+  {
+    "id": "MEDIA-01",
+    "digest": "81106ce3cb3b626bcefdbc9fa4924ed13ee0962dca55f97bf772077840d64062",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "unbound",
+        "passed": false
+      }
+    ]
+  },
+  {
+    "id": "MSG-01",
+    "digest": "53a04381eee7c9f37589144cb3e1af171f9802b5360eb28f948172a3c089c5e9",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "unbound",
+        "passed": false
+      }
+    ]
+  },
+  {
+    "id": "BOOK-01",
+    "digest": "80fba1e182147043716c43efd6d63a56c8b7c6054b3245b4014787b4159101eb",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "unbound",
+        "passed": false
+      }
+    ]
+  },
+  {
+    "id": "WRAP-01",
+    "digest": "17feabb59fc6e08b452e86eb8607e786f33a5803d5a393b6131897edae66fe98",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "unbound",
+        "passed": false
+      }
+    ]
+  },
+  {
+    "id": "ART-01",
+    "digest": "d9b4671f6fbe6a9aa00399274dcebc85e47a7037bae67749ed62a0c0eaae10b8",
+    "checks": [
+      {
+        "key": "contract",
+        "automated": "pass",
+        "passed": true
+      }
+    ]
+  },
+  {
+    "id": "ART-02",
+    "digest": "9076ba060f28249ed08857e60c916f9acce9bf262dc3fa3b09be4f51398fdcba",
+    "checks": [
+      {
+        "key": "trial",
+        "manual": "missing",
+        "passed": false
+      }
+    ]
+  },
+  {
+    "id": "HOME-01",
+    "digest": "68e262e9445ba9d887da00260e6530c1b4d633231c6ae1486e14737ffc28e5f0",
+    "checks": [
+      {
+        "key": "preview",
+        "automated": "pass",
+        "passed": true
+      },
+      {
+        "key": "trial",
+        "manual": "missing",
+        "passed": false
+      }
+    ]
+  }
+]
