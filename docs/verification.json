@@ -116,7 +116,7 @@
   },
   {
     "id": "OPS-01",
-    "digest": "25cc395ece47630ae1b24249c2d11d3d70315b402d47624201d74caf97198826",
+    "digest": "de0511ec00d9389f85115b28c8f88c01fd3c453ce87c4a17bb4f9398f39f1e33",
     "checks": [
       {
         "key": "trial",

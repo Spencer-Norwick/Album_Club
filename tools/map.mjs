@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs'
+import {queue} from './queue.mjs'
 import assert from 'node:assert/strict'
 
 const columns=['id','priority','component','status','shall','verification']
@@ -57,9 +58,18 @@ export function render(items){
     lines.push(['',name,s.tested,s.review,s.open,s.total,''].join(' | ').trim())
   }
   for(const r of items) assert(capabilities.includes(r.capability),'Unknown capability for '+r.id)
+  if(items.every(r=>r.checks)){
+    const plan=queue(items)
+    lines.push('','## Work queue','',
+      'Local eligibility before checking remote claims. Run **node project.mjs next** for availability.','')
+    for(const [label,list] of [['Ready',plan.ready],['Needs a person',plan.human],['Blocked',plan.blocked]]){
+      lines.push('- '+label+' — '+(list.map(x=>'['+x.id+'](#'+x.id.toLowerCase()+')').join(', ')||'none'))
+    }
+  }
   for(const name of capabilities){
     lines.push('','## '+name,'')
     for(const r of items.filter(r=>r.capability===name)){
+      if(r.checks)lines.push('','<a id="'+r.id.toLowerCase()+'"></a>','')
       lines.push('- **'+r.id+'** · '+r.status+' · '+r.priority+' · '+r.component+' — '+md(r.shall),
         '  - Check — '+md(r.verification))
       if(r.decision) lines.push('  - Decision — '+md(r.decision))
