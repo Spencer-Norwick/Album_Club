@@ -16,7 +16,7 @@ On a Mac with Node 24.2+ run `node iphone.mjs`. It starts on loopback and lists 
 
 On the same Wi-Fi, open the printed URL in iPhone Safari. Choose **Share → Add to Home Screen**, enable **Open as Web App** if offered, and tap **Add**. Close Safari and tap the Album Club icon. Check that Blue Hour opens without browser controls or a key prompt. Try **+ React**, save, then check **Club notes**.
 
-Reload resets edits. Keep the Mac awake and the server running at the same address for relaunches. Stop with Ctrl+C after the demo. The server exposes only the sample page, manifest and icons. For reliable use away from this network, the web app needs a stable HTTPS host.
+Tap **Alex / Demo** to reload and reset edits, even when Safari controls are hidden. Keep the Mac awake and the server running at the same address for relaunches. Stop with Ctrl+C after the demo. The server exposes only the sample page, manifest and icons. For reliable use away from this network, the web app needs a stable HTTPS host.
 
 ## Staging only
 
