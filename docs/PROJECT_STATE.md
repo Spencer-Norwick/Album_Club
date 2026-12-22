@@ -3,11 +3,12 @@
 Last updated: 2026-12-22
 Repository: Album Club
 Branch: codex/ux-02-viewport
-Last known-good commit: 0a87119 Merge pull request #14 from Spencer-Norwick/codex/exp-02-export-verification
+Last known-good commit: 959b756 Merge pull request #15 from Spencer-Norwick/codex/map-02-evidence
 
 ## Current Objective
-UX-02 is verified. The next actionable requirement is ARCH-01: verify archive
-filtering by artist returns the exact scheduled week.
+UX-02 long titles and text zoom fit 375 px in automated headless Chrome
+measurements. Record the reviewed manual evidence against the tested revision
+before marking UX-02 tested; then continue with ARCH-01.
 
 ## Verified State
 UX-02 · Headless Chrome loaded an in-memory fictional club at a 375 px viewport
@@ -36,8 +37,19 @@ IOS-01 · Launch the fictional sleeve from the iPhone Home Screen. Physical veri
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
-Verified UX-02 long titles and 200% zoom in Chrome and added a repeatable
-headless-Chrome layout acceptance test. No production UI change was required.
+Added a repeatable headless-Chrome layout acceptance test for UX-02 covering
+long unbroken titles, open reactions, Archive and the edit dialog at 375 px,
+200% page zoom and 200% text enlargement. No production UI change was required.
+
+MAP-02 added `docs/requirements.json` as the canonical ledger and generates the
+unchanged six-column `docs/requirements.csv` plus `docs/progress.md` from it.
+Verification now requires exact passing leaf test names from
+`node tools/run-tests.mjs` or fresh pass records under `docs/evidence/`, with
+digest invalidation when declared inputs change. The validator rejects duplicate
+IDs or criteria, unknown values, bad paths, missing or self dependencies and
+dependency cycles. `node project.mjs changes` rejects removal or alteration of
+approved criteria without a recorded reason. No product status labels changed:
+16 tested, 7 review, 4 open.
 
 Verified existing JSON export behavior with a full fixture comparison; no
 production code change or UI change was required.
@@ -48,9 +60,15 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
-- `node --test tests/viewport.test.mjs` passed the UX-02 layout check at 375 px, 200% page zoom and 200% text enlargement on 2026-12-22.
-- `node --test` passed 24 tests on 2026-12-22.
-- `node check.mjs` and `node project.mjs check` passed on 2026-12-22.
+- MAP-02 · `node tools/run-tests.mjs` passed 30 tests including six
+  `tests/evidence.test.mjs` groups covering migration round-trip, schema and
+  cycle rejection, comment/partial/skipped/todo/duplicate/suite/failed-group
+  events, missing runs, stale manual evidence and second-file test matches, plus
+  the UX-02 headless-Chrome layout check at 375 px, 200% page zoom and 200% text
+  enlargement.
+- `node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs check`
+  and `node project.mjs build` passed on 2026-12-22 after integrating MAP-02.
+- `node --test tests/export.test.mjs` passed the EXP-02 three-member fixture comparison.
 - No UI files changed, so Preview.html was not regenerated.
 
 ## Active Problems
@@ -60,8 +78,16 @@ IOS-01 and ART-02 need iPhone Safari installation and portrait/landscape upload 
 
 Manual phone and Safari checks, deployed D1 upgrade and free hosting checks remain pending.
 
+PICK-01 records an unresolved selector-override policy decision in
+docs/requirements.json; its label is unchanged by this migration. UX-02 is in
+review until its reviewed manual evidence record is committed.
+
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
+Edit docs/requirements.json only; regenerate docs/requirements.csv and
+docs/progress.md with node project.mjs build after a full test run. Manual
+results are reviewed JSON records under docs/evidence/; automated passing tests
+never satisfy manual criteria.
 
 ## Release prerequisites
 Complete the README OPS-01 account and binding checks before release.
@@ -69,5 +95,5 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Follow the README iPhone demo steps and check the icon and standalone relaunch on Safari. Then test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Run `node project.mjs next` and verify ARCH-01: search the Archive by a seeded
-artist and confirm that only the exact scheduled week is returned.
+Inspect the rendered headless Chrome captures for this revision and record the
+UX-02 manual evidence under docs/evidence/ with its tested commit and digest.

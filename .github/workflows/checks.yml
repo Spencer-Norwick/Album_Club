@@ -14,9 +14,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: node tools/evidence.mjs validate
+      - run: node tools/run-tests.mjs
       - run: node check.mjs
       - run: node project.mjs check
       - if: github.event_name == 'pull_request'
         run: node project.mjs changes "${{ github.event.pull_request.base.sha }}"
-      - run: node --test
       - run: git diff --exit-code
