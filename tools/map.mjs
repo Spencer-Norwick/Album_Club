@@ -69,3 +69,7 @@ export function render(items){
 export function checkOutput(file,content){
   assert(readFileSync(file,'utf8')===content,file+' is stale. Run node project.mjs build')
 }
+export function matches(row,terms){
+  const fields=[row.id,row.priority,row.component,row.status,row.shall,row.verification]
+  return terms.every(term=>fields.includes(term))
+}

@@ -11,3 +11,4 @@ Preview.html
 *.bundle
 *.zip
 Link-GitHub.command
+.test-results.jsonl
