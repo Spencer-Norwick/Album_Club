@@ -2,13 +2,14 @@
 
 Last updated: 2026-12-22
 Repository: Album Club
-Branch: codex/arch-01-artist-filter
-Last known-good commit: f7bae13 Merge pull request #16 from Spencer-Norwick/codex/ux-02-viewport
+Branch: codex/home-01-layout
+Last known-good commit: bf42016 Merge pull request #17 from Spencer-Norwick/codex/arch-01-artist-filter
 
 ## Current Objective
-ARCH-01 is verified and marked tested with reviewed visual evidence recorded
-against revision 2edb278. The next actionable requirement is HOME-01: show the
-current pick with its theme and a secondary previous pick at 375 and 1280 px.
+ARCH-01 and HOME-01 are verified and marked tested with reviewed
+browser-emulation evidence recorded against revisions 2edb278 and 0bb72a8. All
+remaining must-have review items are blocked on person, device or account
+checks; the next unblocked row is MEDIA-01 (should, open).
 
 ## Verified State
 ARCH-01 · Headless Chrome loaded the real app at 375 px with three fictional
@@ -22,6 +23,16 @@ and 01-18 entries, filtering The Kiso Trio left only the 01-11 card, and
 selecting it opened WEEK 02 · JAN 11, 2027 with Blue Hour, The Kiso Trio and
 Listener B as selector. The reviewed record is
 docs/evidence/arch-01-artist-filter.json. This is headless Chrome on macOS,
+not physical iPhone Safari.
+
+HOME-01 · Headless Chrome rendered the current-week home screen at 375x812 and
+1280x800 CSS px with a fictional campaign. The main sleeve showed the current
+pick Blue Hour, its artist The Dusk Ensemble and the Night drive theme tile; the
+secondary Last week tile showed the previous pick High Country by The First
+Ensemble. At 375 px the theme and previous tiles stacked below the sleeve; at
+1280 px they sat side by side in a shorter row. Both widths had no horizontal
+document overflow and no clipped tile text. The reviewed browser-emulation
+record is docs/evidence/home-01-layout.json. This is headless Chrome on macOS,
 not physical iPhone Safari.
 
 UX-02 · Headless Chrome loaded an in-memory fictional club at a 375 px viewport
@@ -58,7 +69,13 @@ Extracted the reusable headless-Chrome server and DevTools setup from
 tests/viewport.test.mjs into tests/browser.mjs, added tests/archive.test.mjs,
 and recorded reviewed visual evidence under docs/evidence/arch-01-artist-filter.json
 against revision 2edb278. Marked ARCH-01 tested in docs/requirements.json and
-regenerated the ledger. No production UI change was required.
+regenerated the ledger. No production code change was required.
+
+Emulated HOME-01 with a repeatable headless-Chrome test at 375 and 1280 px,
+inspected the rendered screenshots and recorded reviewed browser-emulation
+evidence under docs/evidence/home-01-layout.json against revision 0bb72a8.
+Marked HOME-01 tested in docs/requirements.json and regenerated the ledger. No
+production UI change was required.
 
 Added a repeatable headless-Chrome layout acceptance test for UX-02 and recorded
 reviewed visual evidence under docs/evidence/ux-02-viewport.json against
@@ -84,10 +101,12 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
-- `node tools/run-tests.mjs` passed 31 tests on 2026-12-22, including the
-  refactored UX-02 layout check and the new ARCH-01 artist-filter check.
+- `node tools/run-tests.mjs` passed 32 tests on 2026-12-22, including the UX-02
+  layout check, the ARCH-01 artist-filter check and the HOME-01 375x812 and
+  1280x800 home layout check. Screenshots on revisions 2edb278 and 0bb72a8 were
+  visually inspected.
 - `node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs check`
-  and `node project.mjs build` passed on 2026-12-22; next selected HOME-01.
+  and `node project.mjs build` passed on 2026-12-22; next selected MEDIA-01.
 - MAP-02 · `node tools/run-tests.mjs` passed 30 tests including six
   `tests/evidence.test.mjs` groups covering migration round-trip, schema and
   cycle rejection, comment/partial/skipped/todo/duplicate/suite/failed-group
@@ -109,9 +128,9 @@ IOS-01 and ART-02 need iPhone Safari installation and portrait/landscape upload 
 Manual phone and Safari checks, deployed D1 upgrade and free hosting checks remain pending.
 
 PICK-01 records an unresolved selector-override policy decision in
-docs/requirements.json; its label is unchanged by this migration. UX-02 has a
-passing manual evidence record for revision c1b77bb and ARCH-01 has one for
-revision 2edb278. Other review items remain awaiting evidence.
+docs/requirements.json; its label is unchanged by this migration. UX-02,
+ARCH-01 and HOME-01 have passing reviewed records from headless-Chrome checks;
+the four blocked musts remain awaiting person, device or account evidence.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
@@ -126,5 +145,5 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Follow the README iPhone demo steps and check the icon and standalone relaunch on Safari. Then test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Run `node project.mjs next` and verify HOME-01: the current pick shows its
-theme and a secondary previous pick at 375 px and 1280 px.
+Run `node project.mjs next`; it now selects MEDIA-01. Unblock IOS-01, UX-01,
+OPS-01 or ART-02 when person, device or account checks are available.
