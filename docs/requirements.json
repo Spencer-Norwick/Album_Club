@@ -575,7 +575,7 @@
           "procedure": "Check portrait and landscape artwork uploads on iPhone Safari and record the result under docs/evidence/."
         }
       ],
-      "legacy": {"status": "review"}
+      "legacy": {"status": "tested"}
     },
     {
       "id": "HOME-01",

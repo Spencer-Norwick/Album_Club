@@ -19,7 +19,7 @@ MSG-01,could,reminder,open,Offer opt-in weekly email only at zero cost,Verify op
 BOOK-01,should,publishing,open,Generate a printable spread from one exported week,Check three reactions in PDF
 WRAP-01,should,publishing,open,Generate a recap from exported data without hosting access,Run offline against sample JSON
 ART-01,must,api,tested,Store only authenticated 800px square JPEG covers up to 400 KiB,automated
-ART-02,must,ui,review,Fit uploaded artwork automatically on the phone,Check portrait and landscape uploads on Safari
+ART-02,must,ui,tested,Fit uploaded artwork automatically on the phone,Check portrait and landscape uploads on Safari
 HOME-01,must,ui,tested,Show the current pick with its theme and a secondary previous pick,Check 375px and 1280px displays
 CLUB-01,must,identity,tested,Let the owner create campaigns and scope each key to joined campaigns,Verify isolation and historical access with overlapping rosters
 CLUB-02,must,identity,tested,Manage membership by week with owner-selected history and revocation,Test joins gaps removal direct covers and exports
