@@ -14,6 +14,6 @@ async function api(action,d){
  return club
 }
 `
-const app=src('data.mjs').replaceAll('export ','').replace(/const current=.*$/m,'const current=()=>2')+src('app.mjs').replace(/^import .*$/m,'').replace(/let key=[\s\S]*?function edit/,()=>mock+'function edit').replace(/async function coverBlob\(week\)[\s\S]*?async function fit/,'async function fit').replace('if(key)load(show);else show()','show()').replace("+' / Exit'","+' / Demo'").replace(/localStorage.removeItem.*?reload\(\)/,'location.reload()')
-const html=src('index.html').replace(/<link .*head>/,'<style>'+src('style.css')+'</style></head>').replace(/<script.*script>/,()=>'<script>'+app+'</script>').replace('/club.jpg',inline('public/club.jpg')).replace('/icon180.png',inline('public/icon180.png')).replace('</body>','<p><small>Fictional demo · Reload to reset</small></p></body>')
-writeFileSync('Preview.html',html)
+const app=src('data.mjs').replaceAll('export ','').replace(/const current=.*$/m,'const current=()=>2')+src('app.mjs').replace(/^import .*$/m,'').replace(/let key=[\s\S]*?function edit/,()=>mock+'function edit').replace(/function login\(\)[\s\S]*?async function fit/,'async function fit').replace('if(key)load(show);else show()','show()').replace("+' / Exit'","+' / Demo'").replace(/localStorage.removeItem.*?reload\(\)/,'location.reload()')
+export const html=src('index.html').replace(/<link .*head>/,'<style>'+src('style.css')+'</style></head>').replace(/<script.*script>/,()=>'<script>'+app+'</script>').replace('/club.jpg',inline('public/club.jpg')).replace('/icon180.png',inline('public/icon180.png')).replace('</body>','<p><small>Fictional demo · Reload to reset</small></p></body>')
+if(import.meta.main)writeFileSync('Preview.html',html)
