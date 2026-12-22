@@ -48,7 +48,7 @@ export function restore(db,snapshot){
  db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE')
  try{
   db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
-  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','listeners','key_state',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
+  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
    if(db.prepare('SELECT 1 FROM '+table+' LIMIT 1').get())throw Error('Target club tables must be empty')
   }
   for(const [table,fields] of Object.entries(columns)){

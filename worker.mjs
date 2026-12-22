@@ -1,3 +1,4 @@
+import {masterReady,setMaster,recoverOwner} from './recovery.mjs'
 import {authenticate,cabinet,changeKey,digest,newKey} from './cabinet.mjs'
 import {rosterFor,joined,readable,changeMembership} from './membership.mjs'
 import {date} from './public/data.mjs'
@@ -31,11 +32,22 @@ export default {
   const original=originalRoster(env.CLUB)
   if(!original)return json({error:'Club not configured'},503)
   const db=env.DB
+  if(path==='/api/owner/recover'&&req.method==='POST'){
+   const key=await recoverOwner(db,await req.json().catch(()=>null))
+   return key?json({key}):json({error:'Check your master key and try again.'},401)
+  }
   const token=req.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1]
   const viewer=await authenticate(db,original,token)
   if(!viewer)return json({error:'Check your member key'},401)
   const admin=viewer.id===0
   const denied=()=>json({error:'Access denied'},403)
+  if(path==='/api/owner/master'&&req.method==='POST'){
+   if(!admin)return denied()
+   const result=await setMaster(db,await req.json().catch(()=>null))
+   if(result==='invalid')return json({error:'Use the generated master key.'},400)
+   if(result==='conflict')return json({error:'Check your current master key or reopen owner settings.'},409)
+   return json({saved:true})
+  }
   const directory=async()=>original.map(({id,name})=>({id,name})).concat((await db.prepare('SELECT id,name FROM listeners').all()).results)
   if(path==='/api/keys'&&req.method==='GET'){
    if(!admin)return denied()
@@ -52,7 +64,7 @@ export default {
    const campaigns=(await db.prepare('SELECT * FROM campaigns ORDER BY start DESC,id DESC').all()).results
     .filter(c=>rosterFor(c).some(m=>m.id===viewer.id&&m.history!=='revoke'))
     .map(({roster,...summary})=>summary)
-   return json({campaigns,directory:admin?await directory():undefined})
+   return json({campaigns,masterReady:admin?await masterReady(db):undefined,directory:admin?await directory():undefined})
   }
   if(req.method==='POST'&&(path==='/api/keys'||path==='/api/campaigns')){
    if(!admin)return denied()

@@ -91,7 +91,7 @@ async function openCabinet(){
    const clubs=person.clubs.map(c=>'<li>'+esc(c.name)+' · #'+c.id+(c.readOnly?' · Read only':'')+'</li>').join('')
    card.innerHTML=brassKey+'<small>'+ (owner?'Owner':('Listener #'+index))+' · '+person.status+'</small><h3>'+esc(person.name)+'</h3>'+
     (clubs?'<b>Club permissions</b><ul>'+clubs+'</ul>':'<p>No club permissions</p>')+
-    (owner?'<p>Owner key managed separately.</p>':'<div class="actions"></div>')
+    (owner?'<p>Use the master key controls above to manage owner recovery.</p>':'<div class="actions"></div>')
    $('main section').append(card)
    if(owner)continue
    const choices=person.status==='revoked'?['reissue']:['reissue',person.status==='active'?'suspend':'resume','revoke']
@@ -118,15 +118,56 @@ async function openCabinet(){
  }
  render()
 }
+function masterSetup(){
+ const rotating=listing.masterReady
+ const master='master-'+crypto.randomUUID()+crypto.randomUUID()
+ const fields=rotating?[['previous','Current master key','password',true]]:[]
+ fields.push(['confirm','Paste the new master key to confirm you saved it','password',true])
+ edit(rotating?'Replace master key':'Set up master key',fields,async data=>{
+  if(data.confirm.trim()!==master)throw Error('The saved copy doesn’t match the new master key.')
+  await api('owner/master',{master,previous:data.previous?.trim()})
+  listing.masterReady=true
+  $('#master').textContent='Master key settings'
+  $('#membershipStatus').textContent='Master key active. Keep your copy offline. Your everyday sign-in is unchanged.'
+ })
+ $('#fields').insertAdjacentHTML('afterbegin',brassKey+
+  '<p>Save this in a password manager or offline. Anyone with it can replace your owner sign-in. You won’t see it again.</p>'+
+  '<code class="privateKey">'+master+'</code>'+
+  (rotating?'<p>Activating this key retires your previous master key.</p>':''))
+ for(const input of document.querySelectorAll('#fields input'))input.autocomplete='off'
+ $('form .solid').textContent='Activate master key'
+}
+
+function recoverOwner(){
+ edit('Recover owner access',[['master',brassKey+'Master key','password',true]],async data=>{
+  const response=await fetch('/api/owner/recover',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({master:data.master.trim()})})
+  const result=await response.json()
+  if(!response.ok)throw Error(result.error)
+  main.innerHTML='<article class="recovery">'+brassKey+'<h2>Your new owner key</h2>'+
+   '<p>The old sign-in has been retired. Save this new everyday key now. Your offline master key still works for recovery.</p>'+
+   '<code class="privateKey">'+esc(result.key)+'</code><button id="saved" class="solid">I saved it · Sign in</button></article>'
+  $('#saved').onclick=()=>{
+   localStorage.clubKey=result.key
+   location.reload()
+  }
+  return false
+ })
+ $('#fields').insertAdjacentHTML('beforeend','<p>This immediately replaces your everyday owner key. Club memberships and listening history stay intact.</p><p>Lost both keys? Recovery requires access to your Cloudflare configuration.</p>')
+ $('[name=master]').autocomplete='off'
+ $('form .solid').textContent='Replace owner key'
+}
 function renderClubs(){
  const bar=$('#clubs')
  bar.innerHTML=listing.campaigns.length?`<label>My clubs<select id="switch">${listing.campaigns.map(c=>`<option value="${c.id}" ${c.id===campaignId?'selected':''}>${phase(c)} · ${esc(c.name)} · ${c.start} · #${c.id}</option>`).join('')}</select></label>`:''
  if(campaignId)$('#switch').onchange=e=>location.assign('?club='+e.target.value)
  if(!listing.directory)return
- bar.insertAdjacentHTML('beforeend','<button id="manage">Members</button><button id="cabinet">Key Cabinet</button><button id="issue">Issue key</button><button class="solid" id="create">+ New club</button>')
+ bar.insertAdjacentHTML('beforeend','<button id="manage">Members</button><button id="cabinet">Key Cabinet</button><button id="master"></button><button id="issue">Issue key</button><button class="solid" id="create">+ New club</button>')
  $('#clubs').insertAdjacentHTML('afterend','<div role="status" id="membershipStatus"></div>')
  $('#manage').onclick=manageMembers
  $('#cabinet').onclick=openCabinet
+ $('#master').textContent=listing.masterReady?'Master key settings':'Set up master key'
+ $('#master').onclick=masterSetup
  $('#issue').onclick=()=>edit('Issue a member key',[['name','New listener’s name','text',true]],async data=>{
   const result=await api('keys',data)
   listing.directory.push({id:result.id,name:data.name})
@@ -176,12 +217,19 @@ function edit(title,fields,save,values={}){
  dialog.showModal()
 }
 $('#cancel').onclick=()=>dialog.close()
+dialog.onclose=()=>{
+ if(dialog.open)return
+ $('#fields').replaceChildren()
+ form.onsubmit=null
+}
 function login(){
  edit('Member key',[['key',brassKey+'Your private key','password',true]],async data=>{
  const old=key
  key=data.key.trim()
  try{await enter();localStorage.clubKey=key}catch(e){key=old;throw e}
  })
+ $('#fields').insertAdjacentHTML('beforeend','<button type="button" id="recover">Recover owner access</button>')
+ $('#recover').onclick=recoverOwner
 }
 async function coverBlob(week){
  const res=await fetch('/api/cover/'+week,{headers:headers()})

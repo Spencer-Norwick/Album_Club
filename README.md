@@ -48,10 +48,20 @@ Use an owner JSON export for recovery. Member downloads are personal copies. Exi
 
 Sign in as owner and open **Key Cabinet** to see each listener’s status and club permissions. Select a listener’s action and confirm it. **Suspend** pauses access across all clubs. **Resume** restores the same key. **Revoke** permanently retires the key. **Reissue** activates a new key and immediately retires any previous one, even when the listener was suspended. Copy the replacement before dismissing it. The cabinet cannot display existing keys.
 
-These controls preserve weekly permissions, selection turns, attribution and history. Use **Members** for changes in a single club. The owner key stays in the CLUB secret and must be rotated there. Archive JSON excludes credentials. After restoring campaign 1, reissue listener keys before use. A backup of the complete database includes private credential state and must be protected separately.
+These controls preserve weekly permissions, selection turns, attribution and history. Use **Members** for changes in a single club. The initial owner key comes from CLUB. After recovery, only the replacement everyday key signs in as owner. Archive JSON excludes credentials. After restoring campaign 1, reissue listener keys before use. A backup of the complete database includes private credential state and must be protected separately.
 
 ## OPS-01 hosting check
 
 Run `node check.mjs` before release. CI runs the same offline check. Keep wrangler.jsonc in strict JSON syntax. The check allows static assets and one D1 binding per target, requires previews to share staging and keeps production separate. Review any new configuration field for cost before updating tools/hosting.mjs and its tests.
 
 Before release, verify Workers Free in the target Cloudflare account. Compare deployed bindings and database IDs with wrangler.jsonc for staging, previews and production. Check that no paid services or upgrades are required and expected usage fits the free quotas. If anything differs or is unknown, hold release. Record the date and outcome without account details or secrets.
+
+### Owner’s Master Key
+
+Use the signed-in app on HTTPS or localhost. Reapply schema.sql before updating the Worker. In a fictional demo, start `node local.mjs` and use A for the first owner login. The standalone sleeve preview has no sign-in.
+
+1. Select **Set up master key** while signed in as owner. Save the generated key offline or in a password manager, separately from the everyday sign-in. Paste the saved copy to activate it. Anyone holding this key can take over the owner account.
+2. If locked out, select **Member key → Recover owner access** and enter the master key. Recovery retires the old everyday key immediately. Save the new everyday key and choose **I saved it · Sign in**. The master remains valid if the response is lost.
+3. To replace the master, use **Master key settings** while signed in. Provide the current master and save the new one. Activation invalidates the previous master.
+
+If both keys are lost, the Cloudflare administrator must take the site and any shared database previews offline, back up D1, and set a fresh private random key for ID 0 in CLUB on every connected Worker. Preserve all IDs and other listeners. Only after replacing the configured owner key everywhere, clear the single owner_recovery row in the correct database. Sign in with the fresh configured key, enroll a new master and verify the old credentials fail before restoring access. Archive JSON does not include recovery credentials. Use fresh owner configuration after an archive restore. Never roll back to a Worker that bypasses recovery state.
