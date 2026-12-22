@@ -22,9 +22,9 @@ GET /api/club returns version 2, viewer index, display names, picks and reviews.
 ## Decisions
 
 1. Plain browser modules for the prototype. No package installation or build service. Keep the API independent so SvelteKit can replace the view later. Local Node SQLite exercises the production SQL through a D1-shaped adapter.
-2. D1 owns structured records. One pick per week and one review per week and listener. ISO dates and UTC edit times. Calendar uses the device's local Monday. A single season is supported. Introduce season and immutable member IDs before reusing or reordering. Roster order currently defines identity. Never reorder live entries.
+2. D1 owns structured records. One pick per week and one review per week and listener. ISO dates and UTC edit times. Calendar uses the device's local Monday. A single season is supported. Add a season before reuse. The Worker sorts CLUB by permanent numeric ID before authentication. IDs 0 through 2 match the original database slots and v2 members array indexes. Never reassign IDs. Duplicate keys or incomplete ID sets disable API access.
 3. The public repository holds code, design tokens, original graphic assets and links to third-party references. No member content. Private media will live in a restricted folder with a local backup. Store file ID, week, caption and credit in a future media table. Never depend on public share URLs. Sheets can import CSV. No live sync. JSON preserves original strings. CSV protects formula-like cells with an apostrophe.
-4. The prototype remembers a bearer key in local storage. Rotate a lost key in the same roster slot. Before real use review session storage, revocation, rate limits and the production origin. Do not log headers. No public user data, analytics, SMS, AI calls or paid services.
+4. The prototype remembers a bearer key in local storage. Rotate a lost key in the same member ID. Before real use review session storage, revocation, rate limits and the production origin. Do not log headers. No public user data, analytics, SMS, AI calls or paid services.
 
 ## Release target · December 28, 2026
 
@@ -35,5 +35,5 @@ Dec 28 · Release only after gates pass. Otherwise keep the existing private tra
 
 ## Sleeve revision · schema 2
 
-Run schema.sql again on existing stores to add assignments, themes and covers. GET /api/club v2 adds those assignment and theme rows and only week IDs for covers. The first roster member administers POST /api/assign {week, member} and POST /api/theme {week, theme}. The Monday determines the month. Assignment overrides change editing rights while the pick retains its saved owner until another edit. The admin may also edit picks. Reviewed picks lock metadata but allow cover replacement.
+Run schema.sql again on existing stores to add assignments, themes and covers. GET /api/club v2 adds those assignment and theme rows and only week IDs for covers. The member with ID 0 administers POST /api/assign {week, member} and POST /api/theme {week, theme}. The Monday determines the month. Assignment overrides change editing rights while the pick retains its saved owner until another edit. The admin may also edit picks. Reviewed picks lock metadata but allow cover replacement.
 GET and PUT /api/cover/{week} carry authenticated JPEG bytes. Clients center crop to 800 square, reduce quality to fit 400 KiB, then upload separately after saving metadata. A failed upload leaves the pick intact. The Worker checks size and JPEG frame dimensions. D1 holds only the derivative. Personal photo originals remain a separate future feature. JSON v2 includes data URLs by week. CSV includes selector overrides and month theme.

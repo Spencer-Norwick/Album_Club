@@ -50,3 +50,36 @@ test('ART-01',async()=>{
  assert.equal((await cover('x')).status,401)
  assert.deepEqual(Buffer.from(await (await cover('B')).arrayBuffer()),jpg)
 })
+
+test('OPS-03 roster order and key rotation preserve attribution and permissions',async()=>{
+ const fixture=local()
+ const request=(key,route='club',body)=>worker.fetch(new Request('https://example.org/api/'+route,{
+  method:body?'POST':'GET',headers:{Authorization:'Bearer '+key},body:JSON.stringify(body)
+ }),fixture)
+ const [a,b,c]=JSON.parse(fixture.CLUB)
+ assert.equal((await request('A','assign',{week:1,member:1})).status,200)
+ assert.equal((await request('B','pick',album)).status,200)
+ assert.equal((await request('C','review',{week:1,reaction:'Great'})).status,200)
+ const before=await (await request('C')).json()
+ fixture.CLUB=JSON.stringify([{...c,key:'new'},a,b])
+ const after=await (await request('new')).json()
+ assert.equal(csv(after),csv(before))
+ assert.deepEqual(after,before)
+ assert.equal(after.members[after.picks[0].owner],'Listener B')
+ assert.equal((await request('C')).status,401)
+ assert.equal((await request('new','assign',{week:4,member:2})).status,403)
+ assert.equal((await request('A','assign',{week:4,member:2})).status,200)
+ assert.equal((await request('new','review',{week:1,reaction:'Better'})).status,200)
+ const updated=await (await request('A')).json()
+ assert.deepEqual(updated.reviews.map(r=>[r.member,r.reaction]),[[2,'Better']])
+})
+
+test('OPS-03 ambiguous rosters fail closed',async()=>{
+ const fixture=local()
+ const [a,b,c]=JSON.parse(fixture.CLUB)
+ for(const roster of [[a,b],[a,b,{...c,id:0}],[a,b,{...c,id:undefined}],[a,b,{...c,id:3}],[a,b,{...c,key:a.key}]]){
+  fixture.CLUB=JSON.stringify(roster)
+  const response=await worker.fetch(new Request('https://example.org/api/club',{headers:{Authorization:'Bearer A'}}),fixture)
+  assert.equal(response.status,503)
+ }
+})
