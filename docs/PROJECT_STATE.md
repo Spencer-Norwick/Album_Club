@@ -150,6 +150,8 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- ART-01 · 35 tests passed on 6509fe8. Visually reviewed both 375 px ART-02
+  crops in headless Chrome after the Worker change.
 - On 2026-12-22 both iPhone evidence records passed validation. All 35 automated
   tests passed, along with `node project.mjs build`, `node check.mjs` and
   `node project.mjs check`. The ledger shows 21 of 22 must-haves tested.
