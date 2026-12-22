@@ -1,15 +1,19 @@
 import {checkHosting} from './tools/hosting.mjs'
-import {readFileSync} from 'node:fs'
+import {parse} from './tools/map.mjs'
+import {queue} from './tools/workflow.mjs'
+import {readFileSync,readdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
-const lines=readFileSync('docs/requirements.csv','utf8').trim().split('\n').slice(1)
+const items=parse(readFileSync('docs/requirements.csv','utf8'))
+queue(items)
+const tests=new Set(readdirSync('tests').filter(f=>f.endsWith('.test.mjs'))
+  .flatMap(f=>Array.from(readFileSync('tests/'+f,'utf8').matchAll(/^test\(['"`]([^'"`]+)['"`]/gm),
+    m=>m[1].match(/\b[A-Z]+-\d+\b/g)||[])).flat())
 const ids=new Set()
-for(const line of lines){
- const fields=line.split(',')
- const [id,priority,component,status,shall,verification]=fields
- assert.equal(fields.length,6)
+for(const {id,priority,component,status,shall,verification} of items){
+ const fields=[id,priority,component,status,shall,verification]
  assert(fields.every(Boolean)&&!ids.has(id)&&/^[A-Z]+-\d+$/.test(id))
  ids.add(id)
- if(status==='tested')assert(readFileSync('tests/app.test.mjs','utf8').includes(id))
+ if(status==='tested')assert(tests.has(id),'Missing named test for '+id)
  if(process.argv.slice(2).every(q=>fields.includes(q)))console.log(id,priority,status,component,shall,verification)
 }
 checkHosting(JSON.parse(readFileSync('wrangler.jsonc','utf8')))

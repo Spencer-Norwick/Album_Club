@@ -1,5 +1,7 @@
 # Album Club
 
+For development start with [AGENTS.md](AGENTS.md). Run `node project.mjs next` to see the ordered queue and pending checks.
+
 [Feature map](docs/progress.md) · Run `node project.mjs build` after editing the requirements. Use `node project.mjs status --json` for this checkout.
 
 Open Preview.html after running `node preview.mjs`. This standalone fictional sample resets on refresh. Open [the moodboard](docs/board.html) alongside it.
