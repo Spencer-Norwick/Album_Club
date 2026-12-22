@@ -20,7 +20,7 @@ function coverBytes(url){
 
 export function restore(db,snapshot){
  if(snapshot?.version!==2)throw Error('Expected snapshot version 2')
- const {members,covers,artwork,id=1,weeks=52,start='2027-01-04',name='Album Club 2027'}=snapshot
+ const {members,covers,artwork,media=[],id=1,weeks=52,start='2027-01-04',name='Album Club 2027'}=snapshot
  if(!Number.isSafeInteger(id)||id<1||typeof name!=='string'||typeof start!=='string'||new Date(start).getUTCDay()!==1||
     new Date(start).toISOString().slice(0,10)!==start||!Number.isInteger(weeks)||weeks<1||weeks>52||
     (id===1&&(weeks!==52||start!=='2027-01-04')))throw Error('Invalid campaign')
@@ -29,6 +29,15 @@ export function restore(db,snapshot){
  if(!Array.isArray(covers)||!artwork||typeof artwork!=='object'||Array.isArray(artwork)||
     Object.keys(artwork).length!==covers.length)throw Error('Incomplete cover index')
  const validWeek=w=>Number.isInteger(w)&&w>=1&&w<=weeks
+ if(!Array.isArray(media))throw Error('Invalid media references')
+ const mediaIds=new Set()
+ for(const ref of media){
+  const refId=typeof ref?.id==='string'?ref.id.toLowerCase():''
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(refId)||mediaIds.has(refId)||
+     !validWeek(ref?.week)||typeof ref?.caption!=='string'||!ref.caption.trim()||ref.caption.length>500||
+     typeof ref?.credit!=='string'||!ref.credit.trim()||ref.credit.length>180)throw Error('Invalid media reference')
+  mediaIds.add(refId)
+ }
  const {policies}=snapshot
  if(snapshot.visibleWeeks&&!policies)throw Error('Use an owner export to restore membership')
  if(policies){
@@ -48,7 +57,7 @@ export function restore(db,snapshot){
  db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE')
  try{
   db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
-  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
+  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','media','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
    if(db.prepare('SELECT 1 FROM '+table+' LIMIT 1').get())throw Error('Target club tables must be empty')
   }
   for(const [table,fields] of Object.entries(columns)){
@@ -70,6 +79,8 @@ export function restore(db,snapshot){
    if(!validWeek(week))throw Error('Invalid cover week')
    insertCover.run(week,coverBytes(artwork[week]))
   }
+  const insertMedia=db.prepare('INSERT INTO media (campaign,id,week,caption,credit) VALUES (?,?,?,?,?)')
+  for(const ref of media)insertMedia.run(id,ref.id.toLowerCase(),ref.week,ref.caption,ref.credit)
   // Legacy tables validate references before moving a non-original snapshot.
   // A club snapshot carries no credentials. Require fresh keys for original
   // listeners too, so an old configured key cannot return after recovery.

@@ -20,6 +20,14 @@ CREATE TABLE IF NOT EXISTS reactions(campaign INTEGER, week INTEGER, member INTE
 CREATE TABLE IF NOT EXISTS selectors(campaign INTEGER, week INTEGER, member INTEGER, PRIMARY KEY(campaign,week));
 CREATE TABLE IF NOT EXISTS monthly(campaign INTEGER, month TEXT, theme TEXT, PRIMARY KEY(campaign,month));
 CREATE TABLE IF NOT EXISTS artwork(campaign INTEGER, week INTEGER, jpeg BLOB, PRIMARY KEY(campaign,week));
+CREATE TABLE IF NOT EXISTS media(
+ campaign INTEGER NOT NULL,
+ id TEXT NOT NULL,
+ week INTEGER NOT NULL CHECK(week BETWEEN 1 AND 52),
+ caption TEXT NOT NULL,
+ credit TEXT NOT NULL,
+ PRIMARY KEY(campaign,id)
+);
 -- Preserve the original tables for rollback. Only import into campaign 1.
 INSERT OR IGNORE INTO records SELECT 1,* FROM picks;
 INSERT OR IGNORE INTO reactions SELECT 1,* FROM reviews;

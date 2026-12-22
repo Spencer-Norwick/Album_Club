@@ -32,6 +32,16 @@ Use **Archive → Export JSON** as the owner for a restorable backup. Keep the d
 
 The restore copies picks, reviews, selector overrides, themes and JPEG covers. Keep the JSON to match each member to their permanent ID (their zero-based position in the exported members array). The schedule uses those IDs and the overrides. Member keys are configured separately. CSV and the standalone Preview's incomplete sample records are unsuitable for recovery. This command only writes local SQLite.
 
+## Private photo references
+
+Private photo originals stay outside the repository and the Worker in a restricted local folder such as `private/media` (`private/` is ignored by Git). Start the app locally, then attach a fictional photo to a week that already has a pick:
+
+```sh
+node media.mjs add http://127.0.0.1:4321 A private/media photo.jpg --week 1 --caption "Back cover" --credit "Fictional photographer"
+```
+
+The command prints the stable UUID used for the reference and stores the original as `<id>.<extension>`. **Archive → Export JSON** includes the references in a `media` array. Resolve them from the private folder with `node media.mjs resolve album-club-1.json private/media`. The resolver refuses missing, duplicate, ambiguous or path-escaping originals. References are visible to members who can read the week; original bytes are never served by the Worker. JSON restore preserves the IDs; CSV is unchanged. Reapply `schema.sql` before enabling the media table on an existing database.
+
 ## Clubs and member keys
 
 Run `node local.mjs` and sign in with A to try the owner controls. **Issue key** creates a new listener. Copy the key before dismissing it and keep it private. Reuse the listener in **New club** for every campaign they join. Choose a name or theme, first Monday, duration of 1–52 weeks and at least one other listener. The owner always participates. Use **Members** to change a lineup. **My clubs** lists only joined campaigns, including past and upcoming ones. Former members have read-only access to any history you keep available. Archive exports cover the selected campaign only. Preview.html remains a single fictional sleeve demo.
