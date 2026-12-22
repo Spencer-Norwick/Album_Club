@@ -513,7 +513,7 @@
           "procedure": "Check three reactions in the generated PDF for a fictional exported week."
         }
       ],
-      "legacy": {"status": "open"}
+      "legacy": {"status": "tested"}
     },
     {
       "id": "WRAP-01",
