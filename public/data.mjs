@@ -1,10 +1,10 @@
 export const start=Date.UTC(2027,0,4)
-export const date=w=>new Date(start+(w-1)*604800000).toISOString().slice(0,10)
-export const current=(d=new Date())=>Math.max(1,Math.min(52,Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-start)/604800000)+1))
+export const date=(w,c)=>new Date((c?.start?Date.parse(c.start):start)+(w-1)*604800000).toISOString().slice(0,10)
+export const current=(d=new Date(),c)=>Math.max(1,Math.min(c?.weeks??52,Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-(c?.start?Date.parse(c.start):start))/604800000)+1))
 export function rows(c){
- return Array.from({length:52},(_,i)=>c.members.map((member,m)=>{
+ return Array.from({length:c.weeks??52},(_,i)=>c.members.map((member,m)=>{
  const w=i+1,p=c.picks.find(x=>x.week===w),r=c.reviews.find(x=>x.week===w&&x.member===m)
- return [date(w),w,c.members[selector(c,w)],p?.title,p?.artist,p?.link,p?.note,member,r?.reaction,r?.track,r?.updated,themeFor(c,w)]
+ return [date(w,c),w,c.members[selector(c,w)],p?.title,p?.artist,p?.link,p?.note,member,r?.reaction,r?.track,r?.updated,themeFor(c,w)]
  })).flat()
 }
 export function csv(c){
@@ -13,4 +13,4 @@ export function csv(c){
 }
 
 export const selector=(c,w)=>c.assignments?.find(a=>a.week===w)?.member??(w-1)%c.members.length
-export const themeFor=(c,w)=>c.themes?.find(t=>t.month===date(w).slice(0,7))?.theme||''
+export const themeFor=(c,w)=>c.themes?.find(t=>t.month===date(w,c).slice(0,7))?.theme||''

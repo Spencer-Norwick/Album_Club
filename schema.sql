@@ -11,3 +11,18 @@ CREATE TABLE IF NOT EXISTS reviews (
 CREATE TABLE IF NOT EXISTS assignments(week INTEGER PRIMARY KEY, member INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS themes(month TEXT PRIMARY KEY, theme TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS covers(week INTEGER PRIMARY KEY REFERENCES picks(week), jpeg BLOB NOT NULL);
+
+CREATE TABLE IF NOT EXISTS listeners(id TEXT PRIMARY KEY, name TEXT NOT NULL, digest TEXT UNIQUE NOT NULL);
+CREATE TABLE IF NOT EXISTS campaigns(id INTEGER PRIMARY KEY, name TEXT NOT NULL, start TEXT NOT NULL, weeks INTEGER NOT NULL, roster TEXT NOT NULL);
+INSERT OR IGNORE INTO campaigns VALUES(1,'Album Club 2027','2027-01-04',52,'[0,1,2]');
+CREATE TABLE IF NOT EXISTS records(campaign INTEGER, week INTEGER, title TEXT, artist TEXT, link TEXT, note TEXT, owner INTEGER, updated TEXT, PRIMARY KEY(campaign,week));
+CREATE TABLE IF NOT EXISTS reactions(campaign INTEGER, week INTEGER, member INTEGER, reaction TEXT, track TEXT, updated TEXT, PRIMARY KEY(campaign,week,member));
+CREATE TABLE IF NOT EXISTS selectors(campaign INTEGER, week INTEGER, member INTEGER, PRIMARY KEY(campaign,week));
+CREATE TABLE IF NOT EXISTS monthly(campaign INTEGER, month TEXT, theme TEXT, PRIMARY KEY(campaign,month));
+CREATE TABLE IF NOT EXISTS artwork(campaign INTEGER, week INTEGER, jpeg BLOB, PRIMARY KEY(campaign,week));
+-- Preserve the original tables for rollback. Only import into campaign 1.
+INSERT OR IGNORE INTO records SELECT 1,* FROM picks;
+INSERT OR IGNORE INTO reactions SELECT 1,* FROM reviews;
+INSERT OR IGNORE INTO selectors SELECT 1,* FROM assignments;
+INSERT OR IGNORE INTO monthly SELECT 1,* FROM themes;
+INSERT OR IGNORE INTO artwork SELECT 1,* FROM covers;

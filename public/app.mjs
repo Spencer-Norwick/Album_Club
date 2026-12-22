@@ -4,12 +4,55 @@ const main=$('main'),dialog=$('dialog'),form=$('form')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const num=w=>String(w).padStart(2,'0')
 let key=localStorage.clubKey||'',club,w=current()
+let listing,campaignId
+const headers=()=>({Authorization:'Bearer '+key,'X-Campaign':String(campaignId??1)})
+function phase(c){
+ const today=new Date().toLocaleDateString('sv-SE')
+ return today<c.start?'Upcoming':today>=date(c.weeks+1,c)?'Past':'Active'
+}
+async function enter(){
+ listing=await api('campaigns')
+ const options=listing.campaigns
+ const requested=Number(new URL(location.href).searchParams.get('club'))
+ campaignId=(options.find(c=>c.id===requested)??options.find(c=>phase(c)==='Active')??options.at(0))?.id
+ club=campaignId?await api():null
+ w=current(new Date(),club)
+ renderClubs()
+}
+function renderClubs(){
+ const bar=$('#clubs')
+ bar.innerHTML=listing.campaigns.length?`<label>My clubs<select id="switch">${listing.campaigns.map(c=>`<option value="${c.id}" ${c.id===campaignId?'selected':''}>${phase(c)} · ${esc(c.name)} · ${c.start} · #${c.id}</option>`).join('')}</select></label>`:''
+ if(campaignId)$('#switch').onchange=e=>location.assign('?club='+e.target.value)
+ if(!listing.directory)return
+ bar.insertAdjacentHTML('beforeend','<button id="issue">Issue key</button><button class="solid" id="create">+ New club</button>')
+ $('#issue').onclick=()=>edit('Issue a member key',[['name','New listener’s name','text',true]],async data=>{
+  const result=await api('keys',data)
+  listing.directory.push({id:result.id,name:data.name})
+  const slip=document.createElement('aside')
+  slip.className='slip'
+  slip.innerHTML=brassKey+'<b>'+esc(data.name)+' · Member key</b><p>Copy now and give privately. This key appears only once. Add this listener when creating a club.</p><code>'+esc(result.key)+'</code><button>Dismiss</button>'
+  slip.querySelector('button').onclick=()=>slip.remove()
+  bar.after(slip)
+ })
+ $('#create').onclick=()=>{
+  const people=listing.directory.slice(1)
+  const next=new Date()
+  next.setDate(next.getDate()+(8-next.getDay())%7)
+  edit('New club',[['name','Club name or theme','text',true],['start','First Monday','date',true],['weeks','Weeks · 1–52','number',true]],async data=>{
+   const members=people.filter((_,i)=>data['member'+i]).map(m=>m.id)
+   const result=await api('campaigns',{name:data.name,start:data.start,weeks:Number(data.weeks),members})
+   location.assign('?club='+result.id)
+  },{start:next.toLocaleDateString('sv-SE'),weeks:52})
+  $('#fields').insertAdjacentHTML('beforeend','<fieldset><legend>Listeners · you’re included</legend>'+people.map((m,i)=>'<label><input type="checkbox" name="member'+i+'"> '+esc(m.name)+' · #'+(i+1)+'</label>').join('')+'</fieldset>')
+ }
+}
 async function api(action='club',body){
- const res=await fetch('/api/'+action,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key},body:JSON.stringify(body)})
+ const res=await fetch('/api/'+action,{method:body?'POST':'GET',headers:headers(),body:JSON.stringify(body)})
  const data=await res.json()
  if(!res.ok)throw Error(data.error)
  return data
 }
+const brassKey='<svg class="brass" aria-hidden="true" viewBox="0 0 100 40"><path fill-rule="evenodd" d="M38 15A19 19 0 1 0 38 25H69V34H77V25H84V37H94V25H99V15ZM11 20a6 6 0 1 1 12 0a6 6 0 1 1-12 0"/></svg>'
 function edit(title,fields,save,values={}){
  $('dialog h2').textContent=title
  $('#fields').innerHTML=fields.map(([name,label,type='text',required=false])=>{
@@ -30,19 +73,19 @@ function edit(title,fields,save,values={}){
 }
 $('#cancel').onclick=()=>dialog.close()
 function login(){
- edit('Member key',[['key','Your private key','password',true]],async data=>{
+ edit('Member key',[['key',brassKey+'Your private key','password',true]],async data=>{
  const old=key
  key=data.key.trim()
- try{club=await api();localStorage.clubKey=key}catch(e){key=old;throw e}
+ try{await enter();localStorage.clubKey=key}catch(e){key=old;throw e}
  })
 }
 async function coverBlob(week){
- const res=await fetch('/api/cover/'+week,{headers:{Authorization:'Bearer '+key}})
+ const res=await fetch('/api/cover/'+week,{headers:headers()})
  if(!res.ok)throw Error('Could not load cover')
  return res.blob()
 }
 async function upload(week,blob){
- const res=await fetch('/api/cover/'+week,{method:'PUT',headers:{Authorization:'Bearer '+key},body:blob})
+ const res=await fetch('/api/cover/'+week,{method:'PUT',headers:headers(),body:blob})
  if(!res.ok)throw Error('Cover upload failed. Please retry.')
 }
 async function fit(file){
@@ -62,8 +105,13 @@ async function fit(file){
  throw Error('Try a smaller image')
 }
 function show(){
+ if(key&&!club){
+  $('#account').textContent='Exit'
+  main.textContent='Your key is ready. Your clubs will appear here once the owner includes you.'
+  return
+ }
  $('#account').textContent=club?club.members[club.me]+' / Exit':'Member key'
- $('#now').ariaCurrent=String(w===current())
+ $('#now').ariaCurrent=String(w===current(new Date(),club))
  $('#archive').ariaCurrent='false'
  const owner=club?selector(club,w):0,admin=club?.me===0
  const pick=club?.picks.find(p=>p.week===w)
@@ -71,12 +119,12 @@ function show(){
  const reviews=club?.reviews.filter(r=>r.week===w)||[]
  const mine=reviews.find(r=>r.member===club?.me)
  const manage=admin||club?.me===owner
- const month=new Date(date(w)).toLocaleString('en-US',{month:'long',timeZone:'UTC'})
- const stamp=new Date(date(w)).toLocaleString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
+ const month=new Date(date(w,club)).toLocaleString('en-US',{month:'long',timeZone:'UTC'})
+ const stamp=new Date(date(w,club)).toLocaleString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
  const sleeve=n=>'<img data-week="'+n+'" src="/club.jpg" alt="'+(club?.covers.includes(n)?'Album cover':'Club artwork')+'">'
  main.innerHTML=`<article class="sleeve">
  <div class="print">${sleeve(w)}</div><section class="info">
- <small>Week ${num(w)} · ${stamp}, 2027</small>
+ <small>Week ${num(w)} · ${stamp}, ${date(w,club).slice(0,4)}</small>
  <h2>${esc(pick?.title||(club?'Your next listen':'Album Club'))}</h2>
  <h3>${esc(pick?.artist||(club?'No album yet':'One record a week.'))}</h3>
  ${club?`<button id="assign" ${admin?'':'disabled'}>Selected by <b>${esc(club.members[owner])}</b> ${admin?'⌄':''}</button>`:'<button class="solid" id="enter">Enter club ↗</button>'}
@@ -88,7 +136,7 @@ function show(){
  ${reviews.length?'<details><summary>Club notes ('+reviews.length+')</summary>'+reviews.map(r=>'<aside><b>'+esc(club.members[r.member])+'</b><p>'+esc(r.reaction)+'</p>'+esc(r.track)+'</aside>').join('')+'</details>':''}
  </section></article>
  ${club?`<div class="tiles"><button id="theme" ${admin?'':'disabled'}><small>${month} theme ${admin?' ↗':''}</small><strong>${esc(themeFor(club,w)||'Free choice')}</strong></button>
- ${last&&w===current()?`<button id="last">${sleeve(w-1)}<span><small>Last week ↗</small><strong>${esc(last.title)}</strong>${esc(last.artist)}</span></button>`:''}</div>`:''}`
+ ${last&&w===current(new Date(),club)?`<button id="last">${sleeve(w-1)}<span><small>Last week ↗</small><strong>${esc(last.title)}</strong>${esc(last.artist)}</span></button>`:''}</div>`:''}`
  if(!club){$('#enter').onclick=login;return}
  for(const img of document.querySelectorAll('[data-week]')){
   const n=Number(img.dataset.week)
@@ -116,7 +164,7 @@ function show(){
 function download(ext,text){
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([text],{type:ext==='csv'?'text/csv':'application/json'}))
- a.download='album-club-2027.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ a.download='album-club-'+(club.id??2027)+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 function archive(){
  $('#archive').ariaCurrent='true';$('#now').ariaCurrent='false'
@@ -126,6 +174,7 @@ function archive(){
  try{
  const artwork={}
  for(const n of club.covers){
+  if(btn.isConnected===false)return
   const blob=await coverBlob(n)
   artwork[n]=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})
  }
@@ -137,14 +186,14 @@ function archive(){
  const filter=$('input[type=search]')
  filter.oninput=()=>{
  const list=$('main section');list.replaceChildren()
- for(let i=1;i<=52;i++){
+ for(let i=1;i<=(club.weeks??52);i++){
  const pick=club.picks.find(p=>p.week===i)
- const month=new Date(date(i)).toLocaleString('en-US',{month:'long',timeZone:'UTC'})
+ const month=new Date(date(i,club)).toLocaleString('en-US',{month:'long',timeZone:'UTC'})
  const label=pick?pick.title+' / '+pick.artist:'Open slot'
  const name=club.members[selector(club,i)]
- if(!(month+' '+label+' '+name+' '+date(i)).toLowerCase().includes(filter.value.toLowerCase()))continue
+ if(!(month+' '+label+' '+name+' '+date(i,club)).toLowerCase().includes(filter.value.toLowerCase()))continue
  const b=document.createElement('button');b.className='entry'
- b.innerHTML='<span>'+date(i).slice(5)+'</span><span>'+esc(label)+'</span><small>'+esc(name)+'</small>'
+ b.innerHTML='<span>'+date(i,club).slice(5)+'</span><span>'+esc(label)+'</span><small>'+esc(name)+'</small>'
  b.onclick=()=>{w=i;show();scrollTo(0,0)};list.append(b)
  }
  if(!list.children.length)list.textContent='No matches'
@@ -153,9 +202,9 @@ function archive(){
 }
 async function load(view){
  if(!key)return login()
- try{club=await api();view()}catch(e){main.textContent=e.message+' — try again.'}
+ try{if(!club)await enter();else club=await api();club?view():show()}catch(e){main.textContent=e.message+' — try again.'}
 }
 $('#account').onclick=()=>{if(!key)return login();localStorage.removeItem('clubKey');location.reload()}
-$('#now').onclick=()=>{w=current();load(show)}
+$('#now').onclick=()=>{w=current(new Date(),club);load(show)}
 $('#archive').onclick=()=>load(archive)
 if(key)load(show);else show()

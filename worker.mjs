@@ -26,61 +26,105 @@ export default {
  async fetch(req,env){
   const path=new URL(req.url).pathname
   if(!path.startsWith('/api/'))return env.ASSETS.fetch(req)
-  const members=roster(env.CLUB)
-  if(!members)return json({error:'Club not configured'},503)
-  const me=members.findIndex(m=>m.key && req.headers.get('Authorization')==='Bearer '+m.key)
-  if(me<0)return json({error:'Check your member key'},401)
+  const original=roster(env.CLUB)
+  if(!original)return json({error:'Club not configured'},503)
   const db=env.DB
-  if(path==='/api/club' && req.method==='GET'){
-   const [p,r,a,t,c]=await db.batch(['SELECT * FROM picks ORDER BY week','SELECT * FROM reviews ORDER BY week','SELECT * FROM assignments','SELECT * FROM themes','SELECT week FROM covers'].map(sql=>db.prepare(sql)))
-   return json({version:2,assignments:a.results,themes:t.results,covers:c.results.map(x=>x.week),me,members:members.map(m=>m.name),picks:p.results,reviews:r.results})
+  const token=req.headers.get('Authorization')?.match(/^Bearer (.+)$/)?.[1]
+  const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),n=>n.toString(16).padStart(2,'0')).join('')
+  const viewer=original.find(m=>m.key===token)??(token&&await db.prepare('SELECT id FROM listeners WHERE digest=?').bind(await digest(token)).first())
+  if(!viewer)return json({error:'Check your member key'},401)
+  const admin=viewer.id===0
+  const denied=()=>json({error:'Access denied'},403)
+  const directory=async()=>original.map(({id,name})=>({id,name})).concat((await db.prepare('SELECT id,name FROM listeners').all()).results)
+  if(path==='/api/campaigns'&&req.method==='GET'){
+   const campaigns=(await db.prepare('SELECT id,name,start,weeks FROM campaigns WHERE EXISTS (SELECT 1 FROM json_each(campaigns.roster) WHERE value=?) ORDER BY start DESC,id DESC').bind(viewer.id).all()).results
+   return json({campaigns,directory:admin?await directory():undefined})
   }
-  const ownerSql='COALESCE((SELECT member FROM assignments WHERE week=?),?)'
+  if(req.method==='POST'&&(path==='/api/keys'||path==='/api/campaigns')){
+   if(!admin)return denied()
+   const input=await req.json().catch(()=>null)
+   const name=typeof input?.name==='string'&&input.name.trim()
+   if(!name||name.length>80)return json({error:'Enter a name up to 80 characters'},400)
+   if(path==='/api/keys'){
+    const id=crypto.randomUUID(),key=crypto.randomUUID()+crypto.randomUUID()
+    await db.prepare('INSERT INTO listeners VALUES(?,?,?)').bind(id,name,await digest(key)).run()
+    return json({id,key})
+   }
+   const {start,weeks,members}=input
+   const monday=new Date(start)
+   if(typeof start!=='string'||!/^\d{4}-\d\d-\d\d$/.test(start)||monday.getUTCDay()!==1||date(1,{start})!==start||start>'9998-12-31'||!Number.isInteger(weeks)||weeks<1||weeks>52)
+    return json({error:'Choose a Monday and 1–52 weeks'},400)
+   const ids=new Set((await directory()).map(m=>m.id))
+   if(!Array.isArray(members)||!members.length||new Set(members).size!==members.length||members.some(id=>id===0||!ids.has(id)))
+    return json({error:'Choose at least one other listener'},400)
+   return json(await db.prepare('INSERT INTO campaigns(name,start,weeks,roster) VALUES(?,?,?,?) RETURNING id').bind(name,start,weeks,JSON.stringify([0,...members])).first())
+  }
+  const id=Number(req.headers.get('X-Campaign')??1)
+  if(!Number.isSafeInteger(id))return denied()
+  const campaign=await db.prepare('SELECT * FROM campaigns WHERE id=?').bind(id).first()
+  if(!campaign)return denied()
+  const rosterIds=JSON.parse(campaign.roster)
+  delete campaign.roster
+  const me=rosterIds.indexOf(viewer.id)
+  if(me<0)return denied()
+  const size=rosterIds.length
+  if(path==='/api/club' && req.method==='GET'){
+   const names=new Map((await directory()).map(m=>[m.id,m.name]))
+   const [p,r,a,t,c]=await db.batch([
+    'SELECT week,title,artist,link,note,owner,updated FROM records WHERE campaign=? ORDER BY week',
+    'SELECT week,member,reaction,track,updated FROM reactions WHERE campaign=? ORDER BY week',
+    'SELECT week,member FROM selectors WHERE campaign=?',
+    'SELECT month,theme FROM monthly WHERE campaign=?',
+    'SELECT week FROM artwork WHERE campaign=?'
+   ].map(sql=>db.prepare(sql).bind(id)))
+   return json({version:2,...campaign,assignments:a.results,themes:t.results,covers:c.results.map(x=>x.week),me,members:rosterIds.map(i=>names.get(i)),picks:p.results,reviews:r.results})
+  }
+  const ownerSql='COALESCE((SELECT member FROM selectors WHERE campaign=? AND week=?),?)'
   const cover=path.match(/^\/api\/cover\/(\d{1,2})$/)
   if(cover){
    const w=Number(cover[1])
    if(req.method==='GET'){
-    const row=await db.prepare('SELECT jpeg FROM covers WHERE week=?').bind(w).first()
+    const row=await db.prepare('SELECT jpeg FROM artwork WHERE campaign=? AND week=?').bind(id,w).first()
     return row?new Response(row.jpeg,{headers:{'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}}):json({error:'Missing cover'},404)
    }
    if(req.method!=='PUT'||Number(req.headers.get('content-length'))>409600)return json({error:'Cover too large'},413)
    const jpeg=await req.arrayBuffer()
    if(!squareJpeg(new Uint8Array(jpeg)))return json({error:'Expected 800px square JPEG'},400)
-   const result=await db.prepare('INSERT OR REPLACE INTO covers SELECT ?,? WHERE EXISTS(SELECT 1 FROM picks WHERE week=?) AND (?=0 OR ?='+ownerSql+')').bind(w,jpeg,w,me,me,w,(w-1)%members.length).run()
+   const result=await db.prepare('INSERT OR REPLACE INTO artwork SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=?) AND (?=0 OR ?='+ownerSql+')').bind(id,w,jpeg,id,w,me,me,id,w,(w-1)%size).run()
    return result.meta.changes?json({saved:true}):json({error:'Pick missing or assignment changed'},403)
   }
   if(req.method!=='POST'||!['/api/pick','/api/review','/api/assign','/api/theme'].includes(path))return json({error:'Unknown action'},404)
   const body=await req.json().catch(()=>null)
   const w=body?.week
   const bad=()=>json({error:'Check the week and required fields'},400)
-  if(!Number.isInteger(w)||w<1||w>52)return bad()
+  if(!Number.isInteger(w)||w<1||w>campaign.weeks)return bad()
   const field=k=>typeof body[k]==='string'?body[k].trim():''
   const time=new Date().toISOString()
   let sql,args
   if(path==='/api/assign'||path==='/api/theme'){
    if(me!==0)return json({error:'Owner only'},403)
    if(path==='/api/assign'){
-    if(!Number.isInteger(body.member)||!members[body.member])return bad()
-    await db.prepare('INSERT OR REPLACE INTO assignments VALUES(?,?)').bind(w,body.member).run()
+    if(!Number.isInteger(body.member)||body.member<0||body.member>=size)return bad()
+    await db.prepare('INSERT OR REPLACE INTO selectors VALUES(?,?,?)').bind(id,w,body.member).run()
    }else{
     if(typeof body.theme!=='string'||field('theme').length>64)return bad()
-    await db.prepare('INSERT OR REPLACE INTO themes VALUES(?,?)').bind(date(w).slice(0,7),field('theme')).run()
+    await db.prepare('INSERT OR REPLACE INTO monthly VALUES(?,?,?)').bind(id,date(w,campaign).slice(0,7),field('theme')).run()
    }
    return json({saved:true})
   }
   if(path==='/api/pick'){
-   const {owner}=await db.prepare('SELECT '+ownerSql+' AS owner').bind(w,(w-1)%members.length).first()
+   const {owner}=await db.prepare('SELECT '+ownerSql+' AS owner').bind(id,w,(w-1)%size).first()
    if(me!==0&&owner!==me)return json({error:'Only the selector can pick'},403)
    const title=field('title'), artist=field('artist'), link=field('link'), note=field('note')
    if(!title||!artist||title.length>180||artist.length>180||note.length>2000||link.length>1000||
     (link&&(!URL.canParse(link)||new URL(link).protocol!=='https:')))return bad()
-   sql='INSERT INTO picks SELECT ?,?,?,?,?,?,? WHERE '+ownerSql+'=? ON CONFLICT(week) DO UPDATE SET title=excluded.title,artist=excluded.artist,link=excluded.link,note=excluded.note,updated=excluded.updated WHERE NOT EXISTS(SELECT 1 FROM reviews WHERE week=excluded.week)'
-   args=[w,title,artist,link,note,owner,time,w,(w-1)%members.length,owner]
+   sql='INSERT INTO records SELECT ?,?,?,?,?,?,?,? WHERE '+ownerSql+'=? ON CONFLICT(campaign,week) DO UPDATE SET title=excluded.title,artist=excluded.artist,link=excluded.link,note=excluded.note,updated=excluded.updated WHERE NOT EXISTS(SELECT 1 FROM reactions WHERE campaign=? AND week=excluded.week)'
+   args=[id,w,title,artist,link,note,owner,time,id,w,(w-1)%size,owner,id]
   }else{
    const reaction=field('reaction'),track=field('track')
    if(!reaction||reaction.length>4000||track.length>180)return bad()
-   sql='INSERT INTO reviews SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM picks WHERE week=?) ON CONFLICT(week,member) DO UPDATE SET reaction=excluded.reaction,track=excluded.track,updated=excluded.updated'
-   args=[w,me,reaction,track,time,w]
+   sql='INSERT INTO reactions SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=?) ON CONFLICT(campaign,week,member) DO UPDATE SET reaction=excluded.reaction,track=excluded.track,updated=excluded.updated'
+   args=[id,w,me,reaction,track,time,id,w]
   }
   const result=await db.prepare(sql).bind(...args).run()
   return result.meta.changes?json({saved:true}):json({error:'Pick missing or already reviewed. Refresh the page.'},409)
