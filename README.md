@@ -8,6 +8,14 @@ Use Node 24.2+ for `node local.mjs`. Visit http://127.0.0.1:4321 with demo keys 
 
 Run `node --test` for SQLite and API checks. Run `node check.mjs must open` to filter [requirements](docs/requirements.csv). See [architecture and release plan](docs/architecture.md). Edit public/style.css for site-wide styles and icon.mjs for the mark. Run `node icon.mjs` to regenerate PNGs.
 
+## iPhone Home Screen demo
+
+On a Mac with Node 24.2+ run `node iphone.mjs`. It starts on loopback and lists restart commands. Stop with Ctrl+C and run the command for the Mac’s trusted Wi-Fi address. Anyone who can reach that address can see the fictional sample over HTTP. Use fictional input only.
+
+On the same Wi-Fi, open the printed URL in iPhone Safari. Choose **Share → Add to Home Screen**, enable **Open as Web App** if offered, and tap **Add**. Close Safari and tap the Album Club icon. Check that Blue Hour opens without browser controls or a key prompt. Try **+ React**, save, then check **Club notes**.
+
+Reload resets edits. Keep the Mac awake and the server running at the same address for relaunches. Stop with Ctrl+C after the demo. The server exposes only the sample page, manifest and icons. For reliable use away from this network, the web app needs a stable HTTPS host.
+
 ## Staging only
 
 Use a free Worker and empty free D1 database. Default and branch preview Workers share album-club-dev. Use fictional records only. The production environment has a separate binding. Apply schema.sql to album-club-dev for staging. Configure CLUB as a Worker secret containing a JSON array of three objects with id, name and key fields. Use unique private random keys of at least 32 bytes. Never use local demo keys. Before upgrading, add numeric IDs 0, 1 and 2 in the original database roster order. ID 0 administers the club. Keep IDs with their people through reordering and key rotation. Missing or invalid IDs cause HTTP 503. Pause writes and reapply schema.sql before switching Workers. Restore original order before rolling back to older code. Deploy only public/ as static assets alongside worker.mjs. Verify unauthorized reads fail, each selector can pick and exports match a fresh read. Review release gates before real use.
