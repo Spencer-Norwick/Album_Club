@@ -2,12 +2,13 @@
 
 Last updated: 2026-12-22
 Repository: Album Club
-Branch: codex/iphone-verification
-Last known-good commit: d3ae147 Merge pull request #20 from Spencer-Norwick/codex/media-01-originals
+Branch: codex/book-01
+Last known-good commit: 2e7b18a Merge pull request #21 from Spencer-Norwick/codex/iphone-verification
 
 ## Current Objective
-The iPhone launch and reaction checks passed. OPS-01 is the only must-have
-still in review. BOOK-01 is the next unblocked development task.
+BOOK-01 is implemented in `book.mjs` with automated acceptance coverage and
+awaits reviewed manual inspection of the generated A4 landscape PDF. OPS-01
+remains the only blocked must-have.
 
 ## Verified State
 MEDIA-01 · Automated acceptance tests add owner-created private photo references
@@ -89,6 +90,16 @@ issues were reported. See docs/evidence/ux-01-reaction-time.json.
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
+Implemented BOOK-01 in `book.mjs`: `node book.mjs <export.json> <week>
+<output.pdf>` validates an existing version 2 Archive JSON export, resolves the
+week date, selector, theme, note, artwork and attributed reactions, and prints
+one offline A4 landscape PDF through local headless Chrome. Long content is
+fitted inside the fixed page, missing or unsafe artwork uses a vector Album
+Club fallback sleeve, and user strings are HTML-escaped. Added
+`tests/book.test.mjs` and the fictional `tests/book-fixture.mjs` fixture,
+updated README and architecture notes, and registered the BOOK-01 automated
+acceptance criterion while preserving the original manual PDF criterion.
+
 Recorded the two physical iPhone checks against d3ae147, marked IOS-01 and
 UX-01 tested and documented the demo reset control. No app behavior changed.
 
@@ -144,6 +155,11 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- On 2026-12-22 `node tools/run-tests.mjs` passed 38 tests, including the
+  BOOK-01 HTML validation, missing-artwork/long-content headless Chrome layout
+  and command-line PDF generation checks. `node project.mjs build`,
+  `node check.mjs`, `node project.mjs check` and
+  `node project.mjs changes origin/main` passed for the BOOK-01 checkpoint.
 - On 2026-12-22 both iPhone evidence records passed validation. All 35 automated
   tests passed, along with `node project.mjs build`, `node check.mjs` and
   `node project.mjs check`. The ledger shows 21 of 22 must-haves tested.
@@ -176,6 +192,9 @@ OPS-01 requires access to the target Cloudflare account to confirm Workers Free,
 deployed bindings and expected usage against README.md. The local configuration
 passes. Deployed D1 upgrades and physical Safari artwork upload remain untested.
 
+BOOK-01 automated acceptance checks pass, but its original manual PDF criterion
+still needs a reviewed evidence record tied to the implementation commit.
+
 PICK-01 records an unresolved selector-override policy decision in
 docs/requirements.json; its label is unchanged by this migration. UX-02,
 ARCH-01, HOME-01 and ART-02 have passing reviewed records from headless-Chrome
@@ -197,5 +216,7 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Verify OPS-01 against the target Cloudflare account when access is available.
-Until then, `node project.mjs next` selects BOOK-01 for a printable weekly spread.
+Review the generated fictional week 2 PDF proof and record BOOK-01 manual
+evidence against the implementation revision. WRAP-01 is the next unblocked
+development row; OPS-01 remains blocked until target Cloudflare account access
+is available.

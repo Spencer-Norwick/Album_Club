@@ -44,6 +44,10 @@ schema.sql adds media(campaign, id, week, caption, credit). POST /api/media is o
 
 Original photo bytes never go to D1 or the Worker. `node media.mjs add <origin> <owner-key> <private-folder> <photo> --week N --caption TEXT --credit TEXT` copies the original into the restricted folder as `<id>.<extension>` with owner-only permissions, then registers the metadata and removes the copy if registration fails. `node media.mjs resolve <snapshot.json> <private-folder>` validates exported UUIDs and resolves each ID to exactly one original inside the folder, refusing missing, duplicate, ambiguous or escaping paths. Keep the private folder and originals out of Git; private/ is ignored.
 
+## Weekly book spread
+
+`node book.mjs <export.json> <week> <output.pdf>` is a local, read-only consumer of a version 2 Archive JSON export. It validates the export version and requested week, resolves the date, selector and monthly theme from the exported schedule and themes, and accepts only validated image data URLs for artwork, using a designed Album Club fallback sleeve otherwise. It then prints one fixed 297 mm × 210 mm (A4 landscape) spread with local headless Chrome. No Worker, D1, authentication, membership or hosted-app state is involved. Editorial text is HTML-escaped and fitted inside the fixed page, long content wraps rather than clipping, artwork stays embedded at its exported resolution, and decorative marks and type remain vector with local fonts embedded by Chrome. Keep the command focused on one weekly spread.
+
 ## Campaign access
 
 GET /api/campaigns lists joined campaigns. Only the owner receives the listener directory or can POST /api/keys and /api/campaigns. Original numeric IDs and new UUIDs identify people. A campaign stores ordered membership records with owner 0 first. Each request resolves the bearer to a person and checks the X-Campaign header (default 1 for legacy clients) against that roster before accessing campaign data. All record keys include the campaign. V2 exports retain local member indexes and add campaign id, name, start and weeks. No other campaign or credential is exported.
