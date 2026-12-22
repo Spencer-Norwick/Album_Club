@@ -24,15 +24,31 @@ export function restore(db,snapshot){
  if(!Number.isSafeInteger(id)||id<1||typeof name!=='string'||typeof start!=='string'||new Date(start).getUTCDay()!==1||
     new Date(start).toISOString().slice(0,10)!==start||!Number.isInteger(weeks)||weeks<1||weeks>52||
     (id===1&&(weeks!==52||start!=='2027-01-04')))throw Error('Invalid campaign')
- if(!Array.isArray(members)||(id===1?members.length!==3:members.length<2)||!members.every(name=>typeof name==='string'))
+ if(!Array.isArray(members)||(id===1?members.length<3:members.length<2)||!members.every(name=>typeof name==='string'))
   throw Error('Expected members in original roster order')
  if(!Array.isArray(covers)||!artwork||typeof artwork!=='object'||Array.isArray(artwork)||
     Object.keys(artwork).length!==covers.length)throw Error('Incomplete cover index')
  const validWeek=w=>Number.isInteger(w)&&w>=1&&w<=weeks
+ const {policies}=snapshot
+ if(snapshot.visibleWeeks&&!policies)throw Error('Use an owner export to restore membership')
+ if(policies){
+  if(!Array.isArray(policies)||policies.length!==members.length)throw Error('Invalid membership')
+  for(const policy of policies){
+   if(!Array.isArray(policy?.periods)||!policy.periods.length||typeof policy.active!=='boolean'||
+      !['all','joined','revoke'].includes(policy.history))throw Error('Invalid membership')
+   let end=0
+   for(const period of policy.periods){
+    if(!Array.isArray(period)||period.length!==2||!period.every(validWeek)||period[0]<=end||period[1]<period[0])throw Error('Invalid membership weeks')
+    end=period[1]
+   }
+   if(policy.active&&(end!==weeks||policy.history==='revoke'))throw Error('Invalid active membership')
+  }
+  if(!policies[0].active||policies[0].periods.length!==1||policies[0].periods[0][0]!==1)throw Error('Invalid owner')
+ }
  db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE')
  try{
   db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
-  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','listeners','campaigns WHERE id<>1']){
+  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','listeners',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
    if(db.prepare('SELECT 1 FROM '+table+' LIMIT 1').get())throw Error('Target club tables must be empty')
   }
   for(const [table,fields] of Object.entries(columns)){
@@ -55,15 +71,15 @@ export function restore(db,snapshot){
    insertCover.run(week,coverBytes(artwork[week]))
   }
   // Legacy tables validate references before moving a non-original snapshot.
-  if(id!==1){
-   const roster=[0]
-   for(const listener of members.slice(1)){
-    const uuid=crypto.randomUUID()
-    db.prepare('INSERT INTO listeners VALUES(?,?,?)').run(uuid,listener,'disabled-'+uuid)
-    roster.push(uuid)
-   }
-   db.prepare('INSERT INTO campaigns VALUES(?,?,?,?,?)').run(id,name,start,weeks,JSON.stringify(roster))
+  const ids=id===1?[0,1,2]:[0]
+  for(const listener of members.slice(ids.length)){
+   const uuid=crypto.randomUUID()
+   db.prepare('INSERT INTO listeners VALUES(?,?,?)').run(uuid,listener,'disabled-'+uuid)
+   ids.push(uuid)
   }
+  const roster=JSON.stringify(policies?policies.map(({active,history,periods},i)=>({id:ids[i],active,history,periods})):ids)
+  if(id===1)db.prepare('UPDATE campaigns SET roster=? WHERE id=1').run(roster)
+  else db.prepare('INSERT INTO campaigns VALUES(?,?,?,?,?)').run(id,name,start,weeks,roster)
   for(const [source,target] of Object.entries({picks:'records',reviews:'reactions',assignments:'selectors',themes:'monthly',covers:'artwork'})){
    db.prepare('INSERT INTO '+target+' SELECT ?,* FROM '+source).run(id)
   }

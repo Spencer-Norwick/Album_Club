@@ -18,12 +18,20 @@ Use member ID 0 to change assignment and theme. Click the selector name or theme
 
 ## Restore an Archive backup locally
 
-Use **Archive → Export JSON** in the signed-in app. Keep the download private. With Node 24.2+ and a trusted version 2 export, run `node restore.mjs exports/snapshot.json restored.sqlite` using your download path. Choose a new file or an empty Album Club database. The command refuses populated club tables and rolls back failed imports.
+Use **Archive → Export JSON** as the owner for a restorable backup. Keep the download private. With Node 24.2+ and a trusted version 2 export, run `node restore.mjs exports/snapshot.json restored.sqlite` using your download path. Choose a new file or an empty Album Club database. The command refuses populated club tables and rolls back failed imports.
 
 The restore copies picks, reviews, selector overrides, themes and JPEG covers. Keep the JSON to match each member to their permanent ID (their zero-based position in the exported members array). The schedule uses those IDs and the overrides. Member keys are configured separately. CSV and the standalone Preview's incomplete sample records are unsuitable for recovery. This command only writes local SQLite.
 
 ## Clubs and member keys
 
-Run `node local.mjs` and sign in with A to try the owner controls. **Issue key** creates a new listener. Copy the key before dismissing it and keep it private. Reuse the listener in **New club** for every campaign they join. Choose a name or theme, first Monday, duration of 1–52 weeks and at least one other listener. The owner always participates. Rosters are fixed at creation. **My clubs** lists only joined campaigns, including past and upcoming ones. Past records remain editable under the same rules. Archive exports cover the selected campaign only. Preview.html remains a single fictional sleeve demo.
+Run `node local.mjs` and sign in with A to try the owner controls. **Issue key** creates a new listener. Copy the key before dismissing it and keep it private. Reuse the listener in **New club** for every campaign they join. Choose a name or theme, first Monday, duration of 1–52 weeks and at least one other listener. The owner always participates. Use **Members** to change a lineup. **My clubs** lists only joined campaigns, including past and upcoming ones. Former members have read-only access to any history you keep available. Archive exports cover the selected campaign only. Preview.html remains a single fictional sleeve demo.
 
-The original three CLUB entries retain access to campaign 1. Reapplying schema.sql imports legacy records into that campaign. Back up first and pause writes during migration. The old tables do not receive subsequent edits. New listener keys are shown once and only their digests are stored in D1. Key replacement for issued listeners is not yet available in the UI. A local restore of another campaign creates disabled listener credentials and reserves slot zero for the owner. Never point an unrelated roster at restored data.
+The original three CLUB entries start as members of campaign 1. Reapplying schema.sql imports legacy records into that campaign. Back up first and pause writes during migration. The old tables do not receive subsequent edits. New listener keys are shown once and only their digests are stored in D1. Key replacement for issued listeners is not yet available in the UI. A local restore of another campaign creates disabled listener credentials and reserves slot zero for the owner. Never point an unrelated roster at restored data.
+
+### Changing membership
+
+Select the club and open **Members** as owner. For a new listener, issue a key first. Select the listener and choose their first week. Grant only member weeks or the entire history from week 1. Earlier history does not grant editing rights or change the earlier rotation.
+
+When removing a listener, choose their last included week. Saving immediately ends editing. Keep only their member weeks, keep everything from week 1 through their last week, or revoke access to this club. **Change history access** lets you revise that choice later. Rejoining starts a new period after the last one. Member-only access skips gaps. Access changes cannot recall information already viewed or downloaded.
+
+Use an owner JSON export for recovery. Member downloads are personal copies. Existing v2 backups remain supported. No additional schema change is needed after CLUB-01.

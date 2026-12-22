@@ -1,4 +1,4 @@
-import {current,date,csv,rows,selector,themeFor} from './data.mjs'
+import {current,date,csv,rows,selector,themeFor,weeksFor,lineupFor} from './data.mjs'
 const $=s=>document.querySelector(s)
 const main=$('main'),dialog=$('dialog'),form=$('form')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -19,18 +19,58 @@ async function enter(){
  w=current(new Date(),club)
  renderClubs()
 }
+function manageMembers(){
+ const people=listing.directory.slice(1)
+ edit('Manage members',[],async data=>{
+  await api('membership',{listener:people[Number(data.person)].id,action:data.action,
+   week:Number(data.week||1),history:data.history})
+  club=await api()
+  $('#membershipStatus').textContent=people[Number(data.person)].name+' · '+({add:'Added',remove:'Removed',access:'Access updated'})[data.action]
+ })
+ const fields=$('#fields')
+ fields.innerHTML='<strong>'+esc(club.name)+'</strong><label>Listener<select name="person">'+people.map((m,i)=>{
+  const entry=club.membership.find(x=>x.id===m.id)
+  return '<option value="'+i+'">'+esc(m.name)+' · #'+(i+1)+' · '+(entry?.active?'Member':entry?'Former':'Outside club')+'</option>'
+ }).join('')+'</select></label><div id="changes"></div>'
+ const person=$('[name=person]')
+ person.onchange=()=>{
+  const entry=club.membership.find(m=>m.id===people[person.value].id)
+  const ranges=entry?.periods.map(([a,b])=>a+'–'+b).join(', ')
+  $('#changes').innerHTML=(entry?'<p>Member weeks '+ranges+'</p>':'')+
+   '<label>Action<select name="action">'+(entry?.active?'<option value="remove">Remove from club</option>':'<option value="add">Add to club</option>')+
+   (entry?'<option value="access">Change history access</option>':'')+'</select></label><div id="policy"></div>'
+  const action=$('[name=action]')
+  action.onchange=()=>{
+   const adding=action.value==='add',editing=action.value==='access'
+   const first=adding?(entry?.periods.at(-1)[1]??0)+1:entry.periods.at(-1)[0]
+   const choices=weeksFor(club).filter(n=>n>=first)
+   const selected=Math.max(first,current(new Date(),club))
+   $('#policy').innerHTML=(editing?'':choices.length?'<label>'+(adding?'First':'Last')+' week included<select required name="week">'+choices.map(n=>
+    '<option value="'+n+'" '+(n===selected?'selected':'')+'>Week '+num(n)+' · '+date(n,club)+'</option>').join('')+'</select></label>':'<p>No weeks remain. Choose Change history access instead.</p>')+
+    '<label>Key access<select name="history"><option value="joined">Only weeks as a member</option><option value="all">From week 1 through last member week</option>'+
+    (!adding&&(!editing||!entry.active)?'<option value="revoke">Revoke all access to this club</option>':'')+'</select></label>'+
+    (!adding&&(!editing||!entry.active)?'<p>Removal takes effect on save. Kept history is read-only. Other clubs are unaffected.</p>':'<p>Earlier history is read-only. Only member weeks count toward rotation.</p>')
+   $('form .solid').disabled=!editing&&!choices.length
+   if(entry&&!adding)$('[name=history]').value=entry.history
+  }
+  action.onchange()
+ }
+ person.onchange()
+}
 function renderClubs(){
  const bar=$('#clubs')
  bar.innerHTML=listing.campaigns.length?`<label>My clubs<select id="switch">${listing.campaigns.map(c=>`<option value="${c.id}" ${c.id===campaignId?'selected':''}>${phase(c)} · ${esc(c.name)} · ${c.start} · #${c.id}</option>`).join('')}</select></label>`:''
  if(campaignId)$('#switch').onchange=e=>location.assign('?club='+e.target.value)
  if(!listing.directory)return
- bar.insertAdjacentHTML('beforeend','<button id="issue">Issue key</button><button class="solid" id="create">+ New club</button>')
+ bar.insertAdjacentHTML('beforeend','<button id="manage">Members</button><button id="issue">Issue key</button><button class="solid" id="create">+ New club</button>')
+ $('#clubs').insertAdjacentHTML('afterend','<div role="status" id="membershipStatus"></div>')
+ $('#manage').onclick=manageMembers
  $('#issue').onclick=()=>edit('Issue a member key',[['name','New listener’s name','text',true]],async data=>{
   const result=await api('keys',data)
   listing.directory.push({id:result.id,name:data.name})
   const slip=document.createElement('aside')
   slip.className='slip'
-  slip.innerHTML=brassKey+'<b>'+esc(data.name)+' · Member key</b><p>Copy now and give privately. This key appears only once. Add this listener when creating a club.</p><code>'+esc(result.key)+'</code><button>Dismiss</button>'
+  slip.innerHTML=brassKey+'<b>'+esc(data.name)+' · Member key</b><p>Copy now and give privately. This key appears only once. Use Members to add this listener to an existing club.</p><code>'+esc(result.key)+'</code><button>Dismiss</button>'
   slip.querySelector('button').onclick=()=>slip.remove()
   bar.after(slip)
  })
@@ -54,10 +94,11 @@ async function api(action='club',body){
 }
 const brassKey='<svg class="brass" aria-hidden="true" viewBox="0 0 100 40"><path fill-rule="evenodd" d="M38 15A19 19 0 1 0 38 25H69V34H77V25H84V37H94V25H99V15ZM11 20a6 6 0 1 1 12 0a6 6 0 1 1-12 0"/></svg>'
 function edit(title,fields,save,values={}){
+ $('form .solid').disabled=false
  $('dialog h2').textContent=title
  $('#fields').innerHTML=fields.map(([name,label,type='text',required=false])=>{
   const attrs='name="'+name+'" '+(required?'required':'')
-  if(type==='select')return '<label>'+label+'<select '+attrs+'>'+club.members.map((m,i)=>'<option value="'+i+'" '+(i===values[name]?'selected':'')+'>'+esc(m)+'</option>').join('')+'</select></label>'
+  if(type==='select')return '<label>'+label+'<select '+attrs+'>'+lineupFor(club,w).map(i=>'<option value="'+i+'" '+(i===values[name]?'selected':'')+'>'+esc(club.members[i])+'</option>').join('')+'</select></label>'
   if(type==='file')return '<label>'+label+'<input type="file" accept="image/*" '+attrs+'></label>'
   return '<label>'+label+(type==='area'?'<textarea '+attrs+'>'+esc(values[name])+'</textarea>':'<input '+attrs+' type="'+type+'" value="'+esc(values[name])+'">')+'</label>'
  }).join('')
@@ -110,6 +151,10 @@ function show(){
   main.textContent='Your key is ready. Your clubs will appear here once the owner includes you.'
   return
  }
+ if(club&&!weeksFor(club).includes(w)){
+  const allowed=weeksFor(club)
+  w=allowed.filter(n=>n<=w).at(-1)??allowed[0]
+ }
  $('#account').textContent=club?club.members[club.me]+' / Exit':'Member key'
  $('#now').ariaCurrent=String(w===current(new Date(),club))
  $('#archive').ariaCurrent='false'
@@ -118,13 +163,14 @@ function show(){
  const last=club?.picks.find(p=>p.week===w-1)
  const reviews=club?.reviews.filter(r=>r.week===w)||[]
  const mine=reviews.find(r=>r.member===club?.me)
- const manage=admin||club?.me===owner
+ const editable=club&&(!club.editableWeeks||club.editableWeeks.includes(w))
+ const manage=editable&&(admin||club.me===owner)
  const month=new Date(date(w,club)).toLocaleString('en-US',{month:'long',timeZone:'UTC'})
  const stamp=new Date(date(w,club)).toLocaleString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
  const sleeve=n=>'<img data-week="'+n+'" src="/club.jpg" alt="'+(club?.covers.includes(n)?'Album cover':'Club artwork')+'">'
  main.innerHTML=`<article class="sleeve">
  <div class="print">${sleeve(w)}</div><section class="info">
- <small>Week ${num(w)} · ${stamp}, ${date(w,club).slice(0,4)}</small>
+ <small>Week ${num(w)} · ${stamp}, ${date(w,club).slice(0,4)}${club&&!editable?' · Read only':''}</small>
  <h2>${esc(pick?.title||(club?'Your next listen':'Album Club'))}</h2>
  <h3>${esc(pick?.artist||(club?'No album yet':'One record a week.'))}</h3>
  ${club?`<button id="assign" ${admin?'':'disabled'}>Selected by <b>${esc(club.members[owner])}</b> ${admin?'⌄':''}</button>`:'<button class="solid" id="enter">Enter club ↗</button>'}
@@ -132,7 +178,7 @@ function show(){
  <div class="actions">
  ${pick?.link?'<a class="solid" rel="noreferrer" target="_blank" href="'+esc(pick.link)+'">▶ Listen</a>':''}
  ${manage?'<button id="pick" class="'+(pick?'':'solid')+'">'+(pick?(reviews.length?'Change art':'Edit album'):'+ Add album')+'</button>':''}
- ${pick?'<button id="review">'+(mine?'Edit reaction':'+ React')+'</button>':''}</div>
+ ${pick&&editable?'<button id="review">'+(mine?'Edit reaction':'+ React')+'</button>':''}</div>
  ${reviews.length?'<details><summary>Club notes ('+reviews.length+')</summary>'+reviews.map(r=>'<aside><b>'+esc(club.members[r.member])+'</b><p>'+esc(r.reaction)+'</p>'+esc(r.track)+'</aside>').join('')+'</details>':''}
  </section></article>
  ${club?`<div class="tiles"><button id="theme" ${admin?'':'disabled'}><small>${month} theme ${admin?' ↗':''}</small><strong>${esc(themeFor(club,w)||'Free choice')}</strong></button>
@@ -159,7 +205,7 @@ function show(){
  if(!reviews.length)await save('pick')(data)
  if(image){await upload(w,image);club=await api()}
  },pick)
- if(pick)$('#review').onclick=()=>edit('Your reaction',[['reaction','What stayed with you?','area',true],['track','Favorite track · optional']],save('review'),mine)
+ if(pick&&editable)$('#review').onclick=()=>edit('Your reaction',[['reaction','What stayed with you?','area',true],['track','Favorite track · optional']],save('review'),mine)
 }
 function download(ext,text){
  const a=document.createElement('a')
@@ -172,21 +218,28 @@ function archive(){
  $('#json').onclick=async()=>{
  const btn=$('#json');btn.disabled=true;btn.textContent='Preparing…'
  try{
+ const snapshot=await api()
  const artwork={}
- for(const n of club.covers){
+ for(const n of snapshot.covers){
   if(btn.isConnected===false)return
   const blob=await coverBlob(n)
   artwork[n]=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob)})
  }
- download('json',JSON.stringify({...club,artwork,schedule:rows(club).filter((_,i)=>i%club.members.length===0).map(([date,week,selector])=>({date,week,selector}))},null,2))
+ if(btn.isConnected===false)return
+ const {membership,...data}=snapshot
+ const policies=membership?.map(({id,...policy})=>policy)
+ download('json',JSON.stringify({...data,policies,artwork,schedule:weeksFor(snapshot).map(week=>({date:date(week,snapshot),week,selector:snapshot.members[selector(snapshot,week)]}))},null,2))
  btn.textContent='Export JSON'
  }catch{btn.textContent='Export failed · retry'}finally{btn.disabled=false}
  }
- $('#csv').onclick=()=>download('csv',csv(club))
+ $('#csv').onclick=async()=>{
+  const btn=$('#csv')
+  try{download('csv',csv(await api()))}catch{btn.textContent='Export failed · retry'}
+ }
  const filter=$('input[type=search]')
  filter.oninput=()=>{
  const list=$('main section');list.replaceChildren()
- for(let i=1;i<=(club.weeks??52);i++){
+ for(const i of weeksFor(club)){
  const pick=club.picks.find(p=>p.week===i)
  const month=new Date(date(i,club)).toLocaleString('en-US',{month:'long',timeZone:'UTC'})
  const label=pick?pick.title+' / '+pick.artist:'Open slot'
