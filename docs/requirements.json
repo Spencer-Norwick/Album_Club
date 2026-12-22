@@ -1,0 +1,749 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "CAL-01",
+      "title": "52 Monday slots",
+      "requirement": "Assign 52 Monday slots from 2027-01-04 through 2027-12-27",
+      "verification": "automated",
+      "capability": "Schedule and themes",
+      "component": "calendar",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 1,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["public/data.mjs", "tests/app.test.mjs"],
+      "implementation": ["public/data.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "CAL-01.schedule",
+          "method": "automated",
+          "expect": "The 52 Monday slots run from 2027-01-04 through 2027-12-27 and current() selects slot 2 on 2027-01-11 and slot 1 on 2026-12-25.",
+          "tests": [{"file": "tests/app.test.mjs", "name": "CAL-01"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "AUTH-01",
+      "title": "Reject invalid archive access",
+      "requirement": "Reject archive reads without a valid member key",
+      "verification": "automated",
+      "capability": "Access and operations",
+      "component": "api",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 2,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["worker.mjs", "tests/app.test.mjs"],
+      "implementation": ["worker.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "AUTH-01.reads",
+          "method": "automated",
+          "expect": "Requests with an invalid key get 401, non-selectors get 403 and javascript: links get 400.",
+          "tests": [{"file": "tests/app.test.mjs", "name": "AUTH-01"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "PICK-01",
+      "title": "Scheduled selector picks",
+      "requirement": "Accept a pick only from the scheduled selector",
+      "verification": "automated",
+      "capability": "Listening and artwork",
+      "component": "api",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 3,
+      "dependencies": [],
+      "decisions": ["Architecture permits an owner override while the CSV limits writes to the scheduled selector; confirm the policy before changing permissions or treating the override as verified."],
+      "paths": ["worker.mjs", "public/data.mjs", "tests/app.test.mjs"],
+      "implementation": ["worker.mjs", "public/data.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "PICK-01.selector",
+          "method": "automated",
+          "expect": "Only the scheduled selector can save an unreviewed pick and a reviewed week rejects another pick with 409.",
+          "tests": [{"file": "tests/app.test.mjs", "name": "PICK-01 REV-01 EXP-01"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "REV-01",
+      "title": "One editable reaction per member and week",
+      "requirement": "Maintain one editable reaction per member per week",
+      "verification": "automated",
+      "capability": "Listening and artwork",
+      "component": "api",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 4,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["worker.mjs", "public/data.mjs", "tests/app.test.mjs"],
+      "implementation": ["worker.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "REV-01.reaction",
+          "method": "automated",
+          "expect": "Repeated reactions from the same member update a single row and three attributed reactions exist for the week.",
+          "tests": [{"file": "tests/app.test.mjs", "name": "PICK-01 REV-01 EXP-01"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "EXP-01",
+      "title": "CSV export of every scheduled turn",
+      "requirement": "Export one CSV row per scheduled listener and week",
+      "verification": "automated",
+      "capability": "Archive and portability",
+      "component": "export",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 5,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["public/app.mjs", "public/data.mjs", "tests/app.test.mjs"],
+      "implementation": ["public/app.mjs", "public/data.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "EXP-01.csv",
+          "method": "automated",
+          "expect": "CSV export returns 156 rows, quotes commas and quotes, and protects formula-like cells with an apostrophe.",
+          "tests": [{"file": "tests/app.test.mjs", "name": "PICK-01 REV-01 EXP-01"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "EXP-02",
+      "title": "Versioned JSON export",
+      "requirement": "Download versioned JSON containing all picks and reviews and schedule",
+      "verification": "Compare parsed content to three-member fixture",
+      "capability": "Archive and portability",
+      "component": "export",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 6,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["public/app.mjs", "public/data.mjs", "tests/export.test.mjs", "tests/preview.test.mjs"],
+      "implementation": ["public/app.mjs", "public/data.mjs"],
+      "inputs": ["public/app.mjs", "public/data.mjs", "tests/export.test.mjs"],
+      "criteria": [
+        {
+          "key": "EXP-02.fixture",
+          "method": "automated",
+          "expect": "Version 2 JSON export contains all seeded picks, attributed reviews, the 52-week schedule with dates, selector overrides, membership policies, themes and the embedded JPEG cover matching the three-member fixture.",
+          "tests": [{"file": "tests/export.test.mjs", "name": "EXP-02 exports every pick, review and scheduled turn as versioned JSON"}]
+        },
+        {
+          "key": "EXP-02.preview",
+          "method": "automated",
+          "expect": "The simulated preview exports a 52-week schedule and the embedded Blue Hour artwork.",
+          "tests": [{"file": "tests/preview.test.mjs", "name": "HOME-01 EXP-02"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "IOS-01",
+      "title": "iPhone Home Screen launch",
+      "requirement": "Launch from the iPhone Home Screen with the club icon",
+      "verification": "Install from Safari and relaunch",
+      "capability": "Phone experience",
+      "component": "ui",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 7,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["iphone.mjs", "public/app.webmanifest", "public/icon180.png", "public/icon512.png", "tests/iphone.test.mjs"],
+      "implementation": ["iphone.mjs", "public/app.webmanifest"],
+      "inputs": ["iphone.mjs", "public/app.webmanifest", "public/icon180.png", "public/icon512.png", "public/index.html"],
+      "criteria": [
+        {
+          "key": "IOS-01.assets",
+          "method": "automated",
+          "expect": "The demo serves the fictional Blue Hour shell, standalone manifest, 180px and 512px PNG icons and no API or repository files.",
+          "tests": [{"file": "tests/iphone.test.mjs", "name": "IOS-01 Home Screen launches the fictional sleeve with the club icon"}]
+        },
+        {
+          "key": "IOS-01.install",
+          "method": "manual",
+          "expect": "Album Club launches from the iPhone Home Screen as a standalone app with its club icon.",
+          "procedure": "On iPhone Safari over the demo network use Share, Add to Home Screen and enable Open as Web App if offered. Close Safari, launch Album Club, confirm Blue Hour opens without browser controls or a key prompt, react, save, check Club notes and record the outcome under docs/evidence/."
+        }
+      ],
+      "legacy": {"status": "review"}
+    },
+    {
+      "id": "UX-01",
+      "title": "Short reaction within 30 seconds",
+      "requirement": "Allow returning members to submit a short reaction within 30 seconds",
+      "verification": "Time three phone trials",
+      "capability": "Phone experience",
+      "component": "ui",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 8,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["public/app.mjs", "public/style.css", "public/index.html"],
+      "implementation": ["public/app.mjs", "public/style.css"],
+      "inputs": ["public/app.mjs", "public/style.css", "public/index.html"],
+      "criteria": [
+        {
+          "key": "UX-01.reaction-time",
+          "method": "manual",
+          "expect": "A returning member submits a short reaction on a phone within 30 seconds without finding a row or filling a rating.",
+          "procedure": "Time three fictional returning-member phone trials from opening the app to a saved reaction and record each trial and the outcome under docs/evidence/."
+        }
+      ],
+      "legacy": {"status": "review"}
+    },
+    {
+      "id": "UX-02",
+      "title": "375px viewport without horizontal scrolling",
+      "requirement": "Fit 375px viewport without horizontal scrolling",
+      "verification": "Check long titles and text zoom",
+      "capability": "Phone experience",
+      "component": "ui",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 9,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["public/style.css", "public/index.html", "docs/board.html"],
+      "implementation": ["public/style.css", "public/index.html"],
+      "inputs": ["public/style.css", "public/index.html", "public/app.mjs"],
+      "criteria": [
+        {
+          "key": "UX-02.narrow-fit",
+          "method": "manual",
+          "expect": "Long titles and text zoom fit a 375px viewport without horizontal scrolling.",
+          "procedure": "Check long titles and text zoom at 375px and record the observed overflow result under docs/evidence/."
+        }
+      ],
+      "legacy": {"status": "review"}
+    },
+    {
+      "id": "ARCH-01",
+      "title": "Archive artist filter",
+      "requirement": "Filter archive entries by artist",
+      "verification": "Search seeded artist and verify exact week",
+      "capability": "Archive and portability",
+      "component": "ui",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 10,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["public/app.mjs", "public/data.mjs", "public/index.html"],
+      "implementation": ["public/app.mjs", "public/data.mjs"],
+      "inputs": ["public/app.mjs", "public/data.mjs"],
+      "criteria": [
+        {
+          "key": "ARCH-01.artist",
+          "method": "manual",
+          "expect": "Searching a seeded artist in Archive shows only that artist's entries at the exact week.",
+          "procedure": "Search a seeded artist in Archive, verify the exact week and record the result under docs/evidence/."
+        }
+      ],
+      "legacy": {"status": "review"}
+    },
+    {
+      "id": "OPS-01",
+      "title": "Zero required spend",
+      "requirement": "Operate with zero required spend",
+      "verification": "Check free plan and no billable bindings before release",
+      "capability": "Access and operations",
+      "component": "hosting",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 11,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["wrangler.jsonc", "tools/hosting.mjs", "tests/hosting.test.mjs", ".github/workflows/checks.yml", "README.md"],
+      "implementation": ["wrangler.jsonc", "tools/hosting.mjs"],
+      "inputs": ["wrangler.jsonc", "tools/hosting.mjs"],
+      "criteria": [
+        {
+          "key": "OPS-01.config",
+          "method": "automated",
+          "expect": "Wrangler configuration allows only reviewed static assets and one isolated D1 binding per target, with previews sharing staging and production separate.",
+          "tests": [
+            {"file": "tests/hosting.test.mjs", "name": "OPS-01 permits the reviewed static assets and isolated D1 configuration"},
+            {"file": "tests/hosting.test.mjs", "name": "OPS-01 blocks unreviewed resources and database drift before release"}
+          ]
+        },
+        {
+          "key": "OPS-01.free-plan",
+          "method": "manual",
+          "expect": "The target account stays on the free plan with no billable bindings or services required.",
+          "procedure": "Confirm Workers Free in the target Cloudflare account, compare deployed staging, preview and production bindings and database IDs with wrangler.jsonc, and record the date and outcome without account details or secrets under docs/evidence/."
+        }
+      ],
+      "legacy": {"status": "review"}
+    },
+    {
+      "id": "OPS-02",
+      "title": "Restore complete snapshot into an empty database",
+      "requirement": "Restore a complete snapshot into an empty test database",
+      "verification": "Compare sorted records after restore",
+      "capability": "Archive and portability",
+      "component": "backup",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 12,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["restore.mjs", "schema.sql", "local.mjs", "tests/app.test.mjs", "tests/preview.test.mjs"],
+      "implementation": ["restore.mjs", "schema.sql", "local.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "OPS-02.restore",
+          "method": "automated",
+          "expect": "Restore rejects wrong versions, missing artwork, orphan reviews and populated databases, then copies all v2 tables and the JPEG cover atomically into an empty SQLite database.",
+          "tests": [{"file": "tests/app.test.mjs", "name": "OPS-02 restores all v2 tables atomically into an empty database"}]
+        },
+        {
+          "key": "OPS-02.archive",
+          "method": "automated",
+          "expect": "The signed-in app reaches Archive with its declared imports intact.",
+          "tests": [{"file": "tests/preview.test.mjs", "name": "OPS-02 signed-in app reaches Archive with its declared imports"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "OPS-03",
+      "title": "Stable authorship across roster changes",
+      "requirement": "Preserve authorship across changes to roster order",
+      "verification": "Reorder fixture and compare exported attribution",
+      "capability": "Access and operations",
+      "component": "identity",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 13,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["worker.mjs", "schema.sql", "tests/app.test.mjs"],
+      "implementation": ["worker.mjs", "schema.sql"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "OPS-03.roster",
+          "method": "automated",
+          "expect": "Reordering the roster and rotating keys preserves picks, reviews, attribution, exports, permissions and administrator identity, while ambiguous rosters fail closed with 503.",
+          "tests": [
+            {"file": "tests/app.test.mjs", "name": "OPS-03 roster order and key rotation preserve attribution and permissions"},
+            {"file": "tests/app.test.mjs", "name": "OPS-03 ambiguous rosters fail closed"}
+          ]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "OPS-04",
+      "title": "Owner swaps future selectors",
+      "requirement": "Let the owner swap two future selectors without editing source",
+      "verification": "Swap weeks 7 and 8 and verify authorization",
+      "capability": "Schedule and themes",
+      "component": "admin",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 14,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["worker.mjs", "public/app.mjs", "tests/app.test.mjs"],
+      "implementation": ["worker.mjs", "public/app.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "OPS-04.override",
+          "method": "automated",
+          "expect": "Only the owner may override selectors and assignments for weeks 7 and 8 control scheduling and write authorization.",
+          "tests": [{"file": "tests/app.test.mjs", "name": "OPS-04 THEME-01"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "THEME-01",
+      "title": "Optional monthly theme",
+      "requirement": "Allow an optional monthly theme",
+      "verification": "Verify February boundary",
+      "capability": "Schedule and themes",
+      "component": "calendar",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 15,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["worker.mjs", "public/data.mjs", "tests/app.test.mjs"],
+      "implementation": ["worker.mjs", "public/data.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "THEME-01.month",
+          "method": "automated",
+          "expect": "A monthly theme saved by the owner appears for the February 2027 boundary.",
+          "tests": [{"file": "tests/app.test.mjs", "name": "OPS-04 THEME-01"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "MEDIA-01",
+      "title": "Private photo originals with stable IDs",
+      "requirement": "Reference private photo originals with stable IDs",
+      "verification": "Export and resolve a test photo",
+      "capability": "Future projects",
+      "component": "archive",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 16,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["docs/architecture.md", "worker.mjs", "restore.mjs"],
+      "implementation": [],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "MEDIA-01.originals",
+          "method": "manual",
+          "expect": "Archive exports reference private photo originals by stable IDs and a test photo resolves.",
+          "procedure": "Export a fictional week with a private photo original and resolve the recorded stable ID from the private folder."
+        }
+      ],
+      "legacy": {"status": "open"}
+    },
+    {
+      "id": "MSG-01",
+      "title": "Opt-in weekly email at zero cost",
+      "requirement": "Offer opt-in weekly email only at zero cost",
+      "verification": "Verify opt-out and deduplication with a fake sender",
+      "capability": "Future projects",
+      "component": "reminder",
+      "priority": "could",
+      "release": null,
+      "scope": "approved",
+      "order": 17,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["docs/architecture.md", "worker.mjs"],
+      "implementation": [],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "MSG-01.reminder",
+          "method": "manual",
+          "expect": "Opted-in members receive at most one weekly email, opt-outs are honoured and the service has zero cost.",
+          "procedure": "Verify opt-out and deduplication with a fake sender against fictional members."
+        }
+      ],
+      "legacy": {"status": "open"}
+    },
+    {
+      "id": "BOOK-01",
+      "title": "Printable spread from one exported week",
+      "requirement": "Generate a printable spread from one exported week",
+      "verification": "Check three reactions in PDF",
+      "capability": "Future projects",
+      "component": "publishing",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 18,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["docs/architecture.md", "public/data.mjs"],
+      "implementation": [],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "BOOK-01.spread",
+          "method": "manual",
+          "expect": "A printable spread is generated from one exported week showing three reactions in PDF.",
+          "procedure": "Check three reactions in the generated PDF for a fictional exported week."
+        }
+      ],
+      "legacy": {"status": "open"}
+    },
+    {
+      "id": "WRAP-01",
+      "title": "Offline recap from exported data",
+      "requirement": "Generate a recap from exported data without hosting access",
+      "verification": "Run offline against sample JSON",
+      "capability": "Future projects",
+      "component": "publishing",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 19,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["docs/architecture.md", "restore.mjs"],
+      "implementation": [],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "WRAP-01.recap",
+          "method": "manual",
+          "expect": "A recap is generated from exported data without hosting access.",
+          "procedure": "Run the recap offline against sample JSON and confirm the output."
+        }
+      ],
+      "legacy": {"status": "open"}
+    },
+    {
+      "id": "ART-01",
+      "title": "Authenticated 800px JPEG covers",
+      "requirement": "Store only authenticated 800px square JPEG covers up to 400 KiB",
+      "verification": "automated",
+      "capability": "Listening and artwork",
+      "component": "api",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 20,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["worker.mjs", "schema.sql", "docs/art/blue.jpg", "tests/app.test.mjs"],
+      "implementation": ["worker.mjs", "schema.sql"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "ART-01.cover",
+          "method": "automated",
+          "expect": "Cover uploads require an authenticated selector, reject invalid bytes and non-selectors, store the 800px square JPEG up to 400 KiB and serve it back.",
+          "tests": [{"file": "tests/app.test.mjs", "name": "ART-01"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "ART-02",
+      "title": "Fit uploaded artwork on phones",
+      "requirement": "Fit uploaded artwork automatically on the phone",
+      "verification": "Check portrait and landscape uploads on Safari",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 21,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["public/app.mjs", "public/style.css", "worker.mjs"],
+      "implementation": ["public/app.mjs", "public/style.css"],
+      "inputs": ["public/app.mjs", "public/style.css", "worker.mjs"],
+      "criteria": [
+        {
+          "key": "ART-02.upload",
+          "method": "manual",
+          "expect": "Portrait and landscape artwork uploads fit automatically on a phone.",
+          "procedure": "Check portrait and landscape artwork uploads on iPhone Safari and record the result under docs/evidence/."
+        }
+      ],
+      "legacy": {"status": "review"}
+    },
+    {
+      "id": "HOME-01",
+      "title": "Current pick, theme and secondary previous pick",
+      "requirement": "Show the current pick with its theme and a secondary previous pick",
+      "verification": "Check 375px and 1280px displays",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 22,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["public/app.mjs", "public/style.css", "public/data.mjs", "tests/preview.test.mjs"],
+      "implementation": ["public/app.mjs", "public/style.css"],
+      "inputs": ["public/app.mjs", "public/style.css", "public/data.mjs"],
+      "criteria": [
+        {
+          "key": "HOME-01.content",
+          "method": "automated",
+          "expect": "The preview renders Blue Hour, its After dark theme and the previous High Country pick.",
+          "tests": [{"file": "tests/preview.test.mjs", "name": "HOME-01 EXP-02"}]
+        },
+        {
+          "key": "HOME-01.layout",
+          "method": "manual",
+          "expect": "The current pick with its theme and a secondary previous pick display correctly at 375px and 1280px.",
+          "procedure": "Check the home screen at 375px and 1280px, confirming the theme, current pick and secondary previous pick layout, and record the result under docs/evidence/."
+        }
+      ],
+      "legacy": {"status": "review"}
+    },
+    {
+      "id": "CLUB-01",
+      "title": "Owner-created campaigns scope keys",
+      "requirement": "Let the owner create campaigns and scope each key to joined campaigns",
+      "verification": "Verify isolation and historical access with overlapping rosters",
+      "capability": "Access and operations",
+      "component": "identity",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 23,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["worker.mjs", "schema.sql", "membership.mjs", "README.md", "tests/app.test.mjs"],
+      "implementation": ["worker.mjs", "schema.sql", "membership.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "CLUB-01.campaigns",
+          "method": "automated",
+          "expect": "The owner creates campaigns and each key opens only joined campaigns, including history, with isolation verified across overlapping rosters.",
+          "tests": [{"file": "tests/app.test.mjs", "name": "CLUB-01 one key opens only joined campaigns, including history"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "CLUB-02",
+      "title": "Weekly membership and history policies",
+      "requirement": "Manage membership by week with owner-selected history and revocation",
+      "verification": "Test joins gaps removal direct covers and exports",
+      "capability": "Access and operations",
+      "component": "identity",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 24,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["worker.mjs", "membership.mjs", "schema.sql", "tests/app.test.mjs"],
+      "implementation": ["worker.mjs", "membership.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "CLUB-02.membership",
+          "method": "automated",
+          "expect": "Weekly membership handles joins, gaps, rejoining, direct covers, removal, revocation, history policies and sealed exports.",
+          "tests": [{"file": "tests/app.test.mjs", "name": "CLUB-02 effective membership, history, rejoining and club-only revocation"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "AUTH-02",
+      "title": "Listener key cabinet across clubs",
+      "requirement": "Manage listener keys across clubs without changing memberships or history",
+      "verification": "Verify suspension resume revocation and reissue for original and added listeners",
+      "capability": "Access and operations",
+      "component": "identity",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 25,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["cabinet.mjs", "worker.mjs", "schema.sql", "tests/app.test.mjs"],
+      "implementation": ["cabinet.mjs", "worker.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "AUTH-02.cabinet",
+          "method": "automated",
+          "expect": "The owner key cabinet suspends, resumes, revokes and reissues keys for original and added listeners without changing permissions or history.",
+          "tests": [{"file": "tests/app.test.mjs", "name": "AUTH-02 cabinet manages original and issued keys without changing permissions or history"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "AUTH-03",
+      "title": "Offline master key recovery",
+      "requirement": "Recover the owner sign-in with a separate offline master key",
+      "verification": "Verify recovery retires old keys and preserves club records and listener access",
+      "capability": "Access and operations",
+      "component": "identity",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 26,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["recovery.mjs", "worker.mjs", "schema.sql", "tests/app.test.mjs"],
+      "implementation": ["recovery.mjs", "worker.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "AUTH-03.recovery",
+          "method": "automated",
+          "expect": "The master key enrolls, never signs in directly, recovers only the owner and retires old everyday keys while preserving club records and listener access.",
+          "tests": [{"file": "tests/app.test.mjs", "name": "AUTH-03 master key recovers only the owner and never signs in"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "OPS-05",
+      "title": "Actionable queue and development handoffs",
+      "requirement": "Select actionable work and enforce development handoffs",
+      "verification": "Check queue order and rejected incomplete changes",
+      "capability": "Access and operations",
+      "component": "workflow",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 27,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["tools/workflow.mjs", "tools/map.mjs", "project.mjs", "check.mjs", "tests/workflow.test.mjs", ".github/workflows/checks.yml", "AGENTS.md"],
+      "implementation": ["tools/workflow.mjs", "project.mjs", "check.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "OPS-05.queue",
+          "method": "automated",
+          "expect": "Actionable rows are ordered must, should, could with open before review, blocked rows are retained and invalid labels are rejected.",
+          "tests": [{"file": "tests/workflow.test.mjs", "name": "OPS-05 prioritize actionable musts and retain blocked checks"}]
+        },
+        {
+          "key": "OPS-05.handoff",
+          "method": "automated",
+          "expect": "Changes without a PROJECT_STATE handoff or a changed test for JS or SQL edits are rejected.",
+          "tests": [{"file": "tests/workflow.test.mjs", "name": "OPS-05 require a handoff and regression coverage for implementation changes"}]
+        }
+      ],
+      "legacy": {"status": "tested"}
+    }
+  ]
+}

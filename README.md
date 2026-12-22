@@ -2,13 +2,13 @@
 
 For development start with [AGENTS.md](AGENTS.md). Run `node project.mjs next` to see the ordered queue and pending checks.
 
-[Feature map](docs/progress.md) · Run `node project.mjs build` after editing the requirements. Use `node project.mjs status --json` for this checkout.
+[Feature map](docs/progress.md) · Edit `docs/requirements.json`; `docs/requirements.csv` and `docs/progress.md` are generated. Run `node tools/run-tests.mjs`, then `node project.mjs build` after editing requirements or evidence. Use `node project.mjs status --json` for this checkout. Manual checks are recorded as described in [evidence records](docs/evidence/README.md).
 
 Open Preview.html after running `node preview.mjs`. This standalone fictional sample resets on refresh. Open [the moodboard](docs/board.html) alongside it.
 
 Use Node 24.2+ for `node local.mjs`. Visit http://127.0.0.1:4321 with demo keys A, B or C. Use separate browser profiles to simulate members. A chooses the first album. B and C can react. Use Archive to filter or download JSON and CSV. Demo writes stay in demo.sqlite.
 
-Run `node --test` for SQLite and API checks. Run `node check.mjs must open` to filter [requirements](docs/requirements.csv). See [architecture and release plan](docs/architecture.md). Edit public/style.css for site-wide styles and icon.mjs for the mark. Run `node icon.mjs` to regenerate PNGs.
+Run `node tools/run-tests.mjs` for SQLite and API checks; it runs the full suite, writes ignored test events to `.test-results.jsonl` and feeds `node check.mjs`. Run `node check.mjs must open` to filter [requirements](docs/requirements.csv). See [architecture and release plan](docs/architecture.md). Edit public/style.css for site-wide styles and icon.mjs for the mark. Run `node icon.mjs` to regenerate PNGs.
 
 ## iPhone Home Screen demo
 
