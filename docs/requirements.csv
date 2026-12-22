@@ -23,3 +23,4 @@ ART-02,must,ui,review,Fit uploaded artwork automatically on the phone,Check port
 HOME-01,must,ui,review,Show the current pick with its theme and a secondary previous pick,Check 375px and 1280px displays
 CLUB-01,must,identity,tested,Let the owner create campaigns and scope each key to joined campaigns,Verify isolation and historical access with overlapping rosters
 CLUB-02,must,identity,tested,Manage membership by week with owner-selected history and revocation,Test joins gaps removal direct covers and exports
+AUTH-02,must,identity,tested,Manage listener keys across clubs without changing memberships or history,Verify suspension resume revocation and reissue for original and added listeners

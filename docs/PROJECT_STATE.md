@@ -1,19 +1,19 @@
 # Project State
 
 ## Current Objective
-CLUB-02 adds owner-managed membership periods and history access.
+AUTH-02 lets the owner manage listener credentials without modifying club access rules or history.
 
 ## Verified State
-15 Node tests passed. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
+16 Node tests passed. Automated Chrome at 375 and 1280 px verified suspend, resume, revoke, reissue, old key rejection and replacement login without horizontal overflow.
 
 ## Recent Progress
-Verified rejoining with gaps, retroactive read-only access, denied covers, isolated revocation, retained review attribution and owner backup restore.
+Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Active Problems
-Manual Safari and phone trials, deployed D1 migration and free hosting checks remain pending. Issued keys have no self-service recovery or rotation.
+Manual phone and Safari checks, deployed D1 upgrade and free hosting checks remain pending.
 
 ## Decisions and Constraints
-Removal ends editing immediately. Owner remains a member. No invitations or manual deployment. Previously downloaded data cannot be recalled.
+Owner rotation stays in the CLUB secret. Previously delivered content cannot be recalled. No manual deployment or key distribution.
 
 ## Next Action
-Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
+Back up and reapply schema.sql to a fictional staging database before switching Workers. Verify key changes there and preserve key_state through operational recovery.

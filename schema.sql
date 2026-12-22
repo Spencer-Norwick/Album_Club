@@ -26,3 +26,11 @@ INSERT OR IGNORE INTO reactions SELECT 1,* FROM reviews;
 INSERT OR IGNORE INTO selectors SELECT 1,* FROM assignments;
 INSERT OR IGNORE INTO monthly SELECT 1,* FROM themes;
 INSERT OR IGNORE INTO artwork SELECT 1,* FROM covers;
+
+-- A row supersedes the original credential, never the listener's identity.
+CREATE TABLE IF NOT EXISTS key_state(
+ person TEXT PRIMARY KEY,
+ status TEXT NOT NULL CHECK(status IN ('active','suspended','revoked')),
+ replacement TEXT UNIQUE,
+ version INTEGER NOT NULL
+);

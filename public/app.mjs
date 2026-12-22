@@ -57,22 +57,80 @@ function manageMembers(){
  }
  person.onchange()
 }
+function showKey(person,key,replacement=false){
+ const slip=document.createElement('aside')
+ slip.className='slip'
+ slip.dataset.person=person.id
+ slip.innerHTML=brassKey+'<b>'+esc(person.name)+(replacement?' · Replacement key':' · Member key')+'</b><p>Copy now and give privately. This key appears only once. '+(replacement?'The old key no longer works.':'Use Members to add this listener to a club.')+'</p><code>'+esc(key)+'</code><button type="button">Dismiss</button>'
+ slip.querySelector('button').onclick=()=>slip.remove()
+ $('#clubs').after(slip)
+ slip.scrollIntoView({block:'nearest'})
+}
+
+async function openCabinet(){
+ const heading='Owner’s Key Cabinet'
+ main.innerHTML='<h2>'+heading+'</h2><p>Loading keys…</p>'
+ $('#now').ariaCurrent=$('#archive').ariaCurrent='false'
+ const pending=$('main p')
+ let listeners
+ try{({listeners}=await api('keys'))}
+ catch(error){pending.textContent=error.message;return}
+ if(!pending.isConnected)return
+ const actions={
+  suspend:['Suspend','Pause access to every club. Resume later with the same key.'],
+  resume:['Resume','Restore access with the same key.'],
+  revoke:['Revoke','Permanently disable this key across every club. Returning will require a new key.'],
+  reissue:['Reissue','Activate a new key across all permitted clubs and retire the old key. Copy the replacement before leaving this page.']
+ }
+ function render(){
+  main.innerHTML='<h2>'+heading+'</h2><p>Key changes apply across all clubs. Use Members to change access to one club.</p><section class="cabinet"></section>'
+  for(const [index,person] of listeners.entries()){
+   const card=document.createElement('article')
+   card.className='keycard'
+   const owner=person.id===0
+   const clubs=person.clubs.map(c=>'<li>'+esc(c.name)+' · #'+c.id+(c.readOnly?' · Read only':'')+'</li>').join('')
+   card.innerHTML=brassKey+'<small>'+ (owner?'Owner':('Listener #'+index))+' · '+person.status+'</small><h3>'+esc(person.name)+'</h3>'+
+    (clubs?'<b>Club permissions</b><ul>'+clubs+'</ul>':'<p>No club permissions</p>')+
+    (owner?'<p>Owner key managed separately.</p>':'<div class="actions"></div>')
+   $('main section').append(card)
+   if(owner)continue
+   const choices=person.status==='revoked'?['reissue']:['reissue',person.status==='active'?'suspend':'resume','revoke']
+   for(const action of choices){
+    const [label,description]=actions[action]
+    const button=document.createElement('button')
+    button.textContent=label
+    button.onclick=()=>{
+     edit(label+' key?',[],async()=>{
+      const result=await api('keys/change',{id:person.id,version:person.version,action})
+      person.version=result.version
+      person.status=result.status
+      for(const slip of document.querySelectorAll('.slip'))if(slip.dataset.person===String(person.id))slip.remove()
+      render()
+      if(result.key)showKey(person,result.key,true)
+      return false
+     })
+     $('#fields').innerHTML='<strong>'+esc(person.name)+' · #'+index+'</strong><p>'+description+'</p><p>Memberships and listening history stay intact.</p>'
+     $('form .solid').textContent=label+' key'
+    }
+    card.querySelector('.actions').append(button)
+   }
+  }
+ }
+ render()
+}
 function renderClubs(){
  const bar=$('#clubs')
  bar.innerHTML=listing.campaigns.length?`<label>My clubs<select id="switch">${listing.campaigns.map(c=>`<option value="${c.id}" ${c.id===campaignId?'selected':''}>${phase(c)} · ${esc(c.name)} · ${c.start} · #${c.id}</option>`).join('')}</select></label>`:''
  if(campaignId)$('#switch').onchange=e=>location.assign('?club='+e.target.value)
  if(!listing.directory)return
- bar.insertAdjacentHTML('beforeend','<button id="manage">Members</button><button id="issue">Issue key</button><button class="solid" id="create">+ New club</button>')
+ bar.insertAdjacentHTML('beforeend','<button id="manage">Members</button><button id="cabinet">Key Cabinet</button><button id="issue">Issue key</button><button class="solid" id="create">+ New club</button>')
  $('#clubs').insertAdjacentHTML('afterend','<div role="status" id="membershipStatus"></div>')
  $('#manage').onclick=manageMembers
+ $('#cabinet').onclick=openCabinet
  $('#issue').onclick=()=>edit('Issue a member key',[['name','New listener’s name','text',true]],async data=>{
   const result=await api('keys',data)
   listing.directory.push({id:result.id,name:data.name})
-  const slip=document.createElement('aside')
-  slip.className='slip'
-  slip.innerHTML=brassKey+'<b>'+esc(data.name)+' · Member key</b><p>Copy now and give privately. This key appears only once. Use Members to add this listener to an existing club.</p><code>'+esc(result.key)+'</code><button>Dismiss</button>'
-  slip.querySelector('button').onclick=()=>slip.remove()
-  bar.after(slip)
+  showKey({id:result.id,name:data.name},result.key)
  })
  $('#create').onclick=()=>{
   const people=listing.directory.slice(1)
@@ -88,6 +146,10 @@ function renderClubs(){
 }
 async function api(action='club',body){
  const res=await fetch('/api/'+action,{method:body?'POST':'GET',headers:headers(),body:JSON.stringify(body)})
+ if(res.status===401&&localStorage.clubKey===key){
+  localStorage.removeItem('clubKey')
+  location.reload()
+ }
  const data=await res.json()
  if(!res.ok)throw Error(data.error)
  return data
@@ -95,6 +157,7 @@ async function api(action='club',body){
 const brassKey='<svg class="brass" aria-hidden="true" viewBox="0 0 100 40"><path fill-rule="evenodd" d="M38 15A19 19 0 1 0 38 25H69V34H77V25H84V37H94V25H99V15ZM11 20a6 6 0 1 1 12 0a6 6 0 1 1-12 0"/></svg>'
 function edit(title,fields,save,values={}){
  $('form .solid').disabled=false
+ $('form .solid').textContent='Save'
  $('dialog h2').textContent=title
  $('#fields').innerHTML=fields.map(([name,label,type='text',required=false])=>{
   const attrs='name="'+name+'" '+(required?'required':'')
@@ -106,7 +169,7 @@ function edit(title,fields,save,values={}){
  form.onsubmit=async e=>{
   e.preventDefault()
   $('form .solid').disabled=true
-  try{await save(Object.fromEntries(new FormData(form)));dialog.close();show()}
+  try{const redraw=await save(Object.fromEntries(new FormData(form)));dialog.close();if(redraw!==false)show()}
   catch(e){$('[role=alert]').textContent=e.message}
   finally{$('form .solid').disabled=false}
  }

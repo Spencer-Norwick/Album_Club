@@ -67,3 +67,12 @@ nav{flex-wrap:wrap}
 #account{overflow-wrap:anywhere;max-width:100%}
 .brass{display:block;width:84px;margin:6px 0 16px;fill:#c18d35;stroke:var(--ink);stroke-width:1.5}
 #membershipStatus:not(:empty){margin-bottom:16px;overflow-wrap:anywhere;font-weight:bold}
+main>.cabinet{align-items:start}
+.keycard{min-width:0;overflow-wrap:anywhere;border-radius:20px;background:var(--cream);padding:22px}
+.keycard .brass{width:64px}
+.keycard h3{font:italic bold 28px var(--display);margin:6px 0 18px}
+.keycard ul{padding-left:20px;margin:6px 0 18px}
+.keycard .actions{gap:4px;flex-wrap:wrap}
+.keycard button{padding:10px;font-size:14px;background:var(--paper)}
+.keycard button:first-child{background:var(--butter)}
+#fields strong{overflow-wrap:anywhere}

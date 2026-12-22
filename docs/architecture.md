@@ -45,3 +45,7 @@ GET /api/campaigns lists joined campaigns. Only the owner receives the listener 
 ## Weekly membership
 
 POST /api/membership is owner-only. The existing roster JSON accepts legacy IDs as full-duration members. The first edit stores stable slots with inclusive week periods, active status and a joined, all or revoke policy. Writes compare the roster with the one read for authorization. The server filters weekly records, artwork and monthly themes before sending the view. The selector rotates over each week's participants, ignoring ineligible overrides. A removed listener cannot write. Full revocation also hides the campaign from the list. Backups omit key IDs and include policies only for the owner. Do not roll back to a Worker that expects bare IDs after editing membership.
+
+## Owner’s Key Cabinet
+
+GET /api/keys returns status, version and permitted clubs only to the owner. POST /api/keys/change takes id, action and version. The version check prevents a stale action from replacing a newer key. Owner ID 0 is protected. The key_state table overrides configured or originally issued listener keys by stable person ID. A replacement stores only its SHA-256 digest. Revocation clears the replacement and retains a revoked row to block fallback. Never drop these rows or revert to authentication code that ignores them. Requests authenticated before a change can finish. Subsequent requests check current state. Client copies already viewed or downloaded cannot be withdrawn.
