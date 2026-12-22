@@ -7,7 +7,7 @@ const groups={
   'Listening and artwork':['PICK','REV','ART','HOME'],
   'Phone experience':['IOS','UX'],
   'Archive and portability':['ARCH','EXP','OPS-02'],
-  'Access and operations':['CLUB','AUTH','OPS-01','OPS-03'],
+  'Access and operations':['CLUB','AUTH','OPS-01','OPS-03','OPS-05'],
   'Future projects':['MEDIA','MSG','BOOK','WRAP']
 }
 export const capabilities=Object.keys(groups)
