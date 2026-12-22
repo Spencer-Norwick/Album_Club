@@ -817,9 +817,9 @@
     },
     {
       "id": "VIS-01",
-      "title": "Art-backed landing and bar prototype",
-      "requirement": "Provide an art-backed prototype for the exterior entry flow and the guest's bar view, with overlaid album and reaction cards backed by the existing member and campaign API",
-      "verification": "Check entry choices, album and reaction cards, permissions and responsive layouts",
+      "title": "Art-backed immersive landing and bar prototype",
+      "requirement": "Provide an art-backed prototype for a game-style exterior entry flow and the guest's bar view, with a floating landing dialogue and overlaid album and reaction cards backed by the existing member and campaign API",
+      "verification": "Check dialogue entry, album and reaction cards, permissions and responsive layouts",
       "capability": "Listening and artwork",
       "component": "ui",
       "priority": "should",
@@ -828,15 +828,15 @@
       "order": 30,
       "dependencies": [],
       "decisions": [],
-      "paths": ["public/prototype.html", "public/prototype.css", "public/prototype.mjs", "public/prototype-exterior.png", "public/prototype-interior.png", "tests/prototype.test.mjs", "README.md"],
-      "implementation": ["public/prototype.html", "public/prototype.css", "public/prototype.mjs", "public/prototype-exterior.png", "public/prototype-interior.png"],
+      "paths": ["public/prototype.html", "public/prototype.css", "public/prototype.mjs", "public/prototype-exterior.png", "public/prototype-exterior-base.png", "public/prototype-noren.png", "public/prototype-interior.png", "tests/prototype.test.mjs", "README.md"],
+      "implementation": ["public/prototype.html", "public/prototype.css", "public/prototype.mjs", "public/prototype-exterior-base.png", "public/prototype-noren.png", "public/prototype-interior.png"],
       "inputs": [],
       "criteria": [
         {
           "key": "VIS-01.entry",
           "method": "automated",
-          "expect": "The exterior landing shows the entry card over the artwork. No returns to the exterior landing state. Yes exposes a key card with an invalid-key error and a successful trimmed member-key sign-in that stores the session and opens the interior with the member's welcome. Exit clears the session and returns outside.",
-          "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-01 exterior entry card asks for a key and supports yes, no, mistakes and exit"}]
+          "expect": "The exterior landing fills the scene with a floating game-style dialogue box and no paper cards. It begins with Enter. Enter swaps to the bartender's members-only question. No returns to the street with a message. Yes opens a key prompt inside the dialogue box, with an invalid-key error and a trimmed valid-key sign-in that stores the session and opens the interior with the member's welcome. Exit clears the session and returns outside.",
+          "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-01 exterior dialogue asks for a key and supports yes, no, mistakes and exit"}]
         },
         {
           "key": "VIS-01.cards",
@@ -847,8 +847,44 @@
         {
           "key": "VIS-01.layout",
           "method": "automated",
-          "expect": "At 375x812 and 1280x800 the landing and bar screens load their artwork and keep all visible cards within the viewport without horizontal overflow, including long album titles, notes, themes and reactions.",
-          "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-01 exterior and bar cards fit at 375 and 1280 px with long content"}]
+          "expect": "At 375x812 and 1280x800 the exterior artwork fills the viewport behind the dialogue box, the dialogue box stays inside the viewport without horizontal overflow, and the interior bar screen and its cards also fit when album titles, notes, themes and reactions are long.",
+          "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-01 exterior dialogue and bar cards fit at 375 and 1280 px with long content"}]
+        }
+      ],
+      "criterionChanges": {
+        "VIS-01.entry": "Visual review moved the landing entry from a paper card to a full-scene game dialogue box with pixel-styled text and sequential choices.",
+        "VIS-01.layout": "The landing now fills the viewport behind an anchored dialogue box rather than a card column; the layout check covers that dialogue and the unchanged bar cards."
+      },
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "VIS-02",
+      "title": "Immersive landing dialogue and ambient motion",
+      "requirement": "Make the exterior landing a full-scene pixel-art video-game dialogue with sequential choices, falling rain and a gently waving noren banner",
+      "verification": "Check full-scene geometry, dialogue transitions, floating pixel text boxes, rain and banner animation, sequential choices and reduced motion",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 31,
+      "dependencies": [],
+      "decisions": [],
+      "paths": ["public/prototype.html", "public/prototype.css", "public/prototype.mjs", "public/prototype-exterior-base.png", "public/prototype-noren.png", "tests/prototype.test.mjs", "README.md"],
+      "implementation": ["public/prototype.html", "public/prototype.css", "public/prototype.mjs", "public/prototype-exterior-base.png", "public/prototype-noren.png"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "VIS-02.scene",
+          "method": "automated",
+          "expect": "The immersive exterior fills the viewport with no paper cards. The dialogue box uses clean monospaced pixel-style text, a double beveled border and a floating idle motion; previous boxes collapse away before the next box rises in. Layered rain drops fall, puddle rings expand and the separately masked noren cloth sways gently around its rod.",
+          "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-02 immersive landing animates rain and noren, reveals choices sequentially and respects reduced motion"}]
+        },
+        {
+          "key": "VIS-02.choices",
+          "method": "automated",
+          "expect": "After Enter, the bartender's question appears and the Yes and No choices unfurl sequentially, with No delayed behind Yes. Under reduced motion, animated rain and puddle overlays are hidden, the noren and floating box are static, and dialogue choices appear immediately without animation.",
+          "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-02 immersive landing animates rain and noren, reveals choices sequentially and respects reduced motion"}]
         }
       ],
       "legacy": {"status": "tested"}

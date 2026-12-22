@@ -16,15 +16,19 @@
     <div class="ambient" aria-hidden="true"></div>
     <main class="layout">
       <div class="art-frame">
-        <img id="scene-art" class="scene-art" src="/prototype-exterior.png" alt="Rainy night outside the timber front door of Album Club, with a warm lantern glowing through the rain.">
+        <div class="art-view">
+          <img id="scene-art" class="scene-art" src="/prototype-exterior-base.png" alt="Rainy night outside the timber front door of Album Club, with a warm lantern, wet street reflections and an oxblood noren with a record-groove crest." draggable="false">
+          <img id="noren-cloth" class="noren-cloth" src="/prototype-noren.png" alt="" aria-hidden="true" draggable="false">
+        </div>
+        <div class="landing-shade" aria-hidden="true"></div>
       </div>
       <section class="overlay-column" aria-label="Album Club entry">
-        <article class="card entry-card">
-          <p class="eyebrow">Members-only listening bar</p>
-          <h1>Album Club</h1>
-          <p class="entry-copy">Unlocking the door…</p>
-        </article>
+        <section class="dialogue-box">
+          <p class="dialogue-speaker">Album Club</p>
+          <p class="dialogue-text">Unlocking the door…</p>
+        </section>
       </section>
+      <h1 class="visually-hidden">Album Club · members-only listening bar</h1>
     </main>
   </div>
 
