@@ -12,8 +12,10 @@ The Worker uses permanent numeric IDs matching v2 indexes. SQLite and exports re
 ## Recent Progress
 Validated the roster before authentication and restored missing selector and theme imports for signed-in views.
 
+- Added an explicit preview DB binding to album-club-dev after the Workers check failed on PR #6. Default and production bindings remain unchanged.
+
 ## Validation
-- All 10 Node tests passed, including identical CSV and club data after reorder and key rotation, review updates and invalid configuration rejection.
+- All 11 Node tests passed, including identical CSV and club data after reorder and key rotation, review updates and invalid configuration rejection.
 - Automated Chrome with a reversed fictional roster showed Home and Archive at 375 and 1280 px without horizontal overflow.
 
 ## Active Problems
