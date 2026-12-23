@@ -1,0 +1,823 @@
+import {current, date, selector, themeFor} from './data.js'
+
+const $ = selectorText => document.querySelector(selectorText)
+const app = $('#app')
+const dialog = $('#form-card')
+const form = $('#card-form')
+const announcer = $('#announcer')
+
+const esc = value => String(value ?? '')
+  .replaceAll('&', '&amp;')
+  .replaceAll('<', '&lt;')
+  .replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;')
+
+const num = week => String(week).padStart(2, '0')
+
+const state = {
+  key: '',
+  screen: 'landing',
+  entry: 'locked',
+  entryMessage: '',
+  entrySpeaker: '',
+  entryStatus: '',
+  listing: null,
+  club: null,
+  campaignId: null,
+  week: 1,
+  notice: '',
+  coverUrl: null
+}
+
+let formSubmit = null
+let returnFocus = null
+let dialogueTimer = null
+
+function motionReduced() {
+  return window.prototypeRuntime?.isReduced?.()
+    ?? (document.documentElement.dataset.motion === 'reduced'
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+}
+
+function motionControlMarkup(extraClass = '') {
+  const checked = motionReduced() ? ' checked' : ''
+  return `
+    <label class="motion-setting${extraClass ? ' ' + extraClass : ''}" data-motion-setting>
+      <input id="motion-toggle" class="motion-input" type="checkbox" data-motion-toggle aria-label="Reduce motion"${checked}>
+      <span class="motion-track" aria-hidden="true"><span class="motion-thumb"></span></span>
+      <span class="motion-label">Reduce motion</span>
+      <span class="motion-label-short" aria-hidden="true">Motion</span>
+    </label>`
+}
+
+function clearSceneFallback() {
+  delete app.dataset.artFallback
+  delete app.dataset.norenMissing
+}
+
+function announce(message) {
+  announcer.textContent = ''
+  window.setTimeout(() => { announcer.textContent = message }, 20)
+}
+
+function phase(campaign) {
+  const today = new Date().toLocaleDateString('sv-SE')
+  return today < campaign.start ? 'Upcoming' : today >= date(campaign.weeks + 1, campaign) ? 'Past' : 'Active'
+}
+
+function currentWeek(club) {
+  const allowed = Array.isArray(club.visibleWeeks)
+    ? club.visibleWeeks
+    : Array.from({length: club.weeks ?? 52}, (_, index) => index + 1)
+  if (!allowed.length) return 1
+  let week = Math.max(1, Math.min(club.weeks ?? 52, current(new Date(), club)))
+  if (!allowed.includes(week)) week = allowed.filter(entry => entry <= week).at(-1) ?? allowed[0]
+  return week
+}
+
+// Fictional fixture. All changes disappear on reload.
+const clubs=[1,2].map(id=>({id,name:id===1?'Blue Hour Demo':'Empty Record Demo',me:0,members:['Alex','Jules','Sam'],start:'2027-01-04',weeks:2,visibleWeeks:[2],editableWeeks:[2],themes:[{month:'2027-01',theme:'After dark'}],covers:id===1?[2]:[],reviews:[],picks:id===1?[{week:2,title:'Blue Hour',artist:'The Kiso Trio',note:'For the last train home.',owner:1}]:[]}))
+async function request(path,{body,campaign=state.campaignId??1}={}){
+ if(path==='campaigns')return {campaigns:clubs}
+ const club=clubs.find(c=>c.id===campaign)
+ if(path==='club')return club
+ if(path==='review')club.reviews=[{...body,member:0}]
+ else if(path==='pick')club.picks=[{...body,owner:1}]
+ else if(path==='cover/2'){club.photo=body;club.covers=[2]}
+ else throw Error('Unavailable in this sample')
+ return club
+}
+
+function chooseCampaign(listing) {
+  const campaigns = listing.campaigns || []
+  const requested = Number(new URL(location.href).searchParams.get('club'))
+  return campaigns.find(campaign => campaign.id === requested)
+    ?? campaigns.find(campaign => phase(campaign) === 'Active')
+    ?? campaigns[0]
+    ?? null
+}
+
+async function adoptSession(listing, key) {
+  const chosen = chooseCampaign(listing)
+  if (!chosen) {
+    const error = new Error('This key is valid, but it isn’t on a club list yet.')
+    error.code = 'empty'
+    throw error
+  }
+  const club = await request('club', {key, campaign: chosen.id})
+  state.listing = listing
+  state.key = key
+  state.campaignId = chosen.id
+  state.club = club
+  state.week = currentWeek(club)
+}
+
+function revokeCover() {
+  if (state.coverUrl) {
+    URL.revokeObjectURL(state.coverUrl)
+    state.coverUrl = null
+  }
+}
+
+function rainMarkup() {
+  let drops = ''
+  for (let index = 0; index < 28; index++) {
+    const back = index < 16
+    const x = ((index * 37 + 11) % 100).toFixed(2)
+    const length = back ? 7 + (index * 3) % 9 : 15 + (index * 5) % 13
+    const width = back ? 1 : 2
+    const duration = back ? 1.25 + (index % 5) * .13 : .82 + (index % 5) * .11
+    const delay = (-((index * .371) % duration)).toFixed(2)
+    const drift = back ? 6 + (index % 3) * 3 : 13 + (index % 4) * 3
+    const alpha = back ? .24 + (index % 3) * .04 : .38 + (index % 3) * .05
+    drops += `<i class="rain-drop ${back ? 'rain-back' : 'rain-front'}" style="--x:${x}%;--len:${length}px;--w:${width}px;--dur:${duration.toFixed(2)}s;--delay:${delay}s;--drift:${drift}px;--alpha:${alpha.toFixed(2)}"></i>`
+  }
+  const rings = [[10, 82, .1, 2.9], [84, 80, 1.2, 3.3], [24, 72, 2.1, 3.1], [72, 86, .7, 3.5]]
+    .map(([x, y, delay, duration]) => `<span class="puddle-ring" style="--x:${x}%;--y:${y}%;--delay:-${delay}s;--dur:${duration}s"></span>`).join('')
+  return drops + rings
+}
+
+function landingSceneMarkup() {
+  return `
+    <div class="ambient" aria-hidden="true"></div>
+    <main class="layout">
+      <div class="art-frame">
+        <div class="art-view">
+          <img id="scene-art" class="scene-art" src="./prototype-exterior-base.png" alt="Rainy night outside the timber front door of Album Club, with a warm lantern, wet street reflections and an oxblood noren with a record-groove crest." draggable="false">
+          <img id="noren-cloth" class="noren-cloth" src="./prototype-noren.png" alt="" aria-hidden="true" draggable="false">
+        </div>
+        <div class="landing-shade" aria-hidden="true"></div>
+        <div class="scene-fx" aria-hidden="true" data-rain-count="28">${rainMarkup()}</div>
+      </div>
+      <section class="overlay-column" id="dialogue-layer" aria-label="Album Club entry"></section>
+      ${motionControlMarkup('landing-motion')}
+      <h1 class="visually-hidden">Album Club · members-only listening bar</h1>
+    </main>`
+}
+
+function dialogueMarkup() {
+  let speaker = ''
+  let text = ''
+  let body = ''
+  let extraClass = ''
+
+  if (state.entry === 'checking') {
+    speaker = 'Album Club'
+    text = 'Unlocking the door…'
+  } else if (state.entry === 'question') {
+    speaker = 'Bartender'
+    text = 'Good evening. Members only, I’m afraid. Do you have a key?'
+    extraClass = ' dialogue-question'
+    body = `
+      <div class="dialogue-options" role="group" aria-label="Answer the bartender">
+        <button type="button" class="dialogue-choice" id="has-key" style="--i:0"><span aria-hidden="true">▸</span> Yes, I have a key</button>
+        <button type="button" class="dialogue-choice" id="no-key" style="--i:1"><span aria-hidden="true">▸</span> No</button>
+      </div>`
+  } else if (state.entry === 'key') {
+    speaker = 'Bartender'
+    text = 'Then let’s see it. Type or paste your key.'
+    extraClass = ' dialogue-key'
+    body = `
+      <form id="key-form" class="dialogue-form" novalidate>
+        <label class="visually-hidden" for="key-input">Private member key</label>
+        <div class="dialogue-field-row">
+          <span class="dialogue-prompt" aria-hidden="true">›</span>
+          <input id="key-input" class="dialogue-input" name="key" type="password" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Private member key">
+        </div>
+        <div class="dialogue-options dialogue-key-options" role="group" aria-label="Key actions">
+          <button type="submit" class="dialogue-choice dialogue-primary" id="enter-bar" style="--i:1">Enter the bar</button>
+          <button type="button" class="dialogue-choice" id="paste-key" style="--i:2">Paste key</button>
+          <button type="button" class="dialogue-choice dialogue-quiet" id="back-to-door" style="--i:3">Back</button>
+        </div>
+        <p id="key-status" class="dialogue-status" role="status" aria-live="polite">${esc(state.entryStatus)}</p>
+      </form>`
+  } else if (state.entryMessage) {
+    speaker = state.entrySpeaker
+    text = state.entryMessage
+    body = `
+      <div class="dialogue-options" role="group" aria-label="Door">
+        <button type="button" class="dialogue-choice" id="knock" style="--i:0"><span aria-hidden="true">▸</span> Enter</button>
+      </div>`
+  } else {
+    body = `<button type="button" class="dialogue-enter" id="knock"><span class="dialogue-caret" aria-hidden="true">▶</span><span>Enter demo</span></button>`
+  }
+
+  return `
+    <section class="dialogue-box${extraClass}${state.entry === 'locked' && !state.entryMessage ? ' dialogue-start' : ''}" id="dialogue-box" aria-label="At the door">
+      ${speaker ? `<p class="dialogue-speaker">${esc(speaker)}</p>` : ''}
+      ${text ? `<p class="dialogue-text">${esc(text)}</p>` : ''}
+      ${body}
+    </section>`
+}
+
+function renderLanding() {
+  revokeCover()
+  const keepScene = app.dataset.screen === 'landing'
+    && document.querySelector('#dialogue-layer')
+    && document.querySelector('#noren-cloth')
+    && document.querySelector('.scene-fx')
+  app.dataset.screen = 'landing'
+  app.dataset.scene = 'exterior'
+  document.title = 'Album Club · The listening bar'
+  if (!keepScene) {
+    clearSceneFallback()
+    app.innerHTML = landingSceneMarkup()
+  }
+  const layer = $('#dialogue-layer')
+  if (dialogueTimer) window.clearTimeout(dialogueTimer)
+  dialogueTimer = null
+  layer.innerHTML = dialogueMarkup()
+  bindDialogue()
+}
+
+function swapDialogue(focusSelector) {
+  const layer = $('#dialogue-layer')
+  if (!layer) return
+  const current = layer.querySelector('.dialogue-box')
+  const swap = () => {
+    dialogueTimer = null
+    if (state.screen !== 'landing' || !layer.isConnected) return
+    layer.innerHTML = dialogueMarkup()
+    bindDialogue()
+    if (focusSelector) focusSoon(focusSelector)
+  }
+  if (dialogueTimer) window.clearTimeout(dialogueTimer)
+  if (current && !motionReduced()) {
+    current.classList.add('dialogue-leaving')
+    dialogueTimer = window.setTimeout(swap, 170)
+  } else {
+    swap()
+  }
+}
+
+function bindDialogue() {
+  if (state.entry === 'checking') return
+  if (state.entry === 'locked') {
+    $('#knock').onclick = () => {
+      state.key = 'sample'
+      boot()
+    }
+    return
+  }
+  if (state.entry === 'question') {
+    $('#has-key').onclick = () => {
+      state.entry = 'key'
+      state.entryStatus = ''
+      swapDialogue('#key-input')
+    }
+    $('#no-key').onclick = () => {
+      state.entry = 'locked'
+      state.entryMessage = 'No key, no entry tonight. Come back when you have one.'
+      state.entrySpeaker = 'Bartender'
+      state.entryStatus = ''
+      swapDialogue('#knock')
+      announce(state.entryMessage)
+    }
+    return
+  }
+  if (state.entry === 'key') {
+    $('#back-to-door').onclick = () => {
+      state.entry = 'question'
+      state.entryStatus = ''
+      swapDialogue('#has-key')
+    }
+    $('#paste-key').onclick = pasteKey
+    $('#key-form').onsubmit = event => {
+      event.preventDefault()
+      signIn($('#key-input').value)
+    }
+  }
+}
+
+function focusSoon(selectorText) {
+  window.requestAnimationFrame(() => $(selectorText)?.focus({preventScroll: true}))
+}
+
+async function pasteKey() {
+  const input = $('#key-input')
+  const status = $('#key-status')
+  try {
+    if (!navigator.clipboard?.readText) throw new Error('Clipboard unavailable')
+    const text = await navigator.clipboard.readText()
+    if (typeof text !== 'string' || !text.trim()) {
+      input.focus()
+      status.textContent = 'Clipboard is empty. Paste into the field instead.'
+      return
+    }
+    input.value = text.trim()
+    input.focus()
+    status.textContent = 'Key pasted.'
+  } catch {
+    input.focus()
+    status.textContent = 'Paste unavailable — type or paste your key into the field.'
+  }
+}
+
+async function signIn(rawKey) {
+  const key = rawKey.trim()
+  const status = $('#key-status')
+  const submit = $('#enter-bar')
+  if (!key) {
+    status.textContent = 'Enter your member key.'
+    $('#key-input').focus()
+    return
+  }
+  submit.disabled = true
+  status.textContent = 'Checking the door…'
+  try {
+    const listing = await request('campaigns', {key})
+    await adoptSession(listing, key)
+    void 0
+    closeForm()
+    state.screen = 'bar'
+    state.entry = 'locked'
+    state.entryMessage = ''
+    state.entrySpeaker = ''
+    state.entryStatus = ''
+    state.notice = ''
+    render()
+    announce('Welcome back, ' + state.club.members[state.club.me] + '. What can I do for you?')
+    focusSoon('#album-title')
+  } catch (error) {
+    submit.disabled = false
+    if (error.status === 401 || error.status === 403) {
+      status.textContent = 'That key doesn’t fit. Check it and try again.'
+      $('#key-input').focus()
+      $('#key-input').select()
+    } else if (error.code === 'empty') {
+      status.textContent = error.message
+    } else {
+      status.textContent = 'The bar could not answer. Try again in a moment.'
+    }
+  }
+}
+
+function coverWeekIds(club) {
+  return new Set(club?.covers || [])
+}
+
+function renderBar() {
+  const club = state.club
+  const week = state.week
+  const owner = selector(club, week)
+  const pick = club.picks.find(entry => entry.week === week)
+  const reviews = club.reviews.filter(entry => entry.week === week)
+  const mine = reviews.find(entry => entry.member === club.me)
+  const admin = club.me === 0
+  const editable = Boolean(club.editableWeeks?.includes(week))
+  const canManage = editable && (admin || club.me === owner)
+  const canReact = Boolean(pick && editable)
+  const canEditAlbum = canManage && !reviews.length
+  const canChangeCover = canManage && Boolean(pick) && reviews.length > 0
+  const theme = themeFor(club, week)
+  const iso = date(week, club)
+  const stamp = new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'})
+  const viewer = club.members[club.me] || 'member'
+  const selectorName = club.members[owner] || 'a club member'
+
+  app.dataset.screen = 'bar'
+  app.dataset.scene = 'interior'
+  document.title = 'Album Club · At the bar'
+
+  const campaigns = state.listing?.campaigns || []
+  const clubControl = campaigns.length > 1
+    ? `<label class="club-picker"><span>Choose a club</span><select id="club-select" aria-label="Choose a club">${campaigns.map(campaign =>
+        `<option value="${campaign.id}" ${campaign.id === club.id ? 'selected' : ''}>${esc(campaign.name)}</option>`).join('')}</select></label>`
+    : ''
+
+  const noteCount = `${reviews.length} ${reviews.length === 1 ? 'note' : 'notes'}`
+  const notesBody = reviews.length
+    ? `<ul class="notes-list">${reviews.map(reaction => `
+        <li class="note-item">
+          <div class="note-meta"><strong>${esc(club.members[reaction.member] || 'Club member')}</strong>${reaction.member === club.me ? ' · You' : ''}</div>
+          <p class="note-text">${esc(reaction.reaction)}</p>
+          ${reaction.track ? `<p class="note-track">Favorite track · ${esc(reaction.track)}</p>` : ''}
+        </li>`).join('')}</ul>`
+    : '<p>No notes yet. What stayed with you after the last track?</p>'
+
+  const note = pick?.note ? `<p class="album-note">${esc(pick.note)}</p>` : ''
+  const selectorNote = pick?.note && (pick.note.length > 100 || pick.note.includes('\n'))
+    ? `<details><summary>Selector’s note</summary>${note}</details>`
+    : note
+  const themeLine = `<p class="theme"><span>Theme</span> ${esc(theme || 'Free choice')}</p>`
+  const record = pick
+    ? `<div class="record">
+         <img id="album-cover" src="./club.jpg" alt="Club artwork for this record">
+         <h1 id="album-title" tabindex="-1" class="${pick.title.length > 45 ? 'long-title' : ''}">${esc(pick.title)}</h1>
+         <p class="artist">${esc(pick.artist)}</p>
+         <p class="selector-line">Selected by <strong>${esc(selectorName)}</strong></p>
+         ${themeLine}
+       </div>
+       ${selectorNote}
+       ${pick.link || canReact ? `<div class="record-actions">
+         ${pick.link ? `<a id="listen" href="${esc(pick.link)}" target="_blank" rel="noreferrer">Listen ↗</a>` : ''}
+         ${canReact ? `<button id="${mine ? 'edit-review' : 'write-review'}">${mine ? 'Edit reaction' : 'Write a reaction'}</button>` : ''}
+       </div>` : ''}
+       <div class="record-links">
+         <button id="club-notes" aria-haspopup="dialog">Club notes <span class="note-count">${noteCount}</span> <span aria-hidden="true">▸</span></button>
+         ${canEditAlbum ? '<button id="edit-album">Edit album</button>' : ''}
+         ${canChangeCover ? '<button id="change-cover">Change cover</button>' : ''}
+       </div>`
+    : `<h1 id="album-title" tabindex="-1">No record on the turntable yet</h1>
+       ${themeLine}
+       <p class="waiting">${canManage && owner === club.me
+         ? 'It’s your turn to choose. Add a record for the club.'
+         : `${esc(selectorName)} picks this week. ${canManage ? 'You can add the record as club owner.' : 'Come back here to listen and read the club’s notes once the record is up.'}`}</p>
+       ${canManage ? '<div class="record-actions"><button id="add-album">Add album</button></div>' : ''}`
+
+  revokeCover()
+  clearSceneFallback()
+  app.innerHTML = `
+    <main class="bar">
+      <div class="art-view">
+        <div class="room">
+          <img id="scene-art" src="./prototype-interior.png" alt="Inside Album Club: a warm wooden listening bar with a bartender polishing a glass, a turntable, record shelves, paper lanterns and rain at the left window.">
+        </div>
+      </div>
+      <header class="bar-toolbar">
+        <div>
+          <strong class="brand-mark">Album Club</strong>
+          ${state.notice
+            ? `<p class="notice" role="status">${esc(state.notice)}</p>`
+            : `<p class="greeting">Welcome back, ${esc(viewer)}.${pick ? '' : ' What can I do for you?'}</p>`}
+        </div>
+        <div class="bar-toolbar-tools">
+          ${motionControlMarkup()}
+          <button id="bar-menu" aria-haspopup="dialog">Menu <span aria-hidden="true">▾</span></button>
+        </div>
+      </header>
+      <article class="bar-frame" aria-labelledby="album-title">
+        <p class="dialogue-speaker">Week ${num(week)} · <time datetime="${iso}">${esc(stamp)}, ${iso.slice(0, 4)}</time></p>
+        ${record}
+      </article>
+      <dialog id="notes" class="bar-frame" aria-labelledby="notes-title">
+        <div class="bar-heading">
+          <h2 id="notes-title">Club notes</h2>
+          <button id="back-to-bar" autofocus>‹ Back to bar</button>
+        </div>
+        ${notesBody}
+      </dialog>
+      <dialog id="account" class="bar-frame" aria-labelledby="account-title">
+        <div class="bar-heading">
+          <h2 id="account-title">Bar menu</h2>
+          <button id="close-menu" autofocus>‹ Back to bar</button>
+        </div>
+        <p>Signed in as <strong>${esc(viewer)}</strong></p>
+        <p>Club · <strong>${esc(club.name)}</strong></p>
+        ${clubControl}
+        <div class="record-links">
+          <a id="full-controls" href="../timing/">Timed demo ↗</a>
+          <button id="exit">Exit</button>
+        </div>
+      </dialog>
+    </main>`
+
+  function bindPanel(trigger, panel, back) {
+    trigger.onclick = () => {
+      trigger.focus({preventScroll: true})
+      panel.showModal()
+      panel.scrollTop = 0
+    }
+    back.onclick = () => panel.close()
+  }
+  bindPanel($('#bar-menu'), $('#account'), $('#close-menu'))
+  if (pick) bindPanel($('#club-notes'), $('#notes'), $('#back-to-bar'))
+
+  hydrateCover()
+
+  $('#exit').onclick = () => {
+    closeForm()
+    void 0
+    revokeCover()
+    state.key = ''
+    state.listing = null
+    state.club = null
+    state.campaignId = null
+    state.notice = ''
+    state.screen = 'landing'
+    state.entry = 'locked'
+    state.entryMessage = 'You step back outside. The rain keeps falling.'
+    state.entrySpeaker = 'Outside'
+    state.entryStatus = ''
+    render()
+    focusSoon('#knock')
+    announce('You step back outside into the rain.')
+  }
+  if ($('#club-select')) $('#club-select').onchange = event => changeClub(Number(event.target.value))
+  if ($('#write-review')) $('#write-review').onclick = () => openReviewForm()
+  if ($('#edit-review')) $('#edit-review').onclick = () => openReviewForm(mine)
+  if ($('#add-album')) $('#add-album').onclick = () => openAlbumForm()
+  if ($('#edit-album')) $('#edit-album').onclick = () => openAlbumForm(pick)
+  if ($('#change-cover')) $('#change-cover').onclick = () => openCoverForm()
+}
+
+async function hydrateCover() {
+  const club = state.club
+  const week = state.week
+  const image = $('#album-cover')
+  if (!club || !image || !coverWeekIds(club).has(week)) return
+  try {
+    const blob = club.photo || await (await fetch('./blue.jpg')).blob()
+    if (state.screen !== 'bar' || state.club !== club || state.week !== week || !image.isConnected) return
+    state.coverUrl = URL.createObjectURL(blob)
+    image.src = state.coverUrl
+    image.alt = 'Album cover'
+  } catch {}
+}
+
+async function changeClub(id) {
+  if (id === state.campaignId) return
+  const account = $('#account')
+  try {
+    const club = await request('club', {campaign: id})
+    if (!account.isConnected) return
+    state.campaignId = id
+    state.club = club
+    state.week = currentWeek(club)
+    state.notice = ''
+    history.replaceState(null, '', '?club=' + id)
+    announce('Now at ' + club.name + '.')
+  } catch (error) {
+    if (!account.isConnected) return
+    state.notice = error.status === 401 ? 'Your key no longer opens the door.' : 'Could not switch clubs. ' + error.message
+    announce(state.notice)
+  }
+  render()
+  focusSoon('#bar-menu')
+}
+
+async function refreshClub(message) {
+  const club = await request('club', {campaign: state.campaignId})
+  state.club = club
+  state.week = currentWeek(club)
+  state.notice = message
+  render()
+  announce(message)
+}
+
+function render() {
+  if (state.screen === 'bar' && state.club) renderBar()
+  else renderLanding()
+  window.prototypeRuntime?.sync()
+  window.prototypeRuntime?.scanArt()
+}
+
+let formSubmitting = false
+let formAfterSuccess = null
+let formLabel = 'Save'
+let formSaved = false
+
+function closeForm() {
+  if (dialog.open) dialog.close()
+}
+
+function formFailureMessage(error) {
+  if (error?.status === 401) return 'Your key no longer opens the door. Exit and sign in again.'
+  if (error?.status === 403) return 'You don’t have permission for that.'
+  if (!error?.status && error instanceof TypeError) return 'The bar could not answer. Your entries are still here. Try again.'
+  return error?.message || 'Something went wrong. Try again.'
+}
+
+function openForm({title, eyebrow, submitLabel, fields, onSubmit, afterSuccess}) {
+  $('#form-title').textContent = title
+  $('#form-eyebrow').textContent = eyebrow
+  $('#form-fields').innerHTML = fields
+  $('#form-error').textContent = ''
+  $('#form-submit').textContent = submitLabel
+  $('#form-submit').disabled = false
+  $('#form-cancel').disabled = false
+  formLabel = submitLabel
+  formSubmitting = false
+  formAfterSuccess = afterSuccess || null
+  formSaved = false
+  form.setAttribute('aria-busy', 'false')
+  formSubmit = onSubmit
+  returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  dialog.showModal()
+  const first = dialog.querySelector('input:not([type="file"]), textarea, select, input[type="file"]')
+  window.requestAnimationFrame(() => first?.focus())
+}
+
+form.onsubmit = async event => {
+  event.preventDefault()
+  if (!formSubmit || formSubmitting) return
+  const values = Object.fromEntries(new FormData(form))
+  const submit = $('#form-submit')
+  const cancel = $('#form-cancel')
+  const errorLine = $('#form-error')
+  formSubmitting = true
+  submit.disabled = true
+  cancel.disabled = true
+  submit.textContent = 'Saving…'
+  form.setAttribute('aria-busy', 'true')
+  errorLine.textContent = ''
+  try {
+    const shouldClose = await formSubmit(values)
+    if (shouldClose !== false) {
+      formSaved = true
+      if (dialog.open) dialog.close()
+    }
+  } catch (error) {
+    if (dialog.open) errorLine.textContent = formFailureMessage(error)
+  } finally {
+    formSubmitting = false
+    form.setAttribute('aria-busy', 'false')
+    submit.disabled = false
+    cancel.disabled = false
+    submit.textContent = formLabel
+  }
+}
+
+$('#form-cancel').onclick = () => {
+  if (!formSubmitting) dialog.close()
+}
+dialog.addEventListener('cancel', event => {
+  if (formSubmitting) event.preventDefault()
+})
+dialog.addEventListener('close', () => {
+  const successTarget = formAfterSuccess ? $(formAfterSuccess) : null
+  $('#form-fields').replaceChildren()
+  $('#form-error').textContent = ''
+  formSubmit = null
+  formSubmitting = false
+  formAfterSuccess = null
+  const target = formSaved && successTarget?.isConnected
+    ? successTarget
+    : returnFocus?.isConnected
+      ? returnFocus
+      : successTarget?.isConnected
+        ? successTarget
+        : $('#edit-review') || $('#write-review') || $('#change-cover') || $('#edit-album') || $('#album-title')
+  formSaved = false
+  returnFocus = null
+  window.requestAnimationFrame(() => target?.focus({preventScroll: true}))
+})
+
+function checkLength(value, max, label) {
+  if (value.length > max) throw new Error(label + ' can be up to ' + max + ' characters.')
+}
+
+function validLink(value) {
+  if (!value) return ''
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'https:') throw new Error('Protocol')
+    return value
+  } catch {
+    throw new Error('Listening link must be a full https:// address.')
+  }
+}
+
+async function fitImage(file) {
+  if (!file?.size) return null
+  if (file.size > 20000000) throw new Error('Choose a photo under 20 MB.')
+  let image
+  try {
+    image = await createImageBitmap(file)
+  } catch {
+    throw new Error('Could not read that image. Choose another JPEG, PNG or WebP file.')
+  }
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 800
+  const context = canvas.getContext('2d')
+  const side = Math.min(image.width, image.height)
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, 800, 800)
+  context.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 800, 800)
+  image.close()
+  for (const quality of [.91, .82, .72, .6, .48]) {
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
+    if (blob && blob.size <= 409600) return blob
+  }
+  throw new Error('Try a smaller image.')
+}
+
+function openAlbumForm(pick) {
+  const editing = Boolean(pick)
+  openForm({
+    eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
+    title: editing ? 'Edit album' : 'Put a record on',
+    submitLabel: editing ? 'Save album' : 'Add album',
+    afterSuccess: '#edit-album',
+    fields: `
+      <label for="album-title-field">Album
+        <input id="album-title-field" name="title" type="text" maxlength="180" value="${esc(pick?.title || '')}" placeholder="Title of the record" required>
+      </label>
+      <label for="album-artist-field">Artist
+        <input id="album-artist-field" name="artist" type="text" maxlength="180" value="${esc(pick?.artist || '')}" placeholder="Who made it?" required>
+      </label>
+      <label for="album-link-field">Listening link <span class="field-hint">Optional · must be an https:// address</span>
+        <input id="album-link-field" name="link" type="url" maxlength="1000" value="${esc(pick?.link || '')}" placeholder="https://…">
+      </label>
+      <label for="album-note-field">Why this one? <span class="field-hint">Optional</span>
+        <textarea id="album-note-field" name="note" maxlength="2000" placeholder="A line to set the scene.">${esc(pick?.note || '')}</textarea>
+      </label>
+      <label for="album-art-field">Cover artwork <span class="field-hint">Optional · square center crop, saved at 800 px under 400 KiB</span>
+        <input id="album-art-field" name="art" type="file" accept="image/*">
+      </label>`,
+    async onSubmit(values) {
+      const title = String(values.title || '').trim()
+      const artist = String(values.artist || '').trim()
+      const link = String(values.link || '').trim()
+      const note = String(values.note || '').trim()
+      if (!title || !artist) throw new Error('Album and artist are required.')
+      checkLength(title, 180, 'Album')
+      checkLength(artist, 180, 'Artist')
+      checkLength(note, 2000, 'Note')
+      const href = validLink(link)
+      const image = await fitImage(values.art)
+      await request('pick', {method: 'POST', body: {week: state.week, title, artist, link: href, note}, campaign: state.campaignId})
+      if (image) await request('cover/' + state.week, {method: 'PUT', body: image, campaign: state.campaignId})
+      await refreshClub(image ? 'Album and cover saved.' : editing ? 'Album updated.' : 'Album added.')
+      return true
+    }
+  })
+}
+
+function openCoverForm() {
+  openForm({
+    eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
+    title: 'Change cover',
+    submitLabel: 'Save cover',
+    afterSuccess: '#change-cover',
+    fields: `
+      <p class="form-note">This record already has notes, so its album details are locked. You can still replace the artwork.</p>
+      <label for="cover-art-field">Cover artwork <span class="field-hint">Square center crop, saved at 800 px under 400 KiB</span>
+        <input id="cover-art-field" name="art" type="file" accept="image/*" required>
+      </label>`,
+    async onSubmit(values) {
+      if (!values.art?.size) throw new Error('Choose a cover image first.')
+      const image = await fitImage(values.art)
+      await request('cover/' + state.week, {method: 'PUT', body: image, campaign: state.campaignId})
+      await refreshClub('Cover updated.')
+      return true
+    }
+  })
+}
+
+function openReviewForm(review) {
+  const editing = Boolean(review)
+  openForm({
+    eyebrow: state.club.picks.find(entry => entry.week === state.week)?.title
+      ? 'On ' + state.club.picks.find(entry => entry.week === state.week).title
+      : 'Club notes',
+    title: editing ? 'Edit your reaction' : 'What stayed with you?',
+    submitLabel: editing ? 'Save reaction' : 'Leave reaction',
+    afterSuccess: '#edit-review',
+    fields: `
+      <label for="reaction-field">Your reaction
+        <textarea id="reaction-field" name="reaction" maxlength="4000" placeholder="A sentence is plenty." required>${esc(review?.reaction || '')}</textarea>
+      </label>
+      <label for="track-field">Favorite track <span class="field-hint">Optional</span>
+        <input id="track-field" name="track" type="text" maxlength="180" value="${esc(review?.track || '')}" placeholder="What should we play again?">
+      </label>`,
+    async onSubmit(values) {
+      const reaction = String(values.reaction || '').trim()
+      const track = String(values.track || '').trim()
+      if (!reaction) throw new Error('Write a reaction first.')
+      checkLength(reaction, 4000, 'Reaction')
+      checkLength(track, 180, 'Favorite track')
+      await request('review', {method: 'POST', body: {week: state.week, reaction, track}, campaign: state.campaignId})
+      await refreshClub(editing ? 'Reaction updated.' : 'Reaction saved.')
+      return true
+    }
+  })
+}
+
+async function boot() {
+  state.screen = 'landing'
+  state.entry = state.key ? 'checking' : 'locked'
+  render()
+  if (!state.key) {
+    focusSoon('#knock')
+    return
+  }
+  try {
+    const listing = await request('campaigns', {key: state.key})
+    await adoptSession(listing, state.key)
+    state.screen = 'bar'
+    state.entry = 'locked'
+    state.entryMessage = ''
+    state.entrySpeaker = ''
+    state.notice = ''
+    render()
+    announce('Welcome back, ' + state.club.members[state.club.me] + '. What can I do for you?')
+  } catch (error) {
+    if (error.status === 401 || error.status === 403 || error.code === 'empty') {
+      void 0
+      state.key = ''
+      state.entryMessage = error.code === 'empty'
+        ? error.message
+        : 'That key no longer opens the door. Enter when you have another.'
+      state.entrySpeaker = 'Outside'
+    } else {
+      state.entryMessage = 'The bar is quiet right now. Enter again in a moment.'
+      state.entrySpeaker = 'Outside'
+    }
+    state.entry = 'locked'
+    render()
+    focusSoon('#knock')
+  }
+}
+
+boot()

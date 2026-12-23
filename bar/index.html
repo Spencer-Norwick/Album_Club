@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08131d">
+  <title>Album Club · The listening bar</title>
+
+  <link rel="icon" href="../icon180.png">
+  <link rel="apple-touch-icon" href="../icon180.png">
+  <script src="./prototype-runtime.js"></script>
+  <link rel="stylesheet" href="./prototype.css">
+  <script type="module" src="./prototype.js"></script>
+</head>
+<body>
+  <div id="app" class="prototype" data-screen="landing" data-scene="exterior">
+    <div class="ambient" aria-hidden="true"></div>
+    <main class="layout">
+      <div class="art-frame">
+        <div class="art-view">
+          <img id="scene-art" class="scene-art" src="./prototype-exterior-base.png" alt="Rainy night outside the timber front door of Album Club, with a warm lantern, wet street reflections and an oxblood noren with a record-groove crest." draggable="false">
+          <img id="noren-cloth" class="noren-cloth" src="./prototype-noren.png" alt="" aria-hidden="true" draggable="false">
+        </div>
+        <div class="landing-shade" aria-hidden="true"></div>
+      </div>
+      <section class="overlay-column" aria-label="Album Club entry">
+        <section class="dialogue-box">
+          <p class="dialogue-speaker">Album Club</p>
+          <p class="dialogue-text">Unlocking the door…</p>
+        </section>
+      </section>
+      <label class="motion-setting landing-motion" data-motion-setting>
+        <input id="motion-toggle" class="motion-input" type="checkbox" data-motion-toggle aria-label="Reduce motion">
+        <span class="motion-track" aria-hidden="true"><span class="motion-thumb"></span></span>
+        <span class="motion-label">Reduce motion</span>
+        <span class="motion-label-short" aria-hidden="true">Motion</span>
+      </label>
+      <h1 class="visually-hidden">Album Club · members-only listening bar</h1>
+    </main>
+  </div>
+
+  <dialog id="form-card" class="form-dialog" aria-labelledby="form-title">
+    <form id="card-form" novalidate>
+      <p class="eyebrow" id="form-eyebrow"></p>
+      <h2 id="form-title"></h2>
+      <div id="form-fields"></div>
+      <p class="form-error" id="form-error" role="alert"></p>
+      <div class="form-actions">
+        <button type="submit" class="btn primary" id="form-submit">Save</button>
+        <button type="button" class="btn" id="form-cancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  <p id="motion-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
+  <noscript>Album Club needs JavaScript to open the door and show the listening room.</noscript>
+</body>
+</html>
