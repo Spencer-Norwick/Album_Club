@@ -2,8 +2,8 @@
 
 Last updated: 2026-12-23
 Repository: Album Club
-Branch: codex/bar-main-route
-Last known-good commit: 4cc3445 (simpler albumclub alpha URL integrated)
+Branch: codex/fix-vis18-race
+Last known-good commit: a2fc24d (Bar-root alpha routing integrated)
 
 ## Current Objective
 The listening bar is the canonical root entry at
@@ -23,6 +23,8 @@ link opening `/simple` with the session and EOY club intact, Simple loading no
 Bar assets, and no horizontal overflow at 375 and 1280 px. All 64 tests pass,
 including VIS-18 browser and Worker route coverage. Manual ART-02 and OPS-01
 evidence were refreshed after their Worker/config inputs changed.
+The VIS-18 browser checks wait for the live Bar entry control before clicking
+Simple, preventing a CI race with the asynchronously installed switch handler.
 
 OPS-01 · On 2026-12-23 the target Cloudflare account had no Workers Paid
 subscription, and Album Club declared no billable bindings or services. The
