@@ -352,6 +352,16 @@ test('VIS-12 reaction saves block duplicates, retain text on failure and restore
     await waitFor("document.querySelector('#form-card')?.open", 'reaction dialog before Cancel')
     await evaluate("document.querySelector('#form-cancel').click()")
     await waitFor("!document.querySelector('#form-card').open && document.activeElement?.id === 'edit-review'", 'Cancel closes and restores focus')
+    await send('Page.bringToFront')
+    await evaluate(`(() => {
+      document.querySelector('#edit-review').click()
+      document.querySelector('#form-cancel').click()
+      document.querySelector('#club-notes').click()
+      document.querySelector('#back-to-bar').click()
+      requestAnimationFrame(() => requestAnimationFrame(() => { window.focusAfterNotes = document.activeElement.id }))
+    })()`)
+    await waitFor("window.focusAfterNotes !== undefined", 'focus after the editor close event')
+    assert.equal(await evaluate("window.focusAfterNotes"), 'club-notes', 'editor focus respects a newer interaction')
   })
 
 test('VIS-12 selector album and cover dialogs keep fields, restrictions and short-viewport scrolling',

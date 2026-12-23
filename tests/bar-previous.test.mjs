@@ -283,6 +283,15 @@ test('VIS-14 previous pick opens locally with album details and attributed notes
     await waitFor("!document.querySelector('#previous-record').open && document.activeElement.id === 'previous-pick'", 'return focuses current trigger')
     assert.equal(await evaluate("document.querySelector('#album-title').textContent"), 'Blue Hour')
 
+    await evaluate(`(() => {
+      const trigger = document.querySelector('#previous-pick')
+      trigger.click()
+      document.querySelector('#previous-record').addEventListener('close', () => { window.previousClosed = true }, {once:true})
+      document.querySelector('#back-to-current').click()
+      trigger.click()
+    })()`)
+    await waitFor("window.previousClosed && document.querySelector('#previous-record').open && document.querySelector('#previous-cover').src.startsWith('blob:')", 'reopening immediately keeps the new cover')
+    await evaluate("document.querySelector('#back-to-current').click()")
     await setViewport(browser, 1280, 800)
     await new Promise(resolve => setTimeout(resolve, 150))
     await evaluate("document.querySelector('#previous-pick').click()")
@@ -307,7 +316,7 @@ test('VIS-14 previous pick opens locally with album details and attributed notes
     assert.equal(await evaluate("document.querySelector('#album-title-field').value"), 'Blue Hour')
     await evaluate("document.querySelector('#form-cancel').click()")
     await waitFor("!document.querySelector('#form-card').open", 'cancel current edit')
-    assert.deepEqual(await evaluate('window.__coverRequests'), ['/api/cover/2', '/api/cover/2', '/api/cover/2'], 'only the previous cover is requested across reopen')
+    assert.deepEqual(await evaluate('window.__coverRequests'), Array(5).fill('/api/cover/2'), 'only the previous cover is requested across reopen')
   })
 
 test('VIS-14 previous pick respects visibility, missing data and club switches',
@@ -349,6 +358,13 @@ test('VIS-14 previous pick respects visibility, missing data and club switches',
     })
     app.setCampaign(firstWeek.id)
     await app.call('A', 'pick', {week: 1, title: 'Very First Record', artist: 'The Opening Ensemble'})
+
+    const lateJoin = await app.call('A', 'campaigns', {
+      name: 'Late Join', start: mondayStart(5), weeks: 6, members: [1]
+    })
+    app.setCampaign(lateJoin.id)
+    await app.call('A', 'membership', {listener: listenerC, action: 'add', week: 6, history: 'joined'})
+    await app.call('A', 'pick', {week: 6, title: 'Only Record', artist: 'New Ensemble'})
 
     const noCover = await app.call('A', 'campaigns', {
       name: 'No Cover Club', start: mondayStart(1), weeks: 4, members: [1, 2]
@@ -414,6 +430,11 @@ test('VIS-14 previous pick respects visibility, missing data and club switches',
     await openBar(browser, app, firstWeek.id, 'C')
     assert.equal(await evaluate("document.querySelector('article.bar-frame').dataset.week"), '1')
     assert.equal(await evaluate("Boolean(document.querySelector('#previous-pick, #previous-record, #last'))"), false, 'first week has no previous pick')
+
+    await openBar(browser, app, lateJoin.id, 'C')
+    assert.equal(await evaluate("document.querySelector('#album-title').textContent"), 'Only Record')
+    assert.equal(await evaluate("Boolean(document.querySelector('#previous-pick, #previous-record'))"), false,
+      'the first authorized week cannot be its own previous pick')
 
     await openBar(browser, app, noCover.id, 'C')
     await evaluate('window.__coverRequests = []')

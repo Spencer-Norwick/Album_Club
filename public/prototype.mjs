@@ -68,7 +68,8 @@ function currentWeek(club) {
 
 function previousVisibleWeek(club, week) {
   if (!Number.isInteger(week) || week <= 1) return null
-  return visibleWeek(club, week - 1)
+  const prior = visibleWeek(club, week - 1)
+  return prior < week ? prior : null
 }
 
 async function request(path, {method = 'GET', body, key = state.key, campaign = state.campaignId ?? 1} = {}) {
@@ -584,7 +585,7 @@ function renderBar() {
     }
     $('#back-to-current').onclick = () => previousDialogNode.close()
     previousDialogNode.addEventListener('close', () => {
-      if (state.club !== club || !previousDialogNode.isConnected) return
+      if (previousDialogNode.open || state.club !== club || !previousDialogNode.isConnected) return
       revokePreviousCover()
       const image = $('#previous-cover')
       if (image) {
@@ -794,7 +795,8 @@ dialog.addEventListener('close', () => {
         : $('#edit-review') || $('#write-review') || $('#change-cover') || $('#edit-album') || $('#album-title')
   formSaved = false
   returnFocus = null
-  window.requestAnimationFrame(() => target?.focus({preventScroll: true}))
+  // The queued close can arrive after the listener has already moved on.
+  if (document.activeElement === document.body) target?.focus({preventScroll: true})
 })
 
 function checkLength(value, max, label) {

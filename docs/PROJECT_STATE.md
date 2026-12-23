@@ -6,11 +6,11 @@ Branch: codex/bar-04-previous
 Last known-good commit: 340f9f2 (VIS-13)
 
 ## Current Objective
-Chat 06 · VIS-14 · Bring the preceding visible pick into the signed-in Bar as
+Chat 04 · VIS-14 · Bring the preceding visible pick into the signed-in Bar as
 a local dialog without changing the authorized current record.
 
 ## Verified State
-VIS-14 · Chat 06 · Headless Chrome at 375×812 and 1280×800 verified the
+VIS-14 · Chat 04 · Headless Chrome at 375×812 and 1280×800 verified the
 compact Previous control and local dialog as owner and listener. The prior
 visible pick showed its cover, week, artist, selector, theme, selector note,
 accessible Listen link and attributed notes; Back to this week, Enter, Tab and
@@ -158,7 +158,7 @@ See docs/evidence/ux-01-reaction-time.json.
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
-Chat 06 implemented VIS-14 in public/prototype.mjs and public/prototype.css.
+Chat 04 implemented VIS-14 in public/prototype.mjs and public/prototype.css.
 The signed-in Bar exposes `#app[data-viewed-week]` and
 `article.bar-frame[data-week]` for the authorized current record, plus
 `#previous-record[data-week]` with local native `open` state for the preceding
@@ -260,7 +260,7 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
-- VIS-14 (Chat 06) · Initial 5ee387a baseline 49/49 on Node 26.9.0. After
+- VIS-14 (Chat 04) · Initial 5ee387a baseline 49/49 on Node 26.9.0. After
   rebasing onto 340f9f2 (VIS-13), `node tools/run-tests.mjs` passed all 57
   tests, including the three focused VIS-14 cases and five VIS-13 checks.
   Focused tests/bar-previous.test.mjs passed 3/3 as owner and listener across
@@ -374,5 +374,4 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Round 3 integration prompt · Review and integrate the draft VIS-14 PR, then
-resume WRAP-01.
+VIS-15 · Integrate switching from the current record and the open previous pick.

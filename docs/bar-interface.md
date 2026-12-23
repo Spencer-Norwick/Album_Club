@@ -105,7 +105,7 @@ line height for reactions. Keep prose in sentence case.
 
 - In the signed-in Bar, find the greatest week in `visibleWeeks` that is less
   than the current selected week. If that week has a pick, show one compact
-  **Previous ↗** tab opposite the week tab. Do not show it on week 1, when the
+  **Previous ↗** tab opposite the week tab. Hide it on the first visible week, when the
   earlier visible week has no pick, or when that week is not visible.
 - Opening the tab is local UI state only. It opens a native modal in the same
   double-edged midnight-and-amber frame and leaves `state.week`, the URL, the
