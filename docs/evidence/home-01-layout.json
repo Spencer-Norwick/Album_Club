@@ -1,11 +1,11 @@
 {
   "requirement": "HOME-01",
   "criterion": "HOME-01.layout",
-  "revision": "5f256cdeceff45f26101e2261c257e37e1b42838",
+  "revision": "27ee436310bdc99a6070afb3db7da168ee33c4b2",
   "procedure": "Rendered the current-week home screen in headless Google Chrome at 375x812 and 1280x800 CSS px for a fictional campaign: current pick Blue Hour by The Dusk Ensemble, December theme Night drive, and previous-week pick High Country by The First Ensemble. Inspected rendered screenshots at both widths and asserted the current sleeve, theme tile and secondary Last week tile are visible, ordered, non-overlapping and contain no horizontal overflow or clipped tile text.",
   "environment": "Headless Google Chrome on macOS at 375x812 mobile and 1280x800 desktop CSS px viewports with fictional in-memory Album Club data; browser emulation, not physical iPhone Safari.",
   "outcome": "pass",
-  "date": "2026-12-22",
-  "evidence": "With the compact club selector, Blue Hour remained the main sleeve. Night drive and the previous pick High Country stacked below it at 375 px and sat side by side at 1280 px. Reviewed both home screenshots and confirmed that the tiles fit without clipped text or horizontal scroll.",
-  "digest": "1e4988583cdcb94fb6e66c39b07fc6e2dc47e957de07b47a308062241493e45b"
+  "date": "2026-12-23",
+  "evidence": "Repeated at 27ee436 after the shared club and week selection extraction. With the compact club selector, Blue Hour remained the main sleeve. Night drive and the previous pick High Country stacked below it at 375 px and sat side by side at 1280 px. Reviewed both freshly captured home screenshots and confirmed that the tiles fit without clipped text or horizontal scroll.",
+  "digest": "ce98131adc46f6fe20993ecd1e568fbc5bb8bb5cdaae70bd84165ae926b539c6"
 }
