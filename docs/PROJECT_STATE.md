@@ -2,14 +2,26 @@
 
 Last updated: 2026-12-23
 Repository: Album Club
-Branch: codex/bar-03-week-rules
-Last known-good commit: 5ee387a (VIS-12 and VIS-17)
+Branch: codex/bar-04-previous
+Last known-good commit: 340f9f2 (VIS-13)
 
 ## Current Objective
-VIS-13 · Both views choose the same joined club and visible week.
-UX-01 · Verify three returning-member phone reactions within 30 seconds.
+Chat 06 · VIS-14 · Bring the preceding visible pick into the signed-in Bar as
+a local dialog without changing the authorized current record.
 
 ## Verified State
+VIS-14 · Chat 06 · Headless Chrome at 375×812 and 1280×800 verified the
+compact Previous control and local dialog as owner and listener. The prior
+visible pick showed its cover, week, artist, selector, theme, selector note,
+accessible Listen link and attributed notes; Back to this week, Enter, Tab and
+Escape preserved focus and left the current week, URL and edit target intact.
+First-week and missing-pick clubs hid the control; a membership gap selected
+the prior visible week without hidden data or cover requests; a missing cover
+used club art with no request or Listen link; and a delayed cover response
+could not replace the new club after switching. Long titles, notes and tracks
+wrapped with a sticky return at both widths. See docs/bar-interface.md.
+Physical Safari and human usability review remain outstanding.
+
 VIS-13 · On 7468a99 all 54 tests passed, including five navigation and
 offline preview checks. Both views honor a requested joined club and
 avoid selecting hidden weeks. A club with no visible weeks shows a
@@ -146,6 +158,16 @@ See docs/evidence/ux-01-reaction-time.json.
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
+Chat 06 implemented VIS-14 in public/prototype.mjs and public/prototype.css.
+The signed-in Bar exposes `#app[data-viewed-week]` and
+`article.bar-frame[data-week]` for the authorized current record, plus
+`#previous-record[data-week]` with local native `open` state for the preceding
+visible pick. Previous covers load lazily only for listed weeks, stale
+responses are revoked or ignored, and no album or reaction editor appears in
+the previous-record dialog. Added tests/bar-previous.test.mjs, updated
+docs/bar-interface.md, README.md and VIS-14 in docs/requirements.json, and
+regenerated Preview.html.
+
 VIS-03 moved the record into one dialogue frame over the static painting.
 Club notes and Menu open on request. See docs/bar-interface.md for framing,
 typography, interaction and long text decisions. The exterior, forms,
@@ -238,6 +260,13 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- VIS-14 (Chat 06) · Baseline 49/49 on Node 26.9.0. The focused
+  tests/bar-previous.test.mjs passed 3/3 as owner and listener across normal,
+  first-week, missing-pick, missing-cover, membership-gap, club-switch,
+  keyboard/focus and long-content cases at 375 and 1280 px. Visually inspected
+  temporary fictional captures for the resting Bar and normal and long
+  previous dialogs; regenerated Preview.html. Full final checks and ledger
+  evidence refresh follow in the handoff commit.
 - VIS-01 · Wait for both animated choices to finish before rechecking the
   44 px minimum. Limit parallel test files to two after three simultaneous
   Chrome launches timed out in CI. All existing assertions remain enabled.
@@ -321,6 +350,8 @@ VIS-01 / VIS-02 / VIS-03 use an isolated prototype checked in headless Chrome.
 The interior uses a portrait painting with a CSS crop and shaded edge extension.
 Check physical Safari safe areas and dynamic browser chrome before promotion.
 The classic app stays available through Menu → Full controls.
+VIS-14 uses the same headless-Chrome emulation; physical Safari keyboard and
+human review remain outstanding.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
@@ -338,4 +369,5 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-WRAP-01 · Verify an offline recap against a fictional archive export.
+Round 3 integration prompt · Review and integrate the draft VIS-14 PR, then
+resume WRAP-01.

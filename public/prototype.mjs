@@ -26,12 +26,14 @@ const state = {
   campaignId: null,
   week: null,
   notice: '',
-  coverUrl: null
+  coverUrl: null,
+  previousCoverUrl: null
 }
 
 let formSubmit = null
 let returnFocus = null
 let dialogueTimer = null
+let previousCoverRequest = 0
 
 function motionReduced() {
   return window.prototypeRuntime?.isReduced?.()
@@ -62,6 +64,11 @@ function announce(message) {
 
 function currentWeek(club) {
   return visibleWeek(club, current(new Date(), club))
+}
+
+function previousVisibleWeek(club, week) {
+  if (!Number.isInteger(week) || week <= 1) return null
+  return visibleWeek(club, week - 1)
 }
 
 async function request(path, {method = 'GET', body, key = state.key, campaign = state.campaignId ?? 1} = {}) {
@@ -118,6 +125,14 @@ function revokeCover() {
   if (state.coverUrl) {
     URL.revokeObjectURL(state.coverUrl)
     state.coverUrl = null
+  }
+}
+
+function revokePreviousCover() {
+  previousCoverRequest += 1
+  if (state.previousCoverUrl) {
+    URL.revokeObjectURL(state.previousCoverUrl)
+    state.previousCoverUrl = null
   }
 }
 
@@ -214,6 +229,8 @@ function dialogueMarkup() {
 
 function renderLanding() {
   revokeCover()
+  revokePreviousCover()
+  delete app.dataset.viewedWeek
   const keepScene = app.dataset.screen === 'landing'
     && document.querySelector('#dialogue-layer')
     && document.querySelector('#noren-cloth')
@@ -362,6 +379,17 @@ function coverWeekIds(club) {
   return new Set(club?.covers || [])
 }
 
+function notesMarkup(club, reviews, emptyText) {
+  return reviews.length
+    ? `<ul class="notes-list">${reviews.map(reaction => `
+        <li class="note-item">
+          <div class="note-meta"><strong>${esc(club.members[reaction.member] || 'Club member')}</strong>${reaction.member === club.me ? ' · You' : ''}</div>
+          <p class="note-text">${esc(reaction.reaction)}</p>
+          ${reaction.track ? `<p class="note-track">Favorite track · ${esc(reaction.track)}</p>` : ''}
+        </li>`).join('')}</ul>`
+    : `<p>${esc(emptyText)}</p>`
+}
+
 function renderBar() {
   const club = state.club
   const week = state.week
@@ -380,9 +408,31 @@ function renderBar() {
   const stamp = new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'})
   const viewer = club.members[club.me] || 'member'
   const selectorName = club.members[owner] || 'a club member'
+  const earlierWeek = previousVisibleWeek(club, week)
+  const earlierPick = earlierWeek == null ? null : club.picks.find(entry => entry.week === earlierWeek) ?? null
+  let earlier = null
+  if (earlierPick) {
+    const earlierOwner = selector(club, earlierPick.week)
+    const earlierIso = date(earlierPick.week, club)
+    const earlierStamp = new Date(earlierIso + 'T00:00:00Z').toLocaleDateString('en-US', {
+      month: 'short', day: 'numeric', timeZone: 'UTC'
+    })
+    const earlierReviews = club.reviews.filter(entry => entry.week === earlierPick.week)
+    const earlierTheme = themeFor(club, earlierPick.week)
+    earlier = {
+      pick: earlierPick,
+      iso: earlierIso,
+      stamp: earlierStamp,
+      selectorName: club.members[earlierOwner] || 'a club member',
+      theme: earlierTheme,
+      reviews: earlierReviews,
+      notes: notesMarkup(club, earlierReviews, 'No notes from that week yet.')
+    }
+  }
 
   app.dataset.screen = 'bar'
   app.dataset.scene = 'interior'
+  app.dataset.viewedWeek = String(week)
   document.title = 'Album Club · At the bar'
 
   const campaigns = state.listing?.campaigns || []
@@ -392,14 +442,7 @@ function renderBar() {
     : ''
 
   const noteCount = `${reviews.length} ${reviews.length === 1 ? 'note' : 'notes'}`
-  const notesBody = reviews.length
-    ? `<ul class="notes-list">${reviews.map(reaction => `
-        <li class="note-item">
-          <div class="note-meta"><strong>${esc(club.members[reaction.member] || 'Club member')}</strong>${reaction.member === club.me ? ' · You' : ''}</div>
-          <p class="note-text">${esc(reaction.reaction)}</p>
-          ${reaction.track ? `<p class="note-track">Favorite track · ${esc(reaction.track)}</p>` : ''}
-        </li>`).join('')}</ul>`
-    : '<p>No notes yet. What stayed with you after the last track?</p>'
+  const notesBody = notesMarkup(club, reviews, 'No notes yet. What stayed with you after the last track?')
 
   const note = pick?.note ? `<p class="album-note">${esc(pick.note)}</p>` : ''
   const selectorNote = pick?.note && (pick.note.length > 100 || pick.note.includes('\n'))
@@ -431,7 +474,45 @@ function renderBar() {
          : `${esc(selectorName)} picks this week. ${canManage ? 'You can add the record as club owner.' : 'Come back here to listen and read the club’s notes once the record is up.'}`}</p>
        ${canManage ? '<div class="record-actions"><button id="add-album">Add album</button></div>' : ''}`
 
+  const previousTrigger = earlier
+    ? `<button id="previous-pick" type="button" aria-haspopup="dialog" aria-controls="previous-record" aria-label="View previous pick from week ${num(earlier.pick.week)}: ${esc(earlier.pick.title)}">
+         <span class="previous-tab">Previous <span class="previous-arrow" aria-hidden="true">↗</span></span>
+       </button>`
+    : ''
+  const earlierNote = earlier?.pick.note ? `<p class="album-note">${esc(earlier.pick.note)}</p>` : ''
+  const earlierSelectorNote = earlier?.pick.note && (earlier.pick.note.length > 100 || earlier.pick.note.includes('\n'))
+    ? `<details class="previous-selector-note"><summary>Selector’s note</summary>${earlierNote}</details>`
+    : earlierNote
+  const earlierCount = earlier
+    ? `${earlier.reviews.length} ${earlier.reviews.length === 1 ? 'note' : 'notes'}`
+    : ''
+  const previousDialog = earlier
+    ? `<dialog id="previous-record" class="bar-frame previous-pick-dialog" data-week="${earlier.pick.week}" aria-labelledby="previous-title" aria-describedby="previous-week">
+        <div class="bar-heading previous-heading">
+          <h2 id="previous-title">Previous pick</h2>
+          <button id="back-to-current" type="button" autofocus aria-label="Back to this week’s record">‹ Back to this week</button>
+        </div>
+        <p class="previous-week" id="previous-week">Week ${num(earlier.pick.week)} · <time datetime="${earlier.iso}">${esc(earlier.stamp)}, ${earlier.iso.slice(0, 4)}</time></p>
+        <div class="previous-record">
+          <img id="previous-cover" src="/club.jpg" alt="Club artwork for the previous pick">
+          <h3 id="previous-album-title" class="previous-album-title${earlier.pick.title.length > 45 ? ' long-title' : ''}">${esc(earlier.pick.title)}</h3>
+          <p class="artist">${esc(earlier.pick.artist)}</p>
+          <p class="selector-line">Selected by <strong>${esc(earlier.selectorName)}</strong></p>
+          <p class="theme"><span>Theme</span> ${esc(earlier.theme || 'Free choice')}</p>
+        </div>
+        ${earlierSelectorNote}
+        ${earlier.pick.link ? `<div class="record-actions previous-actions">
+          <a id="previous-listen" href="${esc(earlier.pick.link)}" target="_blank" rel="noreferrer" aria-label="Listen to ${esc(earlier.pick.title)} ↗">Listen ↗</a>
+        </div>` : ''}
+        <section class="previous-notes" aria-labelledby="previous-notes-title">
+          <h3 id="previous-notes-title" class="previous-notes-title">Club notes <span class="note-count">${earlierCount}</span></h3>
+          ${earlier.notes}
+        </section>
+      </dialog>`
+    : ''
+
   revokeCover()
+  revokePreviousCover()
   clearSceneFallback()
   app.innerHTML = `
     <main class="bar">
@@ -452,10 +533,12 @@ function renderBar() {
           <button id="bar-menu" aria-haspopup="dialog">Menu <span aria-hidden="true">▾</span></button>
         </div>
       </header>
-      <article class="bar-frame" aria-labelledby="album-title">
+      <article class="bar-frame" data-week="${week}" aria-labelledby="album-title">
         <p class="dialogue-speaker">Week ${num(week)} · <time datetime="${iso}">${esc(stamp)}, ${iso.slice(0, 4)}</time></p>
+        ${previousTrigger}
         ${record}
       </article>
+      ${previousDialog}
       <dialog id="notes" class="bar-frame" aria-labelledby="notes-title">
         <div class="bar-heading">
           <h2 id="notes-title">Club notes</h2>
@@ -488,6 +571,31 @@ function renderBar() {
   }
   bindPanel($('#bar-menu'), $('#account'), $('#close-menu'))
   if (pick) bindPanel($('#club-notes'), $('#notes'), $('#back-to-bar'))
+  if (earlier) {
+    const previousTriggerButton = $('#previous-pick')
+    const previousDialogNode = $('#previous-record')
+    previousTriggerButton.onclick = () => {
+      previousTriggerButton.focus({preventScroll: true})
+      revokePreviousCover()
+      previousDialogNode.showModal()
+      previousDialogNode.scrollTop = 0
+      hydratePreviousCover(club, earlier.pick.week)
+      focusSoon('#back-to-current')
+    }
+    $('#back-to-current').onclick = () => previousDialogNode.close()
+    previousDialogNode.addEventListener('close', () => {
+      if (state.club !== club || !previousDialogNode.isConnected) return
+      revokePreviousCover()
+      const image = $('#previous-cover')
+      if (image) {
+        image.src = '/club.jpg'
+        image.alt = 'Club artwork for the previous pick'
+      }
+      if (state.screen === 'bar' && previousTriggerButton.isConnected) {
+        previousTriggerButton.focus({preventScroll: true})
+      }
+    })
+  }
 
   hydrateCover()
 
@@ -533,6 +641,25 @@ async function hydrateCover() {
     state.coverUrl = URL.createObjectURL(blob)
     image.src = state.coverUrl
     image.alt = 'Album cover'
+  } catch {}
+}
+
+async function hydratePreviousCover(club, week) {
+  const image = $('#previous-cover')
+  const previousDialogNode = $('#previous-record')
+  if (!club || !image || !previousDialogNode || !coverWeekIds(club).has(week)) return
+  const requestId = previousCoverRequest
+  try {
+    const response = await fetch('/api/cover/' + week, {
+      headers: {Authorization: 'Bearer ' + state.key, 'X-Campaign': String(club.id)}
+    })
+    if (!response.ok) return
+    const blob = await response.blob()
+    if (requestId !== previousCoverRequest || state.screen !== 'bar' || state.club !== club
+      || state.campaignId !== club.id || !image.isConnected || !previousDialogNode.open) return
+    state.previousCoverUrl = URL.createObjectURL(blob)
+    image.src = state.previousCoverUrl
+    image.alt = 'Album cover for the previous pick'
   } catch {}
 }
 
