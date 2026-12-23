@@ -266,6 +266,9 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- VIS-15 · One CI run lost the old Chrome document while checking the
+  Previous switch. Wait for each new document before polling its controls.
+  All five mode tests passed in three consecutive focused runs.
 - VIS-15 · The integrated 915ea97 passed all 62 tests. At 375 and 1280 px,
   Previous opened Week 2 across a hidden Week 3. Full controls kept Week 4.
   A listener saved in Bar, edited in Simple and returned to exactly one
