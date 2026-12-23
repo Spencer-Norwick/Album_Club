@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "9768cc93c71e774b9f8603b31456225e8efefffd",
+  "revision": "915ea97fd1951f8fbf2d496059f58468810dfd33",
   "procedure": "Repeated tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR set after the VIS-14 Bar changes. Inspected the regenerated 375×812 and 1280×800 saved record, the 375×812 end of the expanded long record and the 1280×800 end of Club notes; the same suite rechecked the empty selector, waiting listener and 375×667 saved view.",
   "environment": "Headless Chrome on macOS, CSS pixel emulation with fictional records and the in-memory demo API. Agent screenshot review only. Physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "Reviewed the empty, waiting, long and saved records at both widths. Blue Hour and the counter stayed visible after saving. Club notes kept its return button in view through the last track.",
-  "digest": "e4ee15508d68caff6f5d996ddbcdbb0ae87644c1a92d84cd8daf9a3d9f8c77f2"
+  "evidence": "On the integrated views at both widths, Blue Hour stayed clear of the face and lit counter after saving. The waiting listener message and album action were readable, long titles wrapped, and the end of Club notes kept Back to bar visible.",
+  "digest": "00079a631e269bff808f14fba669188fd5711a45d716b76caac88a9aadbb12aa"
 }

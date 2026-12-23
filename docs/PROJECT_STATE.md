@@ -266,6 +266,13 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- VIS-15 · The integrated 915ea97 passed all 62 tests. At 375 and 1280 px,
+  Previous opened Week 2 across a hidden Week 3. Full controls kept Week 4.
+  A listener saved in Bar, edited in Simple and returned to exactly one
+  attributed note with the updated track and the selector’s cover. Simple
+  requested no Bar assets. Reviewed Chrome captures, including the new link,
+  failed artwork, retry and return paths. The offline sample stayed identical.
+  The root still opens Simple. No new physical phone results are claimed.
 - VIS-14 / VIS-12 · On 9768cc9 the 20 focused checks and all 57 tests passed.
   A listener joining in Week 6 sees no Previous tab in Week 6. Reopening
   the previous pick immediately retains its cover. Closing the editor no
