@@ -920,6 +920,37 @@
         }
       ],
       "legacy": {"status": "tested"}
+    },
+    {
+      "id": "VIS-12",
+      "title": "Bar-styled reaction and selection dialogs",
+      "requirement": "Apply the listening-bar design to reaction, album and cover dialogs with accessible submission feedback, focus return and resilient retry behavior",
+      "verification": "Exercise fictional listener and selector create/edit flows, cover upload, failed save, duplicate submits, Escape, focus and short-viewport scrolling at 375 and 1280 px",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 33,
+      "dependencies": ["VIS-03"],
+      "decisions": [],
+      "paths": ["public/prototype.css", "public/prototype.mjs", "tests/bar-forms.test.mjs", "docs/bar-interface.md", "README.md"],
+      "implementation": ["public/prototype.css", "public/prototype.mjs"],
+      "inputs": ["tests/bar-forms.test.mjs", "docs/art/blue.jpg", "public/sun.jpg"],
+      "criteria": [
+        {
+          "key": "VIS-12.forms",
+          "method": "both",
+          "expect": "At 375x812 and 1280x800, native reaction, album and cover dialogs use the midnight-and-amber bar frame, cream text, ordinary readable sans-serif input text, visible field labels, and clear primary and Cancel actions with 44 px targets. The current album opens writing in one action, all existing fields and limits remain, and a 375x480 viewport scrolls to a reachable submit button. Failed saves preserve entered values and show an alert while allowing retry, concurrent submits issue one request, Cancel and Escape restore opener focus, and successful re-renders focus the equivalent action. Review create/edit, locked album details with permitted cover replacement, and selector album create/edit retaining its uploaded cover all remain available.",
+          "tests": [
+            {"file": "tests/bar-forms.test.mjs", "name": "VIS-12 reaction dialogs carry the bar design and open for writing in one action at both widths"},
+            {"file": "tests/bar-forms.test.mjs", "name": "VIS-12 reaction saves block duplicates, retain text on failure and restore focus after retry and Escape"},
+            {"file": "tests/bar-forms.test.mjs", "name": "VIS-12 selector album and cover dialogs keep fields, restrictions and short-viewport scrolling"}
+          ],
+          "procedure": "Run tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set to a temporary path. Review the fictional screenshots at 375x812, 375x480 and 1280x800 for reaction create, failed edit, album create/edit with cover, the saved locked record and cover replacement. Confirm the bar palette, readable text, visible labels and actions, error feedback and scrolled submit visibility. Physical iPhone keyboard behavior and the 30-second human UX-01 trial remain separate."
+        }
+      ],
+      "legacy": {"status": "review"}
     }
   ]
 }

@@ -20,6 +20,8 @@ The landing fills the viewport with the rainy exterior artwork. Falling pixel-ra
 
 At the counter, the selector or owner can **Add album** and upload a sleeve. Other listeners see who picks next. The record shows the week, sleeve, title, artist, selector and theme. Open **Selector’s note** for longer introductions. **Listen ↗** opens the supplied link when available. Members with write access can write or edit their own reaction. **Club notes** shows the count and opens attributed reactions and favorite tracks. Choose **Back to bar** or press Escape to return. The first reaction locks album details. The selector or owner can still change the cover.
 
+Reaction, album and cover editors open as native dialogs in the same midnight-and-amber bar frame. **Write a reaction** goes straight to the focused reaction field. A failed save keeps entered text in place for retry, saving ignores duplicate submits, and Cancel, Escape or a successful re-render restores focus to the relevant bar action.
+
 Open **Menu** to see the signed-in account and club, switch clubs, exit or open **Full controls ↗** with the same session for Archive, exports, membership, key management and recovery. The original app at `/` and the existing member and campaign API are unchanged. See [Bar interface](docs/bar-interface.md) for layout and interaction guidance. The interior uses the static approved painting.
 
 ## iPhone Home Screen demo

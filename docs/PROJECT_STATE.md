@@ -2,15 +2,24 @@
 
 Last updated: 2026-12-23
 Repository: Album Club
-Branch: codex/listening-bar
-Last known-good commit: bd290f0 Keep the weekly record and signed-in listening bar in view (VIS-03)
+Branch: codex/bar-02-forms
+Last known-good commit: 35e4ebb Merge pull request #27 from Spencer-Norwick/codex/listening-bar
 
 ## Current Objective
-VIS-03 · Keep the signed-in record and its actions visible with the bartender
-and counter, including after saving. Keep Club notes and account access easy
-to find at phone and desktop widths.
+VIS-12 (chat 02) · Finish the reaction and selection flows with bar-styled
+native dialogs, clear submission feedback, preserved input on failure,
+duplicate-submit protection and predictable focus.
 
 ## Verified State
+VIS-12 (chat 02) · Fictional listener reaction create/edit, selector album
+create/edit with cover, locked album details and cover replacement passed in
+headless Chrome at 375×812, 375×480 and 1280×800. Failed saves kept entered
+text for retry, concurrent submits issued one request, Cancel and Escape
+restored opener focus, successful re-renders focused the equivalent action,
+and the short viewport scrolled to a reachable submit button. Temporary
+screenshots of every form state were visually inspected. Physical iPhone
+keyboard behavior and the 30-second human UX-01 trial remain separate.
+
 VIS-03 · Chrome at 375×812 and 1280×800 checked the face and counter against
 the actual painted coordinates, sleeve and action visibility, both empty
 roles, missing link and cover fallback, notes count and keyboard return,
@@ -139,6 +148,15 @@ See docs/evidence/ux-01-reaction-time.json.
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
+Chat 02 · Implemented VIS-12 inside the prototype form sections only.
+Reaction, album and cover dialogs now use the midnight-and-amber bar frame,
+readable ink fields, oxblood labels and rain-blue secondary actions. Saving
+shows busy feedback and blocks duplicate submits; failure preserves fields and
+allows retry; success, Cancel and Escape restore meaningful focus. Added
+tests/bar-forms.test.mjs, refreshed docs/bar-interface.md and README.md, added
+the VIS-12 ledger entry, and regenerated Preview.html. Toolbar, scene, motion,
+boot, club selection, permissions, API and routing were left unchanged.
+
 VIS-03 moved the record into one dialogue frame over the static painting.
 Club notes and Menu open on request. See docs/bar-interface.md for framing,
 typography, interaction and long text decisions. The exterior, forms,
@@ -231,6 +249,11 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- VIS-12 (chat 02) · `node tools/run-tests.mjs` passed 45/45 tests on Node
+  26.9.0, including three VIS-12 headless-Chrome groups at both widths and the
+  375×480 short viewport. `node preview.mjs` regenerated Preview.html. The
+  fictional form screenshots were reviewed from a temporary directory; this
+  is Chrome emulation, not physical iPhone or human timing evidence.
 - VIS-03 · Baseline 41/41. The new checks reproduced the obscured face and
   missing listener guidance. After the changes 42/42 tests passed on Node
   26.9.0. Regenerated Preview.html. All five prototype checks passed on bd290f0.
@@ -294,6 +317,10 @@ The interior uses a portrait painting with a CSS crop and shaded edge extension.
 Check physical Safari safe areas and dynamic browser chrome before promotion.
 The classic app stays available through Menu → Full controls.
 
+VIS-12 (chat 02) · Bar dialogs were verified in headless Chrome. Real iPhone
+keyboard behavior and the 30-second human UX-01 trial remain separate checks.
+The browser-emulation record is docs/evidence/vis-12-forms.json.
+
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
 Edit docs/requirements.json only; regenerate docs/requirements.csv and
@@ -310,5 +337,6 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-On a physical iPhone in Safari, open the fictional bar and save a reaction.
-Check the face, counter, notes return and Menu with browser controls visible.
+Keep codex/bar-02-forms as a draft PR for the separate integration prompt.
+Physical iPhone keyboard behavior and the 30-second human UX-01 trial remain
+separate outstanding checks.

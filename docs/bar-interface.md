@@ -55,3 +55,28 @@ line height for reactions. Keep prose in sentence case.
   Inspect empty, populated, saved, reloaded and long views at both widths.
   Check the last track and return control together after scrolling. Browser
   emulation leaves physical Safari and human review outstanding.
+
+## Reaction, album and cover dialogs · VIS-12
+
+- Keep each editor in the native modal `<dialog>`. Use the bar palette and
+  frame: midnight blue with the double amber edge, an oxblood eyebrow tab,
+  cream Georgia titles and body copy, amber field labels and primary action,
+  and rain blue hints and secondary action. Typed values use 16 px sans-serif
+  on a deep ink field; do not apply pixel treatment to entered text.
+- **Write a reaction** or **Edit reaction** opens the reaction dialog and
+  focuses **Your reaction** in one action from the current record. There is no
+  intervening bartender prompt. Retain the existing reaction, favorite track,
+  album metadata, listening link, selector note and cover fields and limits.
+- While saving, the primary button reads **Saving…**, the form is busy and
+  repeated submits are ignored. A failed save keeps every entered value in
+  place, shows an alert and enables a retry. A successful save refreshes the
+  bar and focuses the equivalent action: **Edit reaction**, **Edit album** or
+  **Change cover**. Cancel, Escape and native dismissal restore the opener
+  when it still exists.
+- After the first reaction, hide **Edit album** and retain **Change cover**.
+  Let the dialog scroll inside the viewport on a short phone screen so the
+  Save and Cancel actions remain reachable at 375 × 480. Touch targets stay
+  at least 44 px and focus remains visibly amber.
+- Automated checks run in headless Chrome with fictional data. Real iPhone
+  keyboard behavior and the 30-second human trial tracked by UX-01 remain
+  separate outstanding checks.
