@@ -950,7 +950,7 @@
           "procedure": "Run tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set to a temporary path. Review the fictional screenshots at 375x812, 375x480 and 1280x800 for reaction create, failed edit, album create/edit with cover, the saved locked record and cover replacement. Confirm the bar palette, readable text, visible labels and actions, error feedback and scrolled submit visibility. Physical iPhone keyboard behavior and the 30-second human UX-01 trial remain separate."
         }
       ],
-      "legacy": {"status": "review"}
+      "legacy": {"status": "tested"}
     }
   ]
 }

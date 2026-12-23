@@ -249,11 +249,13 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
-- VIS-12 (chat 02) · `node tools/run-tests.mjs` passed 45/45 tests on Node
-  26.9.0, including three VIS-12 headless-Chrome groups at both widths and the
-  375×480 short viewport. `node preview.mjs` regenerated Preview.html. The
-  fictional form screenshots were reviewed from a temporary directory; this
-  is Chrome emulation, not physical iPhone or human timing evidence.
+- VIS-12 (chat 02) · `node tools/run-tests.mjs` passed 45/45 tests on 7b00ed0
+  with Node 26.9.0, including three VIS-12 headless-Chrome groups at both
+  widths and the 375×480 short viewport. `node preview.mjs` regenerated
+  Preview.html and `node project.mjs build` regenerated the ledger: 33
+  requirements, 29 tested, 1 review (OPS-01) and 3 open. See
+  docs/evidence/vis-12-forms.json and the refreshed docs/evidence/vis-03-bar.json.
+  This is Chrome emulation, not physical iPhone or human timing evidence.
 - VIS-03 · Baseline 41/41. The new checks reproduced the obscured face and
   missing listener guidance. After the changes 42/42 tests passed on Node
   26.9.0. Regenerated Preview.html. All five prototype checks passed on bd290f0.
@@ -319,7 +321,8 @@ The classic app stays available through Menu → Full controls.
 
 VIS-12 (chat 02) · Bar dialogs were verified in headless Chrome. Real iPhone
 keyboard behavior and the 30-second human UX-01 trial remain separate checks.
-The browser-emulation record is docs/evidence/vis-12-forms.json.
+The browser-emulation records are docs/evidence/vis-12-forms.json and the
+refreshed docs/evidence/vis-03-bar.json.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.

@@ -1,0 +1,11 @@
+{
+  "requirement": "VIS-12",
+  "criterion": "VIS-12.forms",
+  "revision": "7b00ed061c768358ad881c2774c60df20f488aa3",
+  "procedure": "Ran tests/bar-forms.test.mjs on 7b00ed0 with BAR_FORM_SCREENSHOT_DIR set to a temporary directory. Visually inspected fictional reaction create and failed edit dialogs at 375×812 and 1280×800, album create at 375×812, the scrolled album actions at 375×480, album edit at 1280×800, the saved locked record at 375×812, and cover replacement at 375×812 and 1280×800.",
+  "environment": "Headless Chrome on macOS with CSS pixel emulation, fictional records and the in-memory demo API. Agent screenshot review only. Real iPhone keyboard behavior and the 30-second human UX-01 trial remain separate outstanding checks.",
+  "outcome": "pass",
+  "date": "2026-12-23",
+  "evidence": "The temporary screenshots showed the midnight-blue double amber frame, oxblood eyebrow tab, cream titles and typed text, visible amber labels and rain-blue hints, and clear amber primary and dark Cancel actions. Reaction entry opened directly with the textarea focused. The failed edit kept both entered values, showed a readable alert and retained Save reaction and Cancel. At 375×480 the scrolled dialog exposed both actions and the submit button was reachable. Album and cover dialogs kept all fields and limits legible; the locked record retained only Change cover after the first reaction.",
+  "digest": "146d0cb09b626c834300cb48ecae21251515f1238ceb92f399a4d7bc383a63ed"
+}

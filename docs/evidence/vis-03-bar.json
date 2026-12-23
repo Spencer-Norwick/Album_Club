@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "bd290f064d536aec3c032601fc47642f1fb6a714",
-  "procedure": "Ran tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR set. Visually compared the empty selector and waiting listener, uploaded Blue Hour, saved reaction, expanded long selection note and end of Club notes at 375×812 and 1280×800. Also inspected the 375×667 saved view.",
+  "revision": "7b00ed061c768358ad881c2774c60df20f488aa3",
+  "procedure": "Re-ran tests/prototype.test.mjs on 7b00ed0 with PROTOTYPE_SCREENSHOT_DIR set to a fresh temporary directory after VIS-12's form-only changes. Visually compared the empty selector and waiting listener, uploaded Blue Hour, saved reaction, expanded long selection note and end of Club notes at 375×812 and 1280×800. Also inspected the 375×667 saved view.",
   "environment": "Headless Chrome on macOS, CSS pixel emulation with fictional records and the in-memory demo API. Agent screenshot review only. Physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "See docs/evidence/vis-03/bar-review-375.png and bar-review-1280.png. The glasses, face, tumbler and reflected light remained clear before and after save. Blue Hour, its crane sleeve, The Kiso Trio, Listener B, Blue evening, Listen, Edit reaction and Club notes with 1 note fit together. The desktop dialogue overlapped the window side. The selector saw Add album and the listener saw who picks. The long title wrapped below the sleeve, the expanded selector note ended above reachable actions and Closing Track was visible with Back to bar after scrolling.",
-  "digest": "07cd1c71b5df118b6e88e59f602c344c60e11ec3a4bda2d2f3bcb9db7f2a6c02"
+  "evidence": "Fresh temporary screenshots on 7b00ed0 showed the glasses, face, tumbler and reflected light remained clear before and after save. Blue Hour, its crane sleeve, The Kiso Trio, Listener B, Blue evening, Listen, Edit reaction and Club notes with 1 note fit together. The desktop dialogue overlapped the window side. The selector saw Add album and the listener saw who picks. The long title wrapped below the sleeve, the expanded selector note ended above reachable actions and Closing Track was visible with Back to bar after scrolling. Committed examples remain under docs/evidence/vis-03/.",
+  "digest": "ee80c16571178e19f5013d0b94065127da6e991316a63a15be29601cc71216f9"
 }
