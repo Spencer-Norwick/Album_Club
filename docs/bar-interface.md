@@ -1,0 +1,57 @@
+# At the listening bar · VIS-03
+
+This applies to the signed-in home at `/prototype.html`. Follow the
+[approved paintings](concept-art/painterly-pixel/README.md) and the exterior
+dialogue. Keep the room still. The guest can use the record immediately.
+
+## Compose from the seat
+
+- Start at 375 × 812. Frame the existing 1024 × 1536 interior at its natural
+  ratio. Keep the rain at left, the bartender at right, and a continuous strip
+  of lit counter between his hands and the week tab. The image is about 422 px
+  wide here. On a shorter phone, reduce the scale and trim some ceiling.
+- Keep the small welcome and Menu above the room. Save feedback uses the
+  welcome line so it cannot push the record into the bartender’s face.
+- Anchor one double-edged dialogue at the foot of the scene. Put the week
+  and date on its tab. Give the authenticated square sleeve about a third
+  of the measure, with title, artist, selector and theme alongside. Use the
+  existing club sleeve only as a fallback for a record. An empty week has
+  no pretend sleeve.
+- At 900 px and wider with an aspect ratio of at least 6:5, align the
+  painting to the right and crop vertically. Extend the rainy window into
+  shadow with a reflected CSS edge. Fade it before the second turntable.
+  Overlap the lower left with the dialogue, up to 550 px wide. At 1280 × 800
+  the glass, brass tubes and bartender should all be in the clear.
+
+## Type and color
+
+Use the exterior’s double amber edge (#e4ac61 and #8d5b32) over midnight
+blue. Keep the walnut reflections and teal window visible. Reserve oxblood
+(#601f2e) for the week tab and the reaction beside Listen. Use cream
+(#fff0ce) for text, amber for the artist and primary choice, and light
+rain blue (#94d5dc) for secondary choices and tracks.
+
+Use the system monospace stack for choices, week labels and attribution
+in notes. Keep the album in bold Georgia (30 px at 375, 42 px on desktop).
+Use 17–19 px Georgia for a selector’s line and 16 px sans-serif with 1.5
+line height for reactions. Keep prose in sentence case.
+
+## Actions and overflow
+
+- Offer Listen only for a linked pick. Keep the member’s write or edit
+  action next to it. Leave album maintenance secondary and respect weekly
+  access. After the first reaction only the cover can change. With no pick,
+  show who chooses and what happens next. Offer Add album when allowed.
+- Club notes shows the count. Use native modal dialogs for notes and Menu.
+  Keep Back to bar in view, support Escape and return focus to the opener.
+  Menu holds the account, full club name, switcher, Full controls and Exit.
+  Use labeled HTML controls with 44 px minimum targets and visible focus.
+- Wrap long words and let text flow below the sleeve. Above 45 characters
+  use the smaller title scale. Put multiline selector notes and notes over
+  100 characters in an expandable disclosure. Let the document grow and
+  scroll. Reserve at least 38% of the phone height for the scene and header.
+  Only the open dialog needs its own scroll area. Preserve line breaks.
+- Verify with fictional data. Run `PROTOTYPE_SCREENSHOT_DIR=/tmp/bar-review node --test tests/prototype.test.mjs`.
+  Inspect empty, populated, saved, reloaded and long views at both widths.
+  Check the last track and return control together after scrolling. Browser
+  emulation leaves physical Safari and human review outstanding.

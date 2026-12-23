@@ -31,7 +31,7 @@ const pageMetrics = browser => browser.evaluate(`(()=>{
     const rect = el.getBoundingClientRect()
     return rect.width > 0 && (rect.right > vw + 0.5 || rect.left < -0.5)
   }).map(el => el.tagName + '#' + el.id + '.' + el.className)
-  const cards = [...document.querySelectorAll('.card')].map(el => {
+  const frames = [...document.querySelectorAll('.card, article.bar-frame, dialog[open].bar-frame')].map(el => {
     const rect = el.getBoundingClientRect()
     return {left: rect.left, right: rect.right, width: rect.width, clientWidth: el.clientWidth, scrollWidth: el.scrollWidth}
   })
@@ -41,7 +41,7 @@ const pageMetrics = browser => browser.evaluate(`(()=>{
     scrollWidth: document.documentElement.scrollWidth,
     bodyScrollWidth: document.body.scrollWidth,
     outside,
-    cards,
+    frames,
     screen: document.querySelector('#app')?.dataset.screen,
     scene: document.querySelector('#app')?.dataset.scene,
     sceneSrc: art?.getAttribute('src'),
@@ -56,7 +56,7 @@ function assertFits(metrics, width, label) {
   assert.equal(metrics.scrollWidth, metrics.clientWidth, label + ' document has no horizontal overflow')
   assert.ok(metrics.bodyScrollWidth <= metrics.clientWidth, label + ' body content fits the viewport')
   assert.deepEqual(metrics.outside, [], label + ' visible elements extending beyond the viewport')
-  for (const card of metrics.cards) {
+  for (const card of metrics.frames) {
     assert.ok(card.left >= -0.5 && card.right <= width + 0.5, label + ' card stays inside viewport')
     assert.ok(card.scrollWidth <= card.clientWidth + 1, label + ' card content does not scroll horizontally')
   }
@@ -185,14 +185,14 @@ test('VIS-01 exterior dialogue asks for a key and supports yes, no, mistakes and
     assert.match(bar.toolbar, /Album Club/)
     await capture(browser, 'bar-empty-375')
 
-    await evaluate("document.querySelector('#exit').click()")
+    await evaluate("document.querySelector('#bar-menu').click(); document.querySelector('#exit').click()")
     await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#app')?.dataset.scene === 'exterior'", 'exit returns outside')
     assert.equal(await evaluate("localStorage.getItem('clubKey')"), null)
     assert.equal(await evaluate("document.querySelector('.dialogue-speaker')?.textContent"), 'Outside')
     assert.match(await evaluate("document.querySelector('.dialogue-text')?.textContent || ''"), /back outside/i)
   })
 
-test('VIS-01 bar cards add albums and save reactions through the existing member API',
+test('VIS-01 bar controls add albums and save reactions through the existing member API',
   {skip: skipWithoutChrome}, async t => {
     const app = await startAlbumClub()
     let browser
@@ -221,7 +221,11 @@ test('VIS-01 bar cards add albums and save reactions through the existing member
     assert.equal(await evaluate("Boolean(document.querySelector('#add-album'))"), true, 'scheduled selector can add an album')
     assert.equal(await evaluate("Boolean(document.querySelector('#write-review'))"), false, 'reaction waits for an album')
     assert.equal(await evaluate("document.querySelector('#club-select')?.value"), String(campaign.id))
+    assert.match(await evaluate("document.querySelector('.waiting').textContent"), /your turn/)
     await capture(browser, 'bar-empty-returning-375')
+    await setViewport(browser, 1280, 800)
+    await capture(browser, 'bar-empty-1280')
+    await setViewport(browser, 375, 812)
 
     await evaluate("document.querySelector('#add-album').click()")
     await waitFor("document.querySelector('#form-card')?.open && Boolean(document.querySelector('#album-title-field'))", 'album card form')
@@ -244,7 +248,7 @@ test('VIS-01 bar cards add albums and save reactions through the existing member
         artist: document.querySelector('.artist').textContent,
         note: document.querySelector('.album-note').textContent,
         selector: document.querySelector('.selector-line').textContent,
-        theme: document.querySelector('.pill').textContent,
+        theme: document.querySelector('.theme').textContent,
         link: link?.getAttribute('href'),
         edit: Boolean(document.querySelector('#edit-album')),
         review: Boolean(document.querySelector('#write-review')),
@@ -262,7 +266,17 @@ test('VIS-01 bar cards add albums and save reactions through the existing member
     const clubAfterAlbum = await app.call('B', 'club')
     assert.equal(clubAfterAlbum.picks.find(pick => pick.week === 2).title, 'Blue Hour')
     assert.deepEqual(clubAfterAlbum.covers, [2])
+    await assertRoom(browser, 375, '#write-review')
+    assert.equal(await evaluate("document.querySelector('#club-notes').textContent.includes('0 notes')"), true)
     await capture(browser, 'bar-album-375')
+    await setViewport(browser, 1280, 800)
+    await assertRoom(browser, 1280, '#write-review')
+    await capture(browser, 'bar-populated-1280')
+    await evaluate("document.querySelector('#edit-album').click()")
+    await waitFor("document.querySelector('#album-title-field')?.value === 'Blue Hour'", 'editable album prefilled')
+    await evaluate("document.querySelector('#card-form').requestSubmit()")
+    await waitFor("!document.querySelector('#form-card').open && document.querySelector('.notice')?.textContent === 'Album updated.' && document.querySelector('#album-cover').naturalWidth === 800", 'album edit retains cover')
+    await setViewport(browser, 375, 812)
 
     await evaluate("document.querySelector('#write-review').click()")
     await waitFor("document.querySelector('#form-card')?.open && Boolean(document.querySelector('#reaction-field'))", 'reaction card form')
@@ -270,13 +284,26 @@ test('VIS-01 bar cards add albums and save reactions through the existing member
       document.querySelector('#track-field').value = 'Midnight Ferry'
       document.querySelector('#card-form').requestSubmit()`)
     await waitFor("!document.querySelector('#form-card').open && document.querySelector('.note-count')?.textContent === '1 note'", 'first reaction saved')
+    await waitFor("document.querySelector('#album-cover')?.naturalWidth === 800", 'saved record cover')
+    await assertRoom(browser, 375, '#edit-review')
+    assert.equal(await evaluate("Boolean(document.querySelector('#change-cover')) && !document.querySelector('#edit-album')"), true)
+    await capture(browser, 'bar-review-375')
+    await setViewport(browser, 375, 667)
+    await assertRoom(browser, 375, '#edit-review')
+    await capture(browser, 'bar-short-375')
+    await setViewport(browser, 1280, 800)
+    await assertRoom(browser, 1280, '#edit-review')
+    await capture(browser, 'bar-review-1280')
+    await setViewport(browser, 375, 812)
+
+    await evaluate("document.querySelector('#club-notes').click()")
     assert.equal(await evaluate("document.querySelector('.note-text').textContent"), 'A slow blue glow that stayed after the last track.')
     assert.match(await evaluate("document.querySelector('.note-track').textContent"), /Favorite track · Midnight Ferry/)
     assert.equal(await evaluate("Boolean(document.querySelector('#edit-review'))"), true)
     assert.match(await evaluate("document.querySelector('.note-item').innerText"), /Listener B/)
     assert.match(await evaluate("document.querySelector('.note-item').innerText"), /You/i)
-    await capture(browser, 'bar-review-375')
-
+    await capture(browser, 'bar-note-375')
+    await evaluate("document.querySelector('#back-to-bar').click()")
     await evaluate("document.querySelector('#edit-review').click()")
     await waitFor("document.querySelector('#form-card')?.open && document.querySelector('#reaction-field')?.value.includes('slow blue glow')", 'existing reaction prefilled')
     await evaluate(`document.querySelector('#reaction-field').value = 'The closing track stayed longest.'
@@ -293,11 +320,20 @@ test('VIS-01 bar cards add albums and save reactions through the existing member
     await waitFor("document.querySelector('#app')?.dataset.screen === 'bar' && document.querySelector('#album-title')?.textContent === 'Blue Hour'", 'saved card survives reload')
     assert.equal(await evaluate("document.querySelector('.note-text').textContent"), 'The closing track stayed longest.')
     assert.equal(await evaluate("localStorage.getItem('clubKey')"), 'B')
+    await waitFor("document.querySelector('#album-cover')?.naturalWidth === 800", 'reloaded sleeve')
+    await capture(browser, 'bar-reload-375')
     await setViewport(browser, 1280, 800)
     await capture(browser, 'bar-album-1280')
+    await evaluate("document.querySelector('#change-cover').click()")
+    await waitFor("document.querySelector('#form-card').open && document.querySelector('#cover-art-field')", 'locked album cover')
+    const cover = await send('Runtime.evaluate', {expression: "document.querySelector('#cover-art-field')"})
+    await send('DOM.setFileInputFiles', {files: [join(process.cwd(), 'docs/art/blue.jpg')], objectId: cover.result.objectId})
+    await evaluate("document.querySelector('#card-form').requestSubmit()")
+    await waitFor("!document.querySelector('#form-card').open && document.querySelector('.notice')?.textContent === 'Cover updated.' && document.querySelector('#album-cover').naturalWidth === 800", 'cover replaced')
+    assert.equal(await evaluate("document.querySelector('.note-text').textContent"), 'The closing track stayed longest.')
     await setViewport(browser, 375, 812)
 
-    await evaluate("document.querySelector('#exit').click()")
+    await evaluate("document.querySelector('#bar-menu').click(); document.querySelector('#exit').click()")
     await waitFor("Boolean(document.querySelector('#knock'))", 'B exits')
     await evaluate("document.querySelector('#knock').click()")
     await waitFor("Boolean(document.querySelector('#has-key'))", 'C is asked for a key')
@@ -313,6 +349,7 @@ test('VIS-01 bar cards add albums and save reactions through the existing member
     await evaluate(`document.querySelector('#reaction-field').value = 'I would play the closer again.'
       document.querySelector('#card-form').requestSubmit()`)
     await waitFor("!document.querySelector('#form-card').open && document.querySelector('.note-count')?.textContent === '2 notes'", 'second reaction saved')
+    await evaluate("document.querySelector('#club-notes').click()")
     const notes = await evaluate("[...document.querySelectorAll('.note-item')].map(item => item.innerText)")
     assert.equal(notes.length, 2)
     assert.ok(notes.some(note => note.includes('Listener B') && note.includes('closing track stayed longest')))
@@ -321,7 +358,7 @@ test('VIS-01 bar cards add albums and save reactions through the existing member
     assert.match(await evaluate("document.querySelector('.note-count').textContent"), /2 notes/)
   })
 
-test('VIS-01 exterior dialogue and bar cards fit at 375 and 1280 px with long content',
+test('VIS-01 exterior dialogue and bar panels fit at 375 and 1280 px with long content',
   {skip: skipWithoutChrome}, async t => {
     const app = await startAlbumClub()
     let browser
@@ -338,7 +375,7 @@ test('VIS-01 exterior dialogue and bar cards fit at 375 and 1280 px with long co
     app.setCampaign(campaign.id)
     await app.call('A', 'pick', {week: 2, title: longTitle, artist: longArtist, link: 'https://example.org/current', note: 'A long listening note for the second week. ' + 'UnbrokenObservationWithoutSpacesToStressTheLayout'.repeat(3)})
     await app.call('A', 'theme', {week: 2, theme: 'A VeryLongThematicTitleWithoutSpacesThatStillNeedsWrapping'})
-    await app.call('A', 'review', {week: 2, reaction: 'The final movement stayed with me for the entire walk home. ' + 'ReflectionWithoutSpacesThatNeedsToWrapSafely'.repeat(2), track: 'A Favorite Track With A Very Long Name That Should Wrap'})
+    await app.call('A', 'review', {week: 2, reaction: 'The final movement stayed with me for the entire walk home. ' + 'ReflectionWithoutSpacesThatNeedsToWrapSafely'.repeat(28), track: 'A Favorite Track With A Very Long Name That Should Wrap'})
     await app.call('B', 'review', {week: 2, reaction: 'Short and warm.', track: ''})
     await app.call('C', 'review', {week: 2, reaction: 'I would play this again on Sunday morning. ' + 'AnotherLongWordWithoutBreaksForTheReviewPanel'.repeat(2), track: 'Closing Track'})
 
@@ -354,7 +391,7 @@ test('VIS-01 exterior dialogue and bar cards fit at 375 and 1280 px with long co
     assert.equal(metrics.scene, 'exterior')
     assert.equal(metrics.sceneSrc, '/prototype-exterior-base.png')
     assert.equal(metrics.sceneLoaded, true)
-    assert.equal(metrics.cards.length, 0, 'phone landing uses the immersive dialogue, not cards')
+    assert.equal(metrics.frames.length, 0, 'phone landing uses the immersive dialogue, not cards')
     assertFits(metrics, 375, '375px landing')
     const phoneLanding = await evaluate(`(()=>{
       const art = document.querySelector('#scene-art').getBoundingClientRect()
@@ -374,7 +411,7 @@ test('VIS-01 exterior dialogue and bar cards fit at 375 and 1280 px with long co
     await waitFor("Boolean(document.querySelector('#has-key'))", 'entry question for phone')
     await capture(browser, 'question-375')
     metrics = await pageMetrics(browser)
-    assert.equal(metrics.cards.length, 0, 'question stays in the immersive dialogue')
+    assert.equal(metrics.frames.length, 0, 'question stays in the immersive dialogue')
     assertFits(metrics, 375, '375px entry question')
 
     await evaluate("localStorage.setItem('clubKey','A')")
@@ -386,25 +423,47 @@ test('VIS-01 exterior dialogue and bar cards fit at 375 and 1280 px with long co
     assert.equal(metrics.sceneLoaded, true)
     assert.equal(metrics.albumTitle, longTitle)
     assert.equal(metrics.noteCount, '3 notes')
-    assertFits(metrics, 375, '375px bar')
-    assert.ok(metrics.cards.length >= 2, 'album and notes cards are rendered')
-    for (const card of metrics.cards) assert.ok(card.width <= 375, '375px card fits the phone')
-    await capture(browser, 'bar-long-375')
-
-    await setViewport(browser, 1280, 800)
-    metrics = await pageMetrics(browser)
-    assertFits(metrics, 1280, '1280px bar')
-    assert.ok(metrics.cards.every(card => card.width < 1280), 'desktop cards sit as an overlay column')
-    const desktopLayout = await evaluate(`(()=>{
-      const art = document.querySelector('.art-frame').getBoundingClientRect()
-      const cards = document.querySelector('.overlay-column').getBoundingClientRect()
-      const img = document.querySelector('#scene-art').getBoundingClientRect()
-      return {art: {left: art.left, right: art.right, width: art.width}, cards: {left: cards.left, right: cards.right}, img: {left: img.left, right: img.right}}
-    })()`)
-    assert.ok(desktopLayout.cards.left >= desktopLayout.img.right - 2, 'desktop cards sit beside the sharp artwork')
-    assert.ok(desktopLayout.cards.right <= 1280.5 && desktopLayout.cards.left >= 0, 'desktop overlay column stays on screen')
-    await capture(browser, 'bar-long-1280')
-
+    for (const width of [375, 1280]) {
+      await setViewport(browser, width, width === 375 ? 812 : 800)
+      await evaluate('scrollTo(0,0)')
+      metrics = await pageMetrics(browser)
+      assertFits(metrics, width, width + 'px bar')
+      assert.equal(metrics.frames.length, 1, 'one record dialogue in the scene')
+      const overlap = await evaluate(`(()=>{
+        const art = document.querySelector('#scene-art').getBoundingClientRect()
+        const box = document.querySelector('article').getBoundingClientRect()
+        return Math.min(art.right,box.right)-Math.max(art.left,box.left)
+      })()`)
+      assert.ok(overlap > 100, 'dialogue overlaps the painting')
+      assert.equal(await evaluate("document.querySelector('.artist').textContent"), longArtist)
+      await capture(browser, 'bar-long-' + width)
+      await evaluate("document.querySelector('summary').click()")
+      assert.match(await evaluate("document.querySelector('article').innerText"), /UnbrokenObservationWithoutSpacesToStressTheLayout/)
+      assertFits(await pageMetrics(browser), width, 'expanded selector note')
+      await evaluate("document.querySelector('#club-notes').scrollIntoView({block:'center'})")
+      assert.equal(await evaluate(`['#listen','#edit-review','#club-notes'].every(s=>{
+        const b = document.querySelector(s).getBoundingClientRect()
+        return b.top >= 0 && b.bottom <= innerHeight
+      })`), true, 'long record actions are reachable')
+      await capture(browser, 'bar-long-end-' + width)
+      await evaluate("document.querySelector('#club-notes').click()")
+      assertFits(await pageMetrics(browser), width, width + 'px club notes')
+      assert.equal(await evaluate("document.querySelectorAll('dialog[open] .note-item').length"), 3)
+      await evaluate("document.querySelector('#notes').scrollTop = document.querySelector('#notes').scrollHeight")
+      assert.equal(await evaluate(`['#back-to-bar','.note-item:last-child .note-track'].every(s=>{
+        const el = document.querySelector(s), b = el.getBoundingClientRect()
+        return el.contains(document.elementFromPoint(b.left + b.width/2, b.top + b.height/2))
+      })`), true, 'last track and return action accessible together')
+      await capture(browser, 'bar-notes-' + width)
+      assert.ok(await evaluate("document.querySelector('#notes').scrollTop > 0"))
+      await send('Input.dispatchKeyEvent', {type:'keyDown', key:'Escape', windowsVirtualKeyCode:27})
+      await waitFor("document.activeElement.id === 'club-notes' && !document.querySelector('dialog[open]')", 'Escape restores focus')
+      await evaluate("document.querySelector('summary').click(); document.querySelector('#bar-menu').click()")
+      assertFits(await pageMetrics(browser), width, 'bar menu')
+      assert.match(await evaluate("document.querySelector('#account').innerText"), /Narrow Screens And Selectors/)
+      await capture(browser, 'bar-menu-' + width)
+      await evaluate("document.querySelector('#close-menu').click()")
+    }
     await evaluate("localStorage.removeItem('clubKey')")
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
     await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#app')?.dataset.screen === 'landing'", 'landing for desktop')
@@ -412,7 +471,7 @@ test('VIS-01 exterior dialogue and bar cards fit at 375 and 1280 px with long co
     metrics = await pageMetrics(browser)
     assertFits(metrics, 1280, '1280px landing')
     assert.equal(metrics.scene, 'exterior')
-    assert.equal(metrics.cards.length, 0, 'desktop landing has no overlaid cards')
+    assert.equal(metrics.frames.length, 0, 'desktop landing has no overlaid cards')
     const desktopLanding = await evaluate(`(()=>{
       const box = document.querySelector('.dialogue-box').getBoundingClientRect()
       const art = document.querySelector('#scene-art').getBoundingClientRect()
@@ -579,4 +638,98 @@ test('VIS-02 immersive landing animates rain and noren, reveals choices sequenti
     assert.ok(await evaluate("document.querySelector('#no-key').getBoundingClientRect().height >= 44"))
     assert.equal(await evaluate("getComputedStyle(document.querySelector('#has-key')).animationName"), 'none')
     await send('Emulation.setEmulatedMedia', {features: []})
+  })
+
+// Sample the approved 1024 × 1536 painting in rendered coordinates. A fitting
+// image alone cannot tell us whether a toolbar or a save notice covers it.
+async function assertRoom(browser, width, reaction) {
+  const scene = await browser.evaluate(`(()=>{
+    const img = document.querySelector('#scene-art')
+    const r = img.getBoundingClientRect()
+    const clear = (x,y) => document.elementFromPoint(r.left + r.width*x/1024, r.top + r.height*y/1536) === img
+    const visible = selector => {
+      const el = document.querySelector(selector)
+      if (!el) return false
+      const b = el.getBoundingClientRect()
+      return b.top >= 0 && b.bottom <= innerHeight && b.width > 0 && b.height > 0
+        && el.contains(document.elementFromPoint(b.left+b.width/2, b.top+b.height/2))
+    }
+    const actions = ['#listen', '${reaction}', '#club-notes']
+    return {
+      ratio:r.width/r.height,
+      face:[650,735,810].every(x => [430,520,605].every(y => clear(x,y))),
+      counter:[520,640,760,880].every(x => [1040,1100,1150].every(y => clear(x,y))),
+      hidden:['#album-title','.artist','.selector-line','.theme','#album-cover', ...actions].filter(s => !visible(s)),
+      sleeve:document.querySelector('#album-cover').getBoundingClientRect().width,
+      targets:actions.every(s => document.querySelector(s)?.getBoundingClientRect().height >= 44),
+      scroll:scrollY
+    }
+  })()`)
+  assert.equal(scene.face, true, width + ' bartender face unobstructed')
+  assert.equal(scene.counter, true, width + ' reflected light visible across the counter')
+  assert.ok(Math.abs(scene.ratio - 2/3) < .001, 'painting retains original proportions')
+  assert.equal(scene.scroll, 0)
+  assert.ok(scene.sleeve >= 108)
+  assert.deepEqual(scene.hidden, [], 'record and actions visible together')
+  assert.ok(scene.targets, 'actions have 44 px touch targets')
+  assertFits(await pageMetrics(browser), width, 'resting bar')
+}
+
+test('VIS-03 the room, record and notes stay usable before and after saving at both widths',
+  {skip: skipWithoutChrome}, async t => {
+    const app = await startAlbumClub()
+    t.after(() => app.close())
+    const browser = await launchChrome()
+    t.after(() => browser.close())
+    const {send, evaluate, waitFor} = browser
+    const club = await app.call('A', 'campaigns', {
+      name: 'Night Owls', start: '2027-01-04', weeks: 1, members: [1,2]
+    })
+    app.setCampaign(club.id)
+    await app.call('A', 'theme', {week: 1, theme: 'After dark'})
+    await send('Page.enable')
+    await send('Emulation.setTimezoneOverride', {timezoneId: 'UTC'})
+    const open = async key => {
+      const {identifier} = await send('Page.addScriptToEvaluateOnNewDocument', {source: `localStorage.setItem('clubKey','${key}')`})
+      await send('Page.navigate', {url: app.origin + '/prototype.html?club=' + club.id})
+      await waitFor("document.querySelector('.greeting')?.textContent.includes('Listener " + key + "') && document.querySelector('#scene-art')?.naturalWidth", 'listener at bar')
+      await send('Page.removeScriptToEvaluateOnNewDocument', {identifier})
+    }
+    await setViewport(browser, 375, 812)
+    await open('B')
+    for (const width of [375,1280]) {
+      await setViewport(browser, width, width === 375 ? 812 : 800)
+      assert.equal(await evaluate("Boolean(document.querySelector('#add-album,#write-review,#listen'))"), false)
+      assert.match(await evaluate("document.querySelector('main').innerText"), /Listener A.*(pick|choose)/i)
+      assert.match(await evaluate("document.querySelector('main').innerText"), /After dark/)
+      assertFits(await pageMetrics(browser), width, 'waiting listener')
+      await capture(browser, 'bar-waiting-' + width)
+    }
+    await app.call('A', 'pick', {week: 1, title:'Blue Hour', artist:'The Kiso Trio'})
+    await open('C')
+    assert.equal(await evaluate("Boolean(document.querySelector('#listen'))"), false, 'no link means no Listen')
+    assert.equal(await evaluate("document.querySelector('#album-cover').getAttribute('src')"), '/club.jpg')
+    await evaluate("document.querySelector('#club-notes').click()")
+    assert.match(await evaluate("document.querySelector('dialog[open]').innerText"), /No notes yet/)
+    await app.call('A', 'pick', {week: 1, title:'Blue Hour', artist:'The Kiso Trio', note:'For the blue side of evening.', link:'https://example.org/blue-hour'})
+    for (const [width, key] of [[375,'B'],[1280,'C']]) {
+      await setViewport(browser, width, width === 375 ? 812 : 800)
+      await open(key)
+      await waitFor("document.querySelector('#write-review')", 'record ready')
+      await assertRoom(browser, width, '#write-review')
+      await evaluate("document.querySelector('#write-review').click()")
+      await evaluate("document.querySelector('#reaction-field').value='Warm brass.'; document.querySelector('#card-form').requestSubmit()")
+      await waitFor("!document.querySelector('#form-card').open && document.querySelector('#edit-review')", 'reaction saved')
+      await assertRoom(browser, width, '#edit-review')
+      assert.match(await evaluate("document.querySelector('#club-notes').innerText"), key === 'B' ? /1 note/i : /2 notes/i)
+      await evaluate("document.querySelector('#club-notes').click()")
+      assert.match(await evaluate("document.querySelector('dialog[open]').innerText"), /Warm brass/)
+      await evaluate("document.querySelector('#back-to-bar').click()")
+      assert.equal(await evaluate("document.activeElement.id"), 'club-notes')
+      await evaluate("document.querySelector('#bar-menu').click()")
+      assert.equal(await evaluate("document.querySelector('dialog[open] #full-controls').getAttribute('href')"), '/?club=' + club.id)
+      await evaluate("document.querySelector('#club-select').value='1'; document.querySelector('#club-select').dispatchEvent(new Event('change'))")
+      await waitFor("location.search === '?club=1' && document.querySelector('#album-title')?.textContent.includes('No record')", 'switched club')
+      assert.equal(await evaluate("Boolean(document.querySelector('#listen,#edit-review,.note-item'))"), false)
+    }
   })

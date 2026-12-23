@@ -818,8 +818,8 @@
     {
       "id": "VIS-01",
       "title": "Art-backed immersive landing and bar prototype",
-      "requirement": "Provide an art-backed prototype for a game-style exterior entry flow and the guest's bar view, with a floating landing dialogue and overlaid album and reaction cards backed by the existing member and campaign API",
-      "verification": "Check dialogue entry, album and reaction cards, permissions and responsive layouts",
+      "requirement": "Provide an art-backed prototype for a game-style exterior entry flow and the guest's bar view, with a floating landing dialogue and overlaid record and Club notes views backed by the existing member and campaign API",
+      "verification": "Check dialogue entry, album and reaction controls, permissions and responsive layouts",
       "capability": "Listening and artwork",
       "component": "ui",
       "priority": "should",
@@ -841,19 +841,20 @@
         {
           "key": "VIS-01.cards",
           "method": "automated",
-          "expect": "The bar screen shows the interior artwork with overlaid album and reactions cards. An authorized selector can add an album with cover artwork and save and edit a reaction; saved content survives reload; a non-selector listener can add a reaction but sees no album editing controls.",
-          "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-01 bar cards add albums and save reactions through the existing member API"}]
+          "expect": "The bar screen shows the interior artwork with an overlaid record dialogue and a counted Club notes button that opens attributed reactions and favorite tracks. An authorized selector can add an album with cover artwork and save and edit a reaction; saved content survives reload; a non-selector listener can add a reaction but sees no album editing controls.",
+          "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-01 bar controls add albums and save reactions through the existing member API"}]
         },
         {
           "key": "VIS-01.layout",
           "method": "automated",
-          "expect": "At 375x812 and 1280x800 the exterior artwork fills the viewport behind the dialogue box, the dialogue box stays inside the viewport without horizontal overflow, and the interior bar screen and its cards also fit when album titles, notes, themes and reactions are long.",
-          "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-01 exterior dialogue and bar cards fit at 375 and 1280 px with long content"}]
+          "expect": "At 375x812 and 1280x800 the exterior artwork fills the viewport behind the dialogue box, the dialogue box stays inside the viewport without horizontal overflow, and the interior record, menu and Club notes fit without horizontal overflow when album titles, notes, themes and reactions are long. All content and controls remain reachable vertically.",
+          "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-01 exterior dialogue and bar panels fit at 375 and 1280 px with long content"}]
         }
       ],
       "criterionChanges": {
         "VIS-01.entry": "Visual review moved the landing entry from a paper card to a full-scene game dialogue box with pixel-styled text and sequential choices.",
-        "VIS-01.layout": "The landing now fills the viewport behind an anchored dialogue box rather than a card column; the layout check covers that dialogue and the unchanged bar cards."
+        "VIS-01.cards": "VIS-03 replaces simultaneous paper cards because they hide the bartender and counter after saving. A counted notes dialog preserves the attributed content and all existing edit permissions.",
+        "VIS-01.layout": "Keep the full-viewport landing and anchored entry dialogue. VIS-03 replaces the desktop column beside the painting with an overlapping record dialogue, checks each open panel at both widths and verifies vertical access to long content."
       },
       "legacy": {"status": "tested"}
     },
@@ -888,6 +889,37 @@
         }
       ],
       "legacy": {"status": "tested"}
+    },
+    {
+      "id": "VIS-03",
+      "title": "Signed-in listening bar",
+      "requirement": "Keep the bartender and counter in view with the current record and its actions before and after saving, with counted Club notes and a useful empty week",
+      "verification": "Exercise the bar at 375 and 1280 px and inspect fictional empty, populated, saved and long-content screenshots",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 32,
+      "dependencies": ["VIS-01"],
+      "decisions": [],
+      "paths": ["public/prototype.css", "public/prototype.mjs", "tests/prototype.test.mjs", "docs/bar-interface.md"],
+      "implementation": ["public/prototype.css", "public/prototype.mjs", "public/prototype-interior.png"],
+      "inputs": ["tests/prototype.test.mjs", "docs/art/blue.jpg"],
+      "criteria": [
+        {
+          "key": "VIS-03.seat",
+          "method": "both",
+          "expect": "At 375x812 and 1280x800 the bartender’s face and a strip of reflected counter remain visible with the sleeve, title, artist, selector, theme, available Listen link, reaction action and counted Club notes before and after saving. The dialogue overlaps the undistorted room. Empty weeks guide both roles. Notes return focus, Menu preserves club and account access, and long content remains reachable.",
+          "tests": [
+            {"file": "tests/prototype.test.mjs", "name": "VIS-03 the room, record and notes stay usable before and after saving at both widths"},
+            {"file": "tests/prototype.test.mjs", "name": "VIS-01 bar controls add albums and save reactions through the existing member API"},
+            {"file": "tests/prototype.test.mjs", "name": "VIS-01 exterior dialogue and bar panels fit at 375 and 1280 px with long content"}
+          ],
+          "procedure": "Inspect the fictional Chrome screenshots at both widths as described in docs/bar-interface.md. Compare the face, counter and controls before and after saving and read the empty prompts, expanded text and end of Club notes."
+        }
+      ],
+      "legacy": {"status": "review"}
     }
   ]
 }
