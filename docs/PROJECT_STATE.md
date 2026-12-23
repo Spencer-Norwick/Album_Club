@@ -10,7 +10,8 @@ Chat 05 · VIS-15 · Switch between Bar and Simple while keeping / on Simple.
 UX-01 · Verify three returning-member phone reactions within 30 seconds.
 
 ## Verified State
-Chat 05 · VIS-15 · The 54-test baseline and three new Chrome tests passed.
+Chat 05 · VIS-15 · All 57 tests passed on a50c11c, including the new
+keyboard focus regression and both switches with denied preferences.
 At 375 and 1280 px, switching retained the joined club, protected drafts
 and offered a return to a visible older week. Physical Safari, human trials
 of switching and live hosting remain unchecked.

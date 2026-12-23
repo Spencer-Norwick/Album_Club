@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "7468a99c384dfa89ea81e48980ba764fed9b9380",
-  "procedure": "Ran tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR set. Visually compared the empty selector and waiting listener, uploaded Blue Hour, saved reaction, expanded long selection note and end of Club notes at 375×812 and 1280×800. Also inspected the 375×667 saved view. All 21 new bar captures matched the visually reviewed 2b7ede6 set byte for byte.",
+  "revision": "a50c11cb3e1073a7f1a03f90911a8a612cda7aec",
+  "procedure": "Ran tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR set. Visually compared the empty selector and waiting listener, uploaded Blue Hour, saved reaction, expanded long selection note and end of Club notes at 375×812 and 1280×800. Also inspected the 375×667 saved view. Compared the new captures with the reviewed 88bc38d set and inspected changed frames after the focus fix.",
   "environment": "Headless Chrome on macOS, CSS pixel emulation with fictional records and the in-memory demo API. Agent screenshot review only. Physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "The bartender and counter remained visible above or beside Blue Hour after saving at both widths and on the short phone. The empty states showed the selector action or listener guidance. Long titles wrapped and the end of Club notes showed Closing Track and Back to bar.",
-  "digest": "f6361b7137eff6d93979b2c41f96c790225819b1eda7afb834fc202a6491a932"
+  "evidence": "Blue Hour left the bartender and counter visible before and after saving at both widths and on the short phone. Empty states separated picking from waiting. Menu showed Simple and Sign out separately. Expanded text wrapped and Closing Track remained reachable with Back to bar.",
+  "digest": "af20649ce468f78374292d3bdf00d5dbc4244aa662aff1819093487d5276d060"
 }

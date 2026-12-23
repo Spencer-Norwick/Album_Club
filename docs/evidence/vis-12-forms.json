@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
-  "revision": "7468a99c384dfa89ea81e48980ba764fed9b9380",
-  "procedure": "Ran tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set to a temporary directory. Visually inspected fictional reaction create and failed edit at 375×812 and reaction create at 1280×800, album create at 375×812, the scrolled album actions at 375×480, album edit at 1280×800, the saved locked record at 375×812, and cover replacement at 375×812 and 1280×800. Compared the new captures against the reviewed 2b7ede6 set and inspected changed images.",
+  "revision": "a50c11cb3e1073a7f1a03f90911a8a612cda7aec",
+  "procedure": "Ran tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set to a temporary directory. Visually inspected fictional reaction create and failed edit at 375×812 and reaction create at 1280×800, album create at 375×812, the scrolled album actions at 375×480, album edit at 1280×800, the saved locked record at 375×812, and cover replacement at 375×812 and 1280×800. Compared the new captures with the reviewed 88bc38d set and inspected changed frames after the focus fix.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation, fictional records and the in-memory demo API. Agent screenshot review only. Real iPhone keyboard behavior and the 30-second human UX-01 trial remain separate outstanding checks.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "Amber form labels and actions remained visible. The failed reaction kept both text entries and showed a retry alert. The short album form scrolled to Add album and Cancel. Locked album details still allowed cover replacement.",
-  "digest": "25da9f3e157901f0ebae5d00316305bb65b17b79d2472d6a7bdf4d11c4d8e75b"
+  "evidence": "The amber frame, labels and actions remained legible with the Simple switch below them. A failed save kept both fields and showed the alert. Scrolling at 375×480 exposed Add album and Cancel. Locked records allowed cover replacement.",
+  "digest": "76a13507e98782ef3f8c88e4a7ecc1ac5a2a95e988256e225e9f11b61e22fa47"
 }

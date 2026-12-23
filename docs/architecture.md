@@ -30,6 +30,38 @@ GET /api/club returns version 2, viewer index, display names, picks, reviews and
 
 `public/prototype.html` is a separate static presentation shell for the approved painterly pixel-art direction. Its exterior landing fills the viewport using `public/prototype-exterior-base.png` with `public/prototype-noren.png` aligned as a separate cloth layer, CSS rain and puddle motion, and a floating game-style dialogue box that calls the existing member API. The interior uses `public/prototype-interior.png` and calls `/api/campaigns`, `/api/club`, `/api/pick`, `/api/review` and `/api/cover/{week}`. It uses the same member bearer key and `clubKey` local-storage entry as the main app, so a signed-in member can move between `/prototype.html` and the full controls at `/` without a second sign-in. The prototype is isolated from `index.html`, `app.mjs` and `style.css`; the existing app remains the full-controls fallback. No new Worker routes, tables or third-party services are introduced.
 
+## Switching views · VIS-15
+
+- `/prototype.html` always serves Bar. `/?view=simple` always serves the classic
+  journal. Both are existing static documents, including on `local.mjs`.
+  Keep the journal at the root with its explicit Simple query when adding a
+  future redirect for bare `/`. Today `/`, unknown views and the manifest
+  start URL stay on Simple. Owner onboarding and recovery use that journal.
+- Only `/?view=preferred` consults `clubView`. An explicit switch stores
+  `bar` or `simple` locally on this origin. Direct visits and sign-out leave
+  it alone. Missing, invalid or unreadable preferences resolve to Simple.
+  A denied write still navigates. Bar’s static Simple link works without the
+  Bar modules. Simple loads no Bar scene, sprite, stylesheet or motion code.
+  The standalone Preview generator replaces the live startup block, so the
+  self-contained sample has neither switches nor storage.
+- Each page uses the existing `clubKey` and fetches fresh membership and
+  visibility. Only numeric `club` and `week` hints accompany the mode.
+  A missing or unauthorized club uses VIS-13 and ignores its week hint.
+  Simple restores the week only when visible in the same club. Bar opens
+  the current visible record and Menu offers a separate return to a different
+  visible week in Simple. Full controls opens the week on the counter.
+  A club with no visible weeks cannot enter Bar. Simple remains reachable
+  with the valid session. Revoked keys must sign in again.
+- Archive results, management screens, dialogs, focus and scroll position
+  do not transfer. Return via Menu → Simple and reopen Archive or Manage.
+  The switch asks before abandoning open forms, typed keys, nonempty filters
+  and one-time key displays. Cancel stays in place. A pending form submit
+  blocks the switch. No drafts, credentials or search terms enter links or
+  additional storage.
+- To roll back, restore the prior static bundle and link directly to `/`.
+  The old app ignores the extra queries and preference. Leave the session,
+  manifest, Worker and database unchanged.
+
 ## Shared club and week selection · VIS-13
 
 `public/data.mjs` owns the pure decisions shared by the full app and the listening bar: local-day club phase (`Upcoming`, `Active`, `Past`), numeric `?club=` request parsing, requested → active → first club fallback, and visible-week selection (the current or greatest earlier visible week, otherwise the first visible week). Zero visible weeks returns no week rather than week 1. `public/app.mjs` keeps its phase-labeled club picker and renders an inline no-visible-weeks notice; `public/prototype.mjs` keeps its own dialogue/error presentation and refuses to enter the bar when no week is visible. `preview.mjs` still inlines `data.mjs` and `app.mjs` after stripping exports and imports into the standalone demo.
