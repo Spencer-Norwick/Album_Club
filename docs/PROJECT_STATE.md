@@ -10,7 +10,9 @@ The listening bar is the canonical root entry at
 `https://albumclub.norwick-spencer.workers.dev`, with Simple reachable through
 in-UI links at `/simple`. Hand off the private keys and collect live feedback.
 In parallel, the fictional twelve-week Wrapped showcase is ready at `/wrapped`
-to demonstrate the accumulated club value on the next call.
+to demonstrate the accumulated club value on the next call. The active EOY
+2026 Album Club will also show a **Wrapped Demo** link in its Bar menu alone
+after the alpha Worker is deployed and production D1 opts that campaign in.
 
 ## Verified State
 VIS-18 · On 2026-12-23 the production Worker, `local.mjs`, and the browser test
@@ -70,6 +72,14 @@ overflow. Reduced-motion emulation showed the complete static grid
 immediately. `tests/wrapped.test.mjs` covers data, routing, back-links and
 both widths. Physical iPhone Safari and rights review for public distribution
 of the third-party covers remain unchecked.
+
+WRAP-03 · On 2026-12-23 `campaign_tools` was added as an opt-in campaign tool
+table, `GET /api/club` now returns the authorized campaign's tool list, and
+the Bar menu renders **Wrapped Demo ↗** (`/wrapped`) only for a club carrying
+the `wrapped` tool. Headless Chrome at 375×812 and 1280×800 verified the link
+for the flagged EOY 2026 test club as owner and listener, and its absence for
+Album Club 2027 and Simple. The production EOY 2026 campaign rows are prepared
+for the deployment step; no other campaign will be opted in.
 
 VIS-14 / VIS-15 · On 2026-12-23 the owner reviewed the merged 5bad609 build
 on a physical iPhone in Safari through a temporary HTTPS preview with the
@@ -473,9 +483,10 @@ for public repository/broader campaign distribution, or replace the covers
 before promoting the showcase beyond the private alpha. Its 12-week view has
 been checked in headless Chrome at 375 and 1280 px, not yet on a physical
 iPhone Safari or in the deployed alpha after merge.
-This branch deliberately leaves the landed Bar and Simple shells untouched;
-add an in-app menu link in a follow-up if the direct `/wrapped` URL proves too
-hidden.
+The Wrapped Demo menu link is intentionally scoped to the opted-in EOY 2026
+campaign only; adding it to another club requires an explicit
+`campaign_tools` row. The alpha still needs deployment plus live route/menu
+verification after the code is merged.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. Deployment and key preparation require explicit owner direction; sending member keys remains a manual owner handoff.
@@ -499,7 +510,7 @@ Hand off the private keys for Spencer, Justin and Nick, have Justin add the
 Week 1 album, and collect the first live reactions and usability feedback.
 Use `/wrapped` alongside that handoff to demo the twelve-week potential to
 Justin and Nick on the same call, then re-check it on physical iPhone Safari
-and decide whether to add a menu link after the alpha-shell work settles.
+and verify the scoped **Wrapped Demo** menu link in their EOY 2026 alpha.
 Decide whether Week 4 should remain the rotation fallback or become a true
 unassigned state, and whether to remove the superseded Worker or attach a
 custom subdomain. Then take WRAP-01 from the approved feature queue.

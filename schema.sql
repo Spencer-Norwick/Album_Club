@@ -15,6 +15,11 @@ CREATE TABLE IF NOT EXISTS covers(week INTEGER PRIMARY KEY REFERENCES picks(week
 CREATE TABLE IF NOT EXISTS listeners(id TEXT PRIMARY KEY, name TEXT NOT NULL, digest TEXT UNIQUE NOT NULL);
 CREATE TABLE IF NOT EXISTS campaigns(id INTEGER PRIMARY KEY, name TEXT NOT NULL, start TEXT NOT NULL, weeks INTEGER NOT NULL, roster TEXT NOT NULL);
 INSERT OR IGNORE INTO campaigns VALUES(1,'Album Club 2027','2027-01-04',52,'[0,1,2]');
+CREATE TABLE IF NOT EXISTS campaign_tools(
+ campaign INTEGER NOT NULL,
+ tool TEXT NOT NULL CHECK(tool IN ('wrapped')),
+ PRIMARY KEY(campaign,tool)
+);
 CREATE TABLE IF NOT EXISTS records(campaign INTEGER, week INTEGER, title TEXT, artist TEXT, link TEXT, note TEXT, owner INTEGER, updated TEXT, PRIMARY KEY(campaign,week));
 CREATE TABLE IF NOT EXISTS reactions(campaign INTEGER, week INTEGER, member INTEGER, reaction TEXT, track TEXT, updated TEXT, PRIMARY KEY(campaign,week,member));
 CREATE TABLE IF NOT EXISTS selectors(campaign INTEGER, week INTEGER, member INTEGER, PRIMARY KEY(campaign,week));

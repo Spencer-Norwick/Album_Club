@@ -39,7 +39,13 @@ grid. Select any sleeve to read its week; open **Read every reaction** for all
 48 notes. The header **Motion** control follows the same `barMotion`
 preference as the Bar and turns the gallery into a static grid. This branch
 leaves the landed Bar and Simple shells untouched; open the URL directly
-and use its links back to the club. See
+and use its links back to the club.
+
+The Bar menu can show a **Wrapped Demo** link for one opted-in club. The
+production EOY 2026 Album Club campaign carries the `wrapped` tool in
+`campaign_tools`, so Spencer, Justin and Nick see **Wrapped Demo ↗** in that
+club's Bar menu only. Other clubs and Simple do not show it. `GET /api/club`
+returns the campaign's `tools` list after membership checks. See
 [Wrapped showcase](docs/wrapped-showcase.md) for the album list, demo path and
 third-party cover-art notes.
 

@@ -563,6 +563,7 @@ function renderBar() {
         ${clubControl}
         <div class="record-links">
           <a id="full-controls" data-switch href="/?view=simple&amp;club=${club.id}&amp;week=${week}">Switch view · Simple (Full controls ↗)</a>
+          ${club.tools?.includes('wrapped') ? '<a id="wrapped-demo" href="/wrapped">Wrapped Demo ↗</a>' : ''}
           ${returnWeek ? `<a id="return-week" data-switch data-week="${returnWeek}" href="/?view=simple&amp;club=${club.id}&amp;week=${returnWeek}">Return to Week ${num(returnWeek)} in Simple</a>` : ''}
           <button id="exit">Sign out</button>
         </div>

@@ -60,6 +60,14 @@ endpoints at the project owner's direction; source and rights notes live in
 `docs/wrapped-showcase.md`. This is demo-only artwork, separate from the
 club's original graphic assets and from private member photos.
 
+The optional Bar menu link is scoped per campaign through
+`campaign_tools(campaign,tool CHECK(tool IN ('wrapped')))` in `schema.sql`.
+`GET /api/club` returns the campaign's tools after membership authorization and
+`public/prototype.mjs` renders `<a id="wrapped-demo" href="/wrapped">Wrapped
+Demo ↗</a>` only when that club includes `wrapped`. The production EOY 2026
+Album Club (campaign 2) is the sole opted-in campaign; the seeded Album Club
+2027, other clubs, staging and Simple show no link.
+
 ## Switching views · VIS-15 / VIS-18
 
 - `/` always serves Bar through the mapped `public/prototype.html`; `/simple`
