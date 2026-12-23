@@ -1096,7 +1096,7 @@
     {
       "id": "VIS-15",
       "title": "Reversible Bar and Simple views",
-      "requirement": "Switch views without signing out, exposing drafts or bypassing club and week access while keeping Simple the default",
+      "requirement": "Switch views without signing out, exposing drafts or bypassing club and week access while keeping the listening bar as the default",
       "verification": "Exercise direct links, preference, draft protection, return weeks, denied storage, revoked access, artwork failures and offline Preview in the mode and week tests",
       "capability": "Listening and artwork",
       "component": "ui",
@@ -1105,15 +1105,15 @@
       "scope": "approved",
       "order": 37,
       "dependencies": ["VIS-13", "VIS-14"],
-      "decisions": ["Only the preferred launch URL consults the saved view until cutover."],
-      "paths": ["public/modes.mjs", "public/app.mjs", "public/prototype.mjs", "public/prototype.html", "public/prototype.css", "tests/bar-modes.test.mjs", "docs/architecture.md", "README.md"],
-      "implementation": ["public/modes.mjs", "public/app.mjs", "public/prototype.mjs", "public/prototype.html", "public/prototype.css"],
+      "decisions": ["The listening bar is the root entry. Only /?view=preferred consults the saved view; Simple remains available at /simple and legacy links redirect."],
+      "paths": ["public/index.html", "public/modes.mjs", "public/app.mjs", "public/prototype.mjs", "public/prototype.html", "public/prototype.css", "tests/bar-modes.test.mjs", "docs/architecture.md", "README.md"],
+      "implementation": ["public/index.html", "public/modes.mjs", "public/app.mjs", "public/prototype.mjs", "public/prototype.html", "public/prototype.css"],
       "inputs": ["tests/bar-modes.test.mjs", "docs/art/blue.jpg"],
       "criteria": [
         {
           "key": "VIS-15.routes",
           "method": "automated",
-          "expect": "Direct links override the remembered view. The default stays Simple. Switches work before sign-in, preference survives sign-out, Simple requests no Bar assets, blocked Bar scripts leave an escape, and standalone Preview remains offline.",
+          "expect": "Direct links override the remembered view. The default stays Bar. Switches work before sign-in, preference survives sign-out, Simple requests no Bar assets, blocked Bar scripts leave an escape, and standalone Preview remains offline.",
           "tests": [
             {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 direct views, preference, sign-out and script-free escape"},
             {"file": "tests/bar-week-rules.test.mjs", "name": "VIS-13 Preview.html runs offline without credentials or network dependencies"}
@@ -1139,9 +1139,39 @@
         }
       ],
       "criterionChanges": {
-        "VIS-15.handoff": "After integrating VIS-14, verify the actual previous record, selector cover and a reaction edited across both views."
+        "VIS-15.handoff": "After integrating VIS-14, verify the actual previous record, selector cover and a reaction edited across both views.",
+        "VIS-15.routes": "The owner directed the listening bar to become the canonical root alpha entry on 2026-12-23; /simple remains directly linked in the UI and legacy links redirect."
       },
       "legacy": {"status": "tested"}
+    },
+    {
+      "id": "VIS-18",
+      "title": "Listening bar as the main entry",
+      "requirement": "Serve the listening bar at the root and keep Simple reachable from in-UI links without losing the session",
+      "verification": "Check root Bar, /simple links, session retention and legacy redirects at 375 and 1280 px",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "must",
+      "release": "2026-12-28",
+      "scope": "approved",
+      "order": 38,
+      "dependencies": ["VIS-15"],
+      "decisions": ["The alpha entry point is the listening bar; Simple remains the full-controls and onboarding fallback at /simple."],
+      "paths": ["public/index.html", "public/modes.mjs", "public/prototype.mjs", "public/prototype.html", "worker.mjs", "local.mjs", "wrangler.jsonc", "tests/bar-modes.test.mjs", "tests/server-routes.test.mjs", "README.md", "docs/architecture.md", "docs/bar-interface.md"],
+      "implementation": ["public/index.html", "public/modes.mjs", "public/prototype.mjs", "public/prototype.html", "worker.mjs", "local.mjs", "wrangler.jsonc"],
+      "inputs": ["tests/bar-modes.test.mjs", "tests/server-routes.test.mjs"],
+      "criteria": [
+        {
+          "key": "VIS-18.entry",
+          "method": "automated",
+          "expect": "At 375 and 1280 px, / serves the listening bar, /simple serves Simple, in-UI links including Bar Menu Full controls switch both ways with the session and selected club and week preserved, Simple loads no Bar assets, and legacy /prototype.html, /simple.html and /?view=simple links redirect to their intended views.",
+          "tests": [
+            {"file": "tests/bar-modes.test.mjs", "name": "VIS-18 root serves the listening bar with in-UI Simple access"},
+            {"file": "tests/server-routes.test.mjs", "name": "VIS-18 worker maps root to the Bar and redirects legacy view links"}
+          ]
+        }
+      ],
+      "legacy": {"status": "review"}
     }
   ]
 }

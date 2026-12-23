@@ -26,20 +26,22 @@ GET /api/club returns version 2, viewer index, display names, picks, reviews and
 3. The public repository holds code, design tokens, original graphic assets and links to third-party references. No member content. Private photo originals live in a restricted local folder with a local backup, outside the repository and the Worker. The media table stores stable file ID, week, caption and credit. JSON exports carry those references and local tools resolve them from the private folder. Never depend on public share URLs. Sheets can import CSV. No live sync. JSON preserves original strings. CSV protects formula-like cells with an apostrophe.
 4. The prototype remembers a bearer key in local storage. Rotate a lost key in the same member ID. Before real use review session storage, revocation, rate limits and the production origin. Do not log headers. No public user data, analytics, SMS, AI calls or paid services.
 
-## Visual prototype · VIS-01 / VIS-02
+## Listening bar entry · VIS-01 / VIS-02 / VIS-18
 
-`public/prototype.html` is a separate static presentation shell for the approved painterly pixel-art direction. Its exterior landing fills the viewport using `public/prototype-exterior-base.png` with `public/prototype-noren.png` aligned as a separate cloth layer, CSS rain and puddle motion, and a floating game-style dialogue box that calls the existing member API. The interior uses `public/prototype-interior.png` and calls `/api/campaigns`, `/api/club`, `/api/pick`, `/api/review` and `/api/cover/{week}`. It uses the same member bearer key and `clubKey` local-storage entry as the main app, so a signed-in member can move between `/prototype.html` and the full controls at `/` without a second sign-in. The prototype is isolated from `index.html`, `app.mjs` and `style.css`; the existing app remains the full-controls fallback. No new Worker routes, tables or third-party services are introduced.
+`public/prototype.html` remains the static shell for the approved painterly pixel-art listening bar, and `public/index.html` remains the static Simple journal used by the standalone preview and iPhone demo. Production maps `/` to the Bar through `worker.mjs`, using Cloudflare's `run_worker_first`, while `/simple` maps to `index.html`; `local.mjs` and the browser test server mirror that map so dev and production routes agree. The exterior landing fills the viewport using `public/prototype-exterior-base.png` with `public/prototype-noren.png` aligned as a separate cloth layer, CSS rain and puddle motion, and a floating game-style dialogue box that calls the existing member API. The interior uses `public/prototype-interior.png` and calls `/api/campaigns`, `/api/club`, `/api/pick`, `/api/review` and `/api/cover/{week}`. Both views share the member bearer key and `clubKey` local-storage entry, so a signed-in member can move between `/` and `/simple` without a second sign-in. The shells remain isolated: `prototype.mjs`, `prototype.css` and `prototype-runtime.mjs` serve the bar, while `app.mjs` and `style.css` serve Simple. No new Worker API routes, tables or third-party services are introduced.
 
-## Switching views · VIS-15
+## Switching views · VIS-15 / VIS-18
 
-- `/prototype.html` always serves Bar. `/?view=simple` always serves the classic
-  journal. Both are existing static documents, including on `local.mjs`.
-  Keep the journal at the root with its explicit Simple query when adding a
-  future redirect for bare `/`. Today `/`, unknown views and the manifest
-  start URL stay on Simple. Owner onboarding and recovery use that journal.
+- `/` always serves Bar through the mapped `public/prototype.html`; `/simple`
+  always serves the classic journal and full controls from `public/index.html`.
+  `local.mjs` mirrors both mappings. The manifest start URL stays on Bar.
+  Owner onboarding and recovery remain available through Simple. Legacy
+  `/prototype.html` and `/simple.html` links redirect to `/` and `/simple`,
+  and legacy `/?view=simple` links redirect to `/simple`, preserving club
+  and week hints.
 - Only `/?view=preferred` consults `clubView`. An explicit switch stores
   `bar` or `simple` locally on this origin. Direct visits and sign-out leave
-  it alone. Missing, invalid or unreadable preferences resolve to Simple.
+  it alone. Missing, invalid or unreadable preferences resolve to Bar.
   A denied write still navigates. Bar’s static Simple link works without the
   Bar modules. Simple loads no Bar scene, sprite, stylesheet or motion code.
   The standalone Preview generator replaces the live startup block, so the
@@ -49,7 +51,8 @@ GET /api/club returns version 2, viewer index, display names, picks, reviews and
   A missing or unauthorized club uses VIS-13 and ignores its week hint.
   Simple restores the week only when visible in the same club. Bar opens
   the current visible record and Menu offers a separate return to a different
-  visible week in Simple. Full controls opens the week on the counter. Inside Previous the link opens that earlier
+  visible week in Simple. Full controls opens the week on the counter at
+  `/simple`. Inside Previous the link opens that earlier
   visible week in Simple without changing the Bar edit target.
   A club with no visible weeks cannot enter Bar. Simple remains reachable
   with the valid session. Revoked keys must sign in again.
@@ -59,7 +62,7 @@ GET /api/club returns version 2, viewer index, display names, picks, reviews and
   and one-time key displays. Cancel stays in place. A pending form submit
   blocks the switch. No drafts, credentials or search terms enter links or
   additional storage.
-- To roll back, restore the prior static bundle and link directly to `/`.
+- To roll back, restore the prior static bundle that served Simple at `/`.
   The old app ignores the extra queries and preference. Leave the session,
   manifest, Worker and database unchanged.
 

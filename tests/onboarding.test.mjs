@@ -36,7 +36,7 @@ test('AUTH-04 phone key handoff and sign-in work at 375 and 1280 px',
         writeFileSync(join(screenshots,`${name}-${width}.png`),Buffer.from(shot.data,'base64'))
       }
 
-      await send('Page.navigate',{url:app.origin+'/'})
+      await send('Page.navigate',{url:app.origin+'/simple'})
       await waitFor("Boolean(document.querySelector('#enter'))",'signed-out home')
       await evaluate("document.querySelector('#enter').click()")
       await waitFor("Boolean(document.querySelector('dialog[open] [name=key]'))",'member key dialog')
@@ -288,7 +288,7 @@ test('UX-03 club name and owner menu stay compact and accessible at both widths'
   await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.clubKey='A'"})
   for(const width of [375,1280]){
     await resize(width,812,1,width,812)
-    await send('Page.navigate',{url:app.origin+'/?club='+club.id})
+    await send('Page.navigate',{url:app.origin+'/simple?club='+club.id})
     await waitFor("document.querySelector('#switch')?.value==='"+club.id+"'",'test club')
     const capture=async label=>{
       const dir=process.env.AUTH04_SCREENSHOT_DIR

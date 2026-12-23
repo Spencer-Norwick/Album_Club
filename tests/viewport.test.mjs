@@ -77,7 +77,7 @@ test('UX-02 long titles and 200% zoom fit a 375px viewport without horizontal sc
  await send('Emulation.setTimezoneOverride',{timezoneId:'UTC'})
  await resize(375,812,1)
  await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('clubKey','A')"})
- await send('Page.navigate',{url:origin+'/?club='+campaign.id})
+ await send('Page.navigate',{url:origin+'/simple?club='+campaign.id})
  await waitFor("document.querySelector('h2')?.textContent.includes('UninterruptedSymphony')",'long title')
  assert.equal(await evaluate('document.querySelector("h2").textContent'),longTitle)
  await evaluate("document.querySelector('details').open=true")

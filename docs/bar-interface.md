@@ -1,6 +1,6 @@
 # At the listening bar · VIS-03
 
-This applies to the signed-in home at `/prototype.html`. Follow the
+This applies to the signed-in home at `/`, with Simple reachable at `/simple`. Follow the
 [approved paintings](concept-art/painterly-pixel/README.md) and the exterior
 dialogue. Keep the room still. The guest can use the record immediately.
 

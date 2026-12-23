@@ -36,7 +36,26 @@ export async function startAlbumClub(){
     res.end(Buffer.from(await response.arrayBuffer()))
     return
    }
-   const file=url.pathname==='/'?'index.html':url.pathname.slice(1)
+   if(url.pathname==='/'||url.pathname==='/prototype.html'){
+    if(url.searchParams.get('view')==='simple'){
+     const target=new URL('/simple',url)
+     for(const [key,value] of url.searchParams)if(key!=='view')target.searchParams.append(key,value)
+     res.writeHead(302,{Location:target.pathname+target.search})
+     res.end()
+     return
+    }
+    if(url.pathname==='/prototype.html'){
+     res.writeHead(302,{Location:'/'+url.search})
+     res.end()
+     return
+    }
+   }
+   if(url.pathname==='/simple.html'){
+    res.writeHead(307,{Location:'/simple'+url.search})
+    res.end()
+    return
+   }
+   const file=url.pathname==='/'?'prototype.html':url.pathname==='/simple'?'index.html':url.pathname.slice(1)
    if(!/^[\w.-]+$/.test(file))throw Error('Invalid asset path')
    res.writeHead(200,{'Content-Type':types[file.split('.').pop()]||'text/plain'})
    res.end(readFileSync(root+'public/'+file))

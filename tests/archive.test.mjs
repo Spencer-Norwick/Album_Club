@@ -25,7 +25,7 @@ test('ARCH-01 archive artist search returns only the matching seeded week',
  await send('Emulation.setTimezoneOverride',{timezoneId:'UTC'})
  await resize(375,812,1)
  await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('clubKey','A')"})
- await send('Page.navigate',{url:origin+'/'})
+ await send('Page.navigate',{url:origin+'/simple'})
  await waitFor("document.querySelector('#account')?.textContent.includes('Listener A')",'owner sign in')
  await evaluate("document.querySelector('#archive').click()")
  await waitFor("document.querySelectorAll('.entry').length===52",'unfiltered archive')

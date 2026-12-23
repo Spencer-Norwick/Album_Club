@@ -115,7 +115,7 @@ test('HOME-01 current pick, theme and previous pick render at 375 and 1280 px',
   await send('Emulation.setTimezoneOverride', {timezoneId:'UTC'})
   await send('Page.addScriptToEvaluateOnNewDocument', {source:"localStorage.setItem('clubKey','A')"})
   await resize(375, 812, 1)
-  await send('Page.navigate', {url:origin+'/?club='+campaign.id})
+  await send('Page.navigate', {url:origin+'/simple?club='+campaign.id})
   await waitFor(waitForHome, 'home content')
   const phone = await inspect()
   await capture('home-375.png')

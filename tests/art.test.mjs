@@ -84,7 +84,7 @@ test('ART-02 portrait and landscape artwork uploads auto-fit at phone width',
   await send('Emulation.setTimezoneOverride', {timezoneId:'UTC'})
   await resize(375, 812, 1)
   await send('Page.addScriptToEvaluateOnNewDocument', {source:"localStorage.setItem('clubKey','A')"})
-  await send('Page.navigate', {url:origin+'/?club='+campaign.id})
+  await send('Page.navigate', {url:origin+'/simple?club='+campaign.id})
   await waitFor("document.querySelector('.sleeve h2')?.textContent==='Blue Hour' && Boolean(document.querySelector('#pick'))", 'home pick')
 
   const coverInfo = ()=>evaluate(`(async()=>{
