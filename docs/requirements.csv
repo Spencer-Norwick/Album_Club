@@ -9,7 +9,7 @@ IOS-01,must,ui,tested,Launch from the iPhone Home Screen with the club icon,Inst
 UX-01,must,ui,tested,Allow returning members to submit a short reaction within 30 seconds,Time three phone trials
 UX-02,must,ui,tested,Fit 375px viewport without horizontal scrolling,Check long titles and text zoom
 ARCH-01,must,ui,tested,Filter archive entries by artist,Search seeded artist and verify exact week
-OPS-01,must,hosting,review,Operate with zero required spend,Check free plan and no billable bindings before release
+OPS-01,must,hosting,tested,Operate with zero required spend,Check free plan and no billable bindings before release
 OPS-02,must,backup,tested,Restore a complete snapshot into an empty test database,Compare sorted records after restore
 OPS-03,must,identity,tested,Preserve authorship across changes to roster order,Reorder fixture and compare exported attribution
 OPS-04,must,admin,tested,Let the owner swap two future selectors without editing source,Swap weeks 7 and 8 and verify authorization
