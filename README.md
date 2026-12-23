@@ -22,7 +22,9 @@ At the counter, the selector or owner can **Add album** and upload a sleeve. Oth
 
 Reaction, album and cover editors open as native dialogs in the same midnight-and-amber bar frame. **Write a reaction** goes straight to the focused reaction field. A failed save keeps entered text in place for retry, saving ignores duplicate submits, and Cancel, Escape or a successful re-render restores focus to the relevant bar action.
 
-Open **Menu** to see the signed-in account and club, switch clubs, exit or open **Full controls ↗** with the same session for Archive, exports, membership, key management and recovery. The original app at `/` and the existing member and campaign API are unchanged. See [Bar interface](docs/bar-interface.md) for layout and interaction guidance. The interior uses the static approved painting.
+Open **Menu** to see the signed-in account and club, switch clubs, exit or open **Full controls ↗** with the same session for Archive, exports, membership, key management and recovery. The full app remains at `/` and the member and campaign API is unchanged. See [Bar interface](docs/bar-interface.md) for layout and interaction guidance. The interior uses the static approved painting.
+
+Both the full app and the bar share the same club and week selection rules. An available `?club=` id opens even when that club is upcoming or past; otherwise an active club opens, then the first joined club. The view snaps to the current or nearest earlier visible week, otherwise the first visible week, and never falls back to a hidden week when none are visible.
 
 ## iPhone Home Screen demo
 

@@ -145,6 +145,17 @@ test('VIS-12 reaction dialogs carry the bar design and open for writing in one a
     assert.equal(await evaluate("document.querySelector('#form-title').textContent"), 'What stayed with you?')
     assert.equal(await evaluate("document.querySelector('#form-eyebrow').textContent"), 'On Blue Hour')
 
+    // The previous close event can arrive after the next editor opens.
+    assert.equal(await evaluate(`new Promise(resolve => {
+      const dialog = document.querySelector('#form-card')
+      dialog.addEventListener('close', () => resolve(dialog.open &&
+        document.querySelector('#reaction-field')?.value === 'Second draft'), {once:true})
+      document.querySelector('#form-cancel').click()
+      document.querySelector('#write-review').click()
+      document.querySelector('#reaction-field').value = 'Second draft'
+    })`), true, 'late close keeps the reopened editor and its contents')
+    await evaluate("document.querySelector('#reaction-field').value = ''")
+
     const fields = await evaluate(`(()=>{
       const reaction = document.querySelector('#reaction-field')
       const track = document.querySelector('#track-field')

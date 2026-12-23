@@ -2,14 +2,22 @@
 
 Last updated: 2026-12-23
 Repository: Album Club
-Branch: codex/bar-integration
-Last known-good commit: 35e4ebb (VIS-03)
+Branch: codex/bar-03-week-rules
+Last known-good commit: 5ee387a (VIS-12 and VIS-17)
 
 ## Current Objective
-VIS-12 and VIS-17 · Integrate accessible reaction and album dialogs with
-motion preferences and missing-art fallback. Defer printing at owner request.
+VIS-13 · Both views choose the same joined club and visible week.
+UX-01 · Verify three returning-member phone reactions within 30 seconds.
 
 ## Verified State
+VIS-13 · On 7468a99 all 54 tests passed, including five navigation and
+offline preview checks. Both views honor a requested joined club and
+avoid selecting hidden weeks. A club with no visible weeks shows a
+message and stays unselected for the week. Reviewed Chrome captures
+at 375 and 1280 px for the bar, dialogs, motion and missing artwork.
+The regenerated Preview.html matched the sample used for the timer
+before adding the timing controls.
+
 VIS-03 · Chrome at 375×812 and 1280×800 checked the face and counter against
 the actual painted coordinates, sleeve and action visibility, both empty
 roles, missing link and cover fallback, notes count and keyboard return,
@@ -230,6 +238,19 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- VIS-01 · Wait for both animated choices to finish before rechecking the
+  44 px minimum. Limit parallel test files to two after three simultaneous
+  Chrome launches timed out in CI. All existing assertions remain enabled.
+- VIS-12 · Reproduced a late close event clearing a newly reopened editor.
+  Ignore the previous close while the shared dialog is open again. The
+  regression check cancels, immediately reopens and verifies the new draft.
+- VIS-17 · A CI run read documentElement before Chrome created it during
+  navigation. The first-paint check now identifies the new page and waits
+  for the root and cloth before inspecting motion with the module blocked.
+- UX-01 · The tester reported 5.86 s, 5.45 s and 8.41 s on the timed
+  Blue Hour sample from 9eb46d5. All three were under 30 seconds.
+  This verifies the returning-member flow only. The new bar still needs
+  a physical Safari keyboard and layout review.
 - VIS-12 and VIS-17 · 42 baseline tests, 12 focused browser checks and all
   49 integration tests passed. Reviewed fictional Chrome captures at 375 and
   1280 px on the code in 27f162b. Failed saves retained text, short dialogs
@@ -279,8 +300,6 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 ## Active Problems
 Blocked IDs: OPS-01
 
-PR #29 (VIS-13) stays separate. It changes the full app and needs three
-fresh physical iPhone reaction trials for UX-01 on the updated code.
 PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
 priority than the offline recap.
 

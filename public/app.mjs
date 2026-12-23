@@ -1,4 +1,4 @@
-import {current,date,csv,rows,selector,themeFor,weeksFor,lineupFor} from './data.mjs'
+import {current,date,csv,rows,selector,themeFor,weeksFor,lineupFor,clubPhase,requestedClubId,chooseClub,visibleWeek} from './data.mjs'
 const $=s=>document.querySelector(s)
 const main=$('main'),dialog=$('dialog'),form=$('form')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -6,15 +6,9 @@ const num=w=>String(w).padStart(2,'0')
 let key=localStorage.clubKey||'',club,w=current()
 let listing,campaignId
 const headers=()=>({Authorization:'Bearer '+key,'X-Campaign':String(campaignId??1)})
-function phase(c){
- const today=new Date().toLocaleDateString('sv-SE')
- return today<c.start?'Upcoming':today>=date(c.weeks+1,c)?'Past':'Active'
-}
 async function enter(){
  listing=await api('campaigns')
- const options=listing.campaigns
- const requested=Number(new URL(location.href).searchParams.get('club'))
- campaignId=(options.find(c=>c.id===requested)??options.find(c=>phase(c)==='Active')??options.at(0))?.id
+ campaignId=chooseClub(listing.campaigns,requestedClubId(location.href))?.id
  club=campaignId?await api():null
  w=current(new Date(),club)
  renderClubs()
@@ -211,7 +205,7 @@ function renderClubs(){
   <small aria-hidden="true">My clubs</small>
   <span class="clubName" aria-hidden="true">${esc(selected.name)}</span>
   <select id="switch" aria-label="My clubs">${listing.campaigns.map(c=>
-   `<option value="${c.id}" ${c===selected?'selected':''}>${esc(c.name)} · ${phase(c)} · ${c.start} · #${c.id}</option>`).join('')}</select>
+   `<option value="${c.id}" ${c===selected?'selected':''}>${esc(c.name)} · ${clubPhase(c)} · ${c.start} · #${c.id}</option>`).join('')}</select>
  </label>`:''
  if(selected)$('#switch').onchange=e=>location.assign('?club='+e.target.value)
  if(!listing.directory)return
@@ -359,9 +353,17 @@ function show(){
   main.textContent='Your key is ready. Your clubs will appear here once the owner includes you.'
   return
  }
- if(club&&!weeksFor(club).includes(w)){
+ if(club){
   const allowed=weeksFor(club)
-  w=allowed.filter(n=>n<=w).at(-1)??allowed[0]
+  if(!allowed.length){
+   w=null
+   $('#account').textContent=club.members[club.me]+' / Exit'
+   $('#now').ariaCurrent='false'
+   $('#archive').ariaCurrent='false'
+   main.textContent='No weeks in this club are visible to your key yet.'
+   return
+  }
+  if(!allowed.includes(w))w=visibleWeek(club,w)
  }
  $('#account').textContent=club?club.members[club.me]+' / Exit':'Member key'
  $('#now').ariaCurrent=String(w===current(new Date(),club))

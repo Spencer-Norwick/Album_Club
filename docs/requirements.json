@@ -1000,6 +1000,53 @@
         }
       ],
       "legacy": {"status": "tested"}
+    },
+    {
+      "id": "VIS-13",
+      "title": "Shared club and week selection rules",
+      "requirement": "Share pure club phase, requested/active club fallback and visible-week selection rules between the full app and listening bar without falling back to a hidden week",
+      "verification": "Run both-caller characterization and pure-rule tests across phase, request, fallback, gap and zero-week cases, and execute the generated standalone preview offline",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 35,
+      "dependencies": [],
+      "decisions": ["Zero visible weeks yields no selected week in both views. Automatically skipping to another joined club or changing the empty/error presentation is left as a product decision."],
+      "paths": ["public/data.mjs", "public/app.mjs", "public/prototype.mjs", "preview.mjs", "tests/bar-week-rules.test.mjs", "docs/architecture.md", "README.md"],
+      "implementation": ["public/data.mjs", "public/app.mjs", "public/prototype.mjs"],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "VIS-13.clubs",
+          "method": "automated",
+          "expect": "Both callers and shared pure helpers classify local-date phase at the start and Monday-after-last-week boundaries, prefer an available requested club even when upcoming or past, otherwise prefer the first active club and then the first joined club, and select no club when the list is empty.",
+          "tests": [
+            {"file": "tests/bar-week-rules.test.mjs", "name": "VIS-13 shared helpers implement the common phase, requested-club and week decisions"},
+            {"file": "tests/bar-week-rules.test.mjs", "name": "VIS-13 club phase boundaries and requested or fallback choices match in both callers"}
+          ]
+        },
+        {
+          "key": "VIS-13.weeks",
+          "method": "automated",
+          "expect": "Both callers and shared pure helpers select the current week when visible or the greatest visible week before it, otherwise the first visible week; boundaries and gaps never select a hidden week, missing visibleWeeks uses the full schedule, and zero visible weeks yields no week with a safe no-access state instead of week 1.",
+          "tests": [
+            {"file": "tests/bar-week-rules.test.mjs", "name": "VIS-13 shared helpers implement the common phase, requested-club and week decisions"},
+            {"file": "tests/bar-week-rules.test.mjs", "name": "VIS-13 visible-week selection matches across boundaries and gaps in both callers"},
+            {"file": "tests/bar-week-rules.test.mjs", "name": "VIS-13 zero visible weeks never fall back to a hidden week in either caller"}
+          ]
+        },
+        {
+          "key": "VIS-13.preview",
+          "method": "automated",
+          "expect": "The generated standalone Preview.html inlines its assets and code, contains no credentials or storage, renders the fictional demo in an offline VM, and makes no network requests.",
+          "tests": [
+            {"file": "tests/bar-week-rules.test.mjs", "name": "VIS-13 Preview.html runs offline without credentials or network dependencies"}
+          ]
+        }
+      ],
+      "legacy": {"status": "tested"}
     }
   ]
 }

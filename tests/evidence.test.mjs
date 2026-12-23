@@ -62,7 +62,7 @@ const run = (events, {root=process.cwd(), success=true}={}) => ingest([...events
 test('MAP-02 migrate the ledger and preserve fields, statuses and filters', ()=>{
   const registry = loadRegistry(process.cwd())
   assert.equal(registry.version, 1)
-  assert.equal(registry.items.length, 34)
+  assert.equal(registry.items.length, 35)
   const rows = legacyRows(registry, {items:registry.items.map(entry=>({id:entry.id, status:entry.legacy.status}))})
   const csv = readFileSync('docs/requirements.csv', 'utf8')
   assert.equal(serialize(rows), csv)

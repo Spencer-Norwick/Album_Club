@@ -1,11 +1,11 @@
 {
   "requirement": "UX-01",
   "criterion": "UX-01.reaction-time",
-  "revision": "5f256cdeceff45f26101e2261c257e37e1b42838",
-  "procedure": "Time three returning-member trials from opening the demo to saving a short reaction using + React and Save. The flow requires no row selection or rating. Reset the demo between trials using Alex / Demo.",
-  "environment": "Physical iPhone running the refreshed fictional Blue Hour demo over local Wi-Fi.",
+  "revision": "9eb46d5c5a002f8e502b2e50d87cfce55bf939eb",
+  "procedure": "Open each fresh Blue Hour trial, tap + React, type a short reaction and save. The timer runs from navigation to the saved note appearing. No row selection or rating is required.",
+  "environment": "User-reported phone trials on the hosted fictional sample at /Album_Club/phone/timing/ (Pages revision d387c21725efb9983733b49096811cbdb552af2b).",
   "outcome": "pass",
-  "date": "2026-12-22",
-  "evidence": "The tester reported all three trials under 30 seconds after the shared UI changes. Trial 1, trial 2 and trial 3 were each under 30 seconds. No exact times were supplied.",
-  "digest": "f46dce4054b351bac5e28767dcdddb2b74ae9a1198b4b5b2a3e564d2d05c8c68"
+  "date": "2026-12-23",
+  "evidence": "Trial 1 took 5.86 s, trial 2 took 5.45 s and trial 3 took 8.41 s. All three saved within 30 seconds.",
+  "digest": "7b6e802f9663f25e02ee93df48da547aa61f9940422c568c8dd7bcb40cab754b"
 }
