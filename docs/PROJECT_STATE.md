@@ -260,13 +260,18 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
-- VIS-14 (Chat 06) · Baseline 49/49 on Node 26.9.0. The focused
-  tests/bar-previous.test.mjs passed 3/3 as owner and listener across normal,
-  first-week, missing-pick, missing-cover, membership-gap, club-switch,
+- VIS-14 (Chat 06) · Initial 5ee387a baseline 49/49 on Node 26.9.0. After
+  rebasing onto 340f9f2 (VIS-13), `node tools/run-tests.mjs` passed all 57
+  tests, including the three focused VIS-14 cases and five VIS-13 checks.
+  Focused tests/bar-previous.test.mjs passed 3/3 as owner and listener across
+  normal, first-week, missing-pick, missing-cover, membership-gap, club-switch,
   keyboard/focus and long-content cases at 375 and 1280 px. Visually inspected
-  temporary fictional captures for the resting Bar and normal and long
-  previous dialogs; regenerated Preview.html. Full final checks and ledger
-  evidence refresh follow in the handoff commit.
+  fictional captures for the resting Bar and normal and long previous dialogs;
+  recorded docs/evidence/vis-14-previous.json, refreshed VIS-03, VIS-12 and
+  VIS-17 evidence after repeating their screenshot reviews, and regenerated
+  Preview.html. `node tools/evidence.mjs validate`, `node check.mjs`,
+  `node project.mjs build`, `node project.mjs check` and `node project.mjs next`
+  passed. Physical Safari and human usability review remain outstanding.
 - VIS-01 · Wait for both animated choices to finish before rechecking the
   44 px minimum. Limit parallel test files to two after three simultaneous
   Chrome launches timed out in CI. All existing assertions remain enabled.

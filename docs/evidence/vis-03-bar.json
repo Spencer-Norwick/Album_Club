@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "7468a99c384dfa89ea81e48980ba764fed9b9380",
-  "procedure": "Ran tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR set. Visually compared the empty selector and waiting listener, uploaded Blue Hour, saved reaction, expanded long selection note and end of Club notes at 375×812 and 1280×800. Also inspected the 375×667 saved view. All 21 new bar captures matched the visually reviewed 2b7ede6 set byte for byte.",
+  "revision": "9975ba8ef37eaccf9a14bb942250fa7fb5793d31",
+  "procedure": "Repeated tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR set after the VIS-14 Bar changes. Inspected the regenerated 375×812 and 1280×800 saved record, the 375×812 end of the expanded long record and the 1280×800 end of Club notes; the same suite rechecked the empty selector, waiting listener and 375×667 saved view.",
   "environment": "Headless Chrome on macOS, CSS pixel emulation with fictional records and the in-memory demo API. Agent screenshot review only. Physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "The bartender and counter remained visible above or beside Blue Hour after saving at both widths and on the short phone. The empty states showed the selector action or listener guidance. Long titles wrapped and the end of Club notes showed Closing Track and Back to bar.",
-  "digest": "f6361b7137eff6d93979b2c41f96c790225819b1eda7afb834fc202a6491a932"
+  "evidence": "The bartender and counter remained visible above or beside Blue Hour after saving at both widths, with the motion switch and Menu clear of the face. Long titles and notes wrapped to their end controls without horizontal overflow, and the desktop notes ended with Closing Track and a visible Back to bar. These fixtures have no previous pick, so the new Previous tab stayed absent.",
+  "digest": "82a717f38d331c31890dc2f3eb796f0b7cd0f50c7d49857305f12d38c801acb6"
 }

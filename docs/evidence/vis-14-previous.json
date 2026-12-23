@@ -1,0 +1,11 @@
+{
+  "requirement": "VIS-14",
+  "criterion": "VIS-14.view",
+  "revision": "9975ba8ef37eaccf9a14bb942250fa7fb5793d31",
+  "procedure": "Ran tests/bar-previous.test.mjs with BAR_PREVIOUS_SCREENSHOT_DIR set to a temporary directory. Inspected fictional 375×812 and 1280×800 captures for the resting Bar, the normal previous record with attributed notes, and the long previous title, theme, selector note and reviews at the top and end of the scrolling dialog.",
+  "environment": "Headless Chrome on macOS with CSS pixel emulation, approved fictional artwork and the in-memory demo API. Agent screenshot and DOM review only. Physical Safari and human usability review remain outstanding.",
+  "outcome": "pass",
+  "date": "2026-12-23",
+  "evidence": "At both widths the compact Previous tab stayed opposite the week tab without covering the bartender, counter, current record or actions. Normal High Country details and two attributed notes fit cleanly with a gold Listen action. The long title, artist, theme, note, reactions and track wrapped inside the double-edged dialog; Back to this week stayed visible and focusable while the end showed the final track. Missing-cover, gap and switch checks showed no broken artwork or stale club content.",
+  "digest": "2a5971e02f72273186fdf3d33f5e59fff7d549c6f74f50fa4658332eb43580f6"
+}

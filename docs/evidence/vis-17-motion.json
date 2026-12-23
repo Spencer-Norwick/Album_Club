@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "7468a99c384dfa89ea81e48980ba764fed9b9380",
-  "procedure": "Ran tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set, then inspected the temporary 375×812 and 1280×800 captures for normal, OS-reduced, manual-reduced, write-failure and failed exterior, noren and interior artwork states. Compared the new captures against the reviewed 2b7ede6 set and inspected changed images.",
+  "revision": "9975ba8ef37eaccf9a14bb942250fa7fb5793d31",
+  "procedure": "Repeated tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set after the VIS-14 Bar changes. Inspected the regenerated manual-reduced Bar at 375×812 and failed-art Bar at 1280×800; the same suite rechecked normal, OS-reduced, preference-write-failure and failed exterior and noren states.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation and fictional records. Agent screenshot and DOM review only; physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "The exterior control and bar switch stayed clear of the dialogue and Menu. Reduced mode showed immediate choices. The dark gradient preserved Enter and Add album when the scene images failed. The write-failure view still showed the reduced setting.",
-  "digest": "f0e4832259737b91f8c2397402b9b428eb5fbb637efba97f504a90fb1d6b5fe1"
+  "evidence": "The motion switch stayed clear of Menu and the painting, the reduced empty Bar kept Add album visible, and missing artwork used the dark gradient with no broken image. Preference write failure still applied reduced motion for the visit, and the new Previous control appears only when a preceding pick exists.",
+  "digest": "81882a606040bcc1705a85123ad2f7d58589094b4e60fded3e960bd22ae08831"
 }
