@@ -82,6 +82,8 @@ export async function launchChrome(){
     chrome.kill()
    })
   }
+  // A Chrome child can retain the inherited stderr pipe after the browser exits.
+  chrome?.stderr?.destroy()
   try{rmSync(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100})}catch{}
  }
  try{
@@ -121,6 +123,8 @@ export async function launchChrome(){
   const {targetId}=await sendRaw('Target.createTarget',{url:'about:blank'})
   const {sessionId}=await sendRaw('Target.attachToTarget',{targetId,flatten:true})
   const send=(method,params={})=>sendRaw(method,params,sessionId)
+  // Chrome also starts a blank tab. Exercise keyboard and frame callbacks on the test tab.
+  await send('Page.bringToFront')
   const evaluate=async expression=>{
    const result=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true})
    if(result.exceptionDetails)throw Error(JSON.stringify(result.exceptionDetails))

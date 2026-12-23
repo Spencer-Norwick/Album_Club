@@ -588,7 +588,6 @@ function renderBar() {
       previousDialogNode.showModal()
       previousDialogNode.scrollTop = 0
       hydratePreviousCover(club, earlier.pick.week)
-      focusSoon('#back-to-current')
     }
     $('#back-to-current').onclick = () => previousDialogNode.close()
     previousDialogNode.addEventListener('close', () => {
