@@ -87,7 +87,13 @@ test('VIS-15 switches protect drafts and preserve joined club and visible return
     await waitFor("document.querySelector('#album-title')?.textContent.includes('Last Light')", 'Bar record')
     assert.equal(await evaluate("new URL(location.href).searchParams.get('club')"), String(id))
     assert.equal(await evaluate("JSON.stringify(localStorage).includes('draft text') || location.href.includes('draft')"), false)
-    await click('#write-review')
+    assert.equal(await evaluate(`(async()=>{
+      document.querySelector('#write-review').click()
+      const control=document.querySelector('#card-form [data-switch]')
+      control.focus()
+      await new Promise(requestAnimationFrame)
+      return document.activeElement===control
+    })()`), true, 'opening a dialog must not pull focus back from Switch view')
     await evaluate("document.querySelector('#reaction-field').value='Bar draft'; window.confirm=()=>false")
     await click('#card-form [data-switch]')
     assert.equal(await evaluate("document.querySelector('#reaction-field').value"), 'Bar draft')

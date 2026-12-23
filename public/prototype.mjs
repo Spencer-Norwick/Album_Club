@@ -615,7 +615,7 @@ function openForm({title, eyebrow, submitLabel, fields, onSubmit, afterSuccess})
   returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
   dialog.showModal()
   const first = dialog.querySelector('input:not([type="file"]), textarea, select, input[type="file"]')
-  window.requestAnimationFrame(() => first?.focus())
+  first?.focus()
 }
 
 form.onsubmit = async event => {
