@@ -650,6 +650,8 @@ dialog.addEventListener('cancel', event => {
   if (formSubmitting) event.preventDefault()
 })
 dialog.addEventListener('close', () => {
+  // A queued close may belong to the previous use of this shared dialog.
+  if (dialog.open) return
   const successTarget = formAfterSuccess ? $(formAfterSuccess) : null
   $('#form-fields').replaceChildren()
   $('#form-error').textContent = ''

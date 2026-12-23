@@ -238,6 +238,9 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- VIS-12 · Reproduced a late close event clearing a newly reopened editor.
+  Ignore the previous close while the shared dialog is open again. The
+  regression check cancels, immediately reopens and verifies the new draft.
 - VIS-17 · A CI run read documentElement before Chrome created it during
   navigation. The first-paint check now identifies the new page and waits
   for the root and cloth before inspecting motion with the module blocked.
