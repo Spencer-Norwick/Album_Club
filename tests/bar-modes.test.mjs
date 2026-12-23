@@ -47,6 +47,7 @@ async function fixture(t, width = 375) {
 test('VIS-15 direct views, preference, sign-out and script-free escape', {skip:skipWithoutChrome}, async t => {
   const {go, click, switchView, view, send, evaluate, waitFor, origin} = await fixture(t)
   await go('/')
+  await waitFor("Boolean(document.querySelector('#knock'))", 'bar interactive')
   await view('#switch-simple', 'default')
   assert.equal(await evaluate('location.pathname'), '/')
   await switchView('#switch-simple')
@@ -261,6 +262,7 @@ test('VIS-18 root serves the listening bar with in-UI Simple access', {skip:skip
   for (const width of [375,1280]) {
     const {go, switchView, view, send, evaluate, waitFor, origin} = await fixture(t, width)
     await go('/')
+    await waitFor("Boolean(document.querySelector('#knock'))", 'bar interactive')
     await view('#switch-simple', 'root bar')
     assert.equal(await evaluate('location.pathname'), '/')
     assert.match(await evaluate('document.title'), /listening bar/i)
