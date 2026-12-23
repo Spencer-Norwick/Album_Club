@@ -238,6 +238,9 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- VIS-01 · Wait for both animated choices to finish before rechecking the
+  44 px minimum. Limit parallel test files to two after three simultaneous
+  Chrome launches timed out in CI. All existing assertions remain enabled.
 - VIS-12 · Reproduced a late close event clearing a newly reopened editor.
   Ignore the previous close while the shared dialog is open again. The
   regression check cancels, immediately reopens and verifies the new draft.

@@ -119,6 +119,10 @@ test('VIS-01 exterior dialogue asks for a key and supports yes, no, mistakes and
     await evaluate("document.querySelector('#knock').click()")
     await waitFor("Boolean(document.querySelector('#has-key'))", 'bartender question')
     await waitFor("document.querySelector('#has-key').getBoundingClientRect().height >= 44 && document.querySelector('#no-key').getBoundingClientRect().height >= 44", 'bartender choices visible')
+    // A choice can briefly measure 44px before the stepped reveal finishes.
+    await waitFor(`['#has-key', '#no-key'].every(id =>
+      document.querySelector(id).getAnimations().every(animation => animation.playState === 'finished'))`,
+      'both bartender choices have finished unfolding')
     await capture(browser, 'question-375')
     const question = await evaluate("document.querySelector('.dialogue-box').innerText.replace(/\\s+/g, ' ').trim()")
     assert.match(question, /Bartender/i)
