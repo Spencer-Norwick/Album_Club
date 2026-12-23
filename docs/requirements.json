@@ -532,6 +532,52 @@
       "legacy": {"status": "open"}
     },
     {
+      "id": "WRAP-02",
+      "title": "Twelve-week wrapped showcase",
+      "requirement": "Demo a filled twelve-week club through an in-app wrapped story with animated data and a scroll-linked sleeve wall",
+      "verification": "Automated data, route and headless-Chrome checks at 375 and 1280 px plus reduced-motion review",
+      "capability": "Future projects",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 39,
+      "dependencies": [],
+      "decisions": [
+        "Real canonical album metadata and cover art are used at the project owner's direction for the fictional Lantern Room demo; listeners, notes and reactions are fictional. Cover rights and public-distribution scope are recorded in docs/wrapped-showcase.md.",
+        "The Wrapped page is served at /wrapped alongside the alpha app but leaves the existing Bar and Simple HTML, CSS and JS untouched while launch-readiness work is active. Direct URL handoff is sufficient for the live demo; an in-app menu link can follow integration."
+      ],
+      "paths": ["docs/wrapped-showcase.md", "public/wrapped.html", "public/wrapped.css", "public/wrapped.mjs", "public/wrapped-data.mjs", "worker.mjs", "local.mjs", "tests/wrapped.test.mjs"],
+      "implementation": ["public/wrapped.html", "public/wrapped.css", "public/wrapped.mjs", "public/wrapped-data.mjs", "worker.mjs", "local.mjs"],
+      "inputs": ["public/wrapped-data.mjs", "public/wrapped.html", "public/wrapped.css", "public/wrapped.mjs", "docs/wrapped-showcase.md"],
+      "criteria": [
+        {
+          "key": "WRAP-02.data",
+          "method": "automated",
+          "expect": "The showcase fills twelve real-album weeks with four fictional listeners, forty-eight attributed reactions, three themes and twelve local JPEG covers, and derives honest unanimous, four-way-split, top-track, peak-word and longest-reaction metrics.",
+          "tests": [{"file": "tests/wrapped.test.mjs", "name": "WRAP-02 demo data fills twelve real albums with four fictional listeners and honest metrics"}]
+        },
+        {
+          "key": "WRAP-02.entry",
+          "method": "automated",
+          "expect": "The Worker and local server route /wrapped to the static wrapped page, which links back to the club and Simple without touching the club API, D1 or existing Bar/Simple UI.",
+          "tests": [{"file": "tests/wrapped.test.mjs", "name": "WRAP-02 alpha app routes to the wrapped showcase"}]
+        },
+        {
+          "key": "WRAP-02.story",
+          "method": "automated",
+          "expect": "At 375 and 1280 px the story animates its charts, streams the twelve sleeves and settles them into a complete overhead grid, opens a sleeve's four reactions, and keeps content inside the viewport.",
+          "tests": [{"file": "tests/wrapped.test.mjs", "name": "WRAP-02 wrapped story animates its data, sleeve wall and album dialog at 375 and 1280 px"}]
+        },
+        {
+          "key": "WRAP-02.motion",
+          "method": "automated",
+          "expect": "With reduced motion requested, the scroll track becomes a complete static sleeve grid with all content immediately visible and transforms disabled.",
+          "tests": [{"file": "tests/wrapped.test.mjs", "name": "WRAP-02 reduced motion reveals a complete static sleeve grid and all content"}]
+        }
+      ]
+    },
+    {
       "id": "ART-01",
       "title": "Authenticated 800px JPEG covers",
       "requirement": "Store only authenticated 800px square JPEG covers up to 400 KiB",

@@ -11,7 +11,7 @@ export function local(path=':memory:'){
 }
 if(import.meta.main){
  const env=local('demo.sqlite')
- const types={html:'text/html',css:'text/css',mjs:'text/javascript',png:'image/png',webmanifest:'application/manifest+json',jpg:'image/jpeg'}
+ const types={html:'text/html',css:'text/css',mjs:'text/javascript',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json',jpg:'image/jpeg'}
  createServer(async(req,res)=>{
  try{
  const url=new URL(req.url,'http://localhost')
@@ -29,8 +29,9 @@ if(import.meta.main){
   if(url.pathname==='/prototype.html'){res.writeHead(302,{Location:'/'+url.search});res.end();return}
  }
  if(url.pathname==='/simple.html'){res.writeHead(307,{Location:'/simple'+url.search});res.end();return}
+ if(url.pathname==='/wrapped'){res.writeHead(307,{Location:'/wrapped.html'+url.search});res.end();return}
  const file=url.pathname==='/'?'prototype.html':url.pathname==='/simple'?'index.html':url.pathname.slice(1)
- if(!/^[\w.-]+$/.test(file))throw Error()
+ if(!/^[\w./-]+$/.test(file)||file.includes('..'))throw Error()
  const data=readFileSync('public/'+file)
  res.setHeader('Content-Type',types[file.split('.').pop()]||'text/plain');res.end(data)
  }catch{res.writeHead(404);res.end()}

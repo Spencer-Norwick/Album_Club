@@ -22,7 +22,7 @@ export const skipWithoutChrome=chromePath?false:'Chrome not found; set CHROME_PA
 
 export async function startAlbumClub(){
  const root=fileURLToPath(new URL('../',import.meta.url))
- const types={html:'text/html',css:'text/css',mjs:'text/javascript',png:'image/png',webmanifest:'application/manifest+json',jpg:'image/jpeg'}
+ const types={html:'text/html',css:'text/css',mjs:'text/javascript',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json',jpg:'image/jpeg'}
  const env=local(':memory:')
  const server=createServer(async(req,res)=>{
   try{
@@ -55,8 +55,13 @@ export async function startAlbumClub(){
     res.end()
     return
    }
+   if(url.pathname==='/wrapped'){
+    res.writeHead(307,{Location:'/wrapped.html'+url.search})
+    res.end()
+    return
+   }
    const file=url.pathname==='/'?'prototype.html':url.pathname==='/simple'?'index.html':url.pathname.slice(1)
-   if(!/^[\w.-]+$/.test(file))throw Error('Invalid asset path')
+   if(!/^[\w./-]+$/.test(file)||file.includes('..'))throw Error('Invalid asset path')
    res.writeHead(200,{'Content-Type':types[file.split('.').pop()]||'text/plain'})
    res.end(readFileSync(root+'public/'+file))
   }catch(error){

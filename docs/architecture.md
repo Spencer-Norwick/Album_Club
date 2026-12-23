@@ -30,6 +30,36 @@ GET /api/club returns version 2, viewer index, display names, picks, reviews and
 
 `public/prototype.html` remains the static shell for the approved painterly pixel-art listening bar, and `public/index.html` remains the static Simple journal used by the standalone preview and iPhone demo. Production maps `/` to the Bar through `worker.mjs`, using Cloudflare's `run_worker_first`, while `/simple` maps to `index.html`; `local.mjs` and the browser test server mirror that map so dev and production routes agree. The exterior landing fills the viewport using `public/prototype-exterior-base.png` with `public/prototype-noren.png` aligned as a separate cloth layer, CSS rain and puddle motion, and a floating game-style dialogue box that calls the existing member API. The interior uses `public/prototype-interior.png` and calls `/api/campaigns`, `/api/club`, `/api/pick`, `/api/review` and `/api/cover/{week}`. Both views share the member bearer key and `clubKey` local-storage entry, so a signed-in member can move between `/` and `/simple` without a second sign-in. The shells remain isolated: `prototype.mjs`, `prototype.css` and `prototype-runtime.mjs` serve the bar, while `app.mjs` and `style.css` serve Simple. No new Worker API routes, tables or third-party services are introduced.
 
+## Wrapped showcase · WRAP-02
+
+`public/wrapped.html` is a static, read-only editorial shell for a fictional
+twelve-week season, `The Lantern Room · 2026`. `public/wrapped-data.mjs` owns
+the four fictional listeners, twelve real-album metadata records, three
+monthly themes, forty-eight attributed fictional reactions and the derived
+recap metrics. `public/wrapped.mjs` renders the wheel, mood map, data charts,
+album dialog and scroll-linked sleeve gallery; `public/wrapped.css` supplies
+the warm-paper/ink/signal-orange visual system and the static grid fallback.
+No API route, D1 table, credential or production record is added or read.
+
+`worker.mjs` maps `/wrapped` to the static `/wrapped.html` asset and
+`local.mjs` redirects it to `/wrapped.html`. The wrapped page links back to
+the club and Simple; it leaves the existing Bar and Simple shells untouched
+while launch-readiness work is active. The gallery uses a tall scroll track and
+positions the sleeves from a single rAF scroll handler: cards pass through
+one at a time, gather into a three-column phone / four-column desktop grid,
+then become a complete overhead view. With `prefers-reduced-motion` or the
+shared `barMotion` preference set to reduced, the track collapses and the
+same records render as a normal static grid; charts and reveals show final
+values immediately. Sleeve selection opens a native dialog with all four
+reactions and prev/next stepping, restoring focus on close.
+
+The records are real canonical albums across hip hop, indie/alternative rock,
+folk, metal and art pop; the four listeners, notes and reactions are invented.
+Official cover artwork was fetched from Apple iTunes and Deezer catalog
+endpoints at the project owner's direction; source and rights notes live in
+`docs/wrapped-showcase.md`. This is demo-only artwork, separate from the
+club's original graphic assets and from private member photos.
+
 ## Switching views · VIS-15 / VIS-18
 
 - `/` always serves Bar through the mapped `public/prototype.html`; `/simple`

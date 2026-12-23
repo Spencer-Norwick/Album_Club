@@ -40,6 +40,7 @@ export default {
    if(path==='/simple')return env.ASSETS.fetch(new Request(new URL('/index.html',url),{method:req.method,headers:req.headers}))
    return env.ASSETS.fetch(new Request(new URL('/prototype.html',url),{method:req.method,headers:req.headers}))
   }
+  if(path==='/wrapped')return env.ASSETS.fetch(new Request(new URL('/wrapped.html',url),{method:req.method,headers:req.headers}))
   if(!path.startsWith('/api/'))return env.ASSETS.fetch(req)
   const original=originalRoster(env.CLUB)
   if(!original)return json({error:'Club not configured'},503)
