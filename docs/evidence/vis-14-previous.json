@@ -1,7 +1,7 @@
 {
   "requirement": "VIS-14",
   "criterion": "VIS-14.view",
-  "revision": "26ef5ce9b450333777d1d7d43c8e27a396a1afc6",
+  "revision": "df8da0abad9a780c2114d4b164a9358f526687bd",
   "procedure": "Ran tests/bar-previous.test.mjs with BAR_PREVIOUS_SCREENSHOT_DIR set to a temporary directory. Inspected fictional 375×812 and 1280×800 captures for the resting Bar, the normal previous record with attributed notes, and the long previous title, theme, selector note and reviews at the top and end of the scrolling dialog.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation, approved fictional artwork and the in-memory demo API. Agent screenshot and DOM review only. Physical Safari and human usability review remain outstanding.",
   "outcome": "pass",

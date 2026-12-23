@@ -1,7 +1,7 @@
 {
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
-  "revision": "26ef5ce9b450333777d1d7d43c8e27a396a1afc6",
+  "revision": "df8da0abad9a780c2114d4b164a9358f526687bd",
   "procedure": "Repeated tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set after the VIS-14 Bar changes. Inspected the regenerated fictional failed reaction edit at 375×812, reaction create at 1280×800, scrolled album actions at 375×480 and saved locked record at 375×812; the same suite rechecked album create/edit and cover replacement at both widths.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation, fictional records and the in-memory demo API. Agent screenshot review only. Real iPhone keyboard behavior and the 30-second human UX-01 trial remain separate outstanding checks.",
   "outcome": "pass",
