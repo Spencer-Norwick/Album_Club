@@ -84,6 +84,7 @@ test('VIS-01 exterior dialogue asks for a key and supports yes, no, mistakes and
     `})
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
     await waitFor("document.querySelector('#knock') && document.querySelector('#app')?.dataset.screen === 'landing'", 'exterior landing')
+    await waitFor("document.querySelector('#scene-art')?.complete && document.querySelector('#noren-cloth')?.complete", "artwork finished loading for exterior landing")
     await new Promise(resolve => setTimeout(resolve, 320))
 
     const landing = await evaluate(`(()=>{
@@ -170,6 +171,7 @@ test('VIS-01 exterior dialogue asks for a key and supports yes, no, mistakes and
     await evaluate(`document.querySelector('#key-input').value = ' A '
       document.querySelector('#key-form').requestSubmit()`)
     await waitFor("document.querySelector('#app')?.dataset.screen === 'bar' && Boolean(document.querySelector('#exit'))", 'valid key enters bar')
+    await waitFor("document.querySelector('#scene-art')?.complete", "artwork finished loading for valid key enters bar")
     assert.equal(await evaluate("localStorage.getItem('clubKey')"), 'A')
     const bar = await evaluate(`(()=>{
       const img = document.querySelector('#scene-art')
@@ -390,6 +392,7 @@ test('VIS-01 exterior dialogue and bar panels fit at 375 and 1280 px with long c
     await setViewport(browser, 375, 812)
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
     await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#app')?.dataset.screen === 'landing'", 'landing for phone')
+    await waitFor("document.querySelector('#scene-art')?.complete", "artwork finished loading for landing for phone")
     await new Promise(resolve => setTimeout(resolve, 320))
     let metrics = await pageMetrics(browser)
     assert.equal(metrics.scene, 'exterior')
@@ -421,6 +424,7 @@ test('VIS-01 exterior dialogue and bar panels fit at 375 and 1280 px with long c
     await evaluate("localStorage.setItem('clubKey','A')")
     await send('Page.navigate', {url: app.origin + '/prototype.html?club=' + campaign.id})
     await waitFor("document.querySelector('#app')?.dataset.screen === 'bar' && document.querySelector('#album-title')?.textContent.includes('UninterruptedSymphony')", 'long-titled bar for phone')
+    await waitFor("document.querySelector('#scene-art')?.complete", "artwork finished loading for long-titled bar for phone")
     metrics = await pageMetrics(browser)
     assert.equal(metrics.scene, 'interior')
     assert.equal(metrics.sceneSrc, '/prototype-interior.png')
@@ -509,6 +513,7 @@ test('VIS-02 immersive landing animates rain and noren, reveals choices sequenti
     await setViewport(browser, 375, 812)
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
     await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#noren-cloth')?.complete && document.querySelectorAll('.rain-drop').length === 28", 'immersive landing ready')
+    await waitFor("document.querySelector('#scene-art')?.complete", "artwork finished loading for immersive landing ready")
 
     const motion = await evaluate(`(async()=>{
       const noren = document.querySelector('#noren-cloth')
