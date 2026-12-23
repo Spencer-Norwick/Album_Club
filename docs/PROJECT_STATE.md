@@ -2,14 +2,35 @@
 
 Last updated: 2026-12-23
 Repository: Album Club
-Branch: main
-Last known-good commit: 5bad609 (VIS-14 and VIS-15 integrated)
+Branch: codex/alpha-launch-ops-01
+Last known-good commit: b642ef0 (VIS-14 and VIS-15 integrated)
 
 ## Current Objective
-Integrated Bar and Simple flows are verified on a physical iPhone. Resolve
-the remaining release hosting check and take the next approved work item.
+The zero-spend hosting gate is verified and the production alpha Worker is
+deployed. Complete the owner's first album pick and hand off keys for live
+alpha use and feedback.
 
 ## Verified State
+OPS-01 · On 2026-12-23 the target Cloudflare account had no Workers Paid
+subscription, and Album Club declared no billable bindings or services. The
+account also carries a pre-existing unrelated R2 Paid pay-as-you-go
+subscription and bucket for another site; no Album Club Worker or config uses
+R2. Deployed staging and preview versions bound only ASSETS, the CLUB secret
+and album-club-dev, and the new production Worker bound only ASSETS, the CLUB
+secret and the isolated album-club-prod database matching wrangler.jsonc.
+The empty legacy production database was backed up locally and migrated with
+schema.sql to one seed campaign, `Album Club 2027`, with 52 weeks and zero
+picks or reviews. The main build b642ef0 was deployed as
+`https://album-club-production.norwick-spencer.workers.dev`. Live read checks
+returned 401 without a key and role-correct 200 responses for owner and
+listener reads; all checked assets returned 200; headless Chrome rendered the
+signed-in bar at 375 and 1280 px with no horizontal overflow or clipped
+controls. See docs/evidence/ops-01-hosting.json. Production write payloads
+were not seeded during verification; write paths remain covered by the
+62-test suite. Owner key material is stored only in ignored, restricted
+private/production/CLUB.json; listener slots 1 and 2 are placeholders until
+named keys are issued.
+
 VIS-14 / VIS-15 · On 2026-12-23 the owner reviewed the merged 5bad609 build
 on a physical iPhone in Safari through a temporary HTTPS preview with the
 fictional Lantern Room Club. The owner reported all six review checks passed:
@@ -373,16 +394,16 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 - No UI files changed, so Preview.html was not regenerated.
 
 ## Active Problems
-Blocked IDs: OPS-01
+Blocked IDs: none
 
 PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
 priority than the offline recap.
 
-OPS-01 requires access to the target Cloudflare account to confirm Workers Free,
-deployed bindings and expected usage against README.md. The local configuration
-passes. The staging schema was upgraded and both staging and a branch preview used
-the dev database. The separate production Worker binding remains unverified.
-Physical Safari showed broken art before the fix. Confirm the repaired cover on device.
+Production has not yet received a real owner pick or member reaction through
+the browser. The owner should sign in, add the first album, and exercise one
+named listener handoff before inviting the alpha group. No test campaign or
+sample pick was left in production. Confirm the repaired cover on a physical
+device during alpha use.
 
 Check the new Manage panel, clipboard permission handling and sign-in on
 physical iPhone Safari. The reaction timing trials used the fictional demo.
@@ -401,7 +422,7 @@ flows passed the owner's physical iPhone review through a temporary Safari
 preview; this did not test an installed standalone Bar launch.
 
 ## Decisions and Constraints
-Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
+Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. Deployment and key preparation require explicit owner direction; sending member keys remains a manual owner handoff.
 Edit docs/requirements.json only; regenerate docs/requirements.csv and
 docs/progress.md with node project.mjs build after a full test run. Manual
 results are reviewed JSON records under docs/evidence/; automated passing tests
@@ -411,11 +432,14 @@ stable IDs and metadata only; media.mjs resolves originals from the restricted
 local folder and never relies on public share URLs.
 
 ## Release prerequisites
-Complete the README OPS-01 account and binding checks before release.
-With explicit deployment authorization, back up and reapply schema.sql to a fictional staging database before switching Workers. Verify key changes there and preserve key_state through operational recovery.
+OPS-01 is verified in docs/evidence/ops-01-hosting.json. Production D1 was
+backed up before schema.sql was applied and now matches wrangler.jsonc.
+Verify key changes on staging and preserve key_state through operational
+recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Verify OPS-01 against the target Cloudflare account before release, then take
-WRAP-01 from the approved feature queue. Decide separately whether the Bar
-needs its own installable Home Screen manifest before promoting it.
+Sign in to the production alpha with the owner key, add the first album, issue
+and hand off named listener keys, and collect the first live reaction. Then
+take WRAP-01 from the approved feature queue. Decide separately whether the
+Bar needs its own installable Home Screen manifest before promoting it.

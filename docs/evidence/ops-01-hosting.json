@@ -1,0 +1,11 @@
+{
+  "requirement": "OPS-01",
+  "criterion": "OPS-01.free-plan",
+  "revision": "b642ef0de020ca302134d8dfac4c302ce5da17f1",
+  "procedure": "Confirm Workers Free in the target Cloudflare account, compare deployed staging, preview and production bindings and database IDs with wrangler.jsonc, and record the date and outcome without account details or secrets.",
+  "environment": "Cloudflare Workers and D1 accessed with authenticated Wrangler 4.177.0 on 2026-12-23.",
+  "outcome": "pass",
+  "date": "2026-12-23",
+  "evidence": "No Workers Paid subscription is active. The account has a pre-existing unrelated R2 Paid pay-as-you-go subscription and bucket for another site; Album Club declares no R2 resources and its deployed staging, preview and production versions bind only ASSETS, the CLUB secret and one D1 database each. The staging and preview database matched wrangler.jsonc album-club-dev; the isolated production database matched album-club-prod. The reviewed main build b642ef0 was migrated and deployed as album-club-production. Production read checks returned 401 without a key, 200 for owner and listener reads with role scoping intact, all checked assets returned 200, and headless Chrome rendered the signed-in bar at 375 and 1280 px with no horizontal overflow or clipped controls. Expected alpha usage on these bindings fits the Workers and D1 free allowances and requires no billable service.",
+  "digest": "eb387c907143f1f0a909b6bc4937f619e5e4fdad7cce1c4ad8eb9741c450ba51"
+}
