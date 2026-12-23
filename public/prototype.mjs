@@ -13,7 +13,6 @@ const esc = value => String(value ?? '')
   .replaceAll('"', '&quot;')
 
 const num = week => String(week).padStart(2, '0')
-const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 const state = {
   key: localStorage.getItem('clubKey') || '',
@@ -362,10 +361,8 @@ function renderBar() {
   const theme = themeFor(club, week)
   const iso = date(week, club)
   const stamp = new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'})
-  const month = new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', {month: 'long', timeZone: 'UTC'})
   const viewer = club.members[club.me] || 'member'
   const selectorName = club.members[owner] || 'a club member'
-  const isCurrent = week === current(new Date(), club)
 
   app.dataset.screen = 'bar'
   app.dataset.scene = 'interior'
@@ -373,80 +370,103 @@ function renderBar() {
 
   const campaigns = state.listing?.campaigns || []
   const clubControl = campaigns.length > 1
-    ? `<label class="club-picker"><span class="visually-hidden">Choose a club</span><select id="club-select" aria-label="Choose a club">${campaigns.map(campaign =>
+    ? `<label class="club-picker"><span>Choose a club</span><select id="club-select" aria-label="Choose a club">${campaigns.map(campaign =>
         `<option value="${campaign.id}" ${campaign.id === club.id ? 'selected' : ''}>${esc(campaign.name)}</option>`).join('')}</select></label>`
-    : `<span class="club-pill" title="${esc(club.name)}">${esc(club.name)}</span>`
+    : ''
 
-  const albumActions = [
-    pick?.link ? `<a class="btn primary" id="listen" href="${esc(pick.link)}" target="_blank" rel="noreferrer">Listen ↗</a>` : '',
-    canReact ? `<button type="button" class="btn${pick?.link ? '' : ' primary'}" id="${mine ? 'edit-review' : 'write-review'}">${mine ? 'Edit reaction' : 'Write a reaction'}</button>` : '',
-    canEditAlbum ? `<button type="button" class="btn${pick ? '' : ' primary'}" id="${pick ? 'edit-album' : 'add-album'}">${pick ? 'Edit album' : 'Add album'}</button>` : '',
-    canChangeCover ? '<button type="button" class="btn" id="change-cover">Change cover</button>' : ''
-  ].filter(Boolean).join('')
-
-  const albumBody = pick
-    ? `<p class="selector-line">Selected by <strong>${esc(selectorName)}</strong></p>
-       <h1 id="album-title" tabindex="-1">${esc(pick.title)}</h1>
-       <p class="artist">${esc(pick.artist)}</p>
-       ${pick.note ? `<p class="album-note">${esc(pick.note)}</p>` : ''}
-       <div class="pills">
-         <span class="pill">${esc(month)} theme · ${esc(theme || 'Free choice')}</span>
-       </div>`
-    : `<p class="selector-line">Selected by <strong>${esc(selectorName)}</strong></p>
-       <h1 id="album-title" tabindex="-1">No record on the turntable yet</h1>
-       <p class="artist">The next listen is waiting.</p>
-       <div class="pills">
-         <span class="pill">${esc(month)} theme · ${esc(theme || 'Free choice')}</span>
-       </div>`
-
+  const noteCount = `${reviews.length} ${reviews.length === 1 ? 'note' : 'notes'}`
   const notesBody = reviews.length
-    ? `<div class="notes-scroll" tabindex="0" role="region" aria-label="Club notes"><ul class="notes-list">${reviews.map(reaction => `
+    ? `<ul class="notes-list">${reviews.map(reaction => `
         <li class="note-item">
-          <div class="note-meta"><strong>${esc(club.members[reaction.member] || 'Club member')}</strong>${reaction.member === club.me ? '<span class="you">You</span>' : ''}</div>
+          <div class="note-meta"><strong>${esc(club.members[reaction.member] || 'Club member')}</strong>${reaction.member === club.me ? ' · You' : ''}</div>
           <p class="note-text">${esc(reaction.reaction)}</p>
           ${reaction.track ? `<p class="note-track">Favorite track · ${esc(reaction.track)}</p>` : ''}
-        </li>`).join('')}</ul></div>`
-    : `<p class="empty-notes">No notes yet. Once a record is on, leave a sentence about what stayed with you.</p>`
+        </li>`).join('')}</ul>`
+    : '<p>No notes yet. What stayed with you after the last track?</p>'
+
+  const note = pick?.note ? `<p class="album-note">${esc(pick.note)}</p>` : ''
+  const selectorNote = pick?.note && (pick.note.length > 100 || pick.note.includes('\n'))
+    ? `<details><summary>Selector’s note</summary>${note}</details>`
+    : note
+  const themeLine = `<p class="theme"><span>Theme</span> ${esc(theme || 'Free choice')}</p>`
+  const record = pick
+    ? `<div class="record">
+         <img id="album-cover" src="/club.jpg" alt="Club artwork for this record">
+         <h1 id="album-title" tabindex="-1" class="${pick.title.length > 45 ? 'long-title' : ''}">${esc(pick.title)}</h1>
+         <p class="artist">${esc(pick.artist)}</p>
+         <p class="selector-line">Selected by <strong>${esc(selectorName)}</strong></p>
+         ${themeLine}
+       </div>
+       ${selectorNote}
+       ${pick.link || canReact ? `<div class="record-actions">
+         ${pick.link ? `<a id="listen" href="${esc(pick.link)}" target="_blank" rel="noreferrer">Listen ↗</a>` : ''}
+         ${canReact ? `<button id="${mine ? 'edit-review' : 'write-review'}">${mine ? 'Edit reaction' : 'Write a reaction'}</button>` : ''}
+       </div>` : ''}
+       <div class="record-links">
+         <button id="club-notes" aria-haspopup="dialog">Club notes <span class="note-count">${noteCount}</span> <span aria-hidden="true">▸</span></button>
+         ${canEditAlbum ? '<button id="edit-album">Edit album</button>' : ''}
+         ${canChangeCover ? '<button id="change-cover">Change cover</button>' : ''}
+       </div>`
+    : `<h1 id="album-title" tabindex="-1">No record on the turntable yet</h1>
+       ${themeLine}
+       <p class="waiting">${canManage && owner === club.me
+         ? 'It’s your turn to choose. Add a record for the club.'
+         : `${esc(selectorName)} picks this week. ${canManage ? 'You can add the record as club owner.' : 'Come back here to listen and read the club’s notes once the record is up.'}`}</p>
+       ${canManage ? '<div class="record-actions"><button id="add-album">Add album</button></div>' : ''}`
 
   revokeCover()
   app.innerHTML = `
-    <div class="ambient" aria-hidden="true"></div>
-    <main class="layout">
-      <div class="art-frame">
-        <div class="art-view">
-          <img id="scene-art" class="scene-art" src="/prototype-interior.png" alt="Inside Album Club: a warm wooden listening bar with a bartender polishing a glass, a turntable, record shelves, paper lanterns and rain at the left window.">
+    <main class="bar">
+      <div class="art-view">
+        <div class="room">
+          <img id="scene-art" src="/prototype-interior.png" alt="Inside Album Club: a warm wooden listening bar with a bartender polishing a glass, a turntable, record shelves, paper lanterns and rain at the left window.">
         </div>
       </div>
-      <section class="overlay-column" aria-label="At the bar">
-        <header class="bar-toolbar">
-          <div class="toolbar-brand"><span class="brand-mark">Album Club</span>${clubControl}</div>
-          <div class="toolbar-actions">
-            <button type="button" class="tool-btn" id="exit">Exit</button>
-            <a class="tool-link" id="full-controls" href="/?club=${encodeURIComponent(club.id)}">Full controls ↗</a>
-          </div>
-        </header>
-        <p class="greeting">Welcome back, <strong>${esc(viewer)}</strong>. <span>What can I do for you?</span></p>
-        ${state.notice ? `<p class="notice" role="status">${esc(state.notice)}</p>` : ''}
-        <article class="card album-card" aria-labelledby="album-title">
-          <div class="album-head">
-            <span class="eyebrow">${isCurrent ? 'Tonight at the bar' : 'On the turntable'} · Week ${num(week)}</span>
-            <span class="date">${esc(stamp)}, ${esc(iso.slice(0, 4))}</span>
-          </div>
-          <div class="album-main">
-            <img id="album-cover" class="cover" src="/club.jpg" alt="${pick ? 'Club artwork for this record' : 'Album Club record sleeve placeholder'}">
-            <div class="album-copy">${albumBody}</div>
-          </div>
-          ${albumActions ? `<div class="card-actions">${albumActions}</div>` : ''}
-        </article>
-        <section class="card notes-card" aria-labelledby="notes-title">
-          <div class="notes-head">
-            <div><p class="eyebrow">From the members</p><h2 id="notes-title">Club notes</h2></div>
-            <span class="note-count">${reviews.length} ${reviews.length === 1 ? 'note' : 'notes'}</span>
-          </div>
-          ${notesBody}
-        </section>
-      </section>
+      <header class="bar-toolbar">
+        <div>
+          <strong class="brand-mark">Album Club</strong>
+          ${state.notice
+            ? `<p class="notice" role="status">${esc(state.notice)}</p>`
+            : `<p class="greeting">Welcome back, ${esc(viewer)}.${pick ? '' : ' What can I do for you?'}</p>`}
+        </div>
+        <button id="bar-menu" aria-haspopup="dialog">Menu <span aria-hidden="true">▾</span></button>
+      </header>
+      <article class="bar-frame" aria-labelledby="album-title">
+        <p class="dialogue-speaker">Week ${num(week)} · <time datetime="${iso}">${esc(stamp)}, ${iso.slice(0, 4)}</time></p>
+        ${record}
+      </article>
+      <dialog id="notes" class="bar-frame" aria-labelledby="notes-title">
+        <div class="bar-heading">
+          <h2 id="notes-title">Club notes</h2>
+          <button id="back-to-bar" autofocus>‹ Back to bar</button>
+        </div>
+        ${notesBody}
+      </dialog>
+      <dialog id="account" class="bar-frame" aria-labelledby="account-title">
+        <div class="bar-heading">
+          <h2 id="account-title">Bar menu</h2>
+          <button id="close-menu" autofocus>‹ Back to bar</button>
+        </div>
+        <p>Signed in as <strong>${esc(viewer)}</strong></p>
+        <p>Club · <strong>${esc(club.name)}</strong></p>
+        ${clubControl}
+        <div class="record-links">
+          <a id="full-controls" href="/?club=${encodeURIComponent(club.id)}">Full controls ↗</a>
+          <button id="exit">Exit</button>
+        </div>
+      </dialog>
     </main>`
+
+  function bindPanel(trigger, panel, back) {
+    trigger.onclick = () => {
+      trigger.focus({preventScroll: true})
+      panel.showModal()
+      panel.scrollTop = 0
+    }
+    back.onclick = () => panel.close()
+  }
+  bindPanel($('#bar-menu'), $('#account'), $('#close-menu'))
+  if (pick) bindPanel($('#club-notes'), $('#notes'), $('#back-to-bar'))
 
   hydrateCover()
 
@@ -496,19 +516,23 @@ async function hydrateCover() {
 
 async function changeClub(id) {
   if (id === state.campaignId) return
+  const account = $('#account')
   try {
     const club = await request('club', {campaign: id})
+    if (!account.isConnected) return
     state.campaignId = id
     state.club = club
     state.week = currentWeek(club)
     state.notice = ''
     history.replaceState(null, '', '?club=' + id)
-    render()
     announce('Now at ' + club.name + '.')
   } catch (error) {
+    if (!account.isConnected) return
     state.notice = error.status === 401 ? 'Your key no longer opens the door.' : 'Could not switch clubs. ' + error.message
-    render()
+    announce(state.notice)
   }
+  render()
+  focusSoon('#bar-menu')
 }
 
 async function refreshClub(message) {

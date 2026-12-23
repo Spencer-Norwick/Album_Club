@@ -1,15 +1,23 @@
 # Project State
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 Repository: Album Club
-Branch: codex/immersive-landing
-Last known-good commit: a232bbc Merge pull request #25 from Spencer-Norwick/codex/visual-prototype
+Branch: codex/listening-bar
+Last known-good commit: bd290f0 Keep the weekly record and signed-in listening bar in view (VIS-03)
 
 ## Current Objective
-VIS-02 · Replace the prototype landing cards with a full-scene game dialogue,
-sequential choices, gently moving rain and a waving noren on the exterior art.
+VIS-03 · Keep the signed-in record and its actions visible with the bartender
+and counter, including after saving. Keep Club notes and account access easy
+to find at phone and desktop widths.
 
 ## Verified State
+VIS-03 · Chrome at 375×812 and 1280×800 checked the face and counter against
+the actual painted coordinates, sleeve and action visibility, both empty
+roles, missing link and cover fallback, notes count and keyboard return,
+club switching and Full controls destination. The 375×667 saved view passed
+the same visibility checks. Long text wrapped and scrolled to the last track.
+Physical Safari, live hosting and human usability review remain separate.
+
 VIS-02 · Headless Chrome at 375x812 and 1280x800 verified the exterior landing
 fills the viewport with no paper cards. A pixel-bordered, monospaced floating
 dialogue box starts on Enter. Selecting it collapses the old box before the
@@ -27,16 +35,10 @@ invalid keys stay outside with an error; a trimmed valid key stores the
 session and opens the interior with a named welcome. Exit clears the session
 and returns outside. A valid stored key opens the bar directly.
 
-VIS-01 · On the interior bar screen, the album and Club notes cards sit over
-the artwork. A scheduled selector added Blue Hour with a center-cropped cover,
-saved a reaction, edited that reaction, and saw both survive reload. A
-nonselector member saw no album editing controls and could still add a
-reaction. Long album titles, notes, themes, tracks and reactions stayed
-within the viewport without horizontal overflow at 375x812 and 1280x800.
-Screenshots were visually inspected. This is browser emulation, not physical
-iPhone Safari testing. The interior remains a static concept painting with its
-cards; lantern, turntable and bartender animation and a production sprite
-atlas are not implemented.
+VIS-01 · The selector added and edited Blue Hour with an uploaded cover,
+saved and edited a reaction, reloaded and replaced the locked cover.
+A second listener could react without album controls. The ledger records
+why the record and Club notes presentation changed.
 
 UX-03 · A 375 px owner home with a long club name now wraps it and keeps
 the action list closed initially. At 375 and 1280 px, Manage revealed five
@@ -137,6 +139,11 @@ See docs/evidence/ux-01-reaction-time.json.
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
+VIS-03 moved the record into one dialogue frame over the static painting.
+Club notes and Menu open on request. See docs/bar-interface.md for framing,
+typography, interaction and long text decisions. The exterior, forms,
+original app and API retain their existing behavior.
+
 Implemented VIS-02 on the immersive exterior landing. Split the painted noren
 from the exterior background into public/prototype-noren.png and
 public/prototype-exterior-base.png, filled the landing with the full scene,
@@ -224,6 +231,11 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- VIS-03 · Baseline 41/41. The new checks reproduced the obscured face and
+  missing listener guidance. After the changes 42/42 tests passed on Node
+  26.9.0. Regenerated Preview.html. All five prototype checks passed on bd290f0.
+  Inspected both widths for empty, populated, saved and long content.
+  See docs/evidence/vis-03-bar.json and the two saved-state screenshots.
 - On 2026-12-22 `node tools/run-tests.mjs` passed 41 tests on
   `codex/immersive-landing`, including four VIS-01 browser groups and the
   VIS-02 motion, sequential-choice and reduced-motion checks at 375x812 and
@@ -277,14 +289,10 @@ docs/requirements.json; its label is unchanged by this migration. UX-02,
 ARCH-01, HOME-01 and ART-02 have passing reviewed records from headless-Chrome
 checks.
 
-VIS-01 / VIS-02 remain an isolated visual prototype checked in headless Chrome
-only. The exterior has layered rain and noren motion and a dialogue landing;
-the interior still uses paper cards over a static concept painting. Lantern
-and turntable motion, bartender animation, a production sprite atlas and
-promotion to the default `/` experience remain future work. Local demo keys
-remain A, B and C; keys in private/staging/CLUB.json are staging credentials
-and are not loaded by local.mjs. The classic app stays available through Full
-controls.
+VIS-01 / VIS-02 / VIS-03 use an isolated prototype checked in headless Chrome.
+The interior uses a portrait painting with a CSS crop and shaded edge extension.
+Check physical Safari safe areas and dynamic browser chrome before promotion.
+The classic app stays available through Menu → Full controls.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
@@ -302,7 +310,5 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Review the immersive landing and dialogue transitions in `/prototype.html` at
-phone and desktop widths, then decide whether to replace the bar cards with
-the same in-scene game language and build production animation layers. The
-next unblocked backlog row remains BOOK-01.
+On a physical iPhone in Safari, open the fictional bar and save a reaction.
+Check the face, counter, notes return and Menu with browser controls visible.
