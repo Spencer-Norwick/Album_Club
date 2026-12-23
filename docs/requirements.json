@@ -545,7 +545,7 @@
       "dependencies": [],
       "decisions": [
         "Real canonical album metadata and cover art are used at the project owner's direction for the fictional Lantern Room demo; listeners, notes and reactions are fictional. Cover rights and public-distribution scope are recorded in docs/wrapped-showcase.md.",
-        "The Wrapped page is served at /wrapped alongside the alpha app but leaves the existing Bar and Simple HTML, CSS and JS untouched while launch-readiness work is active. Direct URL handoff is sufficient for the live demo; an in-app menu link can follow integration."
+        "The Wrapped page is served at /wrapped alongside the alpha app but leaves the landed Bar and Simple HTML, CSS and JS untouched so it does not overlap the alpha-shell work. Direct URL handoff is sufficient for the live demo; an in-app menu link can follow integration."
       ],
       "paths": ["docs/wrapped-showcase.md", "public/wrapped.html", "public/wrapped.css", "public/wrapped.mjs", "public/wrapped-data.mjs", "worker.mjs", "local.mjs", "tests/wrapped.test.mjs"],
       "implementation": ["public/wrapped.html", "public/wrapped.css", "public/wrapped.mjs", "public/wrapped-data.mjs", "worker.mjs", "local.mjs"],

@@ -37,8 +37,8 @@ season wheel, mood map, charts and pinned sleeve gallery, where the album art
 streams past one record at a time and then settles into a complete overhead
 grid. Select any sleeve to read its week; open **Read every reaction** for all
 48 notes. The header **Motion** control follows the same `barMotion`
-preference as the Bar and turns the gallery into a static grid. The existing
-Bar and Simple shells are left untouched by this demo; open the URL directly
+preference as the Bar and turns the gallery into a static grid. This branch
+leaves the landed Bar and Simple shells untouched; open the URL directly
 and use its links back to the club. See
 [Wrapped showcase](docs/wrapped-showcase.md) for the album list, demo path and
 third-party cover-art notes.

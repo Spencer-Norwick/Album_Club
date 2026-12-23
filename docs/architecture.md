@@ -43,8 +43,8 @@ No API route, D1 table, credential or production record is added or read.
 
 `worker.mjs` maps `/wrapped` to the static `/wrapped.html` asset and
 `local.mjs` redirects it to `/wrapped.html`. The wrapped page links back to
-the club and Simple; it leaves the existing Bar and Simple shells untouched
-while launch-readiness work is active. The gallery uses a tall scroll track and
+the club and Simple; it leaves the landed Bar and Simple shells untouched so
+it does not overlap the alpha-shell work. The gallery uses a tall scroll track and
 positions the sleeves from a single rAF scroll handler: cards pass through
 one at a time, gather into a three-column phone / four-column desktop grid,
 then become a complete overhead view. With `prefers-reduced-motion` or the

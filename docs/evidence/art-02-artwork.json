@@ -1,7 +1,7 @@
 {
   "requirement": "ART-02",
   "criterion": "ART-02.upload",
-  "revision": "4cc3445ec62fb6c22c940a8565399ef20ab0f2a2",
+  "revision": "23a76097ef68968b6a6c7848f26d87284e8ed1c5",
   "procedure": "Opened the real Album Club app in headless Google Chrome at a 375x812 mobile viewport with a fictional campaign and unreviewed pick Blue Hour. Through the edit dialog file input, uploaded a synthetic 600x1200 portrait PNG with red, green and blue horizontal bands, then a synthetic 1200x600 landscape PNG with red, teal and blue vertical bands. Waited for the app's centre crop, canvas conversion and cover upload to complete; fetched the stored cover and confirmed an 800x800 JPEG under 400 KiB whose centre and corners sample only the middle band, and inspected screenshots of the rendered square covers inside the phone-width sleeve with no horizontal overflow.",
   "environment": "Headless Google Chrome on macOS at a 375x812 mobile CSS px viewport with fictional in-memory Album Club data and synthetic generated PNG source images; browser emulation, not physical iPhone Safari.",
   "outcome": "pass",

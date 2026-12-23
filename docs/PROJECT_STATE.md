@@ -473,9 +473,9 @@ for public repository/broader campaign distribution, or replace the covers
 before promoting the showcase beyond the private alpha. Its 12-week view has
 been checked in headless Chrome at 375 and 1280 px, not yet on a physical
 iPhone Safari or in the deployed alpha after merge.
-The existing Bar and Simple shells were deliberately left untouched while the
-launch-readiness work is active; add an in-app menu link after that lands if
-the direct `/wrapped` URL proves too hidden.
+This branch deliberately leaves the landed Bar and Simple shells untouched;
+add an in-app menu link in a follow-up if the direct `/wrapped` URL proves too
+hidden.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. Deployment and key preparation require explicit owner direction; sending member keys remains a manual owner handoff.

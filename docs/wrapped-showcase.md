@@ -36,9 +36,9 @@ reactions with favorite tracks. The result is 12 albums, 48 reactions and
 
 1. Open `https://albumclub.norwick-spencer.workers.dev/wrapped` after
    deployment, `/wrapped` on the local demo, or `/wrapped.html` directly.
-   The page links back to the club and Simple when the demo is over. Existing
-   Bar and Simple files are intentionally untouched while launch-readiness work
-   is active.
+   The page links back to the club and Simple when the demo is over. This
+   branch intentionally leaves the landed Bar and Simple files untouched so it
+   does not overlap the alpha-shell work.
 2. Scroll through the paper editorial opening, the season wheel, the mood map,
    and the pinned sleeve gallery. The album art streams past one record at a
    time, then gathers into a complete overhead grid.
