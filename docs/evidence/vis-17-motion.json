@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "9975ba8ef37eaccf9a14bb942250fa7fb5793d31",
+  "revision": "9768cc93c71e774b9f8603b31456225e8efefffd",
   "procedure": "Repeated tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set after the VIS-14 Bar changes. Inspected the regenerated manual-reduced Bar at 375×812 and failed-art Bar at 1280×800; the same suite rechecked normal, OS-reduced, preference-write-failure and failed exterior and noren states.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation and fictional records. Agent screenshot and DOM review only; physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "The motion switch stayed clear of Menu and the painting, the reduced empty Bar kept Add album visible, and missing artwork used the dark gradient with no broken image. Preference write failure still applied reduced motion for the visit, and the new Previous control appears only when a preceding pick exists.",
-  "digest": "81882a606040bcc1705a85123ad2f7d58589094b4e60fded3e960bd22ae08831"
+  "evidence": "Reviewed both viewport sizes. Motion and Menu remained clear of the bartender. Reduced motion kept the controls visible, the failed preference write showed feedback and missing paintings left readable actions on the dark background.",
+  "digest": "015467eacb95dcb14416f651f5e2bbca393f36de8dc9cecaf5537d044aef55ed"
 }

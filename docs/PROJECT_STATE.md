@@ -260,6 +260,10 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- VIS-14 / VIS-12 · On 9768cc9 the 20 focused checks and all 57 tests passed.
+  A listener joining in Week 6 sees no Previous tab in Week 6. Reopening
+  the previous pick immediately retains its cover. Closing the editor no
+  longer steals focus from Club notes. Reviewed both widths in Chrome.
 - VIS-14 (Chat 04) · Initial 5ee387a baseline 49/49 on Node 26.9.0. After
   rebasing onto 340f9f2 (VIS-13), `node tools/run-tests.mjs` passed all 57
   tests, including the three focused VIS-14 cases and five VIS-13 checks.
