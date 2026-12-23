@@ -33,6 +33,28 @@ let formSubmit = null
 let returnFocus = null
 let dialogueTimer = null
 
+function motionReduced() {
+  return window.prototypeRuntime?.isReduced?.()
+    ?? (document.documentElement.dataset.motion === 'reduced'
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+}
+
+function motionControlMarkup(extraClass = '') {
+  const checked = motionReduced() ? ' checked' : ''
+  return `
+    <label class="motion-setting${extraClass ? ' ' + extraClass : ''}" data-motion-setting>
+      <input id="motion-toggle" class="motion-input" type="checkbox" data-motion-toggle aria-label="Reduce motion"${checked}>
+      <span class="motion-track" aria-hidden="true"><span class="motion-thumb"></span></span>
+      <span class="motion-label">Reduce motion</span>
+      <span class="motion-label-short" aria-hidden="true">Motion</span>
+    </label>`
+}
+
+function clearSceneFallback() {
+  delete app.dataset.artFallback
+  delete app.dataset.norenMissing
+}
+
 function announce(message) {
   announcer.textContent = ''
   window.setTimeout(() => { announcer.textContent = message }, 20)
@@ -139,6 +161,7 @@ function landingSceneMarkup() {
         <div class="scene-fx" aria-hidden="true" data-rain-count="28">${rainMarkup()}</div>
       </div>
       <section class="overlay-column" id="dialogue-layer" aria-label="Album Club entry"></section>
+      ${motionControlMarkup('landing-motion')}
       <h1 class="visually-hidden">Album Club · members-only listening bar</h1>
     </main>`
 }
@@ -207,7 +230,10 @@ function renderLanding() {
   app.dataset.screen = 'landing'
   app.dataset.scene = 'exterior'
   document.title = 'Album Club · The listening bar'
-  if (!keepScene) app.innerHTML = landingSceneMarkup()
+  if (!keepScene) {
+    clearSceneFallback()
+    app.innerHTML = landingSceneMarkup()
+  }
   const layer = $('#dialogue-layer')
   if (dialogueTimer) window.clearTimeout(dialogueTimer)
   dialogueTimer = null
@@ -227,7 +253,7 @@ function swapDialogue(focusSelector) {
     if (focusSelector) focusSoon(focusSelector)
   }
   if (dialogueTimer) window.clearTimeout(dialogueTimer)
-  if (current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (current && !motionReduced()) {
     current.classList.add('dialogue-leaving')
     dialogueTimer = window.setTimeout(swap, 170)
   } else {
@@ -415,6 +441,7 @@ function renderBar() {
        ${canManage ? '<div class="record-actions"><button id="add-album">Add album</button></div>' : ''}`
 
   revokeCover()
+  clearSceneFallback()
   app.innerHTML = `
     <main class="bar">
       <div class="art-view">
@@ -429,7 +456,10 @@ function renderBar() {
             ? `<p class="notice" role="status">${esc(state.notice)}</p>`
             : `<p class="greeting">Welcome back, ${esc(viewer)}.${pick ? '' : ' What can I do for you?'}</p>`}
         </div>
-        <button id="bar-menu" aria-haspopup="dialog">Menu <span aria-hidden="true">▾</span></button>
+        <div class="bar-toolbar-tools">
+          ${motionControlMarkup()}
+          <button id="bar-menu" aria-haspopup="dialog">Menu <span aria-hidden="true">▾</span></button>
+        </div>
       </header>
       <article class="bar-frame" aria-labelledby="album-title">
         <p class="dialogue-speaker">Week ${num(week)} · <time datetime="${iso}">${esc(stamp)}, ${iso.slice(0, 4)}</time></p>
@@ -547,6 +577,8 @@ async function refreshClub(message) {
 function render() {
   if (state.screen === 'bar' && state.club) renderBar()
   else renderLanding()
+  window.prototypeRuntime?.sync()
+  window.prototypeRuntime?.scanArt()
 }
 
 function closeForm() {

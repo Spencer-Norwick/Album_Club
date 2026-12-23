@@ -5,6 +5,24 @@ Repository: Album Club
 Branch: codex/listening-bar
 Last known-good commit: bd290f0 Keep the weekly record and signed-in listening bar in view (VIS-03)
 
+## Chat 07 handoff
+
+Objective: make ambient motion optional on the exterior and inside Bar, honor
+system and local reduced-motion choices from first paint, and keep controls
+usable when scene artwork fails (VIS-17).
+
+Evidence: 46/46 automated tests pass on 2026-12-23, including four VIS-17
+browser groups. Inspected 375×812, 375×667 and 1280×800 captures for normal,
+OS-reduced, manual-reduced, preference-write-failure and failed exterior/noren/
+interior artwork states. Existing VIS-01, VIS-02 and VIS-03 checks pass.
+
+Unresolved checks: final VIS-17 manual evidence record and generated ledger are
+being finalized in this draft PR. Physical Safari, live hosting and human
+usability review remain outstanding.
+
+Next action: record VIS-17 evidence, rebuild the ledger and rerun full checks,
+then review the draft PR for integration with the parallel round.
+
 ## Current Objective
 VIS-03 · Keep the signed-in record and its actions visible with the bartender
 and counter, including after saving. Keep Club notes and account access easy

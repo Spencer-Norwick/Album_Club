@@ -36,6 +36,26 @@ in notes. Keep the album in bold Georgia (30 px at 375, 42 px on desktop).
 Use 17–19 px Georgia for a selector’s line and 16 px sans-serif with 1.5
 line height for reactions. Keep prose in sentence case.
 
+## Motion and missing art
+
+- Keep a small accessible **Reduce motion** switch at the top right of the
+  exterior and beside Menu in the bar header, where its visible label may shorten
+  to **Motion**; its accessible name remains Reduce motion. Give it a 44 px
+  target and visible focus.
+- Follow `prefers-reduced-motion` synchronously before first paint and when the
+  device setting changes. Store an explicit lower-motion choice locally as
+  `barMotion`; if that write fails, still apply it for the visit and announce
+  that it could not be saved. If either source requests reduced motion, hide
+  rain and puddle loops, stop noren sway, floating boxes, caret motion and
+  sequential choice delays, and show choices immediately.
+- Reuse `.art-view` and `.room` for failed scene images. Hide a failed exterior
+  base, noren layer or interior painting and keep a dark gradient backdrop.
+  Never show a broken-image icon or long alt text over controls. Sign-in, key
+  entry, album actions, the motion switch, Menu and **Full controls ↗** must stay
+  usable.
+- Preserve the full VIS-02 experience when motion is allowed. Do not add new
+  art, audio or a separate animation system for this setting.
+
 ## Actions and overflow
 
 - Offer Listen only for a linked pick. Keep the member’s write or edit

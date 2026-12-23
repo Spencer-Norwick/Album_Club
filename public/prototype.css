@@ -846,3 +846,136 @@ noscript {
   }
   .dialogue-choice, .dialogue-field-row { max-height: none !important; }
 }
+
+/* Scene controls, artwork fallback and explicit motion preference · VIS-17 */
+.art-view {
+  background-color: #040c14;
+  background-image:
+    radial-gradient(ellipse at 68% 42%, rgba(190, 108, 47, .24) 0%, rgba(190, 108, 47, 0) 28%),
+    radial-gradient(ellipse at 18% 40%, rgba(42, 104, 120, .36) 0%, rgba(42, 104, 120, 0) 36%),
+    linear-gradient(180deg, #0c1e2b 0%, #081520 46%, #03090f 100%);
+  background-position: center;
+  background-size: cover;
+}
+.prototype[data-art-fallback="true"] .art-frame { background: #040a11; }
+.prototype[data-art-fallback="true"] .ambient,
+.prototype[data-art-fallback="true"] .room::before,
+.prototype[data-art-fallback="true"] .room::after,
+.prototype[data-art-fallback="true"] .scene-art,
+.prototype[data-art-fallback="true"] .noren-cloth,
+.prototype[data-noren-missing="true"] .noren-cloth { display: none !important; }
+.prototype img[hidden] { display: none !important; }
+
+.bar-toolbar > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.bar-toolbar-tools {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 8px;
+}
+.motion-setting {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 1px solid rgba(228, 172, 97, .52);
+  border-radius: 2px;
+  background: rgba(7, 17, 26, .84);
+  box-shadow: 0 0 0 1px #071018;
+  color: #ffe7b5;
+  font: 700 10px/1.2 var(--mono);
+  letter-spacing: .025em;
+  text-shadow: none;
+  white-space: nowrap;
+  user-select: none;
+  cursor: pointer;
+}
+.motion-setting:hover {
+  border-color: #e4ac61;
+  background: rgba(11, 28, 42, .94);
+  color: #fff0ce;
+}
+.motion-setting:focus-within { outline: 2px solid #f0a94c; outline-offset: 2px; }
+.motion-setting[data-system="true"] { opacity: .88; }
+.landing-motion {
+  position: fixed;
+  z-index: 5;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+}
+.motion-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  opacity: 0;
+  cursor: inherit;
+}
+.motion-input:disabled { cursor: default; }
+.motion-input:focus-visible { outline: none; }
+.motion-track {
+  position: relative;
+  flex: none;
+  width: 24px;
+  height: 12px;
+  border: 1px solid #b98c58;
+  background: #091621;
+}
+.motion-thumb {
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 7px;
+  height: 8px;
+  background: #94d5dc;
+  transition: transform .15s steps(2, end), background-color .15s ease;
+}
+html[data-motion="reduced"] .motion-thumb {
+  transform: translateX(13px);
+  background: #f0a94c;
+}
+.motion-label, .motion-label-short { pointer-events: none; }
+.motion-label-short { display: none; }
+.bar .motion-label { display: none; }
+.bar .motion-label-short { display: inline; }
+
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  scroll-behavior: auto !important;
+  animation-duration: .001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+}
+html[data-motion="reduced"] .rain-drop,
+html[data-motion="reduced"] .puddle-ring { display: none !important; }
+html[data-motion="reduced"] .prototype[data-screen="landing"] .overlay-column {
+  animation: none !important;
+  transform: none !important;
+}
+html[data-motion="reduced"] .noren-cloth {
+  animation: none !important;
+  transform: none !important;
+}
+html[data-motion="reduced"] .dialogue-box,
+html[data-motion="reduced"] .dialogue-choice,
+html[data-motion="reduced"] .dialogue-field-row,
+html[data-motion="reduced"] .dialogue-caret {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+html[data-motion="reduced"] .dialogue-choice,
+html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
