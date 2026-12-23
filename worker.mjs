@@ -118,13 +118,14 @@ export default {
   const canWrite=w=>self.active&&joined(self,w)
   if(path==='/api/club' && req.method==='GET'){
    const names=new Map((await directory()).map(m=>[m.id,m.name]))
-   const [p,r,a,t,c,m]=await db.batch([
+   const [p,r,a,t,c,m,tools]=await db.batch([
     'SELECT week,title,artist,link,note,owner,updated FROM records WHERE campaign=? ORDER BY week',
     'SELECT week,member,reaction,track,updated FROM reactions WHERE campaign=? ORDER BY week',
     'SELECT week,member FROM selectors WHERE campaign=?',
     'SELECT month,theme FROM monthly WHERE campaign=?',
     'SELECT week FROM artwork WHERE campaign=?',
-    'SELECT id,week,caption,credit FROM media WHERE campaign=? ORDER BY week,id'
+    'SELECT id,week,caption,credit FROM media WHERE campaign=? ORDER BY week,id',
+    'SELECT tool FROM campaign_tools WHERE campaign=? ORDER BY tool'
    ].map(sql=>db.prepare(sql).bind(id)))
    const visible=row=>visibleWeeks.includes(row.week)
    const months=new Set(visibleWeeks.map(w=>date(w,campaign).slice(0,7)))
@@ -135,6 +136,7 @@ export default {
     membership:admin?entries:undefined,assignments:a.results.filter(x=>visible(x)&&participants[x.week].includes(x.member)),
     themes:t.results.filter(x=>months.has(x.month)),covers:c.results.filter(visible).map(x=>x.week),
     media:m.results.filter(visible),
+    tools:tools.results.map(x=>x.tool),
     me,members:entries.map((m,i)=>known.has(i)?names.get(m.id):''),picks,reviews})
   }
   const ownerSql='COALESCE((SELECT member FROM selectors WHERE campaign=? AND week=? AND member IN (SELECT value FROM json_each(?))),?)'

@@ -386,3 +386,87 @@ test('WRAP-02 reduced motion reveals a complete static sleeve grid and all conte
       await capture(browser, label + '-reduced-sleeves')
     }
   })
+
+test('WRAP-03 wrapped demo link appears in the bar menu of the flagged club alone',
+  {skip: skipWithoutChrome}, async t => {
+    const app = await startAlbumClub()
+    let browser
+    t.after(async () => {
+      await browser?.close()
+      await app.close()
+    })
+
+    const today = new Date()
+    const mondayOffset = (today.getUTCDay() + 6) % 7
+    const start = new Date(Date.UTC(
+      today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - mondayOffset
+    )).toISOString().slice(0, 10)
+    const flagged = await app.call('A', 'campaigns', {
+      name: 'EOY 2026 Album Club', start, weeks: 4, members: [1, 2]
+    })
+    await app.env.DB.prepare('INSERT INTO campaign_tools(campaign,tool) VALUES(?,?)')
+      .bind(flagged.id, 'wrapped').run()
+
+    app.setCampaign(flagged.id)
+    assert.deepEqual((await app.call('A', 'club')).tools, ['wrapped'])
+    assert.deepEqual((await app.call('B', 'club')).tools, ['wrapped'])
+    app.setCampaign(1)
+    assert.deepEqual((await app.call('A', 'club')).tools, [])
+
+    browser = await launchChrome()
+    const {send, evaluate, waitFor} = browser
+    await send('Page.enable')
+    await send('Emulation.setTimezoneOverride', {timezoneId: 'UTC'})
+    const {identifier: authScript} = await send('Page.addScriptToEvaluateOnNewDocument', {source: "localStorage.setItem('clubKey','A')"})
+
+    const openMenu = async () => {
+      await waitFor("document.querySelector('#bar-menu') && document.querySelector('#app')?.dataset.screen === 'bar'", 'bar ready')
+      await evaluate("document.querySelector('#bar-menu').click()")
+      await waitFor("document.querySelector('#account')?.open", 'bar menu open')
+    }
+
+    for (const [width, height, label] of [[375, 812, '375'], [1280, 800, '1280']]) {
+      await setViewport(browser, width, height)
+
+      await send('Page.navigate', {url: app.origin + '/?club=' + flagged.id})
+      await openMenu()
+      const flaggedLink = await evaluate(`(()=>{
+        const link = document.querySelector('#wrapped-demo')
+        return {
+          exists: Boolean(link),
+          text: link?.textContent.trim(),
+          href: link?.getAttribute('href'),
+          inMenu: Boolean(link?.closest('#account')),
+          club: document.querySelector('#account p:nth-of-type(2) strong')?.textContent
+        }
+      })()`)
+      assert.deepEqual(flaggedLink, {
+        exists: true,
+        text: 'Wrapped Demo ↗',
+        href: '/wrapped',
+        inMenu: true,
+        club: 'EOY 2026 Album Club'
+      }, label + ' flagged EOY club menu has the Wrapped Demo link')
+      await evaluate("document.querySelector('#close-menu').click()")
+
+      await send('Page.navigate', {url: app.origin + '/?club=1'})
+      await openMenu()
+      const otherClub = await evaluate(`(()=>({
+        club: document.querySelector('#account p:nth-of-type(2) strong')?.textContent,
+        link: Boolean(document.querySelector('#wrapped-demo'))
+      }))()`)
+      assert.deepEqual(otherClub, {club: 'Album Club 2027', link: false}, label + ' other club menu has no Wrapped Demo link')
+      await evaluate("document.querySelector('#close-menu').click()")
+
+      await send('Page.navigate', {url: app.origin + '/simple?club=' + flagged.id})
+      await waitFor("Boolean(document.querySelector('#now'))", 'simple ready')
+      assert.equal(await evaluate("Boolean(document.querySelector('#wrapped-demo'))"), false, label + ' Simple has no Wrapped Demo menu link')
+    }
+
+    await setViewport(browser, 375, 812)
+    await send('Page.removeScriptToEvaluateOnNewDocument', {identifier: authScript})
+    await evaluate("localStorage.setItem('clubKey','B')")
+    await send('Page.navigate', {url: app.origin + '/?club=' + flagged.id})
+    await openMenu()
+    assert.equal(await evaluate("document.querySelector('#wrapped-demo')?.getAttribute('href')"), '/wrapped', 'listener B also sees the scoped Wrapped Demo link')
+  })

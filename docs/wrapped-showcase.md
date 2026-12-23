@@ -39,6 +39,9 @@ reactions with favorite tracks. The result is 12 albums, 48 reactions and
    The page links back to the club and Simple when the demo is over. This
    branch intentionally leaves the landed Bar and Simple files untouched so it
    does not overlap the alpha-shell work.
+   In the alpha, the active **EOY 2026 Album Club** is opted in through
+   `campaign_tools`, so its Bar menu shows **Wrapped Demo ↗** for the owner,
+   Justin and Nick. Other clubs and Simple do not show that link.
 2. Scroll through the paper editorial opening, the season wheel, the mood map,
    and the pinned sleeve gallery. The album art streams past one record at a
    time, then gathers into a complete overhead grid.
