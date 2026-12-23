@@ -110,7 +110,8 @@ line height for reactions. Keep prose in sentence case.
 - Opening the tab is local UI state only. It opens a native modal in the same
   double-edged midnight-and-amber frame and leaves `state.week`, the URL, the
   current record, and all edit targets untouched. Offer no album, cover, or
-  reaction editing controls in the previous-record dialog.
+  reaction editing controls in the previous-record dialog. Open Week in Simple carries the earlier
+  week through VIS-15 and rechecks access in the journal.
 - Show the previous week and date, sleeve, title, artist, selector, theme,
   selector’s note when present, an accessible **Listen ↗** link only when the
   pick has one, and the attributed Club notes. Long prose and unbroken titles

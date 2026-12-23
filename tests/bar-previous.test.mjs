@@ -310,13 +310,21 @@ test('VIS-14 previous pick opens locally with album details and attributed notes
     await waitFor("document.activeElement.id === 'previous-listen'", 'Tab reaches previous listening link')
     await send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27})
     await waitFor("!document.querySelector('#previous-record').open && document.activeElement.id === 'previous-pick'", 'Escape returns to current record trigger')
+    await send('Page.bringToFront')
+    assert.equal(await evaluate(`(async () => {
+      document.querySelector('#previous-pick').click()
+      document.querySelector('#previous-listen').focus()
+      await new Promise(requestAnimationFrame)
+      return document.activeElement.id
+    })()`), 'previous-listen', 'opening does not pull focus back from Listen')
+    await evaluate("document.querySelector('#back-to-current').click()")
 
     await evaluate("document.querySelector('#edit-album').click()")
     await waitFor("document.querySelector('#form-card')?.open && document.querySelector('#form-eyebrow')?.textContent.includes('Week 03')", 'editing remains on current week')
     assert.equal(await evaluate("document.querySelector('#album-title-field').value"), 'Blue Hour')
     await evaluate("document.querySelector('#form-cancel').click()")
     await waitFor("!document.querySelector('#form-card').open", 'cancel current edit')
-    assert.deepEqual(await evaluate('window.__coverRequests'), Array(5).fill('/api/cover/2'), 'only the previous cover is requested across reopen')
+    assert.deepEqual(await evaluate('window.__coverRequests'), Array(6).fill('/api/cover/2'), 'only the previous cover is requested across reopen')
   })
 
 test('VIS-14 previous pick respects visibility, missing data and club switches',

@@ -2,14 +2,20 @@
 
 Last updated: 2026-12-23
 Repository: Album Club
-Branch: codex/bar-04-previous
-Last known-good commit: 340f9f2 (VIS-13)
+Branch: codex/bar-05-modes
+Last known-good commit: e6ddb41 (VIS-14)
 
 ## Current Objective
-Chat 04 · VIS-14 · Bring the preceding visible pick into the signed-in Bar as
-a local dialog without changing the authorized current record.
+VIS-15 · Switch between Bar and Simple while keeping the root on Simple.
+Use the week shown in the open Previous dialog when leaving it for Simple.
 
 ## Verified State
+Chat 05 · VIS-15 · All 57 tests passed on a50c11c, including the new
+keyboard focus regression and both switches with denied preferences.
+At 375 and 1280 px, switching retained the joined club, protected drafts
+and offered a return to a visible older week. Physical Safari, human trials
+of switching and live hosting remain unchecked.
+
 VIS-14 · Chat 04 · Headless Chrome at 375×812 and 1280×800 verified the
 compact Previous control and local dialog as owner and listener. The prior
 visible pick showed its cover, week, artist, selector, theme, selector note,
@@ -260,6 +266,24 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- VIS-14 / VIS-15 · All 20 focused tests passed at b0d55e4. Native autofocus
+  sets the initial return button without taking focus back from Listen.
+  Chrome checks now foreground the test tab and close the stderr pipe after
+  teardown. Repeated the screenshot review and compared both widths.
+- VIS-01 · CI reached the Bar before the interior image finished loading.
+  The tests now wait for the scene request to finish before checking its
+  source and decoded dimensions. All 15 affected browser checks passed on
+  2fee5cf. Repeated the visual review at both widths.
+- VIS-15 · One CI run lost the old Chrome document while checking the
+  Previous switch. Wait for each new document before polling its controls.
+  All five mode tests passed in three consecutive focused runs.
+- VIS-15 · The integrated 915ea97 passed all 62 tests. At 375 and 1280 px,
+  Previous opened Week 2 across a hidden Week 3. Full controls kept Week 4.
+  A listener saved in Bar, edited in Simple and returned to exactly one
+  attributed note with the updated track and the selector’s cover. Simple
+  requested no Bar assets. Reviewed Chrome captures, including the new link,
+  failed artwork, retry and return paths. The offline sample stayed identical.
+  The root still opens Simple. No new physical phone results are claimed.
 - VIS-14 / VIS-12 · On 9768cc9 the 20 focused checks and all 57 tests passed.
   A listener joining in Week 6 sees no Previous tab in Week 6. Reopening
   the previous pick immediately retains its cover. Closing the editor no
@@ -378,4 +402,4 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-VIS-15 · Integrate switching from the current record and the open previous pick.
+Review the integrated Bar and Simple flows on a physical iPhone before changing the default.

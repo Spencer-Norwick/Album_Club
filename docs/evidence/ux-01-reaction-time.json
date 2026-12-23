@@ -6,6 +6,6 @@
   "environment": "User-reported phone trials on the hosted fictional sample at /Album_Club/phone/timing/ (Pages revision d387c21725efb9983733b49096811cbdb552af2b).",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "Trial 1 took 5.86 s, trial 2 took 5.45 s and trial 3 took 8.41 s. All three saved within 30 seconds.",
-  "digest": "7b6e802f9663f25e02ee93df48da547aa61f9940422c568c8dd7bcb40cab754b"
+  "evidence": "Trial 1 took 5.86 s, trial 2 took 5.45 s and trial 3 took 8.41 s. All three saved within 30 seconds. Reviewed the original phone observations against the unchanged trial sample. Preview.html regenerated at 88bc38d and at the recorded revision 9eb46d5 is byte-identical (SHA-256 4e75c8847f3944db34fd49fdc164e4f0191ff5f9863c67555ec6ed07996d1fdf). The live startup block is excluded from Preview. No new trials or timings of mode switching.",
+  "digest": "6a1d55ec7f56e68b02d80676d44e73f065de23d8af544cc1b6c40e45a40c04ea"
 }

@@ -1114,7 +1114,7 @@ noscript {
   align-items: flex-start;
   gap: 8px;
 }
-.motion-setting {
+.motion-setting, .simple-link {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -1134,7 +1134,7 @@ noscript {
   user-select: none;
   cursor: pointer;
 }
-.motion-setting:hover {
+.motion-setting:hover, .simple-link:hover {
   border-color: #e4ac61;
   background: rgba(11, 28, 42, .94);
   color: #fff0ce;
@@ -1217,3 +1217,13 @@ html[data-motion="reduced"] .dialogue-caret {
 }
 html[data-motion="reduced"] .dialogue-choice,
 html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
+
+.simple-link {
+  position: fixed;
+  z-index: 5;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(12px, env(safe-area-inset-left));
+}
+.simple-link:focus-visible { outline: 2px solid #f0a94c; outline-offset: 2px; }
+.form-dialog [data-switch] { margin-top: 12px; }
+.simple-link[hidden] { display: none; }

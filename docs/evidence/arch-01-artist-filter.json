@@ -1,11 +1,11 @@
 {
   "requirement": "ARCH-01",
   "criterion": "ARCH-01.artist",
-  "revision": "27ee436310bdc99a6070afb3db7da168ee33c4b2",
+  "revision": "88bc38dc446a9924897fb4a9b4402e562560b8ce",
   "procedure": "Visually inspect the rendered Archive at 375px with seeded fictional albums in weeks 1-3. Enter the seeded artist The Kiso Trio in the search field, confirm only the matching entry remains and shows its exact date and week, click that entry and confirm the sleeve opens the same week and artist.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "Repeated at 27ee436 after the shared club and week selection extraction. At 375 px the refreshed Archive showed High Country, Blue Hour and Paper Lanterns. Filtering by The Kiso Trio left only Blue Hour dated Jan 11. Opening it showed the matching artist and Week 02. Reviewed the freshly captured unfiltered, filtered and opened screenshots.",
-  "digest": "b1e935ee35790f1683c89e9a745de5ee82ced46fa3a8afe527b90f4aca224fb4"
+  "evidence": "The Kiso Trio reduced the seeded list to 01-11. Opening that row showed Week 02, Blue Hour and Listener B with the new switch above Archive.",
+  "digest": "7bc12b239db7f8dfe14064ac18289b7a3cdc3a9fa4a40ac9c433b2394ac519d6"
 }

@@ -1092,6 +1092,56 @@
         }
       ],
       "legacy": {"status": "tested"}
+    },
+    {
+      "id": "VIS-15",
+      "title": "Reversible Bar and Simple views",
+      "requirement": "Switch views without signing out, exposing drafts or bypassing club and week access while keeping Simple the default",
+      "verification": "Exercise direct links, preference, draft protection, return weeks, denied storage, revoked access, artwork failures and offline Preview in the mode and week tests",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 37,
+      "dependencies": ["VIS-13", "VIS-14"],
+      "decisions": ["Only the preferred launch URL consults the saved view until cutover."],
+      "paths": ["public/modes.mjs", "public/app.mjs", "public/prototype.mjs", "public/prototype.html", "public/prototype.css", "tests/bar-modes.test.mjs", "docs/architecture.md", "README.md"],
+      "implementation": ["public/modes.mjs", "public/app.mjs", "public/prototype.mjs", "public/prototype.html", "public/prototype.css"],
+      "inputs": ["tests/bar-modes.test.mjs", "docs/art/blue.jpg"],
+      "criteria": [
+        {
+          "key": "VIS-15.routes",
+          "method": "automated",
+          "expect": "Direct links override the remembered view. The default stays Simple. Switches work before sign-in, preference survives sign-out, Simple requests no Bar assets, blocked Bar scripts leave an escape, and standalone Preview remains offline.",
+          "tests": [
+            {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 direct views, preference, sign-out and script-free escape"},
+            {"file": "tests/bar-week-rules.test.mjs", "name": "VIS-13 Preview.html runs offline without credentials or network dependencies"}
+          ]
+        },
+        {
+          "key": "VIS-15.handoff",
+          "method": "automated",
+          "expect": "At 375 and 1280 px, switching keeps the member and selected joined club, protects drafts in either editor, restores a visible return week on reload and retains management and Archive exports. Previous opens the earlier authorized week in Simple. The selector cover and exactly one attributed reaction survive a Bar save, Simple edit and return.",
+          "tests": [
+            {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 switches protect drafts and preserve joined club and visible return week"},
+            {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 switching from Previous opens the visible earlier record in Simple"},
+            {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 one attributed reaction and the selector cover survive a Bar Simple round trip"}
+          ]
+        },
+        {
+          "key": "VIS-15.access",
+          "method": "automated",
+          "expect": "Denied preference access and blocked paintings do not prevent switching. Hidden weeks and revoked clubs cannot supply return context. A revoked key returns to sign-in.",
+          "tests": [
+            {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 denied preference, blocked art, hidden weeks and revoked access"}
+          ]
+        }
+      ],
+      "criterionChanges": {
+        "VIS-15.handoff": "After integrating VIS-14, verify the actual previous record, selector cover and a reaction edited across both views."
+      },
+      "legacy": {"status": "tested"}
     }
   ]
 }

@@ -1,4 +1,4 @@
-import {current, date, selector, themeFor, requestedClubId, chooseClub, visibleWeek} from './data.mjs'
+import {current, date, selector, themeFor, requestedClubId, chooseClub, visibleWeek, weeksFor} from './data.mjs'
 
 const $ = selectorText => document.querySelector(selectorText)
 const app = $('#app')
@@ -394,6 +394,9 @@ function notesMarkup(club, reviews, emptyText) {
 function renderBar() {
   const club = state.club
   const week = state.week
+  const requested = Number(new URL(location.href).searchParams.get('week'))
+  const returnWeek = requestedClubId(location.href) === club.id && requested !== week &&
+    weeksFor(club).includes(requested) ? requested : null
   const owner = selector(club, week)
   const pick = club.picks.find(entry => entry.week === week)
   const reviews = club.reviews.filter(entry => entry.week === week)
@@ -505,6 +508,9 @@ function renderBar() {
         ${earlier.pick.link ? `<div class="record-actions previous-actions">
           <a id="previous-listen" href="${esc(earlier.pick.link)}" target="_blank" rel="noreferrer" aria-label="Listen to ${esc(earlier.pick.title)} ↗">Listen ↗</a>
         </div>` : ''}
+        <div class="record-links">
+          <a id="previous-simple" data-switch data-week="${earlier.pick.week}" href="/?view=simple&amp;club=${club.id}&amp;week=${earlier.pick.week}">Open Week ${num(earlier.pick.week)} in Simple ↗</a>
+        </div>
         <section class="previous-notes" aria-labelledby="previous-notes-title">
           <h3 id="previous-notes-title" class="previous-notes-title">Club notes <span class="note-count">${earlierCount}</span></h3>
           ${earlier.notes}
@@ -556,8 +562,9 @@ function renderBar() {
         <p>Club · <strong>${esc(club.name)}</strong></p>
         ${clubControl}
         <div class="record-links">
-          <a id="full-controls" href="/?club=${encodeURIComponent(club.id)}">Full controls ↗</a>
-          <button id="exit">Exit</button>
+          <a id="full-controls" data-switch href="/?view=simple&amp;club=${club.id}&amp;week=${week}">Switch view · Simple (Full controls ↗)</a>
+          ${returnWeek ? `<a id="return-week" data-switch data-week="${returnWeek}" href="/?view=simple&amp;club=${club.id}&amp;week=${returnWeek}">Return to Week ${num(returnWeek)} in Simple</a>` : ''}
+          <button id="exit">Sign out</button>
         </div>
       </dialog>
     </main>`
@@ -581,7 +588,6 @@ function renderBar() {
       previousDialogNode.showModal()
       previousDialogNode.scrollTop = 0
       hydratePreviousCover(club, earlier.pick.week)
-      focusSoon('#back-to-current')
     }
     $('#back-to-current').onclick = () => previousDialogNode.close()
     previousDialogNode.addEventListener('close', () => {
@@ -699,6 +705,7 @@ async function refreshClub(message) {
 }
 
 function render() {
+  $('#switch-simple').hidden = state.screen === 'bar'
   if (state.screen === 'bar' && state.club) renderBar()
   else renderLanding()
   window.prototypeRuntime?.sync()
@@ -738,7 +745,7 @@ function openForm({title, eyebrow, submitLabel, fields, onSubmit, afterSuccess})
   returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
   dialog.showModal()
   const first = dialog.querySelector('input:not([type="file"]), textarea, select, input[type="file"]')
-  window.requestAnimationFrame(() => first?.focus())
+  first?.focus()
 }
 
 form.onsubmit = async event => {
@@ -931,6 +938,11 @@ function openReviewForm(review) {
 }
 
 async function boot() {
+  const {installSwitch} = await import('./modes.mjs')
+  installSwitch('simple', () => ({
+    club: state.campaignId || requestedClubId(location.href),
+    week: state.week
+  }))
   state.screen = 'landing'
   state.entry = state.key ? 'checking' : 'locked'
   render()
@@ -950,7 +962,7 @@ async function boot() {
     announce('Welcome back, ' + state.club.members[state.club.me] + '. What can I do for you?')
   } catch (error) {
     if (error.status === 401 || error.status === 403 || error.code === 'empty') {
-      localStorage.removeItem('clubKey')
+      if (error.status === 401 && localStorage.getItem('clubKey') === state.key) localStorage.removeItem('clubKey')
       state.key = ''
       state.entryMessage = error.code === 'empty'
         ? error.message
