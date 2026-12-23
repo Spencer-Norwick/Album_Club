@@ -1,0 +1,11 @@
+{
+  "requirement": "VIS-17",
+  "criterion": "VIS-17.view",
+  "revision": "02b95e08abca73543cdaeac913a44e33b7ffbd4a",
+  "procedure": "Ran tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set, then inspected the temporary 375×812 and 1280×800 captures for normal, OS-reduced, manual-reduced, write-failure and failed exterior, noren and interior artwork states.",
+  "environment": "Headless Chrome on macOS with CSS pixel emulation and fictional records. Agent screenshot and DOM review only; physical Safari, live hosting and human usability checks remain outstanding.",
+  "outcome": "pass",
+  "date": "2026-12-23",
+  "evidence": "Temporary captures: /private/tmp/album-bar07.LQSxhq/evidence-shots/{motion-normal-landing-375,motion-os-reduced-question-375,motion-manual-reduced-landing-375,motion-manual-reduced-landing-1280,motion-write-failure-375,motion-manual-reduced-bar-375,motion-manual-reduced-bar-1280,fallback-exterior-375,fallback-exterior-1280,fallback-bar-375,fallback-bar-1280,fallback-bar-reduced-1280}.png. The Reduce motion switch stayed readable and within the viewport on the exterior, and the compact Motion switch sat beside Menu in the bar without covering the bartender or counter at either width. Reduced views showed immediate choices, static cloth and box, and no rain overlay. The write-failure view still applied reduced motion. Failed exterior and interior artwork showed the dark teal/amber gradient with no broken-image icon or long alt text; sign-in, Add album, Menu, Full controls and the motion switch remained visible and reachable.",
+  "digest": "ddbaeb6049d1634916098e74d4b8699122cab3baf25ba6517dec16b0833dd60c"
+}

@@ -12,16 +12,17 @@ system and local reduced-motion choices from first paint, and keep controls
 usable when scene artwork fails (VIS-17).
 
 Evidence: 46/46 automated tests pass on 2026-12-23, including four VIS-17
-browser groups. Inspected 375×812, 375×667 and 1280×800 captures for normal,
-OS-reduced, manual-reduced, preference-write-failure and failed exterior/noren/
-interior artwork states. Existing VIS-01, VIS-02 and VIS-03 checks pass.
+browser groups. Inspected 375×812 and 1280×800 captures for normal, OS-reduced,
+manual-reduced, preference-write-failure and failed exterior/noren/interior
+artwork states, plus the existing 375×667 short bar view. Refreshed VIS-03
+manual evidence at 02b95e0 because its implementation digest changed. The
+rebuilt ledger has 33 requirements: 29 tested, 1 review, 3 open. Preview.html
+was regenerated.
 
-Unresolved checks: final VIS-17 manual evidence record and generated ledger are
-being finalized in this draft PR. Physical Safari, live hosting and human
-usability review remain outstanding.
+Unresolved checks: physical Safari, live hosting and human usability review.
 
-Next action: record VIS-17 evidence, rebuild the ledger and rerun full checks,
-then review the draft PR for integration with the parallel round.
+Next action: integrate this draft PR with the round 2 parallel work in the
+separate integration prompt; do not merge it from chat 07.
 
 ## Current Objective
 VIS-03 · Keep the signed-in record and its actions visible with the bartender
