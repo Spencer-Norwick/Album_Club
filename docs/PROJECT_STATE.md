@@ -238,6 +238,9 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- VIS-17 · A CI run read documentElement before Chrome created it during
+  navigation. The first-paint check now identifies the new page and waits
+  for the root and cloth before inspecting motion with the module blocked.
 - UX-01 · The tester reported 5.86 s, 5.45 s and 8.41 s on the timed
   Blue Hour sample from 9eb46d5. All three were under 30 seconds.
   This verifies the returning-member flow only. The new bar still needs

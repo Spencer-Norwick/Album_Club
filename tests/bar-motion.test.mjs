@@ -240,8 +240,14 @@ test('VIS-17 manual reduced motion persists across reloads and works inside the 
     await send('Network.enable')
     await send('Network.setCacheDisabled', {cacheDisabled: true})
     await send('Network.setBlockedURLs', {urls: ['*prototype.mjs']})
-    await send('Page.navigate', {url: app.origin + '/prototype.html?club=' + campaign.id})
-    await waitFor("document.documentElement.dataset.motion === 'reduced' && document.querySelector('#scene-art')?.complete && getComputedStyle(document.querySelector('#noren-cloth')).animationName === 'none'", 'synchronous manual reduced first paint')
+    // Distinguish the new document from the previous, already reduced landing.
+    await send('Page.navigate', {url: app.origin + '/prototype.html?club=' + campaign.id + '&firstPaint=1'})
+    await waitFor(`location.search.endsWith('&firstPaint=1') &&
+      document.documentElement?.dataset.motion === 'reduced' &&
+      document.querySelector('#scene-art')?.complete &&
+      document.querySelector('#noren-cloth') &&
+      getComputedStyle(document.querySelector('#noren-cloth')).animationName === 'none'`,
+      'synchronous manual reduced first paint')
     const firstPaint = await evaluate(`(()=>{
       const box = document.querySelector('.dialogue-box')
       const noren = document.querySelector('#noren-cloth')
