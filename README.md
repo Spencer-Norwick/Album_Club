@@ -22,6 +22,8 @@ At the counter, the selector or owner can **Add album** and upload a sleeve. Oth
 
 Open **Menu** to see the signed-in account and club, switch clubs, exit or open **Full controls ↗** with the same session for Archive, exports, membership, key management and recovery. The original app at `/` and the existing member and campaign API are unchanged. See [Bar interface](docs/bar-interface.md) for layout and interaction guidance. The interior uses the static approved painting.
 
+Both the full app and the bar share the same club and week selection rules. An available `?club=` id opens even when that club is upcoming or past; otherwise an active club opens, then the first joined club. The view snaps to the current or nearest earlier visible week, otherwise the first visible week, and never falls back to a hidden week when none are visible.
+
 ## iPhone Home Screen demo
 
 On a Mac with Node 24.2+ run `node iphone.mjs`. It starts on loopback and lists restart commands. Stop with Ctrl+C and run the command for the Mac’s trusted Wi-Fi address. Anyone who can reach that address can see the fictional sample over HTTP. Use fictional input only.

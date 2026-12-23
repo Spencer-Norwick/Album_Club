@@ -1,4 +1,4 @@
-import {current, date, selector, themeFor} from './data.mjs'
+import {current, date, selector, themeFor, requestedClubId, chooseClub, visibleWeek} from './data.mjs'
 
 const $ = selectorText => document.querySelector(selectorText)
 const app = $('#app')
@@ -24,7 +24,7 @@ const state = {
   listing: null,
   club: null,
   campaignId: null,
-  week: 1,
+  week: null,
   notice: '',
   coverUrl: null
 }
@@ -38,19 +38,8 @@ function announce(message) {
   window.setTimeout(() => { announcer.textContent = message }, 20)
 }
 
-function phase(campaign) {
-  const today = new Date().toLocaleDateString('sv-SE')
-  return today < campaign.start ? 'Upcoming' : today >= date(campaign.weeks + 1, campaign) ? 'Past' : 'Active'
-}
-
 function currentWeek(club) {
-  const allowed = Array.isArray(club.visibleWeeks)
-    ? club.visibleWeeks
-    : Array.from({length: club.weeks ?? 52}, (_, index) => index + 1)
-  if (!allowed.length) return 1
-  let week = Math.max(1, Math.min(club.weeks ?? 52, current(new Date(), club)))
-  if (!allowed.includes(week)) week = allowed.filter(entry => entry <= week).at(-1) ?? allowed[0]
-  return week
+  return visibleWeek(club, current(new Date(), club))
 }
 
 async function request(path, {method = 'GET', body, key = state.key, campaign = state.campaignId ?? 1} = {}) {
@@ -78,12 +67,7 @@ async function request(path, {method = 'GET', body, key = state.key, campaign = 
 }
 
 function chooseCampaign(listing) {
-  const campaigns = listing.campaigns || []
-  const requested = Number(new URL(location.href).searchParams.get('club'))
-  return campaigns.find(campaign => campaign.id === requested)
-    ?? campaigns.find(campaign => phase(campaign) === 'Active')
-    ?? campaigns[0]
-    ?? null
+  return chooseClub(listing?.campaigns, requestedClubId(location.href))
 }
 
 async function adoptSession(listing, key) {
@@ -94,11 +78,18 @@ async function adoptSession(listing, key) {
     throw error
   }
   const club = await request('club', {key, campaign: chosen.id})
+  const week = currentWeek(club)
+  if (week == null) {
+    state.week = null
+    const error = new Error('This club has no weeks visible to this key yet.')
+    error.code = 'empty'
+    throw error
+  }
   state.listing = listing
   state.key = key
   state.campaignId = chosen.id
   state.club = club
-  state.week = currentWeek(club)
+  state.week = week
 }
 
 function revokeCover() {
@@ -478,6 +469,7 @@ function renderBar() {
     state.listing = null
     state.club = null
     state.campaignId = null
+    state.week = null
     state.notice = ''
     state.screen = 'landing'
     state.entry = 'locked'
@@ -519,10 +511,12 @@ async function changeClub(id) {
   const account = $('#account')
   try {
     const club = await request('club', {campaign: id})
+    const week = currentWeek(club)
     if (!account.isConnected) return
+    if (week == null) throw new Error('That club has no weeks visible to this key yet.')
     state.campaignId = id
     state.club = club
-    state.week = currentWeek(club)
+    state.week = week
     state.notice = ''
     history.replaceState(null, '', '?club=' + id)
     announce('Now at ' + club.name + '.')
@@ -537,8 +531,10 @@ async function changeClub(id) {
 
 async function refreshClub(message) {
   const club = await request('club', {campaign: state.campaignId})
+  const week = currentWeek(club)
+  if (week == null) throw new Error('This club has no weeks visible to this key yet.')
   state.club = club
-  state.week = currentWeek(club)
+  state.week = week
   state.notice = message
   render()
   announce(message)

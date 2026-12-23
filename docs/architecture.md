@@ -30,6 +30,10 @@ GET /api/club returns version 2, viewer index, display names, picks, reviews and
 
 `public/prototype.html` is a separate static presentation shell for the approved painterly pixel-art direction. Its exterior landing fills the viewport using `public/prototype-exterior-base.png` with `public/prototype-noren.png` aligned as a separate cloth layer, CSS rain and puddle motion, and a floating game-style dialogue box that calls the existing member API. The interior uses `public/prototype-interior.png` and calls `/api/campaigns`, `/api/club`, `/api/pick`, `/api/review` and `/api/cover/{week}`. It uses the same member bearer key and `clubKey` local-storage entry as the main app, so a signed-in member can move between `/prototype.html` and the full controls at `/` without a second sign-in. The prototype is isolated from `index.html`, `app.mjs` and `style.css`; the existing app remains the full-controls fallback. No new Worker routes, tables or third-party services are introduced.
 
+## Shared club and week selection · VIS-13
+
+`public/data.mjs` owns the pure decisions shared by the full app and the listening bar: local-day club phase (`Upcoming`, `Active`, `Past`), numeric `?club=` request parsing, requested → active → first club fallback, and visible-week selection (the current or greatest earlier visible week, otherwise the first visible week). Zero visible weeks returns no week rather than week 1. `public/app.mjs` keeps its phase-labeled club picker and renders an inline no-visible-weeks notice; `public/prototype.mjs` keeps its own dialogue/error presentation and refuses to enter the bar when no week is visible. `preview.mjs` still inlines `data.mjs` and `app.mjs` after stripping exports and imports into the standalone demo.
+
 ## Release target · December 28, 2026
 
 Dec 22–23 · Resolve repository access, stabilize member IDs and selector overrides, confirm visual direction.
