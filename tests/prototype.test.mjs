@@ -731,7 +731,7 @@ test('VIS-03 the room, record and notes stay usable before and after saving at b
       await evaluate("document.querySelector('#back-to-bar').click()")
       assert.equal(await evaluate("document.activeElement.id"), 'club-notes')
       await evaluate("document.querySelector('#bar-menu').click()")
-      assert.equal(await evaluate("document.querySelector('dialog[open] #full-controls').getAttribute('href')"), '/?club=' + club.id)
+      assert.equal(await evaluate("document.querySelector('dialog[open] #full-controls').getAttribute('href')"), '/?view=simple&club=' + club.id + '&week=1')
       await evaluate("document.querySelector('#club-select').value='1'; document.querySelector('#club-select').dispatchEvent(new Event('change'))")
       await waitFor("location.search === '?club=1' && document.querySelector('#album-title')?.textContent.includes('No record')", 'switched club')
       assert.equal(await evaluate("Boolean(document.querySelector('#listen,#edit-review,.note-item'))"), false)

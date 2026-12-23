@@ -1,4 +1,4 @@
-import {current, date, selector, themeFor, requestedClubId, chooseClub, visibleWeek} from './data.mjs'
+import {current, date, selector, themeFor, requestedClubId, chooseClub, visibleWeek, weeksFor} from './data.mjs'
 
 const $ = selectorText => document.querySelector(selectorText)
 const app = $('#app')
@@ -365,6 +365,9 @@ function coverWeekIds(club) {
 function renderBar() {
   const club = state.club
   const week = state.week
+  const requested = Number(new URL(location.href).searchParams.get('week'))
+  const returnWeek = requestedClubId(location.href) === club.id && requested !== week &&
+    weeksFor(club).includes(requested) ? requested : null
   const owner = selector(club, week)
   const pick = club.picks.find(entry => entry.week === week)
   const reviews = club.reviews.filter(entry => entry.week === week)
@@ -472,8 +475,9 @@ function renderBar() {
         <p>Club · <strong>${esc(club.name)}</strong></p>
         ${clubControl}
         <div class="record-links">
-          <a id="full-controls" href="/?club=${encodeURIComponent(club.id)}">Full controls ↗</a>
-          <button id="exit">Exit</button>
+          <a id="full-controls" data-switch href="/?view=simple&amp;club=${club.id}&amp;week=${week}">Switch view · Simple (Full controls ↗)</a>
+          ${returnWeek ? `<a id="return-week" data-switch data-week="${returnWeek}" href="/?view=simple&amp;club=${club.id}&amp;week=${returnWeek}">Return to Week ${num(returnWeek)} in Simple</a>` : ''}
+          <button id="exit">Sign out</button>
         </div>
       </dialog>
     </main>`
@@ -571,6 +575,7 @@ async function refreshClub(message) {
 }
 
 function render() {
+  $('#switch-simple').hidden = state.screen === 'bar'
   if (state.screen === 'bar' && state.club) renderBar()
   else renderLanding()
   window.prototypeRuntime?.sync()
@@ -802,6 +807,11 @@ function openReviewForm(review) {
 }
 
 async function boot() {
+  const {installSwitch} = await import('./modes.mjs')
+  installSwitch('simple', () => ({
+    club: state.campaignId || requestedClubId(location.href),
+    week: state.week
+  }))
   state.screen = 'landing'
   state.entry = state.key ? 'checking' : 'locked'
   render()
@@ -821,7 +831,7 @@ async function boot() {
     announce('Welcome back, ' + state.club.members[state.club.me] + '. What can I do for you?')
   } catch (error) {
     if (error.status === 401 || error.status === 403 || error.code === 'empty') {
-      localStorage.removeItem('clubKey')
+      if (error.status === 401 && localStorage.getItem('clubKey') === state.key) localStorage.removeItem('clubKey')
       state.key = ''
       state.entryMessage = error.code === 'empty'
         ? error.message

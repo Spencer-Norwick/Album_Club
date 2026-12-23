@@ -5,12 +5,17 @@ const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const num=w=>String(w).padStart(2,'0')
 let key=localStorage.clubKey||'',club,w=current()
 let listing,campaignId
+if(typeof window!=='undefined')import('./modes.mjs').then(({installSwitch})=>{
+ installSwitch('bar',()=>({club:campaignId,week:club?w:null}))
+})
 const headers=()=>({Authorization:'Bearer '+key,'X-Campaign':String(campaignId??1)})
 async function enter(){
  listing=await api('campaigns')
  campaignId=chooseClub(listing.campaigns,requestedClubId(location.href))?.id
  club=campaignId?await api():null
- w=current(new Date(),club)
+ const requested=Number(new URL(location.href).searchParams.get('week'))
+ w=club&&campaignId===requestedClubId(location.href)&&weeksFor(club).includes(requested)
+  ?requested:current(new Date(),club)
  renderClubs()
 }
 function manageMembers(){
@@ -207,7 +212,7 @@ function renderClubs(){
   <select id="switch" aria-label="My clubs">${listing.campaigns.map(c=>
    `<option value="${c.id}" ${c===selected?'selected':''}>${esc(c.name)} · ${clubPhase(c)} · ${c.start} · #${c.id}</option>`).join('')}</select>
  </label>`:''
- if(selected)$('#switch').onchange=e=>location.assign('?club='+e.target.value)
+ if(selected)$('#switch').onchange=e=>location.assign('/?view=simple&club='+e.target.value)
  if(!listing.directory)return
  bar.insertAdjacentHTML('beforeend',`
   <button id="ownerToggle" aria-expanded="false" aria-controls="ownerActions">Manage</button>
@@ -245,7 +250,7 @@ function renderClubs(){
   edit('New club',[['name','Club name or theme','text',true],['start','First Monday','date',true],['weeks','Weeks · 1–52','number',true]],async data=>{
    const members=people.filter((_,i)=>data['member'+i]).map(m=>m.id)
    const result=await api('campaigns',{name:data.name,start:data.start,weeks:Number(data.weeks),members})
-   location.assign('?club='+result.id)
+   location.assign('/?view=simple&club='+result.id)
   },{start:next.toLocaleDateString('sv-SE'),weeks:52})
   $('#fields').insertAdjacentHTML('beforeend','<fieldset><legend>Listeners · you’re included</legend>'+people.map((m,i)=>'<label><input type="checkbox" name="member'+i+'"> '+esc(m.name)+' · #'+(i+1)+'</label>').join('')+'</fieldset>')
  }

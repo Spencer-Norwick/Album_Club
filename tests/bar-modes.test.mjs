@@ -1,0 +1,149 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {mkdirSync, writeFileSync} from 'node:fs'
+import {join} from 'node:path'
+import {launchChrome, skipWithoutChrome, startAlbumClub} from './browser.mjs'
+import {html} from '../preview.mjs'
+
+async function fixture(t, width = 375) {
+  const app = await startAlbumClub()
+  t.after(() => app.close())
+  const browser = await launchChrome()
+  t.after(() => browser.close())
+  const {send, evaluate, resize, waitFor} = browser
+  await send('Page.enable')
+  await send('Network.enable')
+  await send('Network.setCacheDisabled', {cacheDisabled:true})
+  await resize(width, width === 375 ? 812 : 800, 1, width, 812)
+  const go = path => send('Page.navigate', {url:app.origin + path})
+  const click = selector => evaluate(`document.querySelector('${selector}').click()`)
+  async function view(selector, name) {
+    await waitFor(`document.querySelector('${selector}')?.getBoundingClientRect().height >= 44`, name)
+    assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true, name)
+    const dir = process.env.MODES_SCREENSHOT_DIR
+    if (dir) {
+      mkdirSync(dir, {recursive:true})
+      const shot = await send('Page.captureScreenshot', {format:'png'})
+      writeFileSync(join(dir, name + '-' + width + '.png'), Buffer.from(shot.data, 'base64'))
+    }
+  }
+  return {...app, ...browser, go, click, view}
+}
+
+test('VIS-15 direct views, preference, sign-out and script-free escape', {skip:skipWithoutChrome}, async t => {
+  const {go, click, view, send, evaluate, waitFor} = await fixture(t)
+  await go('/')
+  await view('#switch-bar', 'default')
+  await click('#switch-bar')
+  await view('#knock', 'exterior')
+  assert.equal(await evaluate('localStorage.clubView'), 'bar')
+  await go('/')
+  await view('#switch-bar', 'unchanged-default')
+  await go('/?view=simple')
+  await view('#switch-bar', 'direct')
+  assert.deepEqual(await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('prototype')).map(r=>r.name)"), [])
+  await go('/?view=preferred')
+  await view('#knock', 'preferred')
+  await click('#switch-simple')
+  await view('#switch-bar', 'returned')
+  assert.equal(await evaluate('localStorage.clubView'), 'simple')
+  await evaluate("localStorage.clubKey='A'")
+  await send('Page.reload')
+  await waitFor("document.querySelector('#ownerToggle')", 'owner')
+  await click('#account')
+  await waitFor("document.querySelector('#enter') && !localStorage.clubKey", 'signed out')
+  assert.equal(await evaluate('localStorage.clubView'), 'simple')
+  await send('Network.setBlockedURLs', {urls:['*prototype*.mjs*','*prototype*.png*']})
+  await go('/prototype.html')
+  await view('#switch-simple', 'no-script')
+  await click('#switch-simple')
+  await view('#switch-bar', 'escape')
+  await click('#account')
+  await view('#recover', 'recovery')
+  assert.doesNotMatch(html, /switch-bar|prototype\.html|modes\.mjs|clubView/)
+})
+
+test('VIS-15 switches protect drafts and preserve joined club and visible return week', {skip:skipWithoutChrome}, async t => {
+  for (const width of [375, 1280]) {
+    const {call, setCampaign, go, click, view, send, evaluate, waitFor} = await fixture(t, width)
+    const {id} = await call('A','campaigns',{name:'Late Room', start:'2020-01-06', weeks:4, members:[1]})
+    setCampaign(id)
+    await call('A','pick',{week:4,title:'Last Light',artist:'Evening',link:'',note:''})
+    await go('/?view=simple')
+    await view('#switch-bar', 'simple')
+    await evaluate("localStorage.clubKey='A'")
+    await go('/?view=simple&club=' + id)
+    await waitFor("document.querySelector('#review')", 'record')
+    await view('#switch-bar', 'journal')
+    await click('#review')
+    await evaluate(`document.querySelector('[name=reaction]').value='draft text'
+      window.confirm=msg=>{window.question=msg;return false}`)
+    await click('dialog [data-switch]')
+    assert.match(await evaluate('window.question'), /discard/i)
+    assert.equal(await evaluate("document.querySelector('[name=reaction]').value"), 'draft text')
+    assert.equal(await evaluate("localStorage.getItem('clubView')"), null)
+    await evaluate('window.confirm=()=>true')
+    await click('dialog [data-switch]')
+    await waitFor("document.querySelector('#album-title')?.textContent.includes('Last Light')", 'Bar record')
+    assert.equal(await evaluate("new URL(location.href).searchParams.get('club')"), String(id))
+    assert.equal(await evaluate("JSON.stringify(localStorage).includes('draft text') || location.href.includes('draft')"), false)
+    await click('#write-review')
+    await evaluate("document.querySelector('#reaction-field').value='Bar draft'; window.confirm=()=>false")
+    await click('#card-form [data-switch]')
+    assert.equal(await evaluate("document.querySelector('#reaction-field').value"), 'Bar draft')
+    assert.equal(await evaluate('localStorage.clubView'), 'bar')
+    await click('#form-cancel')
+    await click('#bar-menu')
+    await view('#full-controls', 'menu')
+    await click('#full-controls')
+    await waitFor("document.querySelector('#ownerToggle') && document.querySelector('#review')", 'Simple record')
+    await click('#archive')
+    await waitFor("document.querySelector('#json') && document.querySelector('#csv') && document.querySelector('.entry')", 'exports')
+    await click('.entry')
+    await click('#switch-bar')
+    await waitFor("document.querySelector('#bar-menu')", 'current record')
+    await click('#bar-menu')
+    await view('#return-week', 'return')
+    await click('#return-week')
+    await waitFor("document.querySelector('.info small')?.textContent.includes('Week 01')", 'earlier visible week')
+    assert.equal(await evaluate('localStorage.clubKey'), 'A')
+    await evaluate("window.beforeReload=true")
+    await send('Page.reload')
+    await waitFor("!window.beforeReload && document.readyState==='complete' && document.querySelector('.info small')?.textContent.includes('Week 01')", 'reloaded')
+  }
+})
+
+test('VIS-15 denied preference, blocked art, hidden weeks and revoked access', {skip:skipWithoutChrome}, async t => {
+  const {call, go, click, view, send, evaluate, waitFor} = await fixture(t)
+  const {id,key} = await call('A','keys',{name:'Elm'})
+  await call('A','membership',{listener:id,action:'add',week:6,history:'joined'})
+  await send('Page.addScriptToEvaluateOnNewDocument',{source:`
+    const read=Storage.prototype.getItem
+    Storage.prototype.getItem=function(k){if(k==='clubView')throw Error('denied');return read.call(this,k)}
+    const save=Storage.prototype.setItem
+    Storage.prototype.setItem=function(k,v){if(k==='clubView')throw Error('denied');return save.call(this,k,v)}
+  `})
+  await send('Network.setBlockedURLs',{urls:['*prototype*.png*']})
+  await go('/?view=preferred')
+  await view('#switch-bar','before')
+  await evaluate('localStorage.clubKey='+JSON.stringify(key))
+  await go('/?view=simple&club=1&week=2')
+  await waitFor("document.querySelector('.info small')?.textContent.includes('Week 06')", 'hidden week rejected')
+  await click('#switch-bar')
+  await waitFor("document.querySelector('#bar-menu') && document.querySelector('#scene-art')?.hidden", 'fallback')
+  assert.equal(await evaluate("'clubView' in localStorage"),false)
+  await click('#bar-menu')
+  assert.equal(await evaluate("!!document.querySelector('#return-week')"), false)
+  const other = await call('A','campaigns',{name:'Other',start:'2020-01-06',weeks:8,members:[id]})
+  await call('A','membership',{listener:id,action:'remove',week:7,history:'revoke'})
+  await click('#full-controls')
+  await waitFor("document.querySelector('.info small')?.textContent.includes('Week 08')", 'fallback ignores former club week')
+  assert.equal(await evaluate("document.querySelector('#switch').value"),String(other.id))
+  await click('#switch-bar')
+  await waitFor("document.querySelector('#bar-menu')", 'remaining joined club')
+  await click('#bar-menu')
+  await call('A','keys/change',{id,action:'revoke',version:0})
+  await click('#full-controls')
+  await waitFor("document.querySelector('#enter') && !localStorage.clubKey", 'revoked')
+  assert.equal(await evaluate("!!document.querySelector('#switch')"),false)
+})

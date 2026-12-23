@@ -2,14 +2,19 @@
 
 Last updated: 2026-12-23
 Repository: Album Club
-Branch: codex/bar-03-week-rules
-Last known-good commit: 5ee387a (VIS-12 and VIS-17)
+Branch: codex/bar-05-modes
+Last known-good commit: 340f9f2 (VIS-13)
 
 ## Current Objective
-VIS-13 · Both views choose the same joined club and visible week.
+Chat 05 · VIS-15 · Switch between Bar and Simple while keeping / on Simple.
 UX-01 · Verify three returning-member phone reactions within 30 seconds.
 
 ## Verified State
+Chat 05 · VIS-15 · The 54-test baseline and three new Chrome tests passed.
+At 375 and 1280 px, switching retained the joined club, protected drafts
+and offered a return to a visible older week. Physical Safari, human trials
+of switching and live hosting remain unchecked.
+
 VIS-13 · On 7468a99 all 54 tests passed, including five navigation and
 offline preview checks. Both views honor a requested joined club and
 avoid selecting hidden weeks. A club with no visible weeks shows a
@@ -338,4 +343,5 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
+Chat 05 · Check the previous-pick handoff after chat 04 integrates.
 WRAP-01 · Verify an offline recap against a fictional archive export.

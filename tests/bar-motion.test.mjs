@@ -500,7 +500,7 @@ test('VIS-17 failed scene artwork uses a dark fallback and keeps all actions usa
       const rect = link.getBoundingClientRect()
       return {href: link.getAttribute('href'), text: link.textContent.trim(), width: rect.width, height: rect.height}
     })()`)
-    assert.equal(controls.href, '/?club=' + campaign.id)
+    assert.equal(controls.href, '/?view=simple&club=' + campaign.id + '&week=2')
     assert.match(controls.text, /Full controls/)
     assert.ok(controls.height >= 44)
     await evaluate("document.querySelector('#close-menu').click()")
