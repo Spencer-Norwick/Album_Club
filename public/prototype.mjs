@@ -33,6 +33,28 @@ let formSubmit = null
 let returnFocus = null
 let dialogueTimer = null
 
+function motionReduced() {
+  return window.prototypeRuntime?.isReduced?.()
+    ?? (document.documentElement.dataset.motion === 'reduced'
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+}
+
+function motionControlMarkup(extraClass = '') {
+  const checked = motionReduced() ? ' checked' : ''
+  return `
+    <label class="motion-setting${extraClass ? ' ' + extraClass : ''}" data-motion-setting>
+      <input id="motion-toggle" class="motion-input" type="checkbox" data-motion-toggle aria-label="Reduce motion"${checked}>
+      <span class="motion-track" aria-hidden="true"><span class="motion-thumb"></span></span>
+      <span class="motion-label">Reduce motion</span>
+      <span class="motion-label-short" aria-hidden="true">Motion</span>
+    </label>`
+}
+
+function clearSceneFallback() {
+  delete app.dataset.artFallback
+  delete app.dataset.norenMissing
+}
+
 function announce(message) {
   announcer.textContent = ''
   window.setTimeout(() => { announcer.textContent = message }, 20)
@@ -139,6 +161,7 @@ function landingSceneMarkup() {
         <div class="scene-fx" aria-hidden="true" data-rain-count="28">${rainMarkup()}</div>
       </div>
       <section class="overlay-column" id="dialogue-layer" aria-label="Album Club entry"></section>
+      ${motionControlMarkup('landing-motion')}
       <h1 class="visually-hidden">Album Club · members-only listening bar</h1>
     </main>`
 }
@@ -207,7 +230,10 @@ function renderLanding() {
   app.dataset.screen = 'landing'
   app.dataset.scene = 'exterior'
   document.title = 'Album Club · The listening bar'
-  if (!keepScene) app.innerHTML = landingSceneMarkup()
+  if (!keepScene) {
+    clearSceneFallback()
+    app.innerHTML = landingSceneMarkup()
+  }
   const layer = $('#dialogue-layer')
   if (dialogueTimer) window.clearTimeout(dialogueTimer)
   dialogueTimer = null
@@ -227,7 +253,7 @@ function swapDialogue(focusSelector) {
     if (focusSelector) focusSoon(focusSelector)
   }
   if (dialogueTimer) window.clearTimeout(dialogueTimer)
-  if (current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (current && !motionReduced()) {
     current.classList.add('dialogue-leaving')
     dialogueTimer = window.setTimeout(swap, 170)
   } else {
@@ -415,6 +441,7 @@ function renderBar() {
        ${canManage ? '<div class="record-actions"><button id="add-album">Add album</button></div>' : ''}`
 
   revokeCover()
+  clearSceneFallback()
   app.innerHTML = `
     <main class="bar">
       <div class="art-view">
@@ -429,7 +456,10 @@ function renderBar() {
             ? `<p class="notice" role="status">${esc(state.notice)}</p>`
             : `<p class="greeting">Welcome back, ${esc(viewer)}.${pick ? '' : ' What can I do for you?'}</p>`}
         </div>
-        <button id="bar-menu" aria-haspopup="dialog">Menu <span aria-hidden="true">▾</span></button>
+        <div class="bar-toolbar-tools">
+          ${motionControlMarkup()}
+          <button id="bar-menu" aria-haspopup="dialog">Menu <span aria-hidden="true">▾</span></button>
+        </div>
       </header>
       <article class="bar-frame" aria-labelledby="album-title">
         <p class="dialogue-speaker">Week ${num(week)} · <time datetime="${iso}">${esc(stamp)}, ${iso.slice(0, 4)}</time></p>
@@ -547,19 +577,39 @@ async function refreshClub(message) {
 function render() {
   if (state.screen === 'bar' && state.club) renderBar()
   else renderLanding()
+  window.prototypeRuntime?.sync()
+  window.prototypeRuntime?.scanArt()
 }
+
+let formSubmitting = false
+let formAfterSuccess = null
+let formLabel = 'Save'
+let formSaved = false
 
 function closeForm() {
   if (dialog.open) dialog.close()
 }
 
-function openForm({title, eyebrow, submitLabel, fields, onSubmit}) {
+function formFailureMessage(error) {
+  if (error?.status === 401) return 'Your key no longer opens the door. Exit and sign in again.'
+  if (error?.status === 403) return 'You don’t have permission for that.'
+  if (!error?.status && error instanceof TypeError) return 'The bar could not answer. Your entries are still here. Try again.'
+  return error?.message || 'Something went wrong. Try again.'
+}
+
+function openForm({title, eyebrow, submitLabel, fields, onSubmit, afterSuccess}) {
   $('#form-title').textContent = title
   $('#form-eyebrow').textContent = eyebrow
   $('#form-fields').innerHTML = fields
   $('#form-error').textContent = ''
   $('#form-submit').textContent = submitLabel
   $('#form-submit').disabled = false
+  $('#form-cancel').disabled = false
+  formLabel = submitLabel
+  formSubmitting = false
+  formAfterSuccess = afterSuccess || null
+  formSaved = false
+  form.setAttribute('aria-busy', 'false')
   formSubmit = onSubmit
   returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
   dialog.showModal()
@@ -569,34 +619,55 @@ function openForm({title, eyebrow, submitLabel, fields, onSubmit}) {
 
 form.onsubmit = async event => {
   event.preventDefault()
-  if (!formSubmit || $('#form-submit').disabled) return
+  if (!formSubmit || formSubmitting) return
   const values = Object.fromEntries(new FormData(form))
   const submit = $('#form-submit')
+  const cancel = $('#form-cancel')
   const errorLine = $('#form-error')
+  formSubmitting = true
   submit.disabled = true
+  cancel.disabled = true
+  submit.textContent = 'Saving…'
+  form.setAttribute('aria-busy', 'true')
   errorLine.textContent = ''
   try {
     const shouldClose = await formSubmit(values)
-    if (shouldClose !== false) dialog.close()
+    if (shouldClose !== false) {
+      formSaved = true
+      if (dialog.open) dialog.close()
+    }
   } catch (error) {
-    errorLine.textContent = error.status === 401
-      ? 'Your key no longer opens the door. Exit and sign in again.'
-      : error.status === 403
-        ? 'You don’t have permission for that.'
-        : error.message || 'Something went wrong. Try again.'
+    if (dialog.open) errorLine.textContent = formFailureMessage(error)
   } finally {
+    formSubmitting = false
+    form.setAttribute('aria-busy', 'false')
     submit.disabled = false
+    cancel.disabled = false
+    submit.textContent = formLabel
   }
 }
 
-$('#form-cancel').onclick = () => dialog.close()
+$('#form-cancel').onclick = () => {
+  if (!formSubmitting) dialog.close()
+}
+dialog.addEventListener('cancel', event => {
+  if (formSubmitting) event.preventDefault()
+})
 dialog.addEventListener('close', () => {
+  const successTarget = formAfterSuccess ? $(formAfterSuccess) : null
   $('#form-fields').replaceChildren()
   $('#form-error').textContent = ''
   formSubmit = null
-  const target = returnFocus?.isConnected
-    ? returnFocus
-    : $('#write-review') || $('#edit-review') || $('#add-album') || $('#edit-album') || $('#change-cover') || $('#album-title')
+  formSubmitting = false
+  formAfterSuccess = null
+  const target = formSaved && successTarget?.isConnected
+    ? successTarget
+    : returnFocus?.isConnected
+      ? returnFocus
+      : successTarget?.isConnected
+        ? successTarget
+        : $('#edit-review') || $('#write-review') || $('#change-cover') || $('#edit-album') || $('#album-title')
+  formSaved = false
   returnFocus = null
   window.requestAnimationFrame(() => target?.focus({preventScroll: true}))
 })
@@ -619,7 +690,12 @@ function validLink(value) {
 async function fitImage(file) {
   if (!file?.size) return null
   if (file.size > 20000000) throw new Error('Choose a photo under 20 MB.')
-  const image = await createImageBitmap(file)
+  let image
+  try {
+    image = await createImageBitmap(file)
+  } catch {
+    throw new Error('Could not read that image. Choose another JPEG, PNG or WebP file.')
+  }
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 800
   const context = canvas.getContext('2d')
@@ -641,6 +717,7 @@ function openAlbumForm(pick) {
     eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
     title: editing ? 'Edit album' : 'Put a record on',
     submitLabel: editing ? 'Save album' : 'Add album',
+    afterSuccess: '#edit-album',
     fields: `
       <label for="album-title-field">Album
         <input id="album-title-field" name="title" type="text" maxlength="180" value="${esc(pick?.title || '')}" placeholder="Title of the record" required>
@@ -681,8 +758,9 @@ function openCoverForm() {
     eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
     title: 'Change cover',
     submitLabel: 'Save cover',
+    afterSuccess: '#change-cover',
     fields: `
-      <p class="field-hint" style="margin-top:0">This record already has notes, so its album details are locked. You can still replace the artwork.</p>
+      <p class="form-note">This record already has notes, so its album details are locked. You can still replace the artwork.</p>
       <label for="cover-art-field">Cover artwork <span class="field-hint">Square center crop, saved at 800 px under 400 KiB</span>
         <input id="cover-art-field" name="art" type="file" accept="image/*" required>
       </label>`,
@@ -704,6 +782,7 @@ function openReviewForm(review) {
       : 'Club notes',
     title: editing ? 'Edit your reaction' : 'What stayed with you?',
     submitLabel: editing ? 'Save reaction' : 'Leave reaction',
+    afterSuccess: '#edit-review',
     fields: `
       <label for="reaction-field">Your reaction
         <textarea id="reaction-field" name="reaction" maxlength="4000" placeholder="A sentence is plenty." required>${esc(review?.reaction || '')}</textarea>
