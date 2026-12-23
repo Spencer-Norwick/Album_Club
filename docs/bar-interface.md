@@ -36,6 +36,26 @@ in notes. Keep the album in bold Georgia (30 px at 375, 42 px on desktop).
 Use 17–19 px Georgia for a selector’s line and 16 px sans-serif with 1.5
 line height for reactions. Keep prose in sentence case.
 
+## Motion and missing art
+
+- Keep a small accessible **Reduce motion** switch at the top right of the
+  exterior and beside Menu in the bar header, where its visible label may shorten
+  to **Motion**; its accessible name remains Reduce motion. Give it a 44 px
+  target and visible focus.
+- Follow `prefers-reduced-motion` synchronously before first paint and when the
+  device setting changes. Store an explicit lower-motion choice locally as
+  `barMotion`; if that write fails, still apply it for the visit and announce
+  that it could not be saved. If either source requests reduced motion, hide
+  rain and puddle loops, stop noren sway, floating boxes, caret motion and
+  sequential choice delays, and show choices immediately.
+- Reuse `.art-view` and `.room` for failed scene images. Hide a failed exterior
+  base, noren layer or interior painting and keep a dark gradient backdrop.
+  Never show a broken-image icon or long alt text over controls. Sign-in, key
+  entry, album actions, the motion switch, Menu and **Full controls ↗** must stay
+  usable.
+- Preserve the full VIS-02 experience when motion is allowed. Do not add new
+  art, audio or a separate animation system for this setting.
+
 ## Actions and overflow
 
 - Offer Listen only for a linked pick. Keep the member’s write or edit
@@ -55,3 +75,28 @@ line height for reactions. Keep prose in sentence case.
   Inspect empty, populated, saved, reloaded and long views at both widths.
   Check the last track and return control together after scrolling. Browser
   emulation leaves physical Safari and human review outstanding.
+
+## Reaction, album and cover dialogs · VIS-12
+
+- Keep each editor in the native modal `<dialog>`. Use the bar palette and
+  frame: midnight blue with the double amber edge, an oxblood eyebrow tab,
+  cream Georgia titles and body copy, amber field labels and primary action,
+  and rain blue hints and secondary action. Typed values use 16 px sans-serif
+  on a deep ink field; do not apply pixel treatment to entered text.
+- **Write a reaction** or **Edit reaction** opens the reaction dialog and
+  focuses **Your reaction** in one action from the current record. There is no
+  intervening bartender prompt. Retain the existing reaction, favorite track,
+  album metadata, listening link, selector note and cover fields and limits.
+- While saving, the primary button reads **Saving…**, the form is busy and
+  repeated submits are ignored. A failed save keeps every entered value in
+  place, shows an alert and enables a retry. A successful save refreshes the
+  bar and focuses the equivalent action: **Edit reaction**, **Edit album** or
+  **Change cover**. Cancel, Escape and native dismissal restore the opener
+  when it still exists.
+- After the first reaction, hide **Edit album** and retain **Change cover**.
+  Let the dialog scroll inside the viewport on a short phone screen so the
+  Save and Cancel actions remain reachable at 375 × 480. Touch targets stay
+  at least 44 px and focus remains visibly amber.
+- Automated checks run in headless Chrome with fictional data. Real iPhone
+  keyboard behavior and the 30-second human trial tracked by UX-01 remain
+  separate outstanding checks.

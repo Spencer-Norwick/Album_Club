@@ -16,7 +16,7 @@ OPS-04,must,admin,tested,Let the owner swap two future selectors without editing
 THEME-01,should,calendar,tested,Allow an optional monthly theme,Verify February boundary
 MEDIA-01,should,archive,tested,Reference private photo originals with stable IDs,Export and resolve a test photo
 MSG-01,could,reminder,open,Offer opt-in weekly email only at zero cost,Verify opt-out and deduplication with a fake sender
-BOOK-01,should,publishing,open,Generate a printable spread from one exported week,Check three reactions in PDF
+BOOK-01,could,publishing,open,Generate a printable spread from one exported week,Check three reactions in PDF
 WRAP-01,should,publishing,open,Generate a recap from exported data without hosting access,Run offline against sample JSON
 ART-01,must,api,tested,Store only authenticated 800px square JPEG covers up to 400 KiB,automated
 ART-02,must,ui,tested,Fit uploaded artwork automatically on the phone,Check portrait and landscape uploads on Safari
@@ -31,3 +31,6 @@ UX-03,must,ui,tested,Show the selected club name and group owner controls under 
 VIS-01,should,ui,tested,"Provide an art-backed prototype for a game-style exterior entry flow and the guest's bar view, with a floating landing dialogue and overlaid record and Club notes views backed by the existing member and campaign API","Check dialogue entry, album and reaction controls, permissions and responsive layouts"
 VIS-02,should,ui,tested,"Make the exterior landing a full-scene pixel-art video-game dialogue with sequential choices, falling rain and a gently waving noren banner","Check full-scene geometry, dialogue transitions, floating pixel text boxes, rain and banner animation, sequential choices and reduced motion"
 VIS-03,should,ui,tested,"Keep the bartender and counter in view with the current record and its actions before and after saving, with counted Club notes and a useful empty week","Exercise the bar at 375 and 1280 px and inspect fictional empty, populated, saved and long-content screenshots"
+VIS-12,should,ui,tested,"Apply the listening-bar design to reaction, album and cover dialogs with accessible submission feedback, focus return and resilient retry behavior","Exercise fictional listener and selector create/edit flows, cover upload, failed save, duplicate submits, Escape, focus and short-viewport scrolling at 375 and 1280 px"
+VIS-17,should,ui,tested,"Add an accessible motion setting on the exterior and inside Bar, honor prefers-reduced-motion on first paint and when it changes, persist an explicit lower-motion choice locally, and keep the interface legible and usable when scene artwork fails","Exercise normal, OS-reduced, manual-reduced, reload, preference write failure and failed exterior, noren and interior image requests at 375 and 1280 px"
+VIS-13,should,ui,tested,"Share pure club phase, requested/active club fallback and visible-week selection rules between the full app and listening bar without falling back to a hidden week","Run both-caller characterization and pure-rule tests across phase, request, fallback, gap and zero-week cases, and execute the generated standalone preview offline"

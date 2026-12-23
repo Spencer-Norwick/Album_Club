@@ -8,6 +8,7 @@
   <link rel="manifest" href="/app.webmanifest">
   <link rel="icon" href="/icon180.png">
   <link rel="apple-touch-icon" href="/icon180.png">
+  <script src="/prototype-runtime.mjs"></script>
   <link rel="stylesheet" href="/prototype.css">
   <script type="module" src="/prototype.mjs"></script>
 </head>
@@ -28,6 +29,12 @@
           <p class="dialogue-text">Unlocking the door…</p>
         </section>
       </section>
+      <label class="motion-setting landing-motion" data-motion-setting>
+        <input id="motion-toggle" class="motion-input" type="checkbox" data-motion-toggle aria-label="Reduce motion">
+        <span class="motion-track" aria-hidden="true"><span class="motion-thumb"></span></span>
+        <span class="motion-label">Reduce motion</span>
+        <span class="motion-label-short" aria-hidden="true">Motion</span>
+      </label>
       <h1 class="visually-hidden">Album Club · members-only listening bar</h1>
     </main>
   </div>
@@ -46,6 +53,7 @@
   </dialog>
 
   <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  <p id="motion-status" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p>
   <noscript>Album Club needs JavaScript to open the door and show the listening room.</noscript>
 </body>
 </html>

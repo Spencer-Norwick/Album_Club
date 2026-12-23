@@ -486,7 +486,7 @@
       "verification": "Check three reactions in PDF",
       "capability": "Future projects",
       "component": "publishing",
-      "priority": "should",
+      "priority": "could",
       "release": null,
       "scope": "approved",
       "order": 18,
@@ -922,6 +922,86 @@
       "legacy": {"status": "tested"}
     },
     {
+      "id": "VIS-12",
+      "title": "Bar-styled reaction and selection dialogs",
+      "requirement": "Apply the listening-bar design to reaction, album and cover dialogs with accessible submission feedback, focus return and resilient retry behavior",
+      "verification": "Exercise fictional listener and selector create/edit flows, cover upload, failed save, duplicate submits, Escape, focus and short-viewport scrolling at 375 and 1280 px",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 33,
+      "dependencies": ["VIS-03"],
+      "decisions": [],
+      "paths": ["public/prototype.css", "public/prototype.mjs", "tests/bar-forms.test.mjs", "docs/bar-interface.md", "README.md"],
+      "implementation": ["public/prototype.css", "public/prototype.mjs"],
+      "inputs": ["tests/bar-forms.test.mjs", "docs/art/blue.jpg", "public/sun.jpg"],
+      "criteria": [
+        {
+          "key": "VIS-12.forms",
+          "method": "both",
+          "expect": "At 375x812 and 1280x800, native reaction, album and cover dialogs use the midnight-and-amber bar frame, cream text, ordinary readable sans-serif input text, visible field labels, and clear primary and Cancel actions with 44 px targets. The current album opens writing in one action, all existing fields and limits remain, and a 375x480 viewport scrolls to a reachable submit button. Failed saves preserve entered values and show an alert while allowing retry, concurrent submits issue one request, Cancel and Escape restore opener focus, and successful re-renders focus the equivalent action. Review create/edit, locked album details with permitted cover replacement, and selector album create/edit retaining its uploaded cover all remain available.",
+          "tests": [
+            {"file": "tests/bar-forms.test.mjs", "name": "VIS-12 reaction dialogs carry the bar design and open for writing in one action at both widths"},
+            {"file": "tests/bar-forms.test.mjs", "name": "VIS-12 reaction saves block duplicates, retain text on failure and restore focus after retry and Escape"},
+            {"file": "tests/bar-forms.test.mjs", "name": "VIS-12 selector album and cover dialogs keep fields, restrictions and short-viewport scrolling"}
+          ],
+          "procedure": "Run tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set to a temporary path. Review the fictional screenshots at 375x812, 375x480 and 1280x800 for reaction create, failed edit, album create/edit with cover, the saved locked record and cover replacement. Confirm the bar palette, readable text, visible labels and actions, error feedback and scrolled submit visibility. Physical iPhone keyboard behavior and the 30-second human UX-01 trial remain separate."
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
+      "id": "VIS-17",
+      "title": "Optional motion and resilient bar scenes",
+      "requirement": "Add an accessible motion setting on the exterior and inside Bar, honor prefers-reduced-motion on first paint and when it changes, persist an explicit lower-motion choice locally, and keep the interface legible and usable when scene artwork fails",
+      "verification": "Exercise normal, OS-reduced, manual-reduced, reload, preference write failure and failed exterior, noren and interior image requests at 375 and 1280 px",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 34,
+      "dependencies": ["VIS-02", "VIS-03"],
+      "decisions": [],
+      "paths": ["public/prototype.html", "public/prototype.css", "public/prototype.mjs", "public/prototype-runtime.mjs", "tests/bar-motion.test.mjs", "docs/bar-interface.md", "README.md"],
+      "implementation": ["public/prototype.html", "public/prototype.css", "public/prototype.mjs", "public/prototype-runtime.mjs"],
+      "inputs": ["tests/bar-motion.test.mjs", "public/prototype-exterior-base.png", "public/prototype-noren.png", "public/prototype-interior.png"],
+      "criteria": [
+        {
+          "key": "VIS-17.motion",
+          "method": "automated",
+          "expect": "The exterior and Bar each expose a small labelled, keyboard-accessible motion switch with a 44 px target. With motion allowed, VIS-02 rain, puddle, noren and dialogue motion remain active. When prefers-reduced-motion matches on first paint or changes live, or the user turns on reduced motion, ambient loops and floating controls stop and dialogue choices appear immediately. A manual reduced choice persists across reloads and both scenes, a failed preference write still applies for the visit without errors, and every action remains usable.",
+          "tests": [
+            {"file": "tests/bar-motion.test.mjs", "name": "VIS-17 motion setting follows system changes and reveals choices immediately"},
+            {"file": "tests/bar-motion.test.mjs", "name": "VIS-17 manual reduced motion persists across reloads and works inside the bar"},
+            {"file": "tests/bar-motion.test.mjs", "name": "VIS-17 failed preference writes still reduce motion for the visit without breaking actions"}
+          ]
+        },
+        {
+          "key": "VIS-17.art",
+          "method": "automated",
+          "expect": "If the exterior base, separate noren layer or interior scene image request fails, the failed image is hidden and the existing scene layer shows a legible dark gradient without a broken-image icon or visible alt fallback text. Sign-in, the motion switch, album actions and the Menu Full controls link remain usable.",
+          "tests": [
+            {"file": "tests/bar-motion.test.mjs", "name": "VIS-17 failed scene artwork uses a dark fallback and keeps all actions usable"}
+          ]
+        },
+        {
+          "key": "VIS-17.view",
+          "method": "both",
+          "expect": "At 375x812 and 1280x800 the motion switch, dialogue, bar record, menu and dark scene fallback remain inside the viewport without horizontal overflow. Normal, OS-reduced, manual-reduced and failed-art views keep readable contrast, 44 px action targets and an unobstructed bartender and counter.",
+          "tests": [
+            {"file": "tests/bar-motion.test.mjs", "name": "VIS-17 motion setting follows system changes and reveals choices immediately"},
+            {"file": "tests/bar-motion.test.mjs", "name": "VIS-17 manual reduced motion persists across reloads and works inside the bar"},
+            {"file": "tests/bar-motion.test.mjs", "name": "VIS-17 failed scene artwork uses a dark fallback and keeps all actions usable"}
+          ],
+          "procedure": "Run tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set and inspect the temporary 375×812 and 1280×800 captures for normal, OS-reduced, manual-reduced, write-failure and failed exterior, noren and interior artwork states. Confirm the switch, dialogue, record, menu and fallback remain readable and reachable, and that the bartender and counter stay unobstructed."
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
       "id": "VIS-13",
       "title": "Shared club and week selection rules",
       "requirement": "Share pure club phase, requested/active club fallback and visible-week selection rules between the full app and listening bar without falling back to a hidden week",
@@ -931,7 +1011,7 @@
       "priority": "should",
       "release": null,
       "scope": "approved",
-      "order": 33,
+      "order": 35,
       "dependencies": [],
       "decisions": ["Zero visible weeks yields no selected week in both views. Automatically skipping to another joined club or changing the empty/error presentation is left as a product decision."],
       "paths": ["public/data.mjs", "public/app.mjs", "public/prototype.mjs", "preview.mjs", "tests/bar-week-rules.test.mjs", "docs/architecture.md", "README.md"],

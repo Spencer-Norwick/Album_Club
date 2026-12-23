@@ -62,14 +62,15 @@ const run = (events, {root=process.cwd(), success=true}={}) => ingest([...events
 test('MAP-02 migrate the ledger and preserve fields, statuses and filters', ()=>{
   const registry = loadRegistry(process.cwd())
   assert.equal(registry.version, 1)
-  assert.equal(registry.items.length, 33)
+  assert.equal(registry.items.length, 35)
   const rows = legacyRows(registry, {items:registry.items.map(entry=>({id:entry.id, status:entry.legacy.status}))})
   const csv = readFileSync('docs/requirements.csv', 'utf8')
   assert.equal(serialize(rows), csv)
   assert.equal(render(rows), readFileSync('docs/progress.md', 'utf8'))
   assert.deepEqual(parse(csv), rows)
   assert.deepEqual(rows.filter(row=>matches(row, ['must','review'])).map(row=>row.id), ['OPS-01'])
-  assert.deepEqual(rows.filter(row=>matches(row, ['should','open'])).map(row=>row.id), ['BOOK-01','WRAP-01'])
+  assert.deepEqual(rows.filter(row=>matches(row, ['should','open'])).map(row=>row.id), ['WRAP-01'])
+  assert.deepEqual(rows.filter(row=>matches(row, ['could','open'])).map(row=>row.id), ['MSG-01','BOOK-01'])
   const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   for (const entry of registry.items) {
     for (const criterion of entry.criteria) {

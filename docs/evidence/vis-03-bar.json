@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "27ee436310bdc99a6070afb3db7da168ee33c4b2",
+  "revision": "27f162b7d3d3c76dc04f78f2de0a89be7b2831e1",
   "procedure": "Ran tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR set. Visually compared the empty selector and waiting listener, uploaded Blue Hour, saved reaction, expanded long selection note and end of Club notes at 375×812 and 1280×800. Also inspected the 375×667 saved view.",
   "environment": "Headless Chrome on macOS, CSS pixel emulation with fictional records and the in-memory demo API. Agent screenshot review only. Physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "Repeated at 27ee436 with fresh screenshots after the shared club and week selection extraction; committed reference views remain docs/evidence/vis-03/bar-review-375.png and bar-review-1280.png. The glasses, face, tumbler and reflected light remained clear before and after save. Blue Hour, its crane sleeve, The Kiso Trio, Listener B, Blue evening, Listen, Edit reaction and Club notes with 1 note fit together. The desktop dialogue overlapped the window side. The selector saw Add album and the listener saw who picks. The long title wrapped below the sleeve, the expanded selector note ended above reachable actions and Closing Track was visible with Back to bar after scrolling.",
-  "digest": "d78ccabc50a95f8a923744742e140fb4249a481b59650f403068dece2c467993"
+  "evidence": "At both widths the saved Blue Hour record, Edit reaction and notes count fit below or beside the bartender. The motion switch and Menu stayed clear of the face. The short phone showed the saved record and the long notes ended with Closing Track and a reachable Back to bar.",
+  "digest": "f63ca73cb411fcd978d1b0a91c5ea5f787372efda52d68d19603d2f4d6794d60"
 }

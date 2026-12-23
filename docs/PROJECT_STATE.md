@@ -3,22 +3,13 @@
 Last updated: 2026-12-23
 Repository: Album Club
 Branch: codex/bar-03-week-rules
-Last known-good commit: 35e4ebb Merge pull request #27 from Spencer-Norwick/codex/listening-bar
+Last known-good commit: 5ee387a (VIS-12 and VIS-17)
 
 ## Current Objective
-Chat 03 · VIS-13 · Share pure club-phase, requested/active/first-club and
-visible-week selection rules between the full app and listening bar, never
-falling back to a hidden week.
+VIS-13 · Both views choose the same joined club and visible week.
+UX-01 · Verify three returning-member phone reactions within 30 seconds.
 
 ## Verified State
-Chat 03 · VIS-13 · Both callers pass characterization tests for phase
-boundaries, requested past/upcoming/active clubs, unavailable-club fallback,
-missing clubs, visible-week boundaries and gaps, and zero visible weeks.
-Shared helpers live in public/data.mjs. Headless Chrome refreshed the five
-browser-emulation records touched by these files, and the standalone Preview
-ran offline from file:// at 375×812 and 1280×800 with no external resources.
-No physical phone or human trial was repeated.
-
 VIS-03 · Chrome at 375×812 and 1280×800 checked the face and counter against
 the actual painted coordinates, sleeve and action visibility, both empty
 roles, missing link and cover fallback, notes count and keyboard return,
@@ -147,14 +138,6 @@ See docs/evidence/ux-01-reaction-time.json.
 The suite also covers the demo launch URL, icon sizes and isolation from the API. Automated Chrome saved a fictional reaction at 375 and 1280 px without horizontal overflow. Automated Chrome at 375 and 1280 px added a listener from week 6, removed them through week 9 and verified exactly weeks 6–9 in Archive and downloaded JSON without horizontal overflow.
 
 ## Recent Progress
-Chat 03 · VIS-13 extracted `clubPhase`, `requestedClubId`, `chooseClub` and
-`visibleWeek` into public/data.mjs. The full app keeps its phase-labeled club
-picker and shows an inline zero-week notice; the bar keeps its dialogue error
-path and refuses a zero-visible-week session. Added
-tests/bar-week-rules.test.mjs and VIS-13, refreshed five browser-emulation
-evidence records at 27ee436, and left rendering, dialogs, controls and styles
-unchanged.
-
 VIS-03 moved the record into one dialogue frame over the static painting.
 Club notes and Menu open on request. See docs/bar-interface.md for framing,
 typography, interaction and long text decisions. The exterior, forms,
@@ -247,13 +230,15 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
-- Chat 03 · VIS-13 · Baseline 42/42. Focused VIS-13 tests 5/5 and product
-  tests 41/41 passed. Nine focused headless-Chrome procedures passed on
-  27ee436 at 375×812 and 1280×800; Preview.html regenerated and rendered
-  offline with no network resources. Full run is 46/47 because MAP-02 waits
-  for regenerated ledger outputs. `node tools/evidence.mjs validate` blocks
-  on stale physical-phone UX-01 evidence; no device or human retest was
-  claimed.
+- UX-01 · The tester reported 5.86 s, 5.45 s and 8.41 s on the timed
+  Blue Hour sample from 9eb46d5. All three were under 30 seconds.
+  This verifies the returning-member flow only. The new bar still needs
+  a physical Safari keyboard and layout review.
+- VIS-12 and VIS-17 · 42 baseline tests, 12 focused browser checks and all
+  49 integration tests passed. Reviewed fictional Chrome captures at 375 and
+  1280 px on the code in 27f162b. Failed saves retained text, short dialogs
+  scrolled to submit, and motion controls and missing-art views stayed usable.
+  Regenerated Preview.html. Check the keyboard and browser bars on physical Safari.
 - VIS-03 · Baseline 41/41. The new checks reproduced the obscured face and
   missing listener guidance. After the changes 42/42 tests passed on Node
   26.9.0. Regenerated Preview.html. All five prototype checks passed on bd290f0.
@@ -298,12 +283,8 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 ## Active Problems
 Blocked IDs: OPS-01
 
-Chat 03 · UX-01 requires a fresh physical-iPhone timing check because
-public/app.mjs changed and is a declared input of
-docs/evidence/ux-01-reaction-time.json. The prior digest is stale
-(f46dce… vs expected 7b6e80…). Chrome cannot satisfy this manual criterion.
-Repeat the three fictional trials at 27ee436 or a code-equivalent head, then
-refresh the evidence record and regenerate the ledger.
+PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
+priority than the offline recap.
 
 OPS-01 requires access to the target Cloudflare account to confirm Workers Free,
 deployed bindings and expected usage against README.md. The local configuration
@@ -333,8 +314,6 @@ never satisfy manual criteria.
 Private photo originals never enter D1, the Worker or Git. The media table holds
 stable IDs and metadata only; media.mjs resolves originals from the restricted
 local folder and never relies on public share URLs.
-VIS-13 treats zero visible weeks as no selected week rather than week 1.
-Automatically skipping to another joined club is left as a product decision.
 
 ## Release prerequisites
 Complete the README OPS-01 account and binding checks before release.
@@ -342,6 +321,4 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Repeat the three fictional UX-01 iPhone timing trials at 27ee436, refresh its
-evidence digest, then rebuild the ledger, rerun the full checks and update the
-draft PR.
+WRAP-01 · Verify an offline recap against a fictional archive export.
