@@ -2,14 +2,27 @@
 
 Last updated: 2026-12-23
 Repository: Album Club
-Branch: codex/bar-05-modes
-Last known-good commit: e6ddb41 (VIS-14)
+Branch: main
+Last known-good commit: 5bad609 (VIS-14 and VIS-15 integrated)
 
 ## Current Objective
-VIS-15 · Switch between Bar and Simple while keeping the root on Simple.
-Use the week shown in the open Previous dialog when leaving it for Simple.
+Integrated Bar and Simple flows are verified on a physical iPhone. Resolve
+the remaining release hosting check and take the next approved work item.
 
 ## Verified State
+VIS-14 / VIS-15 · On 2026-12-23 the owner reviewed the merged 5bad609 build
+on a physical iPhone in Safari through a temporary HTTPS preview with the
+fictional Lantern Room Club. The owner reported all six review checks passed:
+artwork and viewport fit, the Previous record with its cover and attributed
+notes, reaction entry and saving with the on-screen keyboard, the unsaved
+draft switch warning, Bar/Simple switching with the session retained, and
+the listener view without owner controls. This is a manual usability report
+against the temporary tunnel. It was opened in Safari rather than installed
+as a standalone Home Screen web app. The installed Home Screen check remains
+scoped to the fictional Simple demo; a standalone Bar launch and production
+hosting remain unchecked. The automated evidence and 62-test run remain
+unchanged.
+
 Chat 05 · VIS-15 · All 57 tests passed on a50c11c, including the new
 keyboard focus regression and both switches with denied preferences.
 At 375 and 1280 px, switching retained the joined club, protected drafts
@@ -383,8 +396,9 @@ VIS-01 / VIS-02 / VIS-03 use an isolated prototype checked in headless Chrome.
 The interior uses a portrait painting with a CSS crop and shaded edge extension.
 Check physical Safari safe areas and dynamic browser chrome before promotion.
 The classic app stays available through Menu → Full controls.
-VIS-14 uses the same headless-Chrome emulation; physical Safari keyboard and
-human review remain outstanding.
+VIS-14 uses the same headless-Chrome emulation. The integrated Bar and Simple
+flows passed the owner's physical iPhone review through a temporary Safari
+preview; this did not test an installed standalone Bar launch.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. No manual deployment or key distribution.
@@ -402,4 +416,6 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Review the integrated Bar and Simple flows on a physical iPhone before changing the default.
+Verify OPS-01 against the target Cloudflare account before release, then take
+WRAP-01 from the approved feature queue. Decide separately whether the Bar
+needs its own installable Home Screen manifest before promoting it.
