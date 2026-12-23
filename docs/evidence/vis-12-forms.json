@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
-  "revision": "c3a89f9ae168228081d26976410e5db763c6b0a8",
-  "procedure": "Ran tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set to a temporary directory. Visually inspected fictional reaction create and failed edit at 375×812 and reaction create at 1280×800, album create at 375×812, the scrolled album actions at 375×480, album edit at 1280×800, the saved locked record at 375×812, and cover replacement at 375×812 and 1280×800.",
+  "revision": "2b7ede618abf737fab4598127138ab6184410ea6",
+  "procedure": "Ran tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set to a temporary directory. Visually inspected fictional reaction create and failed edit at 375×812 and reaction create at 1280×800, album create at 375×812, the scrolled album actions at 375×480, album edit at 1280×800, the saved locked record at 375×812, and cover replacement at 375×812 and 1280×800. Compared fresh captures after the editor fix against the reviewed c3a89f9 set.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation, fictional records and the in-memory demo API. Agent screenshot review only. Real iPhone keyboard behavior and the 30-second human UX-01 trial remain separate outstanding checks.",
   "outcome": "pass",
   "date": "2026-12-23",
   "evidence": "Amber form labels and actions remained visible. The failed reaction kept both text entries and showed a retry alert. The short album form scrolled to Add album and Cancel. Locked album details still allowed cover replacement.",
-  "digest": "6019dabd7f6fc3cab766cf9ed92bb72b853efaa0ce53a2900596f85dabb994ac"
+  "digest": "f924631b8312157a4bae177a2c5d08717856c7cc294a1420d15b641663360825"
 }

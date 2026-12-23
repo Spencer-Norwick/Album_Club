@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "c3a89f9ae168228081d26976410e5db763c6b0a8",
-  "procedure": "Ran tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR set. Visually compared the empty selector and waiting listener, uploaded Blue Hour, saved reaction, expanded long selection note and end of Club notes at 375×812 and 1280×800. Also inspected the 375×667 saved view.",
+  "revision": "2b7ede618abf737fab4598127138ab6184410ea6",
+  "procedure": "Ran tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR set. Visually compared the empty selector and waiting listener, uploaded Blue Hour, saved reaction, expanded long selection note and end of Club notes at 375×812 and 1280×800. Also inspected the 375×667 saved view. Compared fresh captures after the editor fix against the reviewed c3a89f9 set.",
   "environment": "Headless Chrome on macOS, CSS pixel emulation with fictional records and the in-memory demo API. Agent screenshot review only. Physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
   "evidence": "The bartender and counter remained visible above or beside Blue Hour after saving at both widths and on the short phone. The empty states showed the selector action or listener guidance. Long titles wrapped and the end of Club notes showed Closing Track and Back to bar.",
-  "digest": "b790034cd1ec1647c77da2a4c0455cf31f446deb3eb5df05ff2190887c057ca1"
+  "digest": "899c0b3b9e05d79baf1af102c1f0fdf35d02454cc052244522976f58d622eeec"
 }

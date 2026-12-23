@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "c3a89f9ae168228081d26976410e5db763c6b0a8",
-  "procedure": "Ran tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set, then inspected the temporary 375×812 and 1280×800 captures for normal, OS-reduced, manual-reduced, write-failure and failed exterior, noren and interior artwork states.",
+  "revision": "2b7ede618abf737fab4598127138ab6184410ea6",
+  "procedure": "Ran tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set, then inspected the temporary 375×812 and 1280×800 captures for normal, OS-reduced, manual-reduced, write-failure and failed exterior, noren and interior artwork states. Compared fresh captures after the editor fix against the reviewed c3a89f9 set.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation and fictional records. Agent screenshot and DOM review only; physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
   "evidence": "The exterior control and bar switch stayed clear of the dialogue and Menu. Reduced mode showed immediate choices. The dark gradient preserved Enter and Add album when the scene images failed. The write-failure view still showed the reduced setting.",
-  "digest": "963b8d021817291c131432c74ec0f347c068da370eba9dbbf0ee74984794687d"
+  "digest": "a4483501c4788de98c313033d6eb627a81b6f799dcc90528ed939f3e837fd0c7"
 }
