@@ -10,6 +10,14 @@ VIS-13 · Both views choose the same joined club and visible week.
 UX-01 · Verify three returning-member phone reactions within 30 seconds.
 
 ## Verified State
+VIS-13 · On c3a89f9 all 54 tests passed, including five navigation and
+offline preview checks. Both views honor a requested joined club and
+avoid selecting hidden weeks. A club with no visible weeks shows a
+message and stays unselected for the week. Reviewed Chrome captures
+at 375 and 1280 px for the bar, dialogs, motion and missing artwork.
+The regenerated Preview.html matched the sample used for the timer
+before adding the timing controls.
+
 VIS-03 · Chrome at 375×812 and 1280×800 checked the face and counter against
 the actual painted coordinates, sleeve and action visibility, both empty
 roles, missing link and cover fallback, notes count and keyboard return,

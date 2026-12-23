@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
-  "revision": "27f162b7d3d3c76dc04f78f2de0a89be7b2831e1",
+  "revision": "c3a89f9ae168228081d26976410e5db763c6b0a8",
   "procedure": "Ran tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set to a temporary directory. Visually inspected fictional reaction create and failed edit at 375×812 and reaction create at 1280×800, album create at 375×812, the scrolled album actions at 375×480, album edit at 1280×800, the saved locked record at 375×812, and cover replacement at 375×812 and 1280×800.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation, fictional records and the in-memory demo API. Agent screenshot review only. Real iPhone keyboard behavior and the 30-second human UX-01 trial remain separate outstanding checks.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "The amber labels and buttons were legible on the blue form. Failed reaction editing kept the reaction and track with an error and retry action. The short album form scrolled to Add album and Cancel. The locked record offered cover replacement.",
-  "digest": "79671237d6da5e696e670df1a6937d8b366e8db351801ea598f4f2ae67169275"
+  "evidence": "Amber form labels and actions remained visible. The failed reaction kept both text entries and showed a retry alert. The short album form scrolled to Add album and Cancel. Locked album details still allowed cover replacement.",
+  "digest": "6019dabd7f6fc3cab766cf9ed92bb72b853efaa0ce53a2900596f85dabb994ac"
 }
