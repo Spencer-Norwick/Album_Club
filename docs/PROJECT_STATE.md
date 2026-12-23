@@ -3,7 +3,7 @@
 Last updated: 2026-12-23
 Repository: Album Club
 Branch: codex/listening-bar
-Last known-good commit: da35ebf Merge pull request #26 from Spencer-Norwick/codex/immersive-landing
+Last known-good commit: bd290f0 Keep the weekly record and signed-in listening bar in view (VIS-03)
 
 ## Current Objective
 VIS-03 · Keep the signed-in record and its actions visible with the bartender
@@ -233,7 +233,9 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 ## Validation
 - VIS-03 · Baseline 41/41. The new checks reproduced the obscured face and
   missing listener guidance. After the changes 42/42 tests passed on Node
-  26.9.0. Regenerated Preview.html. Screenshot review pending on this revision.
+  26.9.0. Regenerated Preview.html. All five prototype checks passed on bd290f0.
+  Inspected both widths for empty, populated, saved and long content.
+  See docs/evidence/vis-03-bar.json and the two saved-state screenshots.
 - On 2026-12-22 `node tools/run-tests.mjs` passed 41 tests on
   `codex/immersive-landing`, including four VIS-01 browser groups and the
   VIS-02 motion, sequential-choice and reduced-motion checks at 375x812 and
@@ -308,5 +310,5 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Inspect and record VIS-03 browser screenshots from the committed bar at
-375×812 and 1280×800.
+On a physical iPhone in Safari, open the fictional bar and save a reaction.
+Check the face, counter, notes return and Menu with browser controls visible.

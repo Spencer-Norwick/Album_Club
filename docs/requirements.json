@@ -919,7 +919,7 @@
           "procedure": "Inspect the fictional Chrome screenshots at both widths as described in docs/bar-interface.md. Compare the face, counter and controls before and after saving and read the empty prompts, expanded text and end of Club notes."
         }
       ],
-      "legacy": {"status": "review"}
+      "legacy": {"status": "tested"}
     }
   ]
 }
