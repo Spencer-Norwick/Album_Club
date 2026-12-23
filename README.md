@@ -6,17 +6,19 @@ For development start with [AGENTS.md](AGENTS.md). Run `node project.mjs next` t
 
 Open Preview.html after running `node preview.mjs`. This standalone fictional sample resets on refresh. Open [the moodboard](docs/board.html) alongside it.
 
-Use Node 24.2+ for `node local.mjs`. Visit http://127.0.0.1:4321 with demo keys A, B or C. Use separate browser profiles to simulate members. A chooses the first album. B and C can react. Use Archive to filter or download JSON and CSV. Demo writes stay in demo.sqlite.
+Use Node 24.2+ for `node local.mjs`. Visit http://127.0.0.1:4321 for the listening bar, or http://127.0.0.1:4321/simple for full controls, with demo keys A, B or C. Use separate browser profiles to simulate members. A chooses the first album. B and C can react. Use Archive to filter or download JSON and CSV. Demo writes stay in demo.sqlite.
 
 Run `node tools/run-tests.mjs` for SQLite, API and headless Chrome browser checks; it runs the full suite, writes ignored test events to `.test-results.jsonl` and feeds `node check.mjs`. The UX-02, ARCH-01, HOME-01 and ART-02 browser checks use an installed Chrome; set `CHROME_PATH` if it is outside the usual macOS or Linux locations. Run `node check.mjs must open` to filter [requirements](docs/requirements.csv). See [architecture and release plan](docs/architecture.md). Edit public/style.css for site-wide styles and icon.mjs for the mark. Run `node icon.mjs` to regenerate PNGs.
 
 ## Switch views
 
-Open `/?view=simple` for the journal or `/prototype.html` for the listening bar.
-Use **Switch view** in the journal header, outside the bar or in the bar’s
-**Menu**. The switch keeps your session. **Sign out** (called **Exit** in
+Open `/` for the listening bar or `/simple` for the journal and full
+controls. Use **Switch view** in the journal header, outside the bar or in the
+bar’s **Menu**. The switch keeps your session. **Sign out** (called **Exit** in
 Simple) clears it. Bookmark `/?view=preferred` to follow the last switch on
-this device. The home address `/` still opens Simple.
+this device. Missing, invalid or unreadable preferences resolve to the bar.
+Legacy `/prototype.html`, `/simple.html` and `/?view=simple` links redirect to
+their current pages.
 
 Simple includes Manage, member keys, owner recovery, Archive and exports.
 In the Previous dialog, **Open Week in Simple** takes you to that record.
@@ -25,7 +27,7 @@ Save your edits before switching or choose Cancel to stay in the form.
 
 ## Visual prototype
 
-Run `node local.mjs`, then open http://127.0.0.1:4321/prototype.html to try the art-backed landing and bar screens. The visual direction and source prompts are recorded in [the painterly pixel-art concept notes](docs/concept-art/painterly-pixel/README.md).
+Run `node local.mjs`, then open http://127.0.0.1:4321 to try the art-backed landing and bar screens. The visual direction and source prompts are recorded in [the painterly pixel-art concept notes](docs/concept-art/painterly-pixel/README.md).
 
 The local demo uses the built-in keys **A**, **B** and **C**. Keys in `private/staging/CLUB.json` are for the staging Worker and do not sign in to the local demo. The local server keeps its state in `demo.sqlite`.
 
@@ -37,13 +39,15 @@ When the preceding visible week has a pick, **Previous ↗** opens that record i
 
 Reaction, album and cover editors open as native dialogs in the same midnight-and-amber bar frame. **Write a reaction** goes straight to the focused reaction field. A failed save keeps entered text in place for retry, saving ignores duplicate submits, and Cancel, Escape or a successful re-render restores focus to the relevant bar action.
 
-Open **Menu** to see the signed-in account and club, switch clubs, exit or open **Full controls ↗** with the same session for Archive, exports, membership, key management and recovery. The full app remains at `/` and the member and campaign API is unchanged. See [Bar interface](docs/bar-interface.md) for layout and interaction guidance. The interior uses the static approved painting.
+Open **Menu** to see the signed-in account and club, switch clubs, exit or open **Full controls ↗** with the same session for Archive, exports, membership, key management and recovery. Simple remains at `/simple` and the member and campaign API is unchanged. See [Bar interface](docs/bar-interface.md) for layout and interaction guidance. The interior uses the static approved painting.
 
 Both the full app and the bar share the same club and week selection rules. An available `?club=` id opens even when that club is upcoming or past; otherwise an active club opens, then the first joined club. The view snaps to the current or nearest earlier visible week, otherwise the first visible week, and never falls back to a hidden week when none are visible.
 
 ## iPhone Home Screen demo
 
 On a Mac with Node 24.2+ run `node iphone.mjs`. It starts on loopback and lists restart commands. Stop with Ctrl+C and run the command for the Mac’s trusted Wi-Fi address. Anyone who can reach that address can see the fictional sample over HTTP. Use fictional input only.
+
+This standalone demo intentionally serves the Simple sample at `/`; the deployed app’s `/` is the listening bar.
 
 On the same Wi-Fi, open the printed URL in iPhone Safari. Choose **Share → Add to Home Screen**, enable **Open as Web App** if offered, and tap **Add**. Close Safari and tap the Album Club icon. Check that Blue Hour opens without browser controls or a key prompt. Try **+ React**, save, then check **Club notes**.
 

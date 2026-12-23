@@ -2,15 +2,28 @@
 
 Last updated: 2026-12-23
 Repository: Album Club
-Branch: codex/alpha-simple-url
-Last known-good commit: b714acc (OPS-01 evidence and CI fix integrated)
+Branch: codex/bar-main-route
+Last known-good commit: 4cc3445 (simpler albumclub alpha URL integrated)
 
 ## Current Objective
-The EOY 2026 alpha is live at `https://albumclub.norwick-spencer.workers.dev`
-for Spencer, Justin and Nick. Hand off the private member keys and collect the
-first album pick and reactions for live-use feedback.
+The listening bar is the canonical root entry at
+`https://albumclub.norwick-spencer.workers.dev`, with Simple reachable through
+in-UI links at `/simple`. Hand off the private keys and collect live feedback.
 
 ## Verified State
+VIS-18 · On 2026-12-23 the production Worker, `local.mjs`, and the browser test
+harness map `/` to `public/prototype.html` (the listening bar) and `/simple`
+to `public/index.html` (Simple). `/?view=simple` redirects to `/simple` while
+preserving club and week hints, `/prototype.html` redirects to `/`, and
+`/simple.html` redirects to `/simple`. Explicit switches store the chosen view
+and navigate to `/simple` or `/`; `/?view=preferred` follows `clubView` and
+defaults to Bar when the preference is absent, invalid, or unreadable.
+Production checks confirmed the root Bar, the signed-in Bar Menu Full controls
+link opening `/simple` with the session and EOY club intact, Simple loading no
+Bar assets, and no horizontal overflow at 375 and 1280 px. All 64 tests pass,
+including VIS-18 browser and Worker route coverage. Manual ART-02 and OPS-01
+evidence were refreshed after their Worker/config inputs changed.
+
 OPS-01 · On 2026-12-23 the target Cloudflare account had no Workers Paid
 subscription, and Album Club declared no billable bindings or services. The
 account also carries a pre-existing unrelated R2 Paid pay-as-you-go
@@ -30,7 +43,7 @@ role-correct 200 responses for owner, selector and listener sessions; Simple
 and Bar rendered at 375 and 1280 px with no horizontal overflow or clipped
 controls, with Add album available to Justin and hidden from Nick in Week 1.
 See docs/evidence/ops-01-hosting.json. Production write payloads were not
-seeded during verification; write paths remain covered by the 62-test suite.
+seeded during verification; write paths remain covered by the 64-test suite.
 Owner and member key material is stored only in ignored, restricted
 private/production/CLUB.json and has not been distributed. The older
 `album-club-production` Worker remains as a fallback until the owner approves
@@ -48,8 +61,8 @@ the listener view without owner controls. This is a manual usability report
 against the temporary tunnel. It was opened in Safari rather than installed
 as a standalone Home Screen web app. The installed Home Screen check remains
 scoped to the fictional Simple demo; a standalone Bar launch and production
-hosting remain unchecked. The automated evidence and 62-test run remain
-unchanged.
+hosting remain unchecked. The automated evidence and 62-test run count at that
+time remain unchanged.
 
 Chat 05 · VIS-15 · All 57 tests passed on a50c11c, including the new
 keyboard focus regression and both switches with denied preferences.
@@ -425,7 +438,8 @@ docs/requirements.json; its label is unchanged by this migration. UX-02,
 ARCH-01, HOME-01 and ART-02 have passing reviewed records from headless-Chrome
 checks.
 
-VIS-01 / VIS-02 / VIS-03 use an isolated prototype checked in headless Chrome.
+VIS-01 / VIS-02 / VIS-03 are served from the canonical root Bar shell via the
+server route mapping and checked in headless Chrome.
 The interior uses a portrait painting with a CSS crop and shaded edge extension.
 Check physical Safari safe areas and dynamic browser chrome before promotion.
 The classic app stays available through Menu → Full controls.

@@ -20,7 +20,16 @@ if(import.meta.main){
  const r=await worker.fetch(new Request(url,{method:req.method,headers:req.headers,body:body||undefined}),env)
  res.writeHead(r.status,Object.fromEntries(r.headers));res.end(Buffer.from(await r.arrayBuffer()));return
  }
- const file=url.pathname==='/'?'index.html':url.pathname.slice(1)
+ if(url.pathname==='/'||url.pathname==='/prototype.html'){
+  if(url.searchParams.get('view')==='simple'){
+   const target=new URL('/simple',url)
+   for(const [key,value] of url.searchParams)if(key!=='view')target.searchParams.append(key,value)
+   res.writeHead(302,{Location:target.pathname+target.search});res.end();return
+  }
+  if(url.pathname==='/prototype.html'){res.writeHead(302,{Location:'/'+url.search});res.end();return}
+ }
+ if(url.pathname==='/simple.html'){res.writeHead(307,{Location:'/simple'+url.search});res.end();return}
+ const file=url.pathname==='/'?'prototype.html':url.pathname==='/simple'?'index.html':url.pathname.slice(1)
  if(!/^[\w.-]+$/.test(file))throw Error()
  const data=readFileSync('public/'+file)
  res.setHeader('Content-Type',types[file.split('.').pop()]||'text/plain');res.end(data)

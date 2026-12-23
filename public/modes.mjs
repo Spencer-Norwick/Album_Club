@@ -1,6 +1,6 @@
 // Only explicit switches set a preference. Direct links never change it.
 function destination(view, club, week) {
-  const url = new URL(view === 'bar' ? '/prototype.html' : '/?view=simple', location.origin)
+  const url = new URL(view === 'bar' ? '/' : '/simple', location.origin)
   if (Number.isSafeInteger(club) && club > 0) {
     url.searchParams.set('club', club)
     if (Number.isSafeInteger(week) && week > 0) url.searchParams.set('week', week)
@@ -10,13 +10,13 @@ function destination(view, club, week) {
 
 export function installSwitch(view, context) {
   const params = new URL(location.href).searchParams
-  if (view === 'bar' && params.get('view') === 'preferred') {
+  if (view === 'simple' && params.get('view') === 'preferred') {
     try {
-      if (localStorage.getItem('clubView') === 'bar') {
-        location.replace(destination(view, Number(params.get('club')), Number(params.get('week'))))
+      if (localStorage.getItem('clubView') === 'simple') {
+        location.replace(destination('simple', Number(params.get('club')), Number(params.get('week'))))
         return
       }
-    } catch {} // No preference available. Stay in Simple.
+    } catch {} // No preference available. Stay in Bar.
   }
 
   const editor = document.querySelector('dialog form')

@@ -28,7 +28,18 @@ function originalRoster(secret){
 }
 export default {
  async fetch(req,env){
-  const path=new URL(req.url).pathname
+  const url=new URL(req.url),path=url.pathname
+  if(path==='/'||path==='/prototype.html'||path==='/simple'||path==='/simple.html'){
+   if((path==='/'||path==='/prototype.html')&&url.searchParams.get('view')==='simple'){
+    const target=new URL('/simple',url)
+    for(const [key,value] of url.searchParams)if(key!=='view')target.searchParams.append(key,value)
+    return Response.redirect(target.href,302)
+   }
+   if(path==='/prototype.html')return Response.redirect(new URL('/'+url.search,url).href,302)
+   if(path==='/simple.html')return Response.redirect(new URL('/simple'+url.search,url).href,302)
+   if(path==='/simple')return env.ASSETS.fetch(new Request(new URL('/index.html',url),{method:req.method,headers:req.headers}))
+   return env.ASSETS.fetch(new Request(new URL('/prototype.html',url),{method:req.method,headers:req.headers}))
+  }
   if(!path.startsWith('/api/'))return env.ASSETS.fetch(req)
   const original=originalRoster(env.CLUB)
   if(!original)return json({error:'Club not configured'},503)
