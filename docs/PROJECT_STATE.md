@@ -10,7 +10,7 @@ VIS-13 · Both views choose the same joined club and visible week.
 UX-01 · Verify three returning-member phone reactions within 30 seconds.
 
 ## Verified State
-VIS-13 · On 2b7ede6 all 54 tests passed, including five navigation and
+VIS-13 · On 7468a99 all 54 tests passed, including five navigation and
 offline preview checks. Both views honor a requested joined club and
 avoid selecting hidden weeks. A club with no visible weeks shows a
 message and stays unselected for the week. Reviewed Chrome captures
