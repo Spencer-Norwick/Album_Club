@@ -1,0 +1,11 @@
+{
+  "requirement": "VIS-17",
+  "criterion": "VIS-17.view",
+  "revision": "27f162b7d3d3c76dc04f78f2de0a89be7b2831e1",
+  "procedure": "Ran tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set, then inspected the temporary 375×812 and 1280×800 captures for normal, OS-reduced, manual-reduced, write-failure and failed exterior, noren and interior artwork states.",
+  "environment": "Headless Chrome on macOS with CSS pixel emulation and fictional records. Agent screenshot and DOM review only; physical Safari, live hosting and human usability checks remain outstanding.",
+  "outcome": "pass",
+  "date": "2026-12-23",
+  "evidence": "The motion switch remained clear of Menu and the painting at both widths. Reduced scenes kept choices visible. With missing artwork the dark gradient preserved the entry and album actions without a broken image icon. Preference write failure left reduced motion usable.",
+  "digest": "a957e447c380811baaf14d609f19e2339c7a0ac6266ee75397a51c07bdbca07b"
+}

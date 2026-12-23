@@ -230,6 +230,11 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- VIS-12 and VIS-17 · 42 baseline tests, 12 focused browser checks and all
+  49 integration tests passed. Reviewed fictional Chrome captures at 375 and
+  1280 px on the code in 27f162b. Failed saves retained text, short dialogs
+  scrolled to submit, and motion controls and missing-art views stayed usable.
+  Regenerated Preview.html. Check the keyboard and browser bars on physical Safari.
 - VIS-03 · Baseline 41/41. The new checks reproduced the obscured face and
   missing listener guidance. After the changes 42/42 tests passed on Node
   26.9.0. Regenerated Preview.html. All five prototype checks passed on bd290f0.
