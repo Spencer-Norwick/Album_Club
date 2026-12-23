@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "915ea97fd1951f8fbf2d496059f58468810dfd33",
+  "revision": "b0d55e408501bc19372ced7a5433c2c4ae17b374",
   "procedure": "Repeated tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR set after the VIS-14 Bar changes. Inspected the regenerated 375×812 and 1280×800 saved record, the 375×812 end of the expanded long record and the 1280×800 end of Club notes; the same suite rechecked the empty selector, waiting listener and 375×667 saved view.",
   "environment": "Headless Chrome on macOS, CSS pixel emulation with fictional records and the in-memory demo API. Agent screenshot review only. Physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "On the integrated views at both widths, Blue Hour stayed clear of the face and lit counter after saving. The waiting listener message and album action were readable, long titles wrapped, and the end of Club notes kept Back to bar visible.",
-  "digest": "00079a631e269bff808f14fba669188fd5711a45d716b76caac88a9aadbb12aa"
+  "evidence": "Repeated at both widths after the artwork and keyboard timing fixes. On the integrated views at both widths, Blue Hour stayed clear of the face and lit counter after saving. The waiting listener message and album action were readable, long titles wrapped, and the end of Club notes kept Back to bar visible.",
+  "digest": "eb4a38755747542dbac0355553b0e8be46a574c948c200156285b4f18d379704"
 }

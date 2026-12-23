@@ -266,6 +266,14 @@ and protected GitHub checks.
 Covered both original and issued listeners across two clubs, restricted weeks, review attribution, version conflicts and owner protection. Local restore disables original listener credentials for campaign 1.
 
 ## Validation
+- VIS-14 / VIS-15 · All 20 focused tests passed at b0d55e4. Native autofocus
+  sets the initial return button without taking focus back from Listen.
+  Chrome checks now foreground the test tab and close the stderr pipe after
+  teardown. Repeated the screenshot review and compared both widths.
+- VIS-01 · CI reached the Bar before the interior image finished loading.
+  The tests now wait for the scene request to finish before checking its
+  source and decoded dimensions. All 15 affected browser checks passed on
+  2fee5cf. Repeated the visual review at both widths.
 - VIS-15 · One CI run lost the old Chrome document while checking the
   Previous switch. Wait for each new document before polling its controls.
   All five mode tests passed in three consecutive focused runs.

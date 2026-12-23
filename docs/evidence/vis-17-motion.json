@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "915ea97fd1951f8fbf2d496059f58468810dfd33",
+  "revision": "b0d55e408501bc19372ced7a5433c2c4ae17b374",
   "procedure": "Repeated tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set after the VIS-14 Bar changes. Inspected the regenerated manual-reduced Bar at 375×812 and failed-art Bar at 1280×800; the same suite rechecked normal, OS-reduced, preference-write-failure and failed exterior and noren states.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation and fictional records. Agent screenshot and DOM review only; physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "In Chrome the exterior switch to Simple remained separate from the motion control. The reduced Bar kept Menu and Add album usable. The failed exterior and interior used a dark fallback with readable actions at both widths. Checked the failed preference write and OS-reduced choices as well.",
-  "digest": "17d1b8c001686538cb1272f7071767ec4afe6cf75b0f5477ca399cd3ac4b93ab"
+  "evidence": "Repeated at both widths after the artwork and keyboard timing fixes. In Chrome the exterior switch to Simple remained separate from the motion control. The reduced Bar kept Menu and Add album usable. The failed exterior and interior used a dark fallback with readable actions at both widths. Checked the failed preference write and OS-reduced choices as well.",
+  "digest": "2dc9fffbf3bd93d757c23c1bb594ec39043ce3f08e9b8a7560525208e31a0ed7"
 }

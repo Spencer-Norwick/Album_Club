@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-14",
   "criterion": "VIS-14.view",
-  "revision": "915ea97fd1951f8fbf2d496059f58468810dfd33",
+  "revision": "b0d55e408501bc19372ced7a5433c2c4ae17b374",
   "procedure": "Ran tests/bar-previous.test.mjs with BAR_PREVIOUS_SCREENSHOT_DIR set to a temporary directory. Inspected fictional 375×812 and 1280×800 captures for the resting Bar, the normal previous record with attributed notes, and the long previous title, theme, selector note and reviews at the top and end of the scrolling dialog.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation, approved fictional artwork and the in-memory demo API. Agent screenshot and DOM review only. Physical Safari and human usability review remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "The resting record kept Previous opposite its week tab. Both widths showed High Country, the sleeve, Listen, Open Week 02 in Simple and attributed notes. Long titles wrapped and the sticky return stayed visible at the last track. Switching across a membership gap opened the earlier authorized week in Simple.",
-  "digest": "b00de09f155c31a5f0b6f54ac67179259b56cb9fa5b0f04a9584e39ecfcfdfd4"
+  "evidence": "Repeated at both widths after the artwork and keyboard timing fixes. The resting record kept Previous opposite its week tab. Both widths showed High Country, the sleeve, Listen, Open Week 02 in Simple and attributed notes. Long titles wrapped and the sticky return stayed visible at the last track. Switching across a membership gap opened the earlier authorized week in Simple. Immediate keyboard navigation kept focus on Listen.",
+  "digest": "878a982cbd68240db58016430f45f20bc9ec4b755ed311e941925b73e8145ce9"
 }
