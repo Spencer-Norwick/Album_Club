@@ -19,7 +19,8 @@ Simple) clears it. Bookmark `/?view=preferred` to follow the last switch on
 this device. The home address `/` still opens Simple.
 
 Simple includes Manage, member keys, owner recovery, Archive and exports.
-For another week, Bar opens this week and offers a return link in Menu.
+In the Previous dialog, **Open Week in Simple** takes you to that record.
+Switching back to Bar opens the current record with a return link in Menu.
 Save your edits before switching or choose Cancel to stay in the form.
 
 ## Visual prototype
@@ -31,6 +32,8 @@ The local demo uses the built-in keys **A**, **B** and **C**. Keys in `private/s
 The landing fills the viewport with the rainy exterior artwork. Falling pixel-rain, expanding puddle rings and a separately layered noren add gentle motion; the noren cloth sways from its rod. There are no paper cards on this screen. A floating, pixel-bordered game dialogue box starts with **Enter**. Selecting it collapses the current box, raises the bartender's box and unfurls the key choices one after another. **No** returns outside with a message. **Yes, I have a key** opens the key prompt inside the dialogue box: an invalid key stays outside with a correction message, and a valid key enters the bar with the member's name in the welcome. A valid key already kept in this browser opens the bar directly. **Sign out** clears the session and returns outside. A small **Reduce motion** switch appears at the top right of the exterior and as **Motion** in the bar header. It follows the device’s reduced-motion setting, remembers an explicit lower-motion choice in this browser, stops rain, puddles, cloth sway and floating boxes when either requests less motion, and shows dialogue choices immediately. If the exterior or interior scene painting fails to load, the failed image is hidden behind a legible dark fallback while sign-in, album actions, the motion switch and Full controls keep working.
 
 At the counter, the selector or owner can **Add album** and upload a sleeve. Other listeners see who picks next. The record shows the week, sleeve, title, artist, selector and theme. Open **Selector’s note** for longer introductions. **Listen ↗** opens the supplied link when available. Members with write access can write or edit their own reaction. **Club notes** shows the count and opens attributed reactions and favorite tracks. Choose **Back to bar** or press Escape to return. The first reaction locks album details. The selector or owner can still change the cover.
+
+When the preceding visible week has a pick, **Previous ↗** opens that record in a local dialog with its sleeve, album details, listening link and attributed notes. **Back to this week** or Escape returns focus to the current record without changing its week or edit targets. Hidden weeks and unavailable covers are never requested; missing covers use the club artwork, and the control is absent on your first visible week or when that earlier week has no pick.
 
 Reaction, album and cover editors open as native dialogs in the same midnight-and-amber bar frame. **Write a reaction** goes straight to the focused reaction field. A failed save keeps entered text in place for retry, saving ignores duplicate submits, and Cancel, Escape or a successful re-render restores focus to the relevant bar action.
 

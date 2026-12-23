@@ -1049,6 +1049,51 @@
       "legacy": {"status": "tested"}
     },
     {
+      "id": "VIS-14",
+      "title": "Previous pick inside the listening bar",
+      "requirement": "Show the preceding visible pick in a local Bar dialog without changing the current record, redirecting edits, exposing hidden weeks, or leaking a stale club record",
+      "verification": "Exercise the previous pick as owner and listener across normal, first-week, missing-pick, missing-cover, membership-gap, club-switch and long-title cases at 375 and 1280 px",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 36,
+      "dependencies": ["VIS-03", "VIS-13"],
+      "decisions": [],
+      "paths": ["public/prototype.mjs", "public/prototype.css", "tests/bar-previous.test.mjs", "docs/bar-interface.md", "README.md"],
+      "implementation": ["public/prototype.mjs", "public/prototype.css"],
+      "inputs": ["tests/bar-previous.test.mjs", "docs/art/blue.jpg"],
+      "criteria": [
+        {
+          "key": "VIS-14.previous",
+          "method": "automated",
+          "expect": "From the signed-in Bar, the compact Previous control opens the preceding visible pick in a local native dialog with its cover, week, title, artist, selector, theme, selector note, accessible listening link when present, and attributed notes. Back to this week, Escape and keyboard Tab/Enter keep focus meaningful; the URL, authorized current week, current record and edit target remain unchanged, and the previous dialog offers no edit controls.",
+          "tests": [
+            {"file": "tests/bar-previous.test.mjs", "name": "VIS-14 previous pick opens locally with album details and attributed notes"}
+          ]
+        },
+        {
+          "key": "VIS-14.visibility",
+          "method": "automated",
+          "expect": "The previous pick uses the last visible week before the current week, hides the control on week 1 or a missing earlier pick, never renders hidden week data or requests a hidden cover, falls back to club artwork without a cover request or Link when the previous pick has neither, and discards delayed cover responses and album data after a club switch.",
+          "tests": [
+            {"file": "tests/bar-previous.test.mjs", "name": "VIS-14 previous pick respects visibility, missing data and club switches"}
+          ]
+        },
+        {
+          "key": "VIS-14.view",
+          "method": "both",
+          "expect": "At 375x812 and 1280x800 the Previous trigger keeps a 44 px target without covering the bartender, counter, week tab, or current record actions at rest. The previous dialog stays inside the viewport without horizontal overflow, wraps normal and long titles, themes, notes and tracks, keeps Listen reachable, and leaves the sticky return control and last attributed track visible at the end of scrolled content.",
+          "tests": [
+            {"file": "tests/bar-previous.test.mjs", "name": "VIS-14 previous pick fits normal and long titles at 375 and 1280 px"}
+          ],
+          "procedure": "Run tests/bar-previous.test.mjs with BAR_PREVIOUS_SCREENSHOT_DIR set to a temporary directory and inspect the fictional 375x812 and 1280x800 captures for the resting Bar and normal and long previous records. Confirm the trigger is understated and clear of the bartender and current record, the dialog keeps the bar palette and readable wrapping, Listen and attributed notes are reachable, and Back to this week stays visible through the end of long notes."
+        }
+      ],
+      "legacy": {"status": "tested"}
+    },
+    {
       "id": "VIS-15",
       "title": "Reversible Bar and Simple views",
       "requirement": "Switch views without signing out, exposing drafts or bypassing club and week access while keeping Simple the default",
@@ -1058,12 +1103,12 @@
       "priority": "should",
       "release": null,
       "scope": "approved",
-      "order": 36,
-      "dependencies": ["VIS-13"],
+      "order": 37,
+      "dependencies": ["VIS-13", "VIS-14"],
       "decisions": ["Only the preferred launch URL consults the saved view until cutover."],
       "paths": ["public/modes.mjs", "public/app.mjs", "public/prototype.mjs", "public/prototype.html", "public/prototype.css", "tests/bar-modes.test.mjs", "docs/architecture.md", "README.md"],
       "implementation": ["public/modes.mjs", "public/app.mjs", "public/prototype.mjs", "public/prototype.html", "public/prototype.css"],
-      "inputs": ["tests/bar-modes.test.mjs"],
+      "inputs": ["tests/bar-modes.test.mjs", "docs/art/blue.jpg"],
       "criteria": [
         {
           "key": "VIS-15.routes",
@@ -1077,9 +1122,11 @@
         {
           "key": "VIS-15.handoff",
           "method": "automated",
-          "expect": "At 375 and 1280 px, switching keeps the member and selected joined club, protects drafts in either editor, restores a visible return week on reload and retains management and Archive exports.",
+          "expect": "At 375 and 1280 px, switching keeps the member and selected joined club, protects drafts in either editor, restores a visible return week on reload and retains management and Archive exports. Previous opens the earlier authorized week in Simple. The selector cover and exactly one attributed reaction survive a Bar save, Simple edit and return.",
           "tests": [
-            {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 switches protect drafts and preserve joined club and visible return week"}
+            {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 switches protect drafts and preserve joined club and visible return week"},
+            {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 switching from Previous opens the visible earlier record in Simple"},
+            {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 one attributed reaction and the selector cover survive a Bar Simple round trip"}
           ]
         },
         {
@@ -1091,6 +1138,9 @@
           ]
         }
       ],
+      "criterionChanges": {
+        "VIS-15.handoff": "After integrating VIS-14, verify the actual previous record, selector cover and a reaction edited across both views."
+      },
       "legacy": {"status": "tested"}
     }
   ]

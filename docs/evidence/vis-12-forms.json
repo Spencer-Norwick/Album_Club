@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
-  "revision": "a50c11cb3e1073a7f1a03f90911a8a612cda7aec",
-  "procedure": "Ran tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set to a temporary directory. Visually inspected fictional reaction create and failed edit at 375×812 and reaction create at 1280×800, album create at 375×812, the scrolled album actions at 375×480, album edit at 1280×800, the saved locked record at 375×812, and cover replacement at 375×812 and 1280×800. Compared the new captures with the reviewed 88bc38d set and inspected changed frames after the focus fix.",
+  "revision": "9768cc93c71e774b9f8603b31456225e8efefffd",
+  "procedure": "Repeated tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set after the VIS-14 Bar changes. Inspected the regenerated fictional failed reaction edit at 375×812, reaction create at 1280×800, scrolled album actions at 375×480 and saved locked record at 375×812; the same suite rechecked album create/edit and cover replacement at both widths.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation, fictional records and the in-memory demo API. Agent screenshot review only. Real iPhone keyboard behavior and the 30-second human UX-01 trial remain separate outstanding checks.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "The amber frame, labels and actions remained legible with the Simple switch below them. A failed save kept both fields and showed the alert. Scrolling at 375×480 exposed Add album and Cancel. Locked records allowed cover replacement.",
-  "digest": "76a13507e98782ef3f8c88e4a7ecc1ac5a2a95e988256e225e9f11b61e22fa47"
+  "evidence": "Reviewed the amber labels, the retry alert and retained fields, the short form scrolled to Add album and Cancel, and locked cover replacement. A delayed close no longer moves focus away from Club notes.",
+  "digest": "b9a6c13190540ea9b12f29c1ec2a6366e358837edcc2ecabee04fed45fad0194"
 }

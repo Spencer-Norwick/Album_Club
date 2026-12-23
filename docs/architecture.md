@@ -49,7 +49,8 @@ GET /api/club returns version 2, viewer index, display names, picks, reviews and
   A missing or unauthorized club uses VIS-13 and ignores its week hint.
   Simple restores the week only when visible in the same club. Bar opens
   the current visible record and Menu offers a separate return to a different
-  visible week in Simple. Full controls opens the week on the counter.
+  visible week in Simple. Full controls opens the week on the counter. Inside Previous the link opens that earlier
+  visible week in Simple without changing the Bar edit target.
   A club with no visible weeks cannot enter Bar. Simple remains reachable
   with the valid session. Revoked keys must sign in again.
 - Archive results, management screens, dialogs, focus and scroll position

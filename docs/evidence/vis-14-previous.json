@@ -1,0 +1,11 @@
+{
+  "requirement": "VIS-14",
+  "criterion": "VIS-14.view",
+  "revision": "9768cc93c71e774b9f8603b31456225e8efefffd",
+  "procedure": "Ran tests/bar-previous.test.mjs with BAR_PREVIOUS_SCREENSHOT_DIR set to a temporary directory. Inspected fictional 375×812 and 1280×800 captures for the resting Bar, the normal previous record with attributed notes, and the long previous title, theme, selector note and reviews at the top and end of the scrolling dialog.",
+  "environment": "Headless Chrome on macOS with CSS pixel emulation, approved fictional artwork and the in-memory demo API. Agent screenshot and DOM review only. Physical Safari and human usability review remain outstanding.",
+  "outcome": "pass",
+  "date": "2026-12-23",
+  "evidence": "Reviewed both widths with the compact Previous tab clear of the week and record actions. High Country showed its cover and two attributed notes. Long text wrapped through the last track under a visible return button. The browser checks also confirmed that immediately reopening keeps the cover and Week 6 alone has no previous pick.",
+  "digest": "99ea5b5d4e4162f37ed211a0fe29fb68532326c9e37d00e647fb472afbcdee77"
+}

@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "a50c11cb3e1073a7f1a03f90911a8a612cda7aec",
-  "procedure": "Ran tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set, then inspected the temporary 375×812 and 1280×800 captures for normal, OS-reduced, manual-reduced, write-failure and failed exterior, noren and interior artwork states. Compared the new captures with the reviewed 88bc38d set and inspected changed frames after the focus fix.",
+  "revision": "9768cc93c71e774b9f8603b31456225e8efefffd",
+  "procedure": "Repeated tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set after the VIS-14 Bar changes. Inspected the regenerated manual-reduced Bar at 375×812 and failed-art Bar at 1280×800; the same suite rechecked normal, OS-reduced, preference-write-failure and failed exterior and noren states.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation and fictional records. Agent screenshot and DOM review only; physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "The exterior Simple link and motion control occupied separate corners. Immediate choices remained visible in reduced mode. The dark fallback kept Enter, Add album and Menu clear. The motion write failure retained the reduced setting.",
-  "digest": "c817c5be1dd865452100917ac90634f713f05394575f4ddc71f8e3666589dc2c"
+  "evidence": "Reviewed both viewport sizes. Motion and Menu remained clear of the bartender. Reduced motion kept the controls visible, the failed preference write showed feedback and missing paintings left readable actions on the dark background.",
+  "digest": "015467eacb95dcb14416f651f5e2bbca393f36de8dc9cecaf5537d044aef55ed"
 }

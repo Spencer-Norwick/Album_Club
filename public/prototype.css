@@ -302,6 +302,41 @@ textarea:focus-visible {
   position: relative;
   margin-inline: auto;
 }
+.bar #previous-pick {
+  position: absolute;
+  z-index: 2;
+  top: -13px;
+  right: 10px;
+  min-height: 44px;
+  padding: 4px 8px;
+  color: var(--rain);
+  font-size: 11px;
+  line-height: 1.15;
+  letter-spacing: .02em;
+  text-decoration: none;
+}
+.bar #previous-pick .previous-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 2px;
+  border: 1px solid rgba(228, 172, 97, .48);
+  background: #08141feb;
+  box-shadow: 0 0 0 1px #071018;
+  color: #c4dadb;
+  text-shadow: none;
+}
+.bar #previous-pick .previous-arrow { color: var(--rain); font-size: 11px; }
+.bar #previous-pick:hover {
+  color: #ffd27e;
+  text-decoration: none;
+}
+.bar #previous-pick:hover .previous-tab {
+  border-color: #e4ac61;
+  color: #ffd27e;
+}
+.bar #previous-pick:hover .previous-arrow { color: #f0a94c; }
+.bar #previous-pick:focus-visible { outline-offset: 1px; }
 .bar .dialogue-speaker { max-width: calc(100% - 30px); background: #601f2e; color: #ffe3ab; }
 .bar .dialogue-speaker::before { color: #ffc368; }
 .bar h1, .bar h2 {
@@ -318,13 +353,25 @@ textarea:focus-visible {
   color: var(--rain);
   font: 700 14px/1.5 var(--mono);
 }
-#album-cover {
+#album-cover, #previous-cover {
   float: left;
   width: 36%;
   aspect-ratio: 1;
   object-fit: cover;
   margin: 0 14px 4px 0;
   box-shadow: 0 0 0 1px #a88157, 3px 4px #040a11;
+}
+.previous-record { display: flow-root; }
+.previous-album-title {
+  margin: 0;
+  color: var(--cream);
+  font: bold clamp(29px, 8vw, 36px)/1.08 var(--display);
+  letter-spacing: -.025em;
+  text-shadow: 0 2px 0 #02070c;
+}
+.previous-album-title.long-title {
+  font-size: clamp(23px, 4vw, 30px);
+  line-height: 1.2;
 }
 .bar .artist { margin-top: 3px; font-size: 18px; line-height: 1.35; font-weight: 600; color: #ffd08b; }
 .bar .selector-line { margin-top: 8px; font-size: 14px; }
@@ -383,6 +430,40 @@ textarea:focus-visible {
 .bar-heading h2 { font-size: 25px; }
 .bar-heading + p, .bar .club-picker { display: block; margin: 16px 0; color: inherit; }
 .bar select { background: #08131d; color: inherit; border: 1px solid #bc935c; border-radius: 0; }
+.previous-pick-dialog .bar-heading { align-items: center; gap: 8px; }
+.previous-pick-dialog .bar-heading h2 { flex: 1 1 auto; font-size: 22px; }
+.previous-pick-dialog #back-to-current {
+  flex: none;
+  padding-inline: 6px;
+  color: var(--rain);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.previous-week {
+  margin: 14px 0 10px !important;
+  color: #ffd08b;
+  font: 700 11px/1.4 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.previous-pick-dialog .album-note { margin-top: 10px; }
+.previous-notes {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.previous-notes-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #ffd08b;
+  font: 700 13px/1.35 var(--mono);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.previous-notes .notes-list { margin-top: 2px; }
+.previous-notes .note-item { padding: 12px 0; }
 .notes-list { list-style: none; padding: 0; margin: 0; }
 .note-item { padding: 18px 0; }
 .note-item + .note-item { border-top: 1px solid var(--line); }
@@ -399,11 +480,16 @@ textarea:focus-visible {
   }
   .bar-frame { padding: 32px 26px 16px; }
   .bar h1 { font-size: 42px; }
-  #album-cover { width: 33%; margin-right: 22px; }
+  .previous-pick-dialog .bar-heading h2 { font-size: 25px; }
+  .previous-pick-dialog .previous-album-title { font-size: 42px; }
+  .previous-pick-dialog .previous-album-title.long-title { font-size: 30px; }
+  #album-cover, #previous-cover { width: 33%; margin-right: 22px; }
   .bar .artist { font-size: 22px; }
   .bar .selector-line, .bar .theme, .record-links > :is(button, a), #club-notes { font-size: 16px; }
   .bar .selector-line { margin-top: 16px; }
   .bar .album-note { font-size: 19px; margin-top: 16px; }
+  .previous-week { font-size: 12px; }
+  .previous-pick-dialog #back-to-current { font-size: 14px; }
   .record-actions { margin-top: 20px; }
   .record-actions > :is(button, a) { font-size: 16px; min-height: 50px; }
 }

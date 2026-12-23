@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdirSync, writeFileSync} from 'node:fs'
+import {mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {launchChrome, skipWithoutChrome, startAlbumClub} from './browser.mjs'
 import {html} from '../preview.mjs'
@@ -152,4 +152,81 @@ test('VIS-15 denied preference, blocked art, hidden weeks and revoked access', {
   await click('#full-controls')
   await waitFor("document.querySelector('#enter') && !localStorage.clubKey", 'revoked')
   assert.equal(await evaluate("!!document.querySelector('#switch')"),false)
+})
+
+test('VIS-15 switching from Previous opens the visible earlier record in Simple', {skip:skipWithoutChrome}, async t => {
+  for (const width of [375, 1280]) {
+    const {call, setCampaign, go, click, view, evaluate, waitFor} = await fixture(t, width)
+    const {id} = await call('A','campaigns',{name:'Through the gap', start:'2020-01-06', weeks:4, members:[1,2]})
+    setCampaign(id)
+    await call('A','membership',{listener:2,action:'remove',week:2,history:'joined'})
+    await call('A','membership',{listener:2,action:'add',week:4,history:'joined'})
+    for (const [week, title] of [[2,'Earlier Light'],[3,'Hidden Light'],[4,'Current Light']]) {
+      await call('A','pick',{week,title,artist:'A Quartet'})
+    }
+    await go('/?view=simple')
+    await waitFor("document.querySelector('#switch-bar')", 'journal ready')
+    await evaluate("localStorage.clubKey='C'")
+    await go('/prototype.html?club=' + id)
+    await waitFor("document.querySelector('#previous-pick')", 'previous available')
+    await click('#previous-pick')
+    assert.equal(await evaluate("document.querySelector('#previous-album-title').textContent"), 'Earlier Light')
+    assert.equal(await evaluate("document.querySelector('#app').dataset.viewedWeek"), '4')
+    assert.equal(await evaluate("!!document.querySelector('#previous-record[open] [data-switch]')"), true)
+    await view('#previous-simple', 'previous-switch')
+    await click('#previous-simple')
+    await waitFor("document.querySelector('.info h2')?.textContent === 'Earlier Light'", 'previous record in Simple')
+    assert.equal(await evaluate("location.search"), '?view=simple&club=' + id + '&week=2')
+    await click('#switch-bar')
+    await waitFor("document.querySelector('#album-title')?.textContent === 'Current Light'", 'authorized current record')
+    await click('#bar-menu')
+    assert.equal(await evaluate("document.querySelector('#return-week').dataset.week"), '2')
+    await click('#full-controls')
+    await waitFor("document.querySelector('.info h2')?.textContent === 'Current Light'", 'current record in Simple')
+    assert.equal(await evaluate("location.search"), '?view=simple&club=' + id + '&week=4')
+  }
+})
+
+test('VIS-15 one attributed reaction and the selector cover survive a Bar Simple round trip', {skip:skipWithoutChrome}, async t => {
+  for (const width of [375, 1280]) {
+    const {call, setCampaign, origin, go, click, view, evaluate, waitFor} = await fixture(t, width)
+    const {id} = await call('A','campaigns',{name:'Second room', start:'2020-01-06', weeks:2, members:[1,2]})
+    setCampaign(id)
+    await call('B','pick',{week:2,title:'Blue Hour',artist:'The Kiso Trio'})
+    const response = await fetch(origin + '/api/cover/2', {
+      method:'PUT', headers:{Authorization:'Bearer B','X-Campaign':String(id),'Content-Type':'image/jpeg'},
+      body:readFileSync('docs/art/blue.jpg')
+    })
+    assert.equal(response.status, 200)
+    await go('/?view=simple')
+    await waitFor("document.querySelector('#switch-bar')", 'journal ready')
+    await evaluate("localStorage.clubKey='C'")
+    await go('/prototype.html?club=' + id)
+    await waitFor("document.querySelector('#album-cover')?.src.startsWith('blob:') && document.querySelector('#album-cover').naturalWidth === 800", 'Bar cover')
+    await click('#write-review')
+    await evaluate("document.querySelector('#reaction-field').value='Soft brass'")
+    await click('#form-submit')
+    await waitFor("document.querySelector('#edit-review') && !document.querySelector('#form-card').open", 'saved in Bar')
+    await click('#bar-menu')
+    await click('#full-controls')
+    await waitFor("document.querySelector('aside p')?.textContent === 'Soft brass' && document.querySelector('.print img')?.src.startsWith('blob:') && document.querySelector('.print img').naturalWidth === 800", 'journal note and cover')
+    assert.equal(await evaluate("document.querySelector('aside b').textContent"), 'Listener C')
+    assert.equal(await evaluate("document.querySelector('#assign b').textContent"), 'Listener B')
+    assert.equal(await evaluate("document.querySelector('.info h2').textContent"), 'Blue Hour')
+    assert.equal(await evaluate("location.search"), '?view=simple&club=' + id + '&week=2')
+    assert.deepEqual(await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('prototype')).map(r=>r.name)"), [])
+    await click('#review')
+    await evaluate("document.querySelector('[name=reaction]').value='Warm brass'; document.querySelector('[name=track]').value='Late Night'")
+    await click('form .solid')
+    await waitFor("document.querySelector('aside p')?.textContent === 'Warm brass'", 'saved in Simple')
+    await click('#switch-bar')
+    await waitFor("document.querySelector('#album-title')?.textContent === 'Blue Hour' && document.querySelector('#album-cover')?.naturalWidth === 800", 'returned record')
+    await click('#club-notes')
+    await view('#back-to-bar', 'updated-notes')
+    assert.deepEqual(await evaluate("Array.from(document.querySelectorAll('#notes .note-item'), el=>el.innerText.trim().split(/\\s*\\n+\\s*/))"),
+      [['Listener C · You','Warm brass','Favorite track · Late Night']])
+    const {reviews} = await call('C','club')
+    assert.deepEqual(reviews.map(({week,member,reaction,track})=>({week,member,reaction,track})),
+      [{week:2,member:2,reaction:'Warm brass',track:'Late Night'}])
+  }
 })
