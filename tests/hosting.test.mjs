@@ -7,6 +7,8 @@ const config=JSON.parse(readFileSync('wrangler.jsonc','utf8'))
 
 test('OPS-01 permits the reviewed static assets and isolated D1 configuration',()=>{
   checkHosting(config)
+  assert.equal(config.env.production.name,'albumclub')
+  assert.notEqual(config.env.production.name,config.name)
 })
 
 test('OPS-01 blocks unreviewed resources and database drift before release',()=>{
