@@ -2,13 +2,13 @@
 
 Last updated: 2026-12-23
 Repository: Album Club
-Branch: codex/alpha-launch-ops-01
-Last known-good commit: b642ef0 (VIS-14 and VIS-15 integrated)
+Branch: codex/alpha-simple-url
+Last known-good commit: b714acc (OPS-01 evidence and CI fix integrated)
 
 ## Current Objective
-The zero-spend hosting gate is verified and the production alpha Worker is
-deployed. Complete the owner's first album pick and hand off keys for live
-alpha use and feedback.
+The EOY 2026 alpha is live at `https://albumclub.norwick-spencer.workers.dev`
+for Spencer, Justin and Nick. Hand off the private member keys and collect the
+first album pick and reactions for live-use feedback.
 
 ## Verified State
 OPS-01 · On 2026-12-23 the target Cloudflare account had no Workers Paid
@@ -16,20 +16,27 @@ subscription, and Album Club declared no billable bindings or services. The
 account also carries a pre-existing unrelated R2 Paid pay-as-you-go
 subscription and bucket for another site; no Album Club Worker or config uses
 R2. Deployed staging and preview versions bound only ASSETS, the CLUB secret
-and album-club-dev, and the new production Worker bound only ASSETS, the CLUB
-secret and the isolated album-club-prod database matching wrangler.jsonc.
+and album-club-dev, and the production Worker registered as `albumclub` bound
+only ASSETS, the CLUB secret and the isolated album-club-prod database
+matching wrangler.jsonc.
 The empty legacy production database was backed up locally and migrated with
 schema.sql to one seed campaign, `Album Club 2027`, with 52 weeks and zero
-picks or reviews. The main build b642ef0 was deployed as
-`https://album-club-production.norwick-spencer.workers.dev`. Live read checks
-returned 401 without a key and role-correct 200 responses for owner and
-listener reads; all checked assets returned 200; headless Chrome rendered the
-signed-in bar at 375 and 1280 px with no horizontal overflow or clipped
-controls. See docs/evidence/ops-01-hosting.json. Production write payloads
-were not seeded during verification; write paths remain covered by the
-62-test suite. Owner key material is stored only in ignored, restricted
-private/production/CLUB.json; listener slots 1 and 2 are placeholders until
-named keys are issued.
+picks or reviews. The active `EOY 2026 Album Club` campaign is four weeks from
+2026-12-21 with Spencer, Justin and Nick, the `Best Album` theme in December
+and January, Justin assigned to Week 1, Nick to Week 2, Spencer to Week 3 and
+no explicit Week 4 override. Week 4 currently falls back to Spencer through
+the default rotation. Live read checks returned 401 without a key and
+role-correct 200 responses for owner, selector and listener sessions; Simple
+and Bar rendered at 375 and 1280 px with no horizontal overflow or clipped
+controls, with Add album available to Justin and hidden from Nick in Week 1.
+See docs/evidence/ops-01-hosting.json. Production write payloads were not
+seeded during verification; write paths remain covered by the 62-test suite.
+Owner and member key material is stored only in ignored, restricted
+private/production/CLUB.json and has not been distributed. The older
+`album-club-production` Worker remains as a fallback until the owner approves
+its removal. A custom `slackersmuse.com` subdomain could not be attached with
+the current Cloudflare OAuth scheme, so the free workers.dev alias is
+canonical for the alpha.
 
 VIS-14 / VIS-15 · On 2026-12-23 the owner reviewed the merged 5bad609 build
 on a physical iPhone in Safari through a temporary HTTPS preview with the
@@ -399,11 +406,16 @@ Blocked IDs: none
 PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
 priority than the offline recap.
 
-Production has not yet received a real owner pick or member reaction through
-the browser. The owner should sign in, add the first album, and exercise one
-named listener handoff before inviting the alpha group. No test campaign or
-sample pick was left in production. Confirm the repaired cover on a physical
-device during alpha use.
+The EOY 2026 campaign has no pick or reaction yet, and its private member keys
+have not been distributed. Justin should add the Week 1 album, or Spencer may
+add it as owner, then the group should exercise reactions, notes, cover upload,
+exports and switching on a physical device. No test campaign or sample pick
+was left in production. Week 4 has no explicit selector override, but the
+current default rotation falls back to Spencer; a genuinely unassigned Week 4
+state does not exist in the app and needs an owner decision before changing.
+The superseded `album-club-production` Worker remains as a fallback, and a
+custom `slackersmuse.com` subdomain requires broader Cloudflare permissions
+than the current login exposes.
 
 Check the new Manage panel, clipboard permission handling and sign-in on
 physical iPhone Safari. The reaction timing trials used the fictional demo.
@@ -439,7 +451,8 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Sign in to the production alpha with the owner key, add the first album, issue
-and hand off named listener keys, and collect the first live reaction. Then
-take WRAP-01 from the approved feature queue. Decide separately whether the
-Bar needs its own installable Home Screen manifest before promoting it.
+Hand off the private keys for Spencer, Justin and Nick, have Justin add the
+Week 1 album, and collect the first live reactions and usability feedback.
+Decide whether Week 4 should remain the rotation fallback or become a true
+unassigned state, and whether to remove the superseded Worker or attach a
+custom subdomain. Then take WRAP-01 from the approved feature queue.

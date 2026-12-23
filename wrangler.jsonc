@@ -27,7 +27,7 @@
   },
   "env": {
     "production": {
-      "name": "album-club-production",
+      "name": "albumclub",
       "d1_databases": [
         {
           "binding": "DB",
