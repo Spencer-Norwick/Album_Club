@@ -2,17 +2,16 @@
 
 Last updated: 2026-12-23
 Repository: Album Club
-Branch: codex/wrapped-demo
-Last known-good commit: a2fc24d (Bar-root alpha routing integrated)
+Branch: main
+Last known-good commit: 23b5cce (Wrapped showcase and scoped alpha menu deployed)
 
 ## Current Objective
 The listening bar is the canonical root entry at
 `https://albumclub.norwick-spencer.workers.dev`, with Simple reachable through
 in-UI links at `/simple`. Hand off the private keys and collect live feedback.
 In parallel, the fictional twelve-week Wrapped showcase is ready at `/wrapped`
-to demonstrate the accumulated club value on the next call. The active EOY
-2026 Album Club will also show a **Wrapped Demo** link in its Bar menu alone
-after the alpha Worker is deployed and production D1 opts that campaign in.
+to demonstrate the accumulated club value on the next call. The deployed EOY
+2026 Album Club now shows **Wrapped Demo ↗** in its Bar menu alone.
 
 ## Verified State
 VIS-18 · On 2026-12-23 the production Worker, `local.mjs`, and the browser test
@@ -57,8 +56,9 @@ its removal. A custom `slackersmuse.com` subdomain could not be attached with
 the current Cloudflare OAuth scheme, so the free workers.dev alias is
 canonical for the alpha.
 
-WRAP-02 · On 2026-12-23 the static Wrapped showcase was added as
-`public/wrapped.html` and `/wrapped` for direct URL handoff. The Lantern Room
+WRAP-02 · On 2026-12-23 the static Wrapped showcase is live at
+`https://albumclub.norwick-spencer.workers.dev/wrapped` from
+`public/wrapped.html`. The Lantern Room
 season contains 12 real canonical
 albums across hip hop, indie/alternative rock, folk, metal and art pop, four
 fictional listeners, three themes, 48 fictional reactions and twelve local
@@ -78,8 +78,16 @@ table, `GET /api/club` now returns the authorized campaign's tool list, and
 the Bar menu renders **Wrapped Demo ↗** (`/wrapped`) only for a club carrying
 the `wrapped` tool. Headless Chrome at 375×812 and 1280×800 verified the link
 for the flagged EOY 2026 test club as owner and listener, and its absence for
-Album Club 2027 and Simple. The production EOY 2026 campaign rows are prepared
-for the deployment step; no other campaign will be opted in.
+Album Club 2027 and Simple. Production D1 was backed up to
+`/private/tmp/album-club-prod-pre-wrapped-tools.sql`; `campaign_tools` was
+applied to production and staging, with one production row for campaign 2
+alone. Production Worker version `50089db1-2749-4066-bf9b-be92b7796fa7` was
+deployed on 2026-12-23. Live checks: `/wrapped` 200, `/wrapped.html` 307 to
+`/wrapped`, cover assets 200 image/jpeg, unauthenticated API 401, Spencer,
+Justin and Nick each read EOY 2026 with `tools:['wrapped']`, and Album Club
+2027 returned `tools:[]`. Signed-in Chrome at 375 and 1280 px showed the link
+in the EOY Bar menu, fitted without overflow, and navigated to `/wrapped`;
+the public page loaded all 12 covers with no broken images or overflow.
 
 VIS-14 / VIS-15 · On 2026-12-23 the owner reviewed the merged 5bad609 build
 on a physical iPhone in Safari through a temporary HTTPS preview with the
@@ -480,13 +488,12 @@ preview; this did not test an installed standalone Bar launch.
 The Wrapped showcase stores real third-party album artwork under
 `public/wrapped/covers/` at the project owner's direction. Confirm the scope
 for public repository/broader campaign distribution, or replace the covers
-before promoting the showcase beyond the private alpha. Its 12-week view has
-been checked in headless Chrome at 375 and 1280 px, not yet on a physical
-iPhone Safari or in the deployed alpha after merge.
+before promoting the showcase beyond the private alpha. Its 12-week view is
+live and was checked in headless Chrome at 375 and 1280 px on the deployed
+alpha; physical iPhone Safari remains outstanding.
 The Wrapped Demo menu link is intentionally scoped to the opted-in EOY 2026
 campaign only; adding it to another club requires an explicit
-`campaign_tools` row. The alpha still needs deployment plus live route/menu
-verification after the code is merged.
+`campaign_tools` row.
 
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. Deployment and key preparation require explicit owner direction; sending member keys remains a manual owner handoff.
@@ -509,8 +516,9 @@ Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 c
 Hand off the private keys for Spencer, Justin and Nick, have Justin add the
 Week 1 album, and collect the first live reactions and usability feedback.
 Use `/wrapped` alongside that handoff to demo the twelve-week potential to
-Justin and Nick on the same call, then re-check it on physical iPhone Safari
-and verify the scoped **Wrapped Demo** menu link in their EOY 2026 alpha.
+Justin and Nick on the same call; the direct URL is live, and their existing
+EOY keys expose **Wrapped Demo ↗** in the Bar menu. Re-check physical iPhone
+Safari afterward.
 Decide whether Week 4 should remain the rotation fallback or become a true
 unassigned state, and whether to remove the superseded Worker or attach a
 custom subdomain. Then take WRAP-01 from the approved feature queue.
