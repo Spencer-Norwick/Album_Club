@@ -25,6 +25,24 @@ In the Previous dialog, **Open Week in Simple** takes you to that record.
 Switching back to Bar opens the current record with a return link in Menu.
 Save your edits before switching or choose Cancel to stay in the form.
 
+## Wrapped showcase
+
+Open `/wrapped` (or `/wrapped.html`) on the alpha origin for a self-contained
+twelve-week recap demo. It needs no member key and does not call the API or
+touch D1. The Lantern Room is fictional; its four listeners, selector notes
+and 48 reactions are invented, while the
+twelve albums are real and run across hip hop, indie and alternative rock,
+folk, metal and art pop. Scroll through the paper editorial opening, the
+season wheel, mood map, charts and pinned sleeve gallery, where the album art
+streams past one record at a time and then settles into a complete overhead
+grid. Select any sleeve to read its week; open **Read every reaction** for all
+48 notes. The header **Motion** control follows the same `barMotion`
+preference as the Bar and turns the gallery into a static grid. This branch
+leaves the landed Bar and Simple shells untouched; open the URL directly
+and use its links back to the club. See
+[Wrapped showcase](docs/wrapped-showcase.md) for the album list, demo path and
+third-party cover-art notes.
+
 ## Visual prototype
 
 Run `node local.mjs`, then open http://127.0.0.1:4321 to try the art-backed landing and bar screens. The visual direction and source prompts are recorded in [the painterly pixel-art concept notes](docs/concept-art/painterly-pixel/README.md).

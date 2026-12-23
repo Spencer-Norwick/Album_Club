@@ -2,13 +2,15 @@
 
 Last updated: 2026-12-23
 Repository: Album Club
-Branch: codex/fix-vis18-race
+Branch: codex/wrapped-demo
 Last known-good commit: a2fc24d (Bar-root alpha routing integrated)
 
 ## Current Objective
 The listening bar is the canonical root entry at
 `https://albumclub.norwick-spencer.workers.dev`, with Simple reachable through
 in-UI links at `/simple`. Hand off the private keys and collect live feedback.
+In parallel, the fictional twelve-week Wrapped showcase is ready at `/wrapped`
+to demonstrate the accumulated club value on the next call.
 
 ## Verified State
 VIS-18 · On 2026-12-23 the production Worker, `local.mjs`, and the browser test
@@ -52,6 +54,22 @@ private/production/CLUB.json and has not been distributed. The older
 its removal. A custom `slackersmuse.com` subdomain could not be attached with
 the current Cloudflare OAuth scheme, so the free workers.dev alias is
 canonical for the alpha.
+
+WRAP-02 · On 2026-12-23 the static Wrapped showcase was added as
+`public/wrapped.html` and `/wrapped` for direct URL handoff. The Lantern Room
+season contains 12 real canonical
+albums across hip hop, indie/alternative rock, folk, metal and art pop, four
+fictional listeners, three themes, 48 fictional reactions and twelve local
+700px JPEG covers. Album covers were fetched from public Apple iTunes and
+Deezer catalog artwork at the project owner's direction; see
+docs/wrapped-showcase.md. Headless Chrome at 375×812 and 1280×800 verified
+the season wheel, mood map, word-count and favorite-track charts, the
+scroll-linked sleeve stream that resolves into a complete overhead grid,
+the album dialog with all four reactions and focus return, and no horizontal
+overflow. Reduced-motion emulation showed the complete static grid
+immediately. `tests/wrapped.test.mjs` covers data, routing, back-links and
+both widths. Physical iPhone Safari and rights review for public distribution
+of the third-party covers remain unchecked.
 
 VIS-14 / VIS-15 · On 2026-12-23 the owner reviewed the merged 5bad609 build
 on a physical iPhone in Safari through a temporary HTTPS preview with the
@@ -449,6 +467,16 @@ VIS-14 uses the same headless-Chrome emulation. The integrated Bar and Simple
 flows passed the owner's physical iPhone review through a temporary Safari
 preview; this did not test an installed standalone Bar launch.
 
+The Wrapped showcase stores real third-party album artwork under
+`public/wrapped/covers/` at the project owner's direction. Confirm the scope
+for public repository/broader campaign distribution, or replace the covers
+before promoting the showcase beyond the private alpha. Its 12-week view has
+been checked in headless Chrome at 375 and 1280 px, not yet on a physical
+iPhone Safari or in the deployed alpha after merge.
+This branch deliberately leaves the landed Bar and Simple shells untouched;
+add an in-app menu link in a follow-up if the direct `/wrapped` URL proves too
+hidden.
+
 ## Decisions and Constraints
 Initial owner sign-in uses CLUB. Preserve owner_recovery and key_state during migrations. Previously delivered content cannot be recalled. Deployment and key preparation require explicit owner direction; sending member keys remains a manual owner handoff.
 Edit docs/requirements.json only; regenerate docs/requirements.csv and
@@ -469,6 +497,9 @@ Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 c
 ## Next Action
 Hand off the private keys for Spencer, Justin and Nick, have Justin add the
 Week 1 album, and collect the first live reactions and usability feedback.
+Use `/wrapped` alongside that handoff to demo the twelve-week potential to
+Justin and Nick on the same call, then re-check it on physical iPhone Safari
+and decide whether to add a menu link after the alpha-shell work settles.
 Decide whether Week 4 should remain the rotation fallback or become a true
 unassigned state, and whether to remove the superseded Worker or attach a
 custom subdomain. Then take WRAP-01 from the approved feature queue.
