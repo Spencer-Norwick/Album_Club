@@ -2,13 +2,12 @@
 
 Last updated: 2026-12-23
 Repository: Album Club
-Branch: codex/listening-bar
-Last known-good commit: bd290f0 Keep the weekly record and signed-in listening bar in view (VIS-03)
+Branch: codex/bar-integration
+Last known-good commit: 35e4ebb (VIS-03)
 
 ## Current Objective
-VIS-03 · Keep the signed-in record and its actions visible with the bartender
-and counter, including after saving. Keep Club notes and account access easy
-to find at phone and desktop widths.
+VIS-12 and VIS-17 · Integrate accessible reaction and album dialogs with
+motion preferences and missing-art fallback. Defer printing at owner request.
 
 ## Verified State
 VIS-03 · Chrome at 375×812 and 1280×800 checked the face and counter against
@@ -275,6 +274,11 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 ## Active Problems
 Blocked IDs: OPS-01
 
+PR #29 (VIS-13) stays separate. It changes the full app and needs three
+fresh physical iPhone reaction trials for UX-01 on the updated code.
+PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
+priority than the offline recap.
+
 OPS-01 requires access to the target Cloudflare account to confirm Workers Free,
 deployed bindings and expected usage against README.md. The local configuration
 passes. The staging schema was upgraded and both staging and a branch preview used
@@ -310,5 +314,4 @@ With explicit deployment authorization, back up and reapply schema.sql to a fict
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-On a physical iPhone in Safari, open the fictional bar and save a reaction.
-Check the face, counter, notes return and Menu with browser controls visible.
+WRAP-01 · Verify an offline recap against a fictional archive export.
