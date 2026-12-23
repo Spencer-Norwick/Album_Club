@@ -100,3 +100,28 @@ line height for reactions. Keep prose in sentence case.
 - Automated checks run in headless Chrome with fictional data. Real iPhone
   keyboard behavior and the 30-second human trial tracked by UX-01 remain
   separate outstanding checks.
+
+## Previous pick · VIS-14
+
+- In the signed-in Bar, find the greatest week in `visibleWeeks` that is less
+  than the current selected week. If that week has a pick, show one compact
+  **Previous ↗** tab opposite the week tab. Hide it on the first visible week, when the
+  earlier visible week has no pick, or when that week is not visible.
+- Opening the tab is local UI state only. It opens a native modal in the same
+  double-edged midnight-and-amber frame and leaves `state.week`, the URL, the
+  current record, and all edit targets untouched. Offer no album, cover, or
+  reaction editing controls in the previous-record dialog.
+- Show the previous week and date, sleeve, title, artist, selector, theme,
+  selector’s note when present, an accessible **Listen ↗** link only when the
+  pick has one, and the attributed Club notes. Long prose and unbroken titles
+  wrap. **Back to this week** stays in the sticky dialog heading and returns
+  focus to the Previous tab; Escape does the same.
+- Use `/club.jpg` until a listed cover loads, never request a cover for a week
+  missing from `club.covers`, and discard late responses after close, rerender,
+  or a club switch. Missing covers and listening links need no placeholder
+  action.
+- Other Bar modes can inspect the main displayed week through
+  `#app[data-viewed-week]` or `article.bar-frame[data-week]`. While the previous
+  record is present, `#previous-record[data-week]` identifies its week and the
+  dialog’s native `open` state reports whether it is being viewed; the main
+  attributes stay on the authorized current week.
