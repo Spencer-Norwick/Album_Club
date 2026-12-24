@@ -13,6 +13,33 @@ In parallel, the fictional twelve-week Wrapped showcase is ready at `/wrapped`
 to demonstrate the accumulated club value on the next call. The deployed EOY
 2026 Album Club now shows **Wrapped Demo ↗** in its Bar menu alone.
 
+## Older bartender art revision · VIS-01 / VIS-03
+
+Objective: replace the earlier late-40s, conventionally handsome bartender
+with a less overtly handsome, grandfatherly Japanese elder, long silver-gray
+beard kept neatly shaped, and anatomically correct hands in the live Bar
+interior and character pose sheet.
+
+Evidence: On 2026-12-23 the approved 1024×1536 interior was edited in place
+without moving the room, record, counter, glass, lights or pixel-art finish,
+and the 1536×1024 pose sheet kept its five-drawing layout while updating the
+identity and adding a hand-anatomy cleanup pass. Magnified 1:1 hand review
+confirmed four fingers plus one thumb per hand, with thumbs naturally hidden
+where cloth or glass occludes them and no extra or fused digits. Headless
+Chrome at 375×812 and 1280×800 rendered the new painting without horizontal
+overflow; the bartender's face, long beard, hands and counter stayed visible
+with the record and Club notes usable before and after saving. The focused
+Bar, motion and previous-record suites passed 12/12, and the complete suite
+passed 69/69 after refreshing the dependent visual evidence. Fresh review
+captures are recorded in `docs/evidence/vis-03/`.
+
+Unresolved: No physical-device pass is claimed. The owner explicitly waived a
+fresh physical-device check for this art-only update and asked to close on the
+headless Chrome 375×812 and 1280×800 review. The untracked exploratory
+concept-art drafts were left untouched.
+
+Next action: Merge the reviewed art update and continue to WRAP-01.
+
 ## Verified State
 VIS-18 · On 2026-12-23 the production Worker, `local.mjs`, and the browser test
 harness map `/` to `public/prototype.html` (the listening bar) and `/simple`

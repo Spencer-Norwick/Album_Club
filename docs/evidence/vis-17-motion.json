@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "df8da0abad9a780c2114d4b164a9358f526687bd",
-  "procedure": "Repeated tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set after the VIS-14 Bar changes. Inspected the regenerated manual-reduced Bar at 375×812 and failed-art Bar at 1280×800; the same suite rechecked normal, OS-reduced, preference-write-failure and failed exterior and noren states.",
-  "environment": "Headless Chrome on macOS with CSS pixel emulation and fictional records. Agent screenshot and DOM review only; physical Safari, live hosting and human usability checks remain outstanding.",
+  "revision": "bce5cd2d87df437c4df228b4091d61235f70cfd0",
+  "procedure": "Repeated tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set after the bartender art revision. Inspected the regenerated manual-reduced Bar at 375×812 and 1280×800 plus the failed-art Bar at 1280×800; the same suite rechecked normal, OS-reduced, preference-write-failure and failed exterior and noren states.",
+  "environment": "Headless Chrome on macOS with CSS pixel emulation and fictional records. Agent screenshot and DOM review only. Physical Safari and live hosting were not repeated for this art-only update; the owner explicitly waived the remaining device rechecks when closing it.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "Repeated at both widths after adding the campaign-scoped Wrapped Demo link to the Bar menu. In Chrome the exterior switch to Simple remained separate from the motion control. The reduced Bar kept Menu and Add album usable. The failed exterior and interior used a dark fallback with readable actions at both widths. Checked the failed preference write and OS-reduced choices as well.",
-  "digest": "98f325796c800192cdaecfdbf652b106d524726660659f6fc00f26db91e48ae2"
+  "evidence": "After the bartender art revision, the manual-reduced Bar showed the older long-bearded bartender with Menu and Add album still usable at both widths. The failed exterior and interior used a dark fallback with readable actions. Checked the failed preference write and OS-reduced choices as well.",
+  "digest": "5955315787c84058524506b6fc83adb2253ea1a390296a9835b0043a313d2665"
 }

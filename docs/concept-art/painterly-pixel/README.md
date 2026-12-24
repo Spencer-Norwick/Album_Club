@@ -12,8 +12,9 @@ low-resolution 2D pixel-art painting with first-person scene framing.
 
 `01-bar-seat-style-test.png` — 1024 × 1536 portrait PNG showing the view from a
 seat at the bar. It was generated with the built-in image-generation tool,
-first as a fresh generation and then refined by editing that generated image
-with the four user-supplied pixel-art examples as style references.
+refined with the four user-supplied pixel-art examples as style references,
+then edited to age the bartender into a grandfatherly elder with a long,
+well-kept silver-gray beard and anatomically correct hands.
 
 `02-rainy-exterior-close.png` — 1024 × 1536 portrait PNG showing the close
 first-person approach to the front door of the same listening bar on a rainy
@@ -23,11 +24,13 @@ plant pot, wet reflections and falling rain. The sign marks are deliberately
 abstract so no garbled lettering is baked into the background.
 
 `03-bartender-pose-sheet.png` — 1536 × 1024 landscape PNG character plate.
-It contains five drawings of the same bartender: a large hero waist-up study,
-a full-body neutral view, and four bottom-row animation poses (neutral idle,
-soft blink, welcoming nod with a hand on the counter, and looking down while
-polishing the glass). This plate is for identity and pose direction. It is
-not a transparent, frame-registered production sprite sheet.
+It contains five drawings of the same older, grandfatherly bartender: a large
+hero waist-up study, a full-body neutral view, and four bottom-row animation
+poses (neutral idle, soft blink, welcoming nod with a hand on the counter, and
+looking down while polishing the glass). The revised plate replaces the
+earlier short-bearded, conventionally handsome direction and includes a
+hand-anatomy cleanup pass. This plate is for identity and pose direction. It
+is not a transparent, frame-registered production sprite sheet.
 
 The fresh generation before refinement was too uniformly orange and clean.
 The selected refinement adds cooler rain light, deeper teal and indigo
@@ -61,12 +64,24 @@ target and none was composited into the selected image.
   viewpoint rather than a 3D game render.
 - Interface: no baked interface or readable menu lettering in the concept
   image. Production labels should be accessible HTML positioned over the decor.
+- Character: the bartender is an understated Japanese grandfather around
+  68–72, with a softer, weathered, humble face rather than chiseled or
+  movie-star features. His silver-gray hair is swept back naturally, his
+  round brass spectacles remain, and his full silver-gray beard reaches the
+  upper chest while staying combed, shaped and deliberately kept—long, never
+  wild or unkempt.
+- Anatomy: every visible hand has four fingers and one thumb, with natural
+  palms, wrists and grips. A thumb may be naturally hidden behind the glass
+  or polishing cloth, but hands must never gain extra, fused or malformed
+  digits.
 
 ## Final refinement prompt
 
-The selected image is the result of applying this prompt to the base image,
-with the five images in this order: base edit target, dark rainy storefront,
-moonlit alley, daytime shopfront, rainy neon street.
+The selected image was first produced by applying this palette-and-finish
+prompt to the base image, with the five images in this order: base edit target,
+dark rainy storefront, moonlit alley, daytime shopfront, rainy neon street. The
+bartender identity was then superseded by the grandfatherly revision prompts
+below.
 
 ```text
 Use case: stylized-concept
@@ -80,6 +95,59 @@ Changes to make:
 4. Keep the pixel grid crisp and visible across the entire image. No readable text on the board. No UI.
 Constraints: Preserve Image 1's pixel-art level, portrait layout, bartender, and all main objects. Only refine palette, contrast, pixel texture, and lighting richness. Stay a low-resolution illustrative 2D pixel-art painting. Avoid photorealistic rendering, high-resolution HD-2D finish, low-poly 3D, smooth gradients, anti-aliased vector shapes, neon cyberpunk excess, dense unreadable clutter, or adding new characters.
 Avoid: all-brown monochrome orange cast, flat clean tile look, vector-perfect icons, realistic volumetric glow, photographic textures, legible lettering, logos, watermark, UI overlays.
+```
+
+## Grandfatherly bartender revision prompts
+
+The approved interior and pose sheet were retained as edit targets while the
+bartender's age, face, hair, beard and hands were revised. The surrounding
+room, poses, clothing, props, palette, lighting and pixel-art finish were kept
+fixed.
+
+### Interior edit
+
+```text
+Use case: stylized-concept
+Asset type: revised background painting for the Album Club listening-bar interior
+Input images: Image 1 is the approved 1024×1536 interior painting and the edit target to preserve.
+Primary request: Revise only the bartender so he reads as a genuinely older, less overtly handsome, kindly grandfatherly man, and ensure both of his hands are anatomically correct. Preserve the entire room, composition, camera angle, lighting, palette, rainy window, plants, lanterns, turntable, amplifier, glass, record sleeve, menu board, shelves, counter, reflections, pixel grid, and painterly pixel-art finish.
+Character changes: Make the bartender about 68–72 years old, a natural Japanese grandfather, with a softer, fuller mature face instead of a chiseled or movie-star handsome jawline. Show believable age: deeper crow's feet, brow and cheek lines, relaxed eyelids, slightly sagging cheeks, gentler neck, warm humble eyes, and a calm unperformed grandfatherly half-smile while looking down at the glass. His hair should be mostly silver-gray with a little remaining charcoal, swept back naturally and slightly thinning. Give him a long, full, well-kept silver-gray beard and moustache reaching down over the upper chest/collar, neatly combed and shaped with a clear intentional outline—long but not wild, scraggly, messy, or unkempt. Keep the thin round brass spectacles. He should feel dignified, quiet, gentle, humble, and grandfatherly, not rugged, glamorous, suave, youthful, or overly handsome.
+Hands: Keep the existing polishing pose and props. Both visible hands must be anatomically correct human hands with four fingers and one thumb total—never extra fingers, never six fingers, no merged fingers, no duplicated thumbs, no floating digits, and natural wrists and cuffs. Use a plausible five-digit grip on the white polishing cloth and on the small glass; show the visible fingers and opposed thumbs cleanly at the same pixel-art scale. No mitten hands, claws, or extra joints.
+Clothing/props: Keep the dark indigo high-collared waistcoat, cream collared shirt with sleeves rolled to the forearms, charcoal apron, white bar towel, dark trousers, clean glass, and small brass details exactly as in Image 1.
+Style/medium: Exact same low-resolution illustrative 2D pixel-art painting as Image 1, with crisp visible pixel blocks, compact pixel clusters, stepped shading, subtle dithering, limited palette, and rich teal/indigo/amber lighting.
+Constraints: Change only the bartender's age and facial identity toward a less handsome grandfatherly elder with a long well-kept beard, plus anatomically correct hands if needed; keep room, objects, background, framing, and pixel-art finish unchanged. Original character, culturally respectful and natural, no caricature. No readable text, logos, watermarks, UI, extra people, extra objects, or cropped figure.
+Avoid: pretty-boy features, chiseled handsome face, youthful skin, suave expression, rugged lumberjack, wild unruly beard, messy tangled beard, wizard beard, hipster beard, theatrical grin, malformed fingers, extra fingers, missing thumbs, fused hands, photorealistic rendering, 3D render, smooth gradients, HD-2D gloss, anime.
+```
+
+### Pose sheet edit
+
+The first edit fixed the character identity; a second pass corrected the hands
+without changing the face, beard or sheet layout.
+
+```text
+Use case: stylized-concept
+Asset type: revised character-design pose sheet for the Album Club painterly pixel-art listening bar
+Input images: Image 1 is the edit target and the approved bartender pose sheet to preserve.
+Primary request: Revise only the bartender's age, facial features, hair, and beard so he reads as a genuinely older, less overtly handsome, kindly grandfatherly man. Preserve the exact five-drawing layout, poses, scale, outfit, props, background, palette, lighting, pixel grid, and painterly pixel-art finish.
+Character changes: Make him about 68–72 years old, a natural Japanese grandfather, with a softer and fuller mature face instead of a chiseled or movie-star handsome jawline. Show believable age: deeper crow's feet, brow and cheek lines, relaxed eyelids, slightly sagging cheeks, gentler neck, warm humble eyes, and a calm unperformed grandfatherly half-smile. Hair should be mostly silver-gray with a little remaining charcoal, swept back naturally and slightly thinner. Give him a long, full, well-kept silver-gray beard and moustache reaching down over the upper chest/collar, neatly combed and shaped with a clear intentional outline—long but not wild, scraggly, messy, or unkempt. Keep the thin round brass spectacles. He should feel dignified, quiet, gentle, humble, and grandfatherly, not rugged, glamorous, suave, youthful, or overly handsome.
+Consistency: Every one of the five drawings must be unmistakably the same older man with the same long neatly kept beard, silver-gray hair, softer aged face, spectacles, dark indigo high-collared waistcoat, cream rolled-sleeve shirt, charcoal apron, clean glass, and white polishing cloth. Keep the large hero waist-up study upper left, full-body figure upper right, and four smaller waist-up poses in one row along the bottom, all fully visible with the same clean separations.
+Style/medium: Exact same low-resolution illustrative 2D pixel-art painting as Image 1, with crisp visible pixel blocks, compact pixel clusters, stepped shading, subtle dithering, limited palette, and no smooth vector or HD-2D gloss.
+Constraints: Change only the bartender's age and facial identity toward a less handsome grandfatherly elder with a long well-kept beard; keep composition, poses, clothing, props, pixel-art style, colors, backdrop, and framing unchanged. Original character, culturally respectful and natural, no caricature. No text, labels, logos, watermarks, UI, extra poses, extra people, cropped heads, or distorted hands.
+Avoid: pretty-boy features, chiseled handsome face, youthful skin, suave expression, rugged lumberjack, wild unruly beard, messy tangled beard, wizard beard, hipster beard, theatrical grin, photorealistic rendering, 3D render, smooth gradients, anime, extra fingers, inconsistent beard length between drawings.
+```
+
+```text
+Use case: precise-object-edit
+Asset type: anatomy correction pass on the revised bartender character pose sheet
+Input images: Image 1 is the edit target.
+Primary request: Fix hand anatomy in every drawing of the pose sheet while keeping the older grandfatherly character, long well-kept silver beard, five-drawing layout, clothing, props, backdrop, lighting, palette, and pixel-art style unchanged.
+Hand anatomy: Every visible hand must be anatomically correct and human, with four fingers and one thumb total—never extra fingers, never six fingers, no merged fingers, no duplicated thumbs, no floating digits, no extra knuckles, and no distorted wrists. Show five digits clearly whenever the pose allows; when a digit is naturally occluded behind a glass or polishing cloth, the visible fingers and thumb must still form a plausible normal five-digit hand. Keep the grips natural:
+- Large hero study: both hands have normal five-digit grips on the cloth and glass, with an opposed thumb and four fingers linked naturally to the palm and wrist.
+- Full-body view: both small hands hold the glass and cloth naturally, simplified at the same pixel scale but correctly proportioned.
+- Bottom row: each of the four poses has exactly two normal hands; the cloth hand and glass hand have four fingers plus a thumb, and the hand resting on the counter shows four distinct fingers with the thumb naturally hidden beneath or at the side—no fifth finger on the back of the hand.
+Preserve: the exact same older man in all five drawings, same face and beard length, same pose positions and scale, same indigo waistcoat, cream rolled-sleeve shirt, charcoal apron, brass spectacles, glass, cloth, pixel clusters, and deep teal backdrop.
+Constraints: Edit only the hands and nearby cloth/glass contact edges as needed for anatomical correctness; do not redesign the character, beard, face, clothing, backdrop, or composition. No text, labels, logos, watermarks, UI, extra limbs, extra poses, or extra people.
+Avoid: malformed fingers, extra fingers, missing thumbs, fused hands, mitten hands, claw hands, broken wrists, arms disconnected from sleeves, photorealistic rendering, 3D render, smooth gradients.
 ```
 
 ## Rainy exterior prompt
@@ -104,11 +172,14 @@ Constraints: Original design. No legible text, logos, watermarks, UI overlays, p
 Avoid: photorealistic 3D, high-poly render, low-poly PS1 geometry, PS1 screenshots, HD-2D glossy bloom, modern 4K concept-art detail, smooth airbrushed gradients, anti-aliased vector shapes, blurry soft focus, giant Minecraft pixels, modern sleek nightclub, bright daylight, neon cyberpunk overload, dense unreadable clutter, crisp readable lettering, mockup frame.
 ```
 
-## Bartender pose sheet prompt
+## Initial bartender pose sheet prompt
 
 Used with the built-in image-generation tool. References were the approved
 interior for bartender identity, outfit, palette and finish, plus the four
-user-supplied pixel-art examples as secondary finish references.
+user-supplied pixel-art examples as secondary finish references. This initial
+generation established the five-drawing layout and poses; its earlier
+short-bearded, conventionally handsome character direction was later replaced
+by the grandfatherly revision prompts above.
 
 ```text
 Use case: stylized-concept
