@@ -1,4 +1,4 @@
-# Living bar scene · VIS-19
+# Living bar scene · VIS-19 / VIS-20
 
 The listening bar now keeps ambient artwork in registered layers instead of
 moving rectangular source plates. The rules below cover the exterior landing
@@ -17,15 +17,11 @@ plate; cool wet highlights, reflections and atmospheric fog remain.
    lantern light do not get washed out.
 3. `.exterior-lamp-fx` — a duplicate of the scene plate at `z-index: 2`, masked
    by `exterior-lamp-mask.png` and softly breathing on `lamp-flicker`.
-4. `.scene-fx` — 56 pixel rain streaks and seven puddle rings at `z-index: 3`,
-   clipped by `exterior-rain-mask.png`. The mask allows rain in the sky above
-   the roof ridge, the side alley and the wet street, while leaving the roof
-   and facade clear so no animated line cuts across the roofline.
-5. `#noren-cloth` — three separate cloth panels plus static rod tabs at
-   `z-index: 4`. Each panel is pinned at `transform-origin: 50% 0` and waves
-   with its own duration and negative delay. The tabs never move, the cloth
-   pixels never translate as one full-frame rectangle, and the gaps at the
-   natural slits open and close like separate curtains.
+4. `.scene-fx` distributes 56 short streaks across the sky, alley and paving
+   behind `exterior-rain-mask.svg`. Seven low-contrast rings fade on the street.
+5. `#noren-cloth` pins three panels below six stationary loops. The source
+   crops include adjacent door glass and timber. The CSS polygons trace each
+   slit and hem before the panel skews, keeping those pixels out of motion.
 
 Under reduced motion the rain, puddles and lamp overlay are hidden and all
 three cloth panels snap to their unrotated resting position. If a noren piece
@@ -41,10 +37,9 @@ The 1024 × 1536 approved plate remains at `#scene-art`. The live room adds:
    over the original lower-left sleeve area. It restores the bar wood when
    the base plate is showing (missing sprite stage or failure fallback).
 3. `#bar-empty-stage` (`bar-stage-empty.png`) — reconstructed room without a
-   bartender or foreground sleeve at `z-index: 2`. It is used only while full
-   motion is active.
-4. `.window-rain` + `.interior-lamp-fx` at `z-index: 3` — 24 diagonal cyan
-   streaks clipped to the four window panes by `interior-window-mask.png`, and
+   bartender or foreground sleeve at `z-index: 2`. It is used in both motion modes.
+4. `.window-rain` + `.interior-lamp-fx` at `z-index: 3` — 24 short vertical
+   glints clipped to six panes by `interior-window-mask.svg`, and
    a scene-aligned interior lamp duplicate masked by `interior-lamp-mask.png`.
 5. `.bartender-stage` at `z-index: 4` — clipped at the foreground counter and
    driven by the eight-cell `bar-bartender-sheet.png` atlas. The cycle moves
@@ -58,11 +53,12 @@ The 1024 × 1536 approved plate remains at `#scene-art`. The live room adds:
    away from the record shelves. The 4 × 3 / 12-frame atlas in
    `bar-cat-sheet.png` cycles through sitting with tail waves and a blink,
    leaning into a full rear-raised stretch, lowering, and lying down with a
-   tail sweep and slow blink. It is sized at 37% of the room width (35% on
-   phones), roughly twice the whisky-glass height when seated, and grounded by
-   a soft contact shadow. The sheet was restyled into chunky pixel clusters
-   and reduced to 32 colours so its blocky fur, dark contour and lantern
-   highlights match the room and bartender.
+   tail sweep and slow blink. The cat occupies 30% of room width. The lying
+   row needs 32 px of additional vertical offset per 256 px cell to keep
+   paws on the same line as seated frames. Its contact shadow and reflected
+   fur sit below the paws. The counter spans rows 1032–1222 on the empty
+   plate. Clip the apron at the back edge, add shadow toward the viewer and
+   keep all four corners of the foreshortened sleeve on the wood.
 
 At 375 × 812 the counter strip containing the cat and sleeve sits above the
 record dialogue. At 1280 × 800 the text panel occupies the left side and the
@@ -81,19 +77,22 @@ overlay layers hide and the dark gradient fallback and bar controls remain.
 
 ## Timing
 
-| Layer | Animation | Duration | Notes |
-| --- | --- | --- | --- |
-| Noren left / centre / right | `noren-wave` | 5.4 / 6.2 / 5.8 s | Staggered negative delays; top edge pinned |
-| Exterior rain | `rain-fall` | 1.02–2.32 s | 56 masked streaks, container-height travel |
-| Puddle rings | `puddle-ring` | 2.8–3.6 s | Seven staggered street ripples |
-| Exterior / interior lamps | `lamp-flicker` | 6.4 / 7.1 s | Opacity 0.32–0.70, soft irregular breathing |
-| Window rain | `window-rain-fall` | 1.15–2.55 s | 24 pane-masked streaks; far layer uses 24 steps |
-| Cat | `bar-cat-life` | 12 s | Discrete frame changes with `steps(1, end)` |
-| Bartender | `bartender-duties` | 18 s | Four duties, two frames each, discrete pose changes |
+Each actor gets one three-second gesture per 12.5-second period. Randomly
+choose who starts first, offset the other by 6.25 seconds and add 0–2.5
+seconds of fresh jitter to each start. The interval between successive starts
+for one actor is therefore 10–15 seconds. The closest two starts across actors
+are 3.75 seconds apart. Each actor holds its previous resting pose during
+the delay. The next gesture starts from the CSS animation end event, with
+a correction for event latency. Visibility and motion preference changes
+reset the schedules to avoid simultaneous restarts.
 
-All ambient motion uses transforms, opacity or background-position on small
-layers. No WebGL, canvas runtime, third-party library, service or build
-step was added.
+The cat swishes its tail and blinks, stretches down, rests, then rises in
+four separate turns. The bartender polishes, blinks, selects a record and
+makes a drink, returning to hands on the rail between duties. The banner
+panels, lamps, dialogue and ripples each draw their own phase and 10–15
+second period on scene creation. Only the first 23% of each period moves
+(13% for ripples). The entry caret stays still. Rain is continuous ambient
+weather, capped at 22 CSS pixels outside and 12 inside.
 
 ## Generated art provenance
 
@@ -224,19 +223,17 @@ No image generation was used for these:
 - `public/noren-left.png`, `public/noren-center.png`, `public/noren-right.png`,
   `public/noren-tabs.png` — cropped at the natural slits of the original
   `prototype-noren.png`; tabs stay fixed while cloth panels wave.
-- `public/exterior-rain-mask.png` — polygon mask allowing rain only above the
-  roof ridge, in the right alley and on the wet street.
-- `public/exterior-lamp-mask.png`, `public/interior-lamp-mask.png` — feathered
-  elliptical masks around the painted lanterns, window lamps and tubes.
-- `public/interior-window-mask.png` — the four left-window panes with timber
-  mullions excluded.
+- `public/exterior-rain-mask.svg` and `public/interior-window-mask.svg` trace
+  the uncovered street, alley, sky and six panes in 1024 × 1536 coordinates.
+- `public/exterior-lamp-mask.png` and `public/interior-lamp-mask.png` isolate
+  the painted lanterns, window lamps and tubes.
 
 ## Verification
 
-Automated coverage lives in `tests/bar-life.test.mjs`, with existing motion and
+Automated coverage lives in `tests/quiet-bar.test.mjs` and `tests/bar-life.test.mjs`, with existing motion and
 prototype suites updated for the layered noren and rain. Headless Chrome
-checks 375 × 812 and 1280 × 800, samples every Noren/rain/lamp/cat/bartender
-keyframe, confirms the cat and sleeve positions and UI clearance, verifies
+checks 375 × 812 and 1280 × 800, samples cloth, rain, lamps and all eight character
+gestures, confirms the cat and sleeve positions and UI clearance, verifies
 reduced motion, and blocks sprite and stage assets to test recoverable
 fallbacks. Fresh screenshots are visual review evidence only; physical iPhone
 Safari and independent human taste review remain separate checks.

@@ -1289,6 +1289,41 @@
         }
       ],
       "legacy": {"status": "open"}
+    },
+    {
+      "id": "VIS-20",
+      "title": "Quiet bar gestures and counter placement",
+      "requirement": "Stagger three-second cat and bartender actions randomly every 10–15 seconds per actor, ground the figures and sleeve on the counter, move only banner cloth and keep fine rain in the alley, sky, street and window glass",
+      "verification": "Check timing bounds and inspect moving scenes, all poses, rain masks and counter clearance at 375 and 1280 px",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 42,
+      "dependencies": ["VIS-19"],
+      "decisions": ["Measure start to start for each actor. Rain remains continuous while the other effects rest between gestures."],
+      "paths": ["public/gestures.mjs", "public/prototype-runtime.mjs", "public/prototype.css", "public/prototype.mjs", "public/exterior-rain-mask.svg", "public/interior-window-mask.svg", "tests/quiet-bar.test.mjs", "tests/bar-life.test.mjs", "docs/scene-animation.md"],
+      "implementation": ["public/gestures.mjs", "public/prototype-runtime.mjs", "public/prototype.css", "public/prototype.mjs", "public/exterior-rain-mask.svg", "public/interior-window-mask.svg"],
+      "inputs": ["tests/quiet-bar.test.mjs", "tests/bar-life.test.mjs", "public/bar-cat-sheet.png", "public/bar-bartender-sheet.png", "public/bar-stage-empty.png", "public/bar-album-sleeve.png", "public/noren-left.png", "public/noren-center.png", "public/noren-right.png", "public/noren-tabs.png", "public/prototype-exterior-base.png"],
+      "criteria": [
+        {
+          "key": "VIS-20.schedule",
+          "method": "automated",
+          "expect": "Each actor has a randomized 10–15 second interval between starts. Their three-second multi-frame gestures never overlap.",
+          "tests": [
+            {"file": "tests/quiet-bar.test.mjs", "name": "VIS-20 gestures are separated and recur at randomized 10–15 second intervals"},
+            {"file": "tests/bar-life.test.mjs", "name": "VIS-19 bar interior animates the cat, bartender duties, window rain and lantern light"}
+          ]
+        },
+        {
+          "key": "VIS-20.scene",
+          "method": "both",
+          "expect": "Only cloth moves at the doorway. Fine rain follows the exterior and six panes. The bartender meets the rail and the cat and sleeve stay on the wood clear of the record.",
+          "tests": [{"file": "tests/quiet-bar.test.mjs", "name": "VIS-20 cloth edges, fine rain and counter contact stay registered at both widths"}],
+          "procedure": "Inspect real-time Chrome frame sequences at 375×812 and 1280×800 through all four actions per actor. Check the moving hems, stationary door and windows, rain, hands, paws, shadows and sleeve. Inspect the saved record at both widths."
+        }
+      ]
     }
   ]
 }

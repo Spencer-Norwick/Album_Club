@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-14",
   "criterion": "VIS-14.view",
-  "revision": "4c85daeb8ddd78eea09500da2133aac178a95ab9",
-  "procedure": "Ran tests/bar-previous.test.mjs with BAR_PREVIOUS_SCREENSHOT_DIR=/private/tmp/ev-14 after merging the aged-bartender main (4c85dae) and applying the final cat restyle and scale. Inspected fictional 375×812 and 1280×800 captures for the resting Bar, the normal previous record with attributed notes, and the long previous title, theme, selector note and reviews at the top and end of the scrolling dialog.",
-  "environment": "Headless Chrome on macOS with CSS pixel emulation, approved fictional artwork and the in-memory demo API. Agent screenshot and DOM review only. Physical Safari and human usability review remain outstanding.",
+  "revision": "c4257cc1aac6986b7b8858101e701dcc50018986",
+  "procedure": "Reviewed bar-previous captures of the resting record, High Country, a long previous pick, and its final attributed track.",
+  "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
-  "date": "2026-12-23",
-  "evidence": "After the living-scene layout change, the resting record kept Previous opposite its week tab and the right-side aged bartender, cat and sleeve remained visible behind the dialog. Both widths showed High Country, the sleeve, Listen, Open Week 02 in Simple and attributed notes. Long titles wrapped and the sticky return stayed visible at the last track. Switching across a membership gap opened the earlier authorized week in Simple, and immediate keyboard navigation kept focus on Listen.",
-  "digest": "e9f3f2100bfe4f68446039f0d71392d0e9534c1290d51d99e34b176a52a2a6a7"
+  "date": "2026-12-24",
+  "evidence": "Previous remained opposite the week tab. The dialog showed the sleeve, Listen, Open Week in Simple and attributed notes. The long title wrapped and Back to this week remained visible at Last Warm Track.",
+  "digest": "3d9480d144937e8426581528998360aaeed59292b89b79219d4f05696afbd6f3"
 }

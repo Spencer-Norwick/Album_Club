@@ -30,16 +30,16 @@ GET /api/club returns version 2, viewer index, display names, picks, reviews and
 
 `public/prototype.html` remains the static shell for the approved painterly pixel-art listening bar, and `public/index.html` remains the static Simple journal used by the standalone preview and iPhone demo. Production maps `/` to the Bar through `worker.mjs`, using Cloudflare's `run_worker_first`, while `/simple` maps to `index.html`; `local.mjs` and the browser test server mirror that map so dev and production routes agree. The exterior landing fills the viewport using `public/prototype-exterior-base.png`, three registered noren panels under static rod tabs, masked pixel-rain and puddle motion, scene-aligned lantern flicker, and a floating game-style dialogue box that calls the existing member API. The interior keeps `public/prototype-interior.png` as its approved failure fallback and layers a reconstructed empty room, grandfatherly bartender atlas, left-counter cat, right-side album sleeve, window-pane rain and lantern light, while calling `/api/campaigns`, `/api/club`, `/api/pick`, `/api/review` and `/api/cover/{week}`. Both views share the member bearer key and `clubKey` local-storage entry, so a signed-in member can move between `/` and `/simple` without a second sign-in. The shells remain isolated: `prototype.mjs`, `prototype.css` and `prototype-runtime.mjs` serve the bar, while `app.mjs` and `style.css` serve Simple. No new Worker API routes, tables or third-party services are introduced.
 
-## Living pixel-art scene · VIS-19
+## Living pixel-art scene · VIS-19 / VIS-20
 
-All ambient motion is pure DOM/CSS layered to the 2:3 scene frame; no canvas,
-WebGL, service or build step is added. The exterior noren is split at its
-natural slits into two cloth files plus fixed tabs. Its three panels pivot
-from their top edges with staggered durations so no full-frame transparent
-rectangle translates as one piece. `exterior-rain-mask.png` clips 56 stylized
-rain streaks to the sky above the roof ridge, the right alley and the wet
-street, keeping the roof and facade clean; `exterior-lamp-mask.png` drives a
-duplicate of the scene plate through a restrained `lamp-flicker` animation.
+The DOM and CSS layers share the 2:3 painting coordinates. Each of the three
+noren panels pivots under fixed tabs. Polygon clips exclude the door and
+window pixels inside the rectangular source crops. The narrow exterior rain
+paths use `exterior-rain-mask.svg` for the sky, alley and wet street.
+`gestures.mjs` staggers the characters, schedules one three-second CSS
+sequence per actor every 10–15 seconds and randomizes the phase and period
+of the short decorative movements. Motion and visibility changes reset the
+character schedules together. Rain continues independently.
 
 Inside, `bar-stage-empty.png` restores the empty room behind a separate
 bartender sprite layer and `bar-sleeve-clear.png` removes the original
@@ -49,7 +49,7 @@ bottom-left foreground sleeve from whichever approved plate is showing.
 `bar-cat-sheet.png` provides twelve frames for the cat on the left bar counter:
 sitting with tail and blink, rising into a rear-high stretch, lowering and
 lying with a final blink. `bar-album-sleeve.png` is a standalone right-side
-foreground prop. Window rain is masked by `interior-window-mask.png`; lamp
+foreground prop. Six panes in `interior-window-mask.svg` clip the window rain; lamp
 light duplicates the approved plate under `interior-lamp-mask.png`.
 
 `prototype-runtime.mjs` verifies loaded artwork after DOM swaps and marks
@@ -63,7 +63,7 @@ grandfatherly bartender holds his cleaning frame beside the static right-side
 sleeve. At 1280 px
 the room is right-aligned at 82dvh width so the left-hand record dialogue does
 not cover the cat or sleeve; at 375 px the counter strip carrying both sits
-above the record dialogue. The full asset inventory, timing table and built-in
+above the record dialogue. The full asset inventory, timing rules and built-in
 image-generation prompts are recorded in `docs/scene-animation.md`.
 
 ## Wrapped showcase · WRAP-02
