@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "df8da0abad9a780c2114d4b164a9358f526687bd",
-  "procedure": "Repeated tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR set after the VIS-14 Bar changes. Inspected the regenerated 375×812 and 1280×800 saved record, the 375×812 end of the expanded long record and the 1280×800 end of Club notes; the same suite rechecked the empty selector, waiting listener and 375×667 saved view.",
+  "revision": "33fd08ff0a895b567bfbdb527d7ded31b5e09e42",
+  "procedure": "Repeated tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR=/private/tmp/ev-03 in the VIS-19 task worktree on base 33fd08f. Inspected the regenerated 375×812 and 1280×800 saved record, empty bar, waiting listener, expanded long record and Club notes end; the same suite rechecked the 375×667 saved view.",
   "environment": "Headless Chrome on macOS, CSS pixel emulation with fictional records and the in-memory demo API. Agent screenshot review only. Physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "Repeated at both widths after adding the campaign-scoped Wrapped Demo link to the Bar menu. On the integrated views, Blue Hour stayed clear of the face and lit counter after saving. The waiting listener message and album action were readable, long titles wrapped, and the end of Club notes kept Back to bar visible.",
-  "digest": "5b840981766a8be62eec002ca94c6bc2ad527dbe2b0e7c19a7c57f1197d3f961"
+  "evidence": "After the living-scene rearrangement, the 375×812 and 1280×800 Bar kept the aged bartender, left-counter cat and right-side album sleeve clear of text boxes and controls. Blue Hour, Listen, Edit reaction, Club notes and Change cover remained visible together after saving. The waiting-listener message and album action were readable, long titles wrapped, and the end of Club notes kept Back to bar visible with no horizontal overflow.",
+  "digest": "81d083e8e0bfe518b051518a79ea697cb4e8601331732607f22705412c861d26"
 }

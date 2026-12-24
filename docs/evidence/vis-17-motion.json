@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "df8da0abad9a780c2114d4b164a9358f526687bd",
-  "procedure": "Repeated tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR set after the VIS-14 Bar changes. Inspected the regenerated manual-reduced Bar at 375×812 and failed-art Bar at 1280×800; the same suite rechecked normal, OS-reduced, preference-write-failure and failed exterior and noren states.",
+  "revision": "33fd08ff0a895b567bfbdb527d7ded31b5e09e42",
+  "procedure": "Repeated tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR=/private/tmp/ev-17-final in the VIS-19 task worktree on base 33fd08f. Inspected the regenerated manual-reduced Bar at 375×812 and 1280×800, failed-art Bar at both widths, and reduced landing and question views; the same suite rechecked normal, OS-reduced, preference-write-failure, failed exterior and noren states.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation and fictional records. Agent screenshot and DOM review only; physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "Repeated at both widths after adding the campaign-scoped Wrapped Demo link to the Bar menu. In Chrome the exterior switch to Simple remained separate from the motion control. The reduced Bar kept Menu and Add album usable. The failed exterior and interior used a dark fallback with readable actions at both widths. Checked the failed preference write and OS-reduced choices as well.",
-  "digest": "98f325796c800192cdaecfdbf652b106d524726660659f6fc00f26db91e48ae2"
+  "evidence": "In Chrome the exterior switch to Simple remained separate from the motion control. Under reduced motion the exterior noren and rain froze or hid, and the Bar showed the aged bartender frozen in the cleaning pose, the resting cat and the right-side sleeve with rain, window streaks and lamp flicker hidden. Menu and Add album stayed usable. A failed exterior or interior painting used the dark fallback with readable actions at both widths. Checked the failed preference write and OS-reduced choices as well.",
+  "digest": "87f762f4e95818f52c795cb9e13e4f39e56e5ffbdbe36f31e0aff96e008686a7"
 }

@@ -1,15 +1,20 @@
 # At the listening bar · VIS-03
 
 This applies to the signed-in home at `/`, with Simple reachable at `/simple`. Follow the
-[approved paintings](concept-art/painterly-pixel/README.md) and the exterior
-dialogue. Keep the room still. The guest can use the record immediately.
+[approved paintings](concept-art/painterly-pixel/README.md), the
+[living scene stack](scene-animation.md) and the exterior dialogue. Ambient
+motion stays in registered layers; the approved static room remains the
+failure fallback and reduced motion freezes the aged bartender and cat frames.
+The guest can use the record immediately.
 
 ## Compose from the seat
 
 - Start at 375 × 812. Frame the existing 1024 × 1536 interior at its natural
-  ratio. Keep the rain at left, the bartender at right, and a continuous strip
-  of lit counter between his hands and the week tab. The image is about 422 px
-  wide here. On a shorter phone, reduce the scale and trim some ceiling.
+  ratio. Keep the rain at left, the bartender at right, the cat on the left
+  end of the foreground bar counter and the blue album sleeve on the right end.
+  Keep both props in the visible strip above the record dialogue so no text box
+  covers them. The image is about 422 px wide here. On a shorter phone, reduce
+  the scale and trim some ceiling.
 - Keep the small welcome and Menu above the room. Save feedback uses the
   welcome line so it cannot push the record into the bartender’s face.
 - Anchor one double-edged dialogue at the foot of the scene. Put the week
@@ -18,10 +23,12 @@ dialogue. Keep the room still. The guest can use the record immediately.
   existing club sleeve only as a fallback for a record. An empty week has
   no pretend sleeve.
 - At 900 px and wider with an aspect ratio of at least 6:5, align the
-  painting to the right and crop vertically. Extend the rainy window into
-  shadow with a reflected CSS edge. Fade it before the second turntable.
-  Overlap the lower left with the dialogue, up to 550 px wide. At 1280 × 800
-  the glass, brass tubes and bartender should all be in the clear.
+  painting to the right at about 82dvh width and crop vertically. Extend the
+  rainy window into shadow with a reflected CSS edge. Fade it before the second
+  turntable. Keep the dialogue up to 550 px wide on the left and leave a clear
+  gap before the room so the cat, sleeve, glass, brass tubes and bartender are
+  never covered by the panel. At 1280 × 800 the counter props remain fully in
+  view.
 
 ## Type and color
 
@@ -46,15 +53,20 @@ line height for reactions. Keep prose in sentence case.
   device setting changes. Store an explicit lower-motion choice locally as
   `barMotion`; if that write fails, still apply it for the visit and announce
   that it could not be saved. If either source requests reduced motion, hide
-  rain and puddle loops, stop noren sway, floating boxes, caret motion and
-  sequential choice delays, and show choices immediately.
+  exterior rain and puddle loops, lamp flicker, window rain and floating
+  boxes, stop noren sway, caret motion and sequential choice delays, and show
+  choices immediately. Keep the static room, the grandfatherly bartender in
+  his cleaning frame, the right-side album sleeve and a static lying cat.
 - Reuse `.art-view` and `.room` for failed scene images. Hide a failed exterior
-  base, noren layer or interior painting and keep a dark gradient backdrop.
+  base, noren rig or interior painting and keep a dark gradient backdrop; a
+  failed noren piece hides only the cloth rig, a failed cat sheet hides only
+  the cat, and a failed bartender sheet or empty stage hides both character
+  layers so the baked bartender is never duplicated.
   Never show a broken-image icon or long alt text over controls. Sign-in, key
   entry, album actions, the motion switch, Menu and **Full controls ↗** must stay
   usable.
-- Preserve the full VIS-02 experience when motion is allowed. Do not add new
-  art, audio or a separate animation system for this setting.
+- Preserve the full VIS-02 experience when motion is allowed. Keep the living
+  scene in the existing DOM/CSS stack; do not add audio or a separate runtime.
 
 ## Actions and overflow
 

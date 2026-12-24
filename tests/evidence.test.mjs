@@ -62,7 +62,7 @@ const run = (events, {root=process.cwd(), success=true}={}) => ingest([...events
 test('MAP-02 migrate the ledger and preserve fields, statuses and filters', ()=>{
   const registry = loadRegistry(process.cwd())
   assert.equal(registry.version, 1)
-  assert.equal(registry.items.length, 40)
+  assert.equal(registry.items.length, 41)
   const evidence = validateEvidence({root:process.cwd(), registry})
   const referenced = new Map()
   for (const entry of registry.items) {

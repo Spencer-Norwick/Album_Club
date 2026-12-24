@@ -46,7 +46,8 @@ const motionSnapshot = browser => browser.evaluate(`(()=>{
   const setting = input?.closest('.motion-setting')
   const rect = setting?.getBoundingClientRect()
   const root = document.documentElement
-  const noren = document.querySelector('#noren-cloth')
+  const noren = document.querySelector('.noren-piece')
+  const norenRig = document.querySelector('#noren-cloth')
   const drop = document.querySelector('.rain-drop')
   const overlay = document.querySelector('.overlay-column')
   const box = document.querySelector('.dialogue-box')
@@ -64,7 +65,7 @@ const motionSnapshot = browser => browser.evaluate(`(()=>{
       rect: {left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height}
     } : null,
     noren: noren ? {
-      hidden: noren.hidden,
+      hidden: norenRig?.hidden,
       display: getComputedStyle(noren).display,
       animation: getComputedStyle(noren).animationName,
       count: noren.getAnimations().length
@@ -95,7 +96,7 @@ test('VIS-17 motion setting follows system changes and reveals choices immediate
     await send('Emulation.setTimezoneOverride', {timezoneId: 'UTC'})
     await setViewport(browser, 375, 812)
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
-    await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#noren-cloth')?.complete && Boolean(document.querySelector('#motion-toggle'))", 'motion-ready landing')
+    await waitFor("Boolean(document.querySelector('#knock')) && [...document.querySelectorAll('.noren-piece')].every(img => img.complete) && Boolean(document.querySelector('#motion-toggle'))", 'motion-ready landing')
 
     const normal = await motionSnapshot(browser)
     assert.equal(normal.state, 'full')
@@ -107,7 +108,7 @@ test('VIS-17 motion setting follows system changes and reveals choices immediate
     assert.equal(normal.input.disabled, false)
     assert.ok(normal.input.rect.height >= 44, 'motion setting has a 44 px target on the exterior')
     assert.ok(normal.input.rect.left >= 0 && normal.input.rect.right <= 375.5, 'exterior motion setting stays on screen')
-    for (const name of ['noren-sway', 'rain-fall', 'dialogue-float']) {
+    for (const name of ['noren-wave', 'rain-fall', 'dialogue-float']) {
       assert.ok(normal.running.includes(name), name + ' runs when motion is allowed')
     }
     assertFits(await layoutMetrics(browser), 375, '375 px normal exterior')
@@ -164,8 +165,8 @@ test('VIS-17 motion setting follows system changes and reveals choices immediate
     assert.equal(resumed.system, 'full')
     assert.equal(resumed.input.checked, false)
     assert.equal(resumed.input.disabled, false)
-    assert.equal(resumed.noren.animation, 'noren-sway')
-    assert.ok(resumed.running.includes('noren-sway'), 'ambient motion resumes after the OS preference clears')
+    assert.equal(resumed.noren.animation, 'noren-wave')
+    assert.ok(resumed.running.includes('noren-wave'), 'ambient motion resumes after the OS preference clears')
   })
 
 test('VIS-17 manual reduced motion persists across reloads and works inside the bar',
@@ -186,7 +187,7 @@ test('VIS-17 manual reduced motion persists across reloads and works inside the 
     await send('Emulation.setTimezoneOverride', {timezoneId: 'UTC'})
     await setViewport(browser, 375, 812)
     await send('Page.navigate', {url: app.origin + '/prototype.html?club=' + campaign.id})
-    await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#noren-cloth')?.complete && Boolean(document.querySelector('#motion-toggle'))", 'landing with manual setting')
+    await waitFor("Boolean(document.querySelector('#knock')) && [...document.querySelectorAll('.noren-piece')].every(img => img.complete) && Boolean(document.querySelector('#motion-toggle'))", 'landing with manual setting')
 
     assert.equal((await motionSnapshot(browser)).state, 'full')
     await evaluate("document.querySelector('#motion-toggle').click()")
@@ -245,12 +246,12 @@ test('VIS-17 manual reduced motion persists across reloads and works inside the 
     await waitFor(`location.search.endsWith('&firstPaint=1') &&
       document.documentElement?.dataset.motion === 'reduced' &&
       document.querySelector('#scene-art')?.complete &&
-      document.querySelector('#noren-cloth') &&
-      getComputedStyle(document.querySelector('#noren-cloth')).animationName === 'none'`,
+      document.querySelector('.noren-piece') &&
+      getComputedStyle(document.querySelector('.noren-piece')).animationName === 'none'`,
       'synchronous manual reduced first paint')
     const firstPaint = await evaluate(`(()=>{
       const box = document.querySelector('.dialogue-box')
-      const noren = document.querySelector('#noren-cloth')
+      const noren = document.querySelector('.noren-piece')
       const input = document.querySelector('#motion-toggle')
       return {
         booted: Boolean(document.querySelector('#knock')),
@@ -302,14 +303,14 @@ test('VIS-17 manual reduced motion persists across reloads and works inside the 
 
     await evaluate("localStorage.removeItem('clubKey')")
     await send('Page.navigate', {url: app.origin + '/prototype.html?club=' + campaign.id})
-    await waitFor("Boolean(document.querySelector('#knock')) && document.documentElement.dataset.motion === 'full' && document.querySelector('#noren-cloth')?.complete", 'exterior after restoring motion')
+    await waitFor("Boolean(document.querySelector('#knock')) && document.documentElement.dataset.motion === 'full' && [...document.querySelectorAll('.noren-piece')].every(img => img.complete)", 'exterior after restoring motion')
     const full = await motionSnapshot(browser)
     assert.equal(full.input.checked, false)
-    assert.equal(full.noren.animation, 'noren-sway')
-    assert.ok(full.running.includes('noren-sway'))
+    assert.equal(full.noren.animation, 'noren-wave')
+    assert.ok(full.running.includes('noren-wave'))
     assert.ok(full.running.includes('rain-fall'))
     await send('Page.reload')
-    await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#noren-cloth')?.complete", 'full preference survives reload')
+    await waitFor("Boolean(document.querySelector('#knock')) && [...document.querySelectorAll('.noren-piece')].every(img => img.complete)", 'full preference survives reload')
     assert.equal((await motionSnapshot(browser)).state, 'full')
   })
 
@@ -336,7 +337,7 @@ test('VIS-17 failed preference writes still reduce motion for the visit without 
     `})
     await setViewport(browser, 375, 812)
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
-    await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#noren-cloth')?.complete && Boolean(document.querySelector('#motion-toggle'))", 'landing before failed write')
+    await waitFor("Boolean(document.querySelector('#knock')) && [...document.querySelectorAll('.noren-piece')].every(img => img.complete) && Boolean(document.querySelector('#motion-toggle'))", 'landing before failed write')
     assert.equal((await motionSnapshot(browser)).state, 'full')
 
     await evaluate("document.querySelector('#motion-toggle').click()")
@@ -358,12 +359,12 @@ test('VIS-17 failed preference writes still reduce motion for the visit without 
     assert.deepEqual(await evaluate('window.__motionErrors'), [], 'preference write failure throws no page error')
 
     await send('Page.reload')
-    await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#noren-cloth')?.complete", 'reload after failed write')
+    await waitFor("Boolean(document.querySelector('#knock')) && [...document.querySelectorAll('.noren-piece')].every(img => img.complete)", 'reload after failed write')
     const reloaded = await motionSnapshot(browser)
     assert.equal(reloaded.state, 'full', 'failed write cannot persist across reload')
     assert.equal(reloaded.stored, null)
     assert.equal(reloaded.input.checked, false)
-    assert.ok(reloaded.running.includes('noren-sway'))
+    assert.ok(reloaded.running.includes('noren-wave'))
   })
 
 test('VIS-17 failed scene artwork uses a dark fallback and keeps all actions usable',
@@ -386,7 +387,7 @@ test('VIS-17 failed scene artwork uses a dark fallback and keeps all actions usa
     await send('Emulation.setTimezoneOverride', {timezoneId: 'UTC'})
     await setViewport(browser, 375, 812)
 
-    await send('Network.setBlockedURLs', {urls: ['*prototype-noren.png*']})
+    await send('Network.setBlockedURLs', {urls: ['*noren-left.png*']})
     await send('Page.navigate', {url: app.origin + '/prototype.html?club=' + campaign.id})
     await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#noren-cloth')?.hidden === true && document.querySelector('#scene-art')?.naturalWidth > 0", 'noren failure fallback')
     const norenOnly = await evaluate(`(()=>{
@@ -412,7 +413,7 @@ test('VIS-17 failed scene artwork uses a dark fallback and keeps all actions usa
     assert.equal(norenOnly.setting, true)
     assertFits(await layoutMetrics(browser), 375, '375 px noren fallback')
 
-    const blocked = ['*prototype-exterior-base.png*', '*prototype-noren.png*', '*prototype-interior.png*']
+    const blocked = ['*prototype-exterior-base.png*', '*noren-left.png*', '*noren-center.png*', '*noren-right.png*', '*prototype-interior.png*']
     await send('Network.setBlockedURLs', {urls: blocked})
     await send('Page.navigate', {url: app.origin + '/prototype.html?club=' + campaign.id})
     await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#scene-art')?.hidden === true && document.querySelector('#app')?.dataset.artFallback === 'true'", 'exterior artwork failure fallback')

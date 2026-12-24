@@ -5,6 +5,7 @@
   const root = document.documentElement
   const storageKey = 'barMotion'
   const observedApps = new WeakSet()
+  const scanTimers = new Map()
   const media = typeof window.matchMedia === 'function'
     ? window.matchMedia('(prefers-reduced-motion: reduce)')
     : null
@@ -69,27 +70,55 @@
     if (img.id === 'scene-art') {
       img.hidden = true
       app.dataset.artFallback = 'true'
-    } else if (img.id === 'noren-cloth') {
-      img.hidden = true
+    } else if (img.classList.contains('noren-piece') || img.classList.contains('noren-tabs')) {
+      const rig = app.querySelector('#noren-cloth')
+      if (rig) rig.hidden = true
       app.dataset.norenMissing = 'true'
+    } else if (img.classList.contains('lamp-fx')) {
+      img.hidden = true
+    } else if (img.id === 'bar-empty-stage') {
+      img.hidden = true
+      app.dataset.stageMissing = 'true'
+    } else if (img.id === 'album-sleeve') {
+      img.hidden = true
+      app.dataset.sleeveMissing = 'true'
+    } else if (img.id === 'sleeve-clear') {
+      img.hidden = true
+      app.dataset.sleeveClearMissing = 'true'
+    } else if (img.id === 'bartender-sheet-probe') {
+      app.dataset.bartenderMissing = 'true'
+    } else if (img.id === 'cat-sheet-probe') {
+      app.dataset.catMissing = 'true'
     }
   }
 
   function scanArt() {
-    for (const img of document.querySelectorAll('#app #scene-art, #app #noren-cloth')) {
+    for (const img of document.querySelectorAll('#app img')) {
       if (img.complete && img.naturalWidth === 0) markBroken(img)
+    }
+  }
+
+  function scanArtSoon() {
+    for (const delay of [120, 650, 1600]) {
+      if (scanTimers.has(delay)) window.clearTimeout(scanTimers.get(delay))
+      scanTimers.set(delay, window.setTimeout(() => {
+        scanTimers.delete(delay)
+        scanArt()
+      }, delay))
     }
   }
 
   function ready() {
     syncControls()
     scanArt()
+    scanArtSoon()
     const app = document.getElementById('app')
     if (app && !observedApps.has(app) && typeof MutationObserver === 'function') {
       observedApps.add(app)
       new MutationObserver(() => {
         syncControls()
         scanArt()
+        scanArtSoon()
       }).observe(app, {childList: true, subtree: true})
     }
   }
@@ -132,8 +161,12 @@
 
   document.addEventListener('error', event => {
     const target = event.target
-    if (target && target.tagName === 'IMG' && (target.id === 'scene-art' || target.id === 'noren-cloth')) markBroken(target)
+    if (target && target.tagName === 'IMG') markBroken(target)
   }, true)
+  window.addEventListener('load', () => {
+    scanArt()
+    scanArtSoon()
+  }, {once: true})
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready, {once: true})
   else ready()
