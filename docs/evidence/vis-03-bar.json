@@ -2,10 +2,10 @@
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
   "revision": "33fd08ff0a895b567bfbdb527d7ded31b5e09e42",
-  "procedure": "Repeated tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR=/private/tmp/ev-03 in the VIS-19 task worktree on base 33fd08f. Inspected the regenerated 375×812 and 1280×800 saved record, empty bar, waiting listener, expanded long record and Club notes end; the same suite rechecked the 375×667 saved view.",
+  "procedure": "Repeated tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR=/private/tmp/ev-03 in the VIS-19 task worktree with the final cat restyle and scale on base 33fd08f. Inspected the regenerated 375×812 and 1280×800 saved record, empty bar, waiting listener, expanded long record and Club notes end; the same suite rechecked the 375×667 saved view.",
   "environment": "Headless Chrome on macOS, CSS pixel emulation with fictional records and the in-memory demo API. Agent screenshot review only. Physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "After the living-scene rearrangement, the 375×812 and 1280×800 Bar kept the aged bartender, left-counter cat and right-side album sleeve clear of text boxes and controls. Blue Hour, Listen, Edit reaction, Club notes and Change cover remained visible together after saving. The waiting-listener message and album action were readable, long titles wrapped, and the end of Club notes kept Back to bar visible with no horizontal overflow.",
-  "digest": "81d083e8e0bfe518b051518a79ea697cb4e8601331732607f22705412c861d26"
+  "evidence": "After the living-scene rearrangement and cat restyle, the 375×812 and 1280×800 Bar kept the aged bartender, chunky pixel-art left-counter cat and right-side album sleeve clear of text boxes and controls. Blue Hour, Listen, Edit reaction, Club notes and Change cover remained visible together after saving. The waiting-listener message and album action were readable, long titles wrapped, and the end of Club notes kept Back to bar visible with no horizontal overflow.",
+  "digest": "5f0918d6cf13769af646c45d0d0eb051a2b99b6fcdc49adb283f12904d444b56"
 }

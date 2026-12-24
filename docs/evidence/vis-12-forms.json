@@ -2,10 +2,10 @@
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
   "revision": "33fd08ff0a895b567bfbdb527d7ded31b5e09e42",
-  "procedure": "Repeated tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR=/private/tmp/ev-12 in the VIS-19 task worktree on base 33fd08f. Inspected the regenerated fictional failed reaction edit at 375×812, reaction create at 1280×800, scrolled album actions at 375×480 and saved locked record at 375×812; the same suite rechecked album create/edit and cover replacement at both widths.",
+  "procedure": "Repeated tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR=/private/tmp/ev-12 in the VIS-19 task worktree with the final cat restyle and scale on base 33fd08f. Inspected the regenerated fictional failed reaction edit at 375×812, reaction create at 1280×800, scrolled album actions at 375×480 and saved locked record at 375×812; the same suite rechecked album create/edit and cover replacement at both widths.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation, fictional records and the in-memory demo API. Agent screenshot review only. Real iPhone keyboard behavior and the 30-second human UX-01 trial remain separate outstanding checks.",
   "outcome": "pass",
   "date": "2026-12-23",
   "evidence": "After the living-scene layout change, the reaction, cover and album dialogs kept their amber controls and field labels with the Simple switch present and the right-side scene still readable behind the modal backdrop. The failed edit retained both fields and showed a retry alert. At 375×480 the scrolled album form exposed Add album and Cancel. The saved record allowed cover replacement.",
-  "digest": "65d946fd60610834acb057e3b1654cd2368af5009d3854b92fb5db27ec9e8015"
+  "digest": "54f446f2407a3ec048f15158afccb7d98a31392bc4344f149a7aa82d32af9c6f"
 }

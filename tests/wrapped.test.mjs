@@ -351,7 +351,7 @@ test('WRAP-02 reduced motion reveals a complete static sleeve grid and all conte
     for (const [width, height, label] of [[375, 812, '375'], [1280, 800, '1280']]) {
       await setViewport(browser, width, height)
       await send('Page.navigate', {url: app.origin + '/wrapped'})
-      await waitFor("document.documentElement.dataset.wrappedReady === 'true'", 'reduced wrapped ready at ' + label)
+      await waitFor("document.documentElement?.dataset.wrappedReady === 'true'", 'reduced wrapped ready at ' + label)
       await pause(250)
       const reduced = await evaluate(`(()=>{
         const section = document.querySelector('#sleeves')

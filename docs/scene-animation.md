@@ -58,8 +58,11 @@ The 1024 × 1536 approved plate remains at `#scene-art`. The live room adds:
    away from the record shelves. The 4 × 3 / 12-frame atlas in
    `bar-cat-sheet.png` cycles through sitting with tail waves and a blink,
    leaning into a full rear-raised stretch, lowering, and lying down with a
-   tail sweep and slow blink. The sheet was palette-reduced to 28 dithered
-   colours so its pixel clusters match the room painting.
+   tail sweep and slow blink. It is sized at 37% of the room width (35% on
+   phones), roughly twice the whisky-glass height when seated, and grounded by
+   a soft contact shadow. The sheet was restyled into chunky pixel clusters
+   and reduced to 32 colours so its blocky fur, dark contour and lantern
+   highlights match the room and bartender.
 
 At 375 × 812 the counter strip containing the cat and sleeve sits above the
 record dialogue. At 1280 × 800 the text panel occupies the left side and the
@@ -134,21 +137,25 @@ Saved to `public/bar-stage-empty.png` after the later sleeve-removal edit.
 
 ### Cat atlas
 
+The first pass established the twelve poses; the delivered sheet was then
+restyled from that atlas to match the chunky pixel blocks, palette and lantern
+shading of the bartender and room.
+
 ```text
-Use case: stylized-concept
-Asset type: transparent pixel-art character animation atlas for a moody listening-bar web scene
-Primary request: Create a refined, pretty, naturalistic bar cat with believable feline anatomy—not chibi, not wide-eyed, not overly cute or cartoonish. A slender, healthy short-haired cat with warm charcoal and russet-brown fur, subtle tabby markings, pale amber eyes, and painterly dithered pixel shading. Match the low-resolution painterly pixel-art style and palette of the supplied interior reference.
-Layout: an exact 4-column by 3-row grid (12 equal invisible cells) on a genuinely transparent background, with no grid lines, labels, borders, text, or props. Every cell must contain the entire cat, same scale, bottom-center aligned with consistent paw baseline, at least 10% empty padding between sprites.
-Row 1, sitting idle: cell 1 neutral seated profile looking right with tail curled left; cell 2 same sit with tail lifted and swaying left; cell 3 same sit with tail curling right; cell 4 same sit with eyes closed in a slow blink.
-Row 2, stretch: cell 1 sitting then leaning forward; cell 2 front paws down, chest lowering and hips beginning to rise; cell 3 full feline stretch with chest low, front paws extended forward, rear raised high and tail up; cell 4 lowering from the stretch into a crouch.
-Row 3, lying down: cell 1 settling onto belly; cell 2 lying loaf-style with head up and tail curled; cell 3 lying relaxed with tail swept outward; cell 4 fully settled lying down with eyes closed.
-Style/medium: crisp visible pixel clusters and subtle soft dithering like the reference, compact palette of indigo shadows, warm amber rim light, rust-brown and charcoal fur; no smooth vector lines, no HD gloss, no anime features.
-Constraints: exact same cat identity and proportions across all 12 cells, accurate cat paw/leg anatomy, continuous tail, consistent lighting from the warm bar lamps, complete silhouettes fully inside each cell, flat empty transparent background, no shadows outside the cat.
-Avoid: chibi proportions, huge eyes, smiling face, clothing, accessories, props, text, numbers, grid lines, checkerboard, white or colored background, extra tails, extra legs, cropped ears or paws, gradients resembling a rendered 3D toy.
+Use case: style-transfer
+Asset type: transparent pixel-art character animation atlas for the Album Club listening-bar web scene
+Input images: Image 1 is the 4-column by 3-row cat animation atlas edit target; preserve its exact cell layout, cat poses, facing direction, scale and transparent background. Image 2 is the grandfatherly bartender sprite atlas and the required pixel-art rendering style. Image 3 is the bar scene and required palette/lighting reference.
+Primary request: Restyle the cat in every cell so it looks like it was painted by the same pixel artist as the bartender and room. Replace the current fine realistic fur and soft shading with deliberate low-resolution 2D pixel art: crisp visible square pixel clusters, hard stepped edges, compact dithering, blocky tabby markings, reduced detail and no smooth realistic gradients. The cat should read as a pretty, natural short-haired charcoal-and-russet tabby—not chibi and not cartoony—but built from the same chunky pixels and limited palette as the scene.
+Color and shading: use deep indigo-teal shadow blocks, dark charcoal and burnt umber fur, muted warm rust midtones, and selective warm lantern-amber highlights on the head, back and tail, matching the bartender's lighting. Pale amber eye as a small crisp pixel. Add a clean dark pixel contour around the silhouette where it separates from the dark bar, and subtle stepped shadow pixels under the paws only. Do not add any rectangular shadow or background.
+Layout to preserve exactly: 4 columns by 3 rows, 12 equal invisible cells, fully transparent background, no grid lines, labels, text or props. Row 1 sitting tail-wave and blink frames; row 2 sit-to-stretch with raised rear and lowering; row 3 settling and lying with tail sweep and closed-eye blink. Same cat proportions and complete silhouettes in every cell, same placement and scale as Image 1.
+Style/medium: unmistakable pixel-art game sprite, large enough pixel clusters to match Image 2's crisp blocks, limited palette of roughly 16–24 colours, stepped shading and sparse ordered dithering only, no anti-aliased softness, no fine hair strands, no painterly fur texture, no HD polish.
+Constraints: preserve all 12 poses and transparency from Image 1; change only the rendering style, pixel scale, palette and pixel-art lighting. No checkerboard, white background, extra cat, extra limbs, extra tail, clothing, accessories, text, watermark, photorealism or 3D render.
+Avoid: realistic cat fur, fine brush texture, soft gradients, airbrushed shading, vector outlines, big anime eyes, chibi proportions, cute smile, glossy 3D, blurred edges, background scenery, text, grid lines.
 ```
 
 Saved to `public/bar-cat-sheet.png` (1024 × 768, 4 × 3 cells), with low
-alpha noise cleared and 28-colour dithered palette reduction for scene match.
+alpha noise cleared and a 32-colour palette reduction so its pixel clusters
+match the room and bartender.
 
 ### Aged bartender duty atlas
 

@@ -51,7 +51,10 @@ right-aligned at 82dvh width so the left dialogue never covers either prop.
 Headless Chrome reviewed both widths, reduced motion, missing-noren,
 missing-sprite and missing-stage fallbacks; focused VIS-19, VIS-02, VIS-17,
 VIS-01, VIS-03 and VIS-14 browser suites pass. Visual captures were inspected
-for the new cat size, palette match, sleeve position and aged bartender.
+for the enlarged cat (37% room width, about twice the whisky-glass height),
+its restyled 32-colour chunky pixel fur/contour, contact shadow and lantern
+shading matching the room and bartender, sleeve position and aged bartender
+identity.
 
 Art integration: the animated grandfatherly bartender atlas was derived from
 the staged/PR #43 aged pose sheet and interior as read-only identity

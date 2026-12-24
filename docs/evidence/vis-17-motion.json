@@ -2,10 +2,10 @@
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
   "revision": "33fd08ff0a895b567bfbdb527d7ded31b5e09e42",
-  "procedure": "Repeated tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR=/private/tmp/ev-17-final in the VIS-19 task worktree on base 33fd08f. Inspected the regenerated manual-reduced Bar at 375×812 and 1280×800, failed-art Bar at both widths, and reduced landing and question views; the same suite rechecked normal, OS-reduced, preference-write-failure, failed exterior and noren states.",
+  "procedure": "Repeated tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR=/private/tmp/ev-17-final in the VIS-19 task worktree with the final cat restyle and scale on base 33fd08f. Inspected the regenerated manual-reduced Bar at 375×812 and 1280×800, failed-art Bar at both widths, and reduced landing and question views; the same suite rechecked normal, OS-reduced, preference-write-failure, failed exterior and noren states.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation and fictional records. Agent screenshot and DOM review only; physical Safari, live hosting and human usability checks remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "In Chrome the exterior switch to Simple remained separate from the motion control. Under reduced motion the exterior noren and rain froze or hid, and the Bar showed the aged bartender frozen in the cleaning pose, the resting cat and the right-side sleeve with rain, window streaks and lamp flicker hidden. Menu and Add album stayed usable. A failed exterior or interior painting used the dark fallback with readable actions at both widths. Checked the failed preference write and OS-reduced choices as well.",
-  "digest": "87f762f4e95818f52c795cb9e13e4f39e56e5ffbdbe36f31e0aff96e008686a7"
+  "evidence": "In Chrome the exterior switch to Simple remained separate from the motion control. Under reduced motion the exterior noren and rain froze or hid, and the Bar showed the aged bartender frozen in the cleaning pose, the restyled lying pixel-art cat and the right-side sleeve with rain, window streaks and lamp flicker hidden. Menu and Add album stayed usable. A failed exterior or interior painting used the dark fallback with readable actions at both widths. Checked the failed preference write and OS-reduced choices as well.",
+  "digest": "becfc05da1802144f744075b619efab8221e8d0842908971e08945113554c5a1"
 }

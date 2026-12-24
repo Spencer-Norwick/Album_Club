@@ -329,7 +329,7 @@ test('VIS-19 bar interior animates the cat, bartender duties, window rain and la
     assert.ok(interior.contained, 'all animated interior layers stay inside the 2:3 room frame')
     assert.ok(interior.catRect.left + interior.catRect.width / 2 < interior.room.left + interior.room.width * .45,
       'cat belongs on the left side of the room')
-    assert.ok(interior.catRect.top + interior.catRect.height / 2 > interior.room.top + interior.room.height * .62,
+    assert.ok(interior.catRect.top + interior.catRect.height / 2 > interior.room.top + interior.room.height * .6,
       'cat sits low on the bar counter rather than on the bookshelf')
     assert.ok(interior.sleeveRect.left > interior.room.left + interior.room.width * .65,
       'album sleeve sits on the right side of the bar')
@@ -508,7 +508,9 @@ test('VIS-19 reduced motion freezes the living extras and failed sprite layers f
     await send('Network.setBlockedURLs', {urls: ['*bar-bartender-sheet.png*']})
     await send('Page.reload', {ignoreCache: true})
     await waitFor(`document.querySelector('#app')?.dataset.screen === 'bar'
-      && document.querySelector('#app')?.dataset.bartenderMissing === 'true'`, 'bartender sheet fallback')
+      && document.querySelector('#app')?.dataset.bartenderMissing === 'true'
+      && document.querySelector('#scene-art')?.complete
+      && document.querySelector('#scene-art')?.naturalWidth > 0`, 'bartender sheet fallback')
     const fallback = await evaluate(`(()=>{
       const bartender = document.querySelector('.bartender-stage')
       const empty = document.querySelector('#bar-empty-stage')
@@ -530,7 +532,9 @@ test('VIS-19 reduced motion freezes the living extras and failed sprite layers f
     await send('Network.setBlockedURLs', {urls: ['*bar-stage-empty.png*']})
     await send('Page.reload', {ignoreCache: true})
     await waitFor(`document.querySelector('#app')?.dataset.screen === 'bar'
-      && document.querySelector('#app')?.dataset.stageMissing === 'true'`, 'empty stage fallback')
+      && document.querySelector('#app')?.dataset.stageMissing === 'true'
+      && document.querySelector('#scene-art')?.complete
+      && document.querySelector('#scene-art')?.naturalWidth > 0`, 'empty stage fallback')
     const stageFallback = await evaluate(`(()=>{
       const empty = document.querySelector('#bar-empty-stage')
       const bartender = document.querySelector('.bartender-stage')
