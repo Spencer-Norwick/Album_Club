@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-14",
   "criterion": "VIS-14.view",
-  "revision": "33fd08ff0a895b567bfbdb527d7ded31b5e09e42",
-  "procedure": "Ran tests/bar-previous.test.mjs with BAR_PREVIOUS_SCREENSHOT_DIR=/private/tmp/ev-14 in the VIS-19 task worktree with the final cat restyle and scale on base 33fd08f. Inspected fictional 375×812 and 1280×800 captures for the resting Bar, the normal previous record with attributed notes, and the long previous title, theme, selector note and reviews at the top and end of the scrolling dialog.",
+  "revision": "4c85daeb8ddd78eea09500da2133aac178a95ab9",
+  "procedure": "Ran tests/bar-previous.test.mjs with BAR_PREVIOUS_SCREENSHOT_DIR=/private/tmp/ev-14 after merging the aged-bartender main (4c85dae) and applying the final cat restyle and scale. Inspected fictional 375×812 and 1280×800 captures for the resting Bar, the normal previous record with attributed notes, and the long previous title, theme, selector note and reviews at the top and end of the scrolling dialog.",
   "environment": "Headless Chrome on macOS with CSS pixel emulation, approved fictional artwork and the in-memory demo API. Agent screenshot and DOM review only. Physical Safari and human usability review remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
   "evidence": "After the living-scene layout change, the resting record kept Previous opposite its week tab and the right-side aged bartender, cat and sleeve remained visible behind the dialog. Both widths showed High Country, the sleeve, Listen, Open Week 02 in Simple and attributed notes. Long titles wrapped and the sticky return stayed visible at the last track. Switching across a membership gap opened the earlier authorized week in Simple, and immediate keyboard navigation kept focus on Listen.",
-  "digest": "30e1721bc19a6ab27569d4850b99d01bd115c27fcd50d8084f4b344c485ef6ca"
+  "digest": "d77980ae79a35d4ed9e85474d8866e7b69d95730bbd40ac6b99731b68bd70f2c"
 }
