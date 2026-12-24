@@ -152,7 +152,7 @@ test('WRAP-02 wrapped story animates its data, sleeve wall and album dialog at 3
     for (const [width, height, label] of [[375, 812, '375'], [1280, 800, '1280']]) {
       await setViewport(browser, width, height)
       await send('Page.navigate', {url: app.origin + '/wrapped'})
-      await waitFor("document.documentElement.dataset.wrappedReady === 'true' && document.querySelectorAll('.flip-card').length === 12", 'wrapped ready at ' + label)
+      await waitFor("document.documentElement?.dataset.wrappedReady === 'true' && document.querySelectorAll('.flip-card').length === 12", 'wrapped ready at ' + label)
       await waitFor("[...document.querySelectorAll('.hero-sheet-item img')].every(img => img.complete && img.naturalWidth > 0)", 'hero contact sheet at ' + label)
       await pause(1300)
 

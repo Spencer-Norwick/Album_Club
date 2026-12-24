@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536" preserveAspectRatio="none">
+  <!-- Open sky, alley behind the tiled eaves and lantern, wet paving. -->
+  <path fill="white" d="M335 0H950V160H907Z
+    M935 195H954V310L921 364L954 385V405L900 434L822 398V282L868 255Z
+    M935 490L952 483V514L899 551L925 576L878 608L903 627L856 667V685L940 649V881L1000 1078H883L850 946V701H875V556H857V541Z
+    M0 1124L1024 1097V1536H0Z"/>
+</svg>

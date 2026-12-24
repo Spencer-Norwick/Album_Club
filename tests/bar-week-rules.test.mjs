@@ -3,13 +3,14 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import * as data from '../public/data.mjs'
+import {arrangeScene} from '../public/gestures.mjs'
 import {html} from '../preview.mjs'
 
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8')
 const dataSource = read('public/data.mjs').replaceAll('export ', '')
 const appSource = read('public/app.mjs').replace(/^import .*$/m, '')
 const prototypeSource = read('public/prototype.mjs')
-  .replace(/^import .*$/m, '')
+  .replace(/^import .*$/gm, '')
   .replace(/\nboot\(\)\s*$/, '')
 
 function fixedDate(iso) {
@@ -60,6 +61,7 @@ function fakeDocument() {
   const nodes = new Map()
   return {
     nodes,
+    addEventListener() {},
     querySelector(selectorText) {
       if (!nodes.has(selectorText)) nodes.set(selectorText, fakeNode())
       return nodes.get(selectorText)
@@ -147,6 +149,7 @@ async function runPrototype({listing, clubs = [], href = 'https://example.org/',
     document,
     localStorage: fakeStorage(),
     location: {href},
+    arrangeScene,
     history: {replaceState() {}},
     URL,
     Response,

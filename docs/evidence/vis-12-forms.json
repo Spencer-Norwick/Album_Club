@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
-  "revision": "4c85daeb8ddd78eea09500da2133aac178a95ab9",
-  "procedure": "Repeated tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR=/private/tmp/ev-12 after merging the aged-bartender main (4c85dae) and applying the final cat restyle and scale. Inspected the regenerated fictional failed reaction edit at 375×812, reaction create at 1280×800, scrolled album actions at 375×480 and saved locked record at 375×812; the same suite rechecked album create/edit and cover replacement at both widths.",
-  "environment": "Headless Chrome on macOS with CSS pixel emulation, fictional records and the in-memory demo API. Agent screenshot review only. Real iPhone keyboard behavior and the 30-second human UX-01 trial remain separate outstanding checks.",
+  "revision": "c4257cc1aac6986b7b8858101e701dcc50018986",
+  "procedure": "Reviewed bar-forms captures of reaction entry, a rejected edit, album creation and editing, a locked record, cover replacement and the scrolled 375×480 form.",
+  "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
-  "date": "2026-12-23",
-  "evidence": "After the living-scene layout change, the reaction, cover and album dialogs kept their amber controls and field labels with the Simple switch present and the right-side scene still readable behind the modal backdrop. The failed edit retained both fields and showed a retry alert. At 375×480 the scrolled album form exposed Add album and Cancel. The saved record allowed cover replacement.",
-  "digest": "0a8562d74f2b6760ed6e90beccf9e565ef80260ffb4b3a6bdb1e7bf8732ee1a2"
+  "date": "2026-12-24",
+  "evidence": "The alert kept the edited reaction and favorite track visible. The album form scrolled to Add album and Cancel, with labels and file input legible. The locked record still offered Change cover. The desktop modal dimmed the scene without obscuring its controls.",
+  "digest": "97785c52f9e027f614dfa30dbac825073cb7fd0fc4afa966f85386549c49d756"
 }

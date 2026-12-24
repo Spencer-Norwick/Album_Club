@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "4c85daeb8ddd78eea09500da2133aac178a95ab9",
-  "procedure": "Repeated tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR=/private/tmp/ev-03 after merging the aged-bartender main (4c85dae) and applying the final cat restyle and scale. Inspected the regenerated 375×812 and 1280×800 saved record, empty bar, waiting listener, expanded long record and Club notes end; the same suite rechecked the 375×667 saved view.",
-  "environment": "Headless Chrome on macOS, CSS pixel emulation with fictional records and the in-memory demo API. Agent screenshot review only. Physical Safari, live hosting and human usability checks remain outstanding.",
+  "revision": "c4257cc1aac6986b7b8858101e701dcc50018986",
+  "procedure": "Reviewed the fictional prototype captures for empty and waiting weeks, Blue Hour before and after saving, long titles, expanded notes and the end of Club notes. Included the 375×667 saved record.",
+  "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
-  "date": "2026-12-23",
-  "evidence": "After the living-scene rearrangement and cat restyle, the 375×812 and 1280×800 Bar kept the aged bartender, chunky pixel-art left-counter cat and right-side album sleeve clear of text boxes and controls. Blue Hour, Listen, Edit reaction, Club notes and Change cover remained visible together after saving. The waiting-listener message and album action were readable, long titles wrapped, and the end of Club notes kept Back to bar visible with no horizontal overflow.",
-  "digest": "e940a27bfdbd3fb5f248a4b4a2dc97bae5af51adb168c2bc800b4f49ecbe64bd"
+  "date": "2026-12-24",
+  "evidence": "Blue Hour kept Listen, Edit reaction, Club notes and Change cover in view after saving. The counter remained above the initial phone dialogue even with a long title. Expanded text scrolled vertically and Back to bar stayed visible at the last note. The desktop dialogue stayed left of the scene.",
+  "digest": "e6b98ba1d1ff14fdf4a36d29decda0e87897bf82222f200d5868b9af149b8ebf"
 }

@@ -1,44 +1,16 @@
 # Project State
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 Repository: Album Club
-Branch: main
-Last known-good commit: 23b5cce (Wrapped showcase and scoped alpha menu deployed)
+Branch: codex/quiet-bar
+Last known-good commit: c4257cc (scene code reviewed at both widths)
 
 ## Current Objective
-The listening bar is the canonical root entry at
-`https://albumclub.norwick-spencer.workers.dev`, with Simple reachable through
-in-UI links at `/simple`. Hand off the private keys and collect live feedback.
-In parallel, the fictional twelve-week Wrapped showcase is ready at `/wrapped`
-to demonstrate the accumulated club value on the next call. The deployed EOY
-2026 Album Club now shows **Wrapped Demo ↗** in its Bar menu alone.
-
-## Older bartender art revision · VIS-01 / VIS-03
-
-Objective: replace the earlier late-40s, conventionally handsome bartender
-with a less overtly handsome, grandfatherly Japanese elder, long silver-gray
-beard kept neatly shaped, and anatomically correct hands in the live Bar
-interior and character pose sheet.
-
-Evidence: On 2026-12-23 the approved 1024×1536 interior was edited in place
-without moving the room, record, counter, glass, lights or pixel-art finish,
-and the 1536×1024 pose sheet kept its five-drawing layout while updating the
-identity and adding a hand-anatomy cleanup pass. Magnified 1:1 hand review
-confirmed four fingers plus one thumb per hand, with thumbs naturally hidden
-where cloth or glass occludes them and no extra or fused digits. Headless
-Chrome at 375×812 and 1280×800 rendered the new painting without horizontal
-overflow; the bartender's face, long beard, hands and counter stayed visible
-with the record and Club notes usable before and after saving. The focused
-Bar, motion and previous-record suites passed 12/12, and the complete suite
-passed 69/69 after refreshing the dependent visual evidence. Fresh review
-captures are recorded in `docs/evidence/vis-03/`.
-
-Unresolved: No physical-device pass is claimed. The owner explicitly waived a
-fresh physical-device check for this art-only update and asked to close on the
-headless Chrome 375×812 and 1280×800 review. The untracked exploratory
-concept-art drafts were left untouched.
-
-Next action: Merge the reviewed art update and continue to WRAP-01.
+VIS-20 · Prepare the listening bar for the alpha demo at
+`https://albumclub.norwick-spencer.workers.dev`. Separate the cat and bartender
+actions by varying each actor’s start interval between 10 and 15 seconds.
+Keep the characters and sleeve grounded, the door stationary and the rain
+inside the exterior and pane masks.
 
 ## Verified State
 VIS-18 · On 2026-12-23 the production Worker, `local.mjs`, and the browser test
@@ -56,45 +28,30 @@ evidence were refreshed after their Worker/config inputs changed.
 The VIS-18 browser checks wait for the live Bar entry control before clicking
 Simple, preventing a CI race with the asynchronously installed switch handler.
 
-## Living pixel-art bar scene · VIS-19
+## Living bar scene · VIS-19 / VIS-20
 
-Objective: replace the visibly rectangular noren/rain animation with
-registered scene layers, add restrained lantern flicker, window rain, a
-pixel-art bar cat and a four-duty grandfatherly bartender, and keep the cat
-on the left bar counter and the album sleeve on the right without text-box or
-control overlap.
+At c4257cc the grandfatherly bartender meets the back rail, the cat's paws
+stay on the wood and the angled blue sleeve casts a contact shadow. The
+banner clips exclude door glass and trim. SVG masks trace the exterior and
+six panes. The room reserves counter space above long records on phones.
 
-Evidence: On 2026-12-23 the noren was split into three cloth panels under
-static rod tabs; the exterior rain now uses 56 masked pixel streaks in the
-sky, right alley and wet street plus seven puddle rings, leaving the roofline
-clear. Scene-aligned lamp masks drive soft flicker at both lantern banks. The
-interior adds 24 pane-masked window streaks, a 12-frame cat sheet cycling
-through seated tail waves and blink, raised-back stretch and lying poses, and
-an eight-frame aged-bartender sheet cycling through glass cleaning, waiting
-with a blink, turning away for a record and making a drink. The cat sits on the
-left foreground counter and the standalone blue sleeve sits on the right; at
-375×812 both remain above the record dialogue, and at 1280×800 the room is
-right-aligned at 82dvh width so the left dialogue never covers either prop.
-Headless Chrome reviewed both widths, reduced motion, missing-noren,
-missing-sprite and missing-stage fallbacks; focused VIS-19, VIS-02, VIS-17,
-VIS-01, VIS-03 and VIS-14 browser suites pass. Visual captures were inspected
-for the enlarged cat (37% room width, about twice the whisky-glass height),
-its restyled 32-colour chunky pixel fur/contour, contact shadow and lantern
-shading matching the room and bartender, sleeve position and aged bartender
-identity.
+Reviewed real-time headless Chrome sequences with fictional data at 375×812
+and 1280×800. Across 22 starts the same character repeated after 10.616 to
+14.450 seconds. No three-second gestures overlapped. The two captures had
+different starting actors. Checked the saved record at 375×667 as well.
+See docs/evidence/vis-20-scene.json and docs/scene-animation.md.
 
-Art integration: the animated grandfatherly bartender atlas was derived from
-the PR #43 aged pose sheet and interior as identity references. The animation
-branch does not edit `public/prototype-interior.png` or the age-up concept
-sheets. Full and reduced motion both display the aged sprite frames, so the
-earlier bartender is not reintroduced; the failure-fallback plate now matches
-after merging the aged-bartender main at `4c85dae`.
-
-Unresolved: Physical iPhone Safari and independent human taste review of the
-new sprite timing remain separate checks.
-
-Next action: review the PR captures, rerun the full suite on the merged base,
-land PR #44, and fast-forward local `main`.
+The 20 focused checks cover timing, gesture restart after reduced motion,
+visibility changes, missing artwork, entry, record controls, forms and Previous.
+All 74 tests passed without skips after updating the week-selection fixture
+and rebuilding the 42-row ledger. Evidence validation, check.mjs and
+project.mjs check passed. The next queued feature remains WRAP-01.
+The first PR verification polled Wrapped before the document root existed.
+Its readiness check now waits for the root, ready flag and all 12 cards.
+The Worker dry run used only the existing production D1 and ASSETS bindings.
+There are no schema or API changes. The pre-update alpha version for rollback
+is 3b35e117-44de-4d4e-ab91-1e1722f96520. Physical Safari and independent
+human review remain outstanding.
 
 OPS-01 · On 2026-12-23 the target Cloudflare account had no Workers Paid
 subscription, and Album Club declared no billable bindings or services. The
@@ -580,12 +537,5 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Hand off the private keys for Spencer, Justin and Nick, have Justin add the
-Week 1 album, and collect the first live reactions and usability feedback.
-Use `/wrapped` alongside that handoff to demo the twelve-week potential to
-Justin and Nick on the same call; the direct URL is live, and their existing
-EOY keys expose **Wrapped Demo ↗** in the Bar menu. Re-check physical iPhone
-Safari afterward.
-Decide whether Week 4 should remain the rotation fallback or become a true
-unassigned state, and whether to remove the superseded Worker or attach a
-custom subdomain. Then take WRAP-01 from the approved feature queue.
+Check the alpha Bar on physical iPhone Safari through a full gesture cycle,
+including reduced motion and the return from a background tab.

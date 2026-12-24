@@ -13,7 +13,7 @@ The guest can use the record immediately.
   ratio. Keep the rain at left, the bartender at right, the cat on the left
   end of the foreground bar counter and the blue album sleeve on the right end.
   Keep both props in the visible strip above the record dialogue so no text box
-  covers them. The image is about 422 px wide here. On a shorter phone, reduce
+  covers them. The image is 390 px wide here. On a shorter phone, reduce
   the scale and trim some ceiling.
 - Keep the small welcome and Menu above the room. Save feedback uses the
   welcome line so it cannot push the record into the bartender’s face.
@@ -54,7 +54,7 @@ line height for reactions. Keep prose in sentence case.
   `barMotion`; if that write fails, still apply it for the visit and announce
   that it could not be saved. If either source requests reduced motion, hide
   exterior rain and puddle loops, lamp flicker, window rain and floating
-  boxes, stop noren sway, caret motion and sequential choice delays, and show
+  boxes, stop noren sway and sequential choice delays, and show
   choices immediately. Keep the static room, the grandfatherly bartender in
   his cleaning frame, the right-side album sleeve and a static lying cat.
 - Reuse `.art-view` and `.room` for failed scene images. Hide a failed exterior

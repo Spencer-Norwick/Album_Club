@@ -85,7 +85,8 @@ test('VIS-01 exterior dialogue asks for a key and supports yes, no, mistakes and
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
     await waitFor("document.querySelector('#knock') && document.querySelector('#app')?.dataset.screen === 'landing'", 'exterior landing')
     await waitFor("document.querySelector('#scene-art')?.complete && [...document.querySelectorAll('.noren-piece')].every(img => img.complete)", "artwork finished loading for exterior landing")
-    await new Promise(resolve => setTimeout(resolve, 320))
+    await waitFor("document.querySelector('.dialogue-box')?.getAnimations().every(a => a.playState === 'finished')",
+      'landing entrance animation finished')
     await waitFor(`getComputedStyle(document.querySelector('.overlay-column')).position === 'fixed'
       && (()=>{
         const box = document.querySelector('.dialogue-box').getBoundingClientRect()
@@ -401,7 +402,8 @@ test('VIS-01 exterior dialogue and bar panels fit at 375 and 1280 px with long c
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
     await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#app')?.dataset.screen === 'landing'", 'landing for phone')
     await waitFor("document.querySelector('#scene-art')?.complete", "artwork finished loading for landing for phone")
-    await new Promise(resolve => setTimeout(resolve, 320))
+    await waitFor("document.querySelector('.dialogue-box')?.getAnimations().every(a => a.playState === 'finished')",
+      'landing entrance animation finished')
     let metrics = await pageMetrics(browser)
     assert.equal(metrics.scene, 'exterior')
     assert.equal(metrics.sceneSrc, '/prototype-exterior-base.png')
@@ -484,7 +486,8 @@ test('VIS-01 exterior dialogue and bar panels fit at 375 and 1280 px with long c
     await evaluate("localStorage.removeItem('clubKey')")
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
     await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#app')?.dataset.screen === 'landing'", 'landing for desktop')
-    await new Promise(resolve => setTimeout(resolve, 320))
+    await waitFor("document.querySelector('.dialogue-box')?.getAnimations().every(a => a.playState === 'finished')",
+      'landing entrance animation finished')
     metrics = await pageMetrics(browser)
     assertFits(metrics, 1280, '1280px landing')
     assert.equal(metrics.scene, 'exterior')
@@ -539,15 +542,15 @@ test('VIS-02 immersive landing animates rain and noren, reveals choices sequenti
         return {a: values[0], c: values[2], e: values[4]}
       }
       norenAnimation.pause()
-      const norenSamples = [0, 1400, 2800, 4200].map(time => {
-        norenAnimation.currentTime = time
+      const norenSamples = [0, 900, 1400, 2800, 4200].map(time => {
+        norenAnimation.currentTime = time + norenAnimation.effect.getTiming().delay + norenAnimation.effect.getTiming().duration
         return read(getComputedStyle(noren).transform)
       })
       norenAnimation.play()
       rainAnimation.pause()
-      rainAnimation.currentTime = 0
+      rainAnimation.currentTime = rainAnimation.effect.getTiming().delay + rainAnimation.effect.getTiming().duration
       const rainStart = getComputedStyle(drop).transform
-      rainAnimation.currentTime = 520
+      rainAnimation.currentTime += rainAnimation.effect.getTiming().duration * .35
       const rainLater = getComputedStyle(drop).transform
       rainAnimation.play()
       return {

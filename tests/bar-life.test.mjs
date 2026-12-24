@@ -61,22 +61,22 @@ test('VIS-19 exterior waves individual noren panels, masks stylized rain and fli
       }
       const panelAnimation = pieces[0].getAnimations()[0]
       panelAnimation.pause()
-      const panelSamples = [0, 1300, 2700].map(time => {
-        panelAnimation.currentTime = time
+      const panelSamples = [0, 900, 1300, 2700].map(time => {
+        panelAnimation.currentTime = time + panelAnimation.effect.getTiming().delay + panelAnimation.effect.getTiming().duration
         return readMatrix(getComputedStyle(pieces[0]).transform)
       })
       panelAnimation.play()
       const rainAnimation = drop.getAnimations()[0]
       rainAnimation.pause()
-      rainAnimation.currentTime = 0
+      rainAnimation.currentTime = rainAnimation.effect.getTiming().delay + rainAnimation.effect.getTiming().duration
       const rainStart = getComputedStyle(drop).transform
-      rainAnimation.currentTime = 480
+      rainAnimation.currentTime += rainAnimation.effect.getTiming().duration * .35
       const rainLater = getComputedStyle(drop).transform
       rainAnimation.play()
       const lampAnimation = lamp.getAnimations()[0]
       lampAnimation.pause()
-      const lampSamples = [0, 1800, 3600].map(time => {
-        lampAnimation.currentTime = time
+      const lampSamples = [0, 870, 2700].map(time => {
+        lampAnimation.currentTime = time + lampAnimation.effect.getTiming().delay + lampAnimation.effect.getTiming().duration
         return Number(getComputedStyle(lamp).opacity)
       })
       lampAnimation.play()
@@ -132,9 +132,9 @@ test('VIS-19 exterior waves individual noren panels, masks stylized rain and fli
       'each panel is pinned at its top edge')
     assert.ok(exterior.panelSamples.some(sample => Math.abs(sample.c) > .003), 'cloth visibly waves')
     assert.ok(exterior.panelSamples.every(sample => Math.abs(sample.c) < .06), 'cloth motion stays gentle')
-    assert.equal(exterior.rainCount, 56, 'stylized rain has a dense layered field')
+    assert.equal(exterior.rainCount, 56, 'rain is distributed across the sky, alley and pavement')
     assert.ok(exterior.ringCount >= 6, 'wet street has expanding rain rings')
-    assert.match(exterior.rainMask, /exterior-rain-mask\.png/)
+    assert.match(exterior.rainMask, /exterior-rain-mask\.svg/)
     assert.equal(exterior.rainInArt, true, 'rain transforms inside the scene artwork stack')
     assert.equal(exterior.railInsideArt, true, 'noren panels transform inside the scene artwork stack')
     assert.ok(exterior.norenZ > exterior.rainZ, 'cloth renders above rain')
@@ -207,32 +207,37 @@ test('VIS-19 bar interior animates the cat, bartender duties, window rain and la
       const lamp = document.querySelector('.interior-lamp-fx')
       const roomIndex = node => [...room.children].indexOf(node)
 
-      const sampleBackground = (sprite, animation, times) => {
-        animation.pause()
-        const samples = times.map(time => {
-          animation.currentTime = time
-          const style = getComputedStyle(sprite)
-          return {x: style.backgroundPositionX, y: style.backgroundPositionY}
-        })
-        animation.play()
+      // Seek each actual CSS gesture, then let animationend queue its successor.
+      const sampleBackground = async sprite => {
+        const samples = []
+        for (let i = 0; i < 4; i++) {
+          const animation = sprite.getAnimations()[0]
+          const {delay, duration} = animation.effect.getTiming()
+          animation.pause()
+          for (const time of [0, 750, 1200, 1750, 2350, 2700]) {
+            animation.currentTime = delay + time
+            const style = getComputedStyle(sprite)
+            samples.push({x: style.backgroundPositionX, y: style.backgroundPositionY,
+              name: animation.animationName, delay, duration})
+          }
+          animation.finish()
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        }
         return samples
       }
-      const catAnimation = cat.getAnimations()[0]
-      const bartenderAnimation = bartender.getAnimations()[0]
-      const catSamples = sampleBackground(cat, catAnimation, [0, 1300, 5400, 7200, 9720])
-      const bartenderSamples = sampleBackground(bartender, bartenderAnimation, [400, 5700, 6300, 9500, 10800, 13200, 15100])
+      const [catSamples, bartenderSamples] = await Promise.all([cat, bartender].map(sampleBackground))
       const lampAnimation = lamp.getAnimations()[0]
       lampAnimation.pause()
-      const lampSamples = [0, 1200, 4000].map(time => {
-        lampAnimation.currentTime = time
+      const lampSamples = [0, 870, 2700].map(time => {
+        lampAnimation.currentTime = time + lampAnimation.effect.getTiming().delay + lampAnimation.effect.getTiming().duration
         return Number(getComputedStyle(lamp).opacity)
       })
       lampAnimation.play()
       const rainAnimation = windowDrop.getAnimations()[0]
       rainAnimation.pause()
-      rainAnimation.currentTime = 0
+      rainAnimation.currentTime = rainAnimation.effect.getTiming().delay + rainAnimation.effect.getTiming().duration
       const rainStart = getComputedStyle(windowDrop).transform
-      rainAnimation.currentTime = 520
+      rainAnimation.currentTime += rainAnimation.effect.getTiming().duration * .35
       const rainLater = getComputedStyle(windowDrop).transform
       rainAnimation.play()
 
@@ -339,7 +344,13 @@ test('VIS-19 bar interior animates the cat, bartender duties, window rain and la
     assert.equal(interior.sleeveUiClear, true, 'phone album sleeve is clear of every UI panel')
     assert.match(interior.catImage, /bar-cat-sheet\.png/)
     assert.equal(interior.catSize, '400% 300%')
-    assert.equal(interior.catAnimation, 'bar-cat-life')
+    assert.equal(interior.catAnimation, 'cat-tail')
+    for (const samples of [interior.catSamples, interior.bartenderSamples]) {
+      assert.equal(new Set(samples.map(s => s.name)).size, 4)
+      assert.ok(samples.every(s => s.duration === 3000))
+      assert.ok(samples.slice(6).every(s => s.delay >= 7000 && s.delay <= 12000))
+    }
+    assert.ok(Math.abs(interior.catSamples[0].delay - interior.bartenderSamples[0].delay) >= 3750)
     const catY = interior.catSamples.map(sample => sample.y)
     assert.notEqual(`${interior.catSamples[0].x} ${catY[0]}`, `${interior.catSamples[1].x} ${catY[1]}`,
       'cat tail and blink advance through sitting frames')
@@ -349,13 +360,13 @@ test('VIS-19 bar interior animates the cat, bartender duties, window rain and la
       'cat cycles through sitting, stretching and lying frames')
     assert.match(interior.bartenderImage, /bar-bartender-sheet\.png/)
     assert.equal(interior.bartenderSize, '400% 200%')
-    assert.equal(interior.bartenderAnimation, 'bartender-duties')
+    assert.equal(interior.bartenderAnimation, 'bar-polish')
     const bartenderPositions = interior.bartenderSamples.map(sample => `${sample.x} ${sample.y}`)
     assert.ok(new Set(bartenderPositions).size >= 5, 'bartender animation changes pose')
     assert.ok(bartenderPositions.some(position => position.startsWith('33.333%')), 'waiting pose is present')
     assert.ok(bartenderPositions.some(position => position.startsWith('66.667%')), 'turned-away record pose is present')
     assert.ok(bartenderPositions.some(position => position.startsWith('100%')), 'drink-making pose is present')
-    assert.match(interior.windowMask, /interior-window-mask\.png/)
+    assert.match(interior.windowMask, /interior-window-mask\.svg/)
     assert.equal(interior.windowCount, 24, 'window carries its own rain streak layer')
     assert.equal(interior.windowAnimation, 'window-rain-fall')
     assert.notEqual(interior.windowStart, interior.windowLater, 'window rain moves between frames')
@@ -468,7 +479,7 @@ test('VIS-19 reduced motion freezes the living extras and failed sprite layers f
     assert.equal(bar.bartenderDisplay, 'block')
     assert.equal(bar.windowDisplay, 'block')
     assert.equal(bar.lampDisplay, 'block')
-    assert.equal(bar.catAnimation, 'bar-cat-life')
+    assert.equal(bar.catAnimation, 'cat-tail')
     assert.equal(bar.catState, 'running')
 
     await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]})

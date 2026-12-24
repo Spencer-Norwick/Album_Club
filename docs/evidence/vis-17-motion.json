@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "4c85daeb8ddd78eea09500da2133aac178a95ab9",
-  "procedure": "Repeated tests/bar-motion.test.mjs with PROTOTYPE_SCREENSHOT_DIR=/private/tmp/ev-17-final after merging the aged-bartender main (4c85dae) and applying the final cat restyle and scale. Inspected the regenerated manual-reduced Bar at 375×812 and 1280×800, failed-art Bar at both widths, and reduced landing and question views; the same suite rechecked normal, OS-reduced, preference-write-failure, failed exterior and noren states.",
-  "environment": "Headless Chrome on macOS with CSS pixel emulation and fictional records. Agent screenshot and DOM review only; physical Safari, live hosting and human usability checks remain outstanding.",
+  "revision": "c4257cc1aac6986b7b8858101e701dcc50018986",
+  "procedure": "Reviewed bar-motion captures of full and reduced entry, OS-reduced dialogue, preference failure, reduced bar and missing scene artwork. Repeated motion toggle and simulated visibility return checks.",
+  "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
-  "date": "2026-12-23",
-  "evidence": "In Chrome the exterior switch to Simple remained separate from the motion control. Under reduced motion the exterior noren and rain froze or hid, and the Bar showed the aged bartender frozen in the cleaning pose, the restyled lying pixel-art cat and the right-side sleeve with rain, window streaks and lamp flicker hidden. Menu and Add album stayed usable. A failed exterior or interior painting used the dark fallback with readable actions at both widths. Checked the failed preference write and OS-reduced choices as well.",
-  "digest": "3668429d4a60b1d5595f8e5fc2df19426459e9c07345b13d79405de200847c13"
+  "date": "2026-12-24",
+  "evidence": "The banner settled, rain hid and the cleaning pose, resting cat and sleeve stayed on the counter under reduced motion. The dark fallback preserved Enter, Motion, Menu and Add album. The preference write failure left the switch usable. Restoring motion restarted separate schedules.",
+  "digest": "7e25f5418adf70f62b0470fcb5c7647b0132ac62dea0a05a14ae9bcbade4e2e7"
 }
