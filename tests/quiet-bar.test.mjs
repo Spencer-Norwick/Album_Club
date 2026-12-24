@@ -80,6 +80,11 @@ test('VIS-20 cloth edges, fine rain and counter contact stay registered at both 
       const waits = await evaluate(`[...document.querySelectorAll('.cat-sprite,.bartender-sprite')]
         .map(el => el.getAnimations()[0].effect.getTiming().delay)`)
       assert.ok(Math.abs(waits[0] - waits[1]) >= 3750, 'resumed gestures stay staggered')
+      // Simulate returning from a hidden tab after the second duty was queued.
+      await evaluate("document.querySelector('.bartender-sprite').getAnimations()[0].finish()")
+      await waitFor("document.querySelector('.bartender-sprite').style.animationName === 'bar-blink'", 'blink queued')
+      await evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+      await waitFor("document.querySelector('.bartender-sprite').style.animationName === 'bar-polish'", 'schedule restarted')
       await evaluate("localStorage.removeItem('clubKey')")
     }
   })

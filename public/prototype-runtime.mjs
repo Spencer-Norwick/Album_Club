@@ -40,7 +40,9 @@
   function syncControls() {
     const effective = reduced()
     const system = systemReduced()
+    const previousMotion = root.dataset.motion
     root.dataset.motion = effective ? 'reduced' : 'full'
+    if (previousMotion !== root.dataset.motion) document.querySelector('.room')?.dispatchEvent(new Event('scene-reset'))
     root.dataset.motionPreference = preference || 'auto'
     root.dataset.motionSystem = system ? 'reduced' : 'full'
     for (const input of document.querySelectorAll('input[data-motion-toggle]')) {

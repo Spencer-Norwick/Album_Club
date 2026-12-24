@@ -24,15 +24,19 @@ export function arrangeScene(scene) {
   const cat = scene.querySelector('.cat-sprite')
   if (!cat) return
   const first = Math.random() < .5 ? 0 : 1
-  perform(cat, first, ['cat-tail', 'cat-stretch', 'cat-rest', 'cat-rise'])
-  perform(scene.querySelector('.bartender-sprite'), 1 - first,
+  const resetCat = perform(cat, first, ['cat-tail', 'cat-stretch', 'cat-rest', 'cat-rise'])
+  const resetBartender = perform(scene.querySelector('.bartender-sprite'), 1 - first,
     ['bar-polish', 'bar-blink', 'bar-record', 'bar-pour'])
+  // Cancelling a queued gesture before first paint need not emit animationcancel.
+  // Reset both schedules together when the room stops or resumes.
+  scene.querySelector('.room').addEventListener('scene-reset', () => {
+    resetCat()
+    resetBartender()
+  })
 }
 
 function perform(sprite, lane, actions) {
-  let next = gestureTrack(lane)
-  let expectedEnd = 0
-  let index = 0
+  let next, expectedEnd, index
   function queue() {
     const {delay, duration} = next()
     // Do not accumulate a frame of dispatch latency on every animationend.
@@ -44,13 +48,12 @@ function perform(sprite, lane, actions) {
     index = (index + 1) % actions.length
   }
   sprite.addEventListener('animationend', queue)
-  // A motion preference change or hidden tab cancels both CSS animations.
-  // Restore the initial separation instead of replaying two mid-cycle waits.
-  sprite.addEventListener('animationcancel', () => {
-    if (!sprite.isConnected) return
+  function reset() {
     next = gestureTrack(lane)
-    expectedEnd = index = 0
+    expectedEnd = 0
+    index = 0
     queue()
-  })
-  queue()
+  }
+  reset()
+  return reset
 }

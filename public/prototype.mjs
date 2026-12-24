@@ -994,7 +994,9 @@ function openReviewForm(review) {
 }
 
 document.addEventListener('visibilitychange', () => {
-  $('.room')?.toggleAttribute('data-away', document.hidden)
+  const room = $('.room')
+  room?.toggleAttribute('data-away', document.hidden)
+  room?.dispatchEvent(new Event('scene-reset'))
 })
 
 async function boot() {
