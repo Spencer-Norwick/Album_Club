@@ -55,6 +55,11 @@ function motionControlMarkup(extraClass = '') {
 function clearSceneFallback() {
   delete app.dataset.artFallback
   delete app.dataset.norenMissing
+  delete app.dataset.stageMissing
+  delete app.dataset.bartenderMissing
+  delete app.dataset.catMissing
+  delete app.dataset.sleeveMissing
+  delete app.dataset.sleeveClearMissing
 }
 
 function announce(message) {
@@ -139,20 +144,57 @@ function revokePreviousCover() {
 
 function rainMarkup() {
   let drops = ''
-  for (let index = 0; index < 28; index++) {
-    const back = index < 16
+  for (let index = 0; index < 56; index++) {
+    const back = index < 26
     const x = ((index * 37 + 11) % 100).toFixed(2)
-    const length = back ? 7 + (index * 3) % 9 : 15 + (index * 5) % 13
-    const width = back ? 1 : 2
-    const duration = back ? 1.25 + (index % 5) * .13 : .82 + (index % 5) * .11
+    const length = back ? 14 + (index * 5) % 14 : 32 + (index * 9) % 28
+    const width = back ? 2 : 3
+    const duration = back ? 1.6 + (index % 5) * .16 : 1.02 + (index % 5) * .13
     const delay = (-((index * .371) % duration)).toFixed(2)
-    const drift = back ? 6 + (index % 3) * 3 : 13 + (index % 4) * 3
-    const alpha = back ? .24 + (index % 3) * .04 : .38 + (index % 3) * .05
+    const drift = back ? 14 + (index % 3) * 5 : 30 + (index % 4) * 5
+    const alpha = back ? .4 + (index % 3) * .06 : .68 + (index % 3) * .08
     drops += `<i class="rain-drop ${back ? 'rain-back' : 'rain-front'}" style="--x:${x}%;--len:${length}px;--w:${width}px;--dur:${duration.toFixed(2)}s;--delay:${delay}s;--drift:${drift}px;--alpha:${alpha.toFixed(2)}"></i>`
   }
-  const rings = [[10, 82, .1, 2.9], [84, 80, 1.2, 3.3], [24, 72, 2.1, 3.1], [72, 86, .7, 3.5]]
+  const rings = [[8, 82, .4, 3], [22, 75, 1.4, 3.2], [36, 88, 2.2, 3.5], [52, 79, .8, 2.8], [67, 90, 1.8, 3.4], [81, 81, .2, 3.1], [93, 87, 2.6, 3.6]]
     .map(([x, y, delay, duration]) => `<span class="puddle-ring" style="--x:${x}%;--y:${y}%;--delay:-${delay}s;--dur:${duration}s"></span>`).join('')
   return drops + rings
+}
+
+function windowRainMarkup() {
+  let drops = ''
+  for (let index = 0; index < 24; index++) {
+    const far = index < 12
+    const x = (2.5 + (index * 13.7) % 25).toFixed(2)
+    const length = far ? 18 + (index * 5) % 16 : 36 + (index * 7) % 28
+    const width = far ? 1 : 2
+    const duration = far ? 1.8 + (index % 4) * .25 : 1.15 + (index % 4) * .16
+    const delay = (-((index * .417) % duration)).toFixed(2)
+    const drift = far ? -3 + (index % 3) : -5 - (index % 3)
+    const alpha = far ? .36 + (index % 3) * .05 : .58 + (index % 3) * .08
+    drops += `<i class="window-drop ${far ? 'window-drop-far' : 'window-drop-near'}" style="--x:${x}%;--len:${length}px;--w:${width}px;--dur:${duration.toFixed(2)}s;--delay:${delay}s;--drift:${drift}px;--alpha:${alpha.toFixed(2)}"></i>`
+  }
+  return drops
+}
+
+function norenMarkup() {
+  return `
+    <div id="noren-cloth" class="noren-rig" aria-hidden="true">
+      <img class="noren-piece noren-left" src="/noren-left.png" alt="" draggable="false">
+      <img class="noren-piece noren-center" src="/noren-center.png" alt="" draggable="false">
+      <img class="noren-piece noren-right" src="/noren-right.png" alt="" draggable="false">
+      <img class="noren-tabs" src="/noren-tabs.png" alt="" draggable="false">
+    </div>`
+}
+
+function exteriorArtMarkup() {
+  return `
+    <div class="art-view">
+      <img id="scene-art" class="scene-art" src="/prototype-exterior-base.png" alt="Rainy night outside the timber front door of Album Club, with a warm lantern, wet street reflections and an oxblood noren with a record-groove crest." draggable="false">
+      <div class="landing-shade" aria-hidden="true"></div>
+      <img class="lamp-fx exterior-lamp-fx" src="/prototype-exterior-base.png" alt="" aria-hidden="true" draggable="false">
+      <div class="scene-fx rain-fx" aria-hidden="true" data-rain-count="56">${rainMarkup()}</div>
+      ${norenMarkup()}
+    </div>`
 }
 
 function landingSceneMarkup() {
@@ -160,12 +202,7 @@ function landingSceneMarkup() {
     <div class="ambient" aria-hidden="true"></div>
     <main class="layout">
       <div class="art-frame">
-        <div class="art-view">
-          <img id="scene-art" class="scene-art" src="/prototype-exterior-base.png" alt="Rainy night outside the timber front door of Album Club, with a warm lantern, wet street reflections and an oxblood noren with a record-groove crest." draggable="false">
-          <img id="noren-cloth" class="noren-cloth" src="/prototype-noren.png" alt="" aria-hidden="true" draggable="false">
-        </div>
-        <div class="landing-shade" aria-hidden="true"></div>
-        <div class="scene-fx" aria-hidden="true" data-rain-count="28">${rainMarkup()}</div>
+        ${exteriorArtMarkup()}
       </div>
       <section class="overlay-column" id="dialogue-layer" aria-label="Album Club entry"></section>
       ${motionControlMarkup('landing-motion')}
@@ -526,6 +563,19 @@ function renderBar() {
       <div class="art-view">
         <div class="room">
           <img id="scene-art" src="/prototype-interior.png" alt="Inside Album Club: a warm wooden listening bar with a bartender polishing a glass, a turntable, record shelves, paper lanterns and rain at the left window.">
+          <img id="sleeve-clear" class="sleeve-clear" src="/bar-sleeve-clear.png" alt="" aria-hidden="true" draggable="false">
+          <img id="bar-empty-stage" class="bar-empty-stage" src="/bar-stage-empty.png" alt="" aria-hidden="true" draggable="false">
+          <div class="window-rain motion-layer" aria-hidden="true" data-window-rain-count="24">${windowRainMarkup()}</div>
+          <img class="lamp-fx interior-lamp-fx motion-layer" src="/prototype-interior.png" alt="" aria-hidden="true" draggable="false">
+          <div class="bartender-stage" aria-hidden="true">
+            <div class="bartender-sprite"></div>
+          </div>
+          <img id="album-sleeve" class="album-sleeve" src="/bar-album-sleeve.png" alt="" aria-hidden="true" draggable="false">
+          <div class="cat-stage" aria-hidden="true">
+            <div class="cat-sprite"></div>
+          </div>
+          <img class="sprite-probe" id="bartender-sheet-probe" src="/bar-bartender-sheet.png" alt="" aria-hidden="true">
+          <img class="sprite-probe" id="cat-sheet-probe" src="/bar-cat-sheet.png" alt="" aria-hidden="true">
         </div>
       </div>
       <header class="bar-toolbar">

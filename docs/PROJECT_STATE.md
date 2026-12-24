@@ -56,6 +56,46 @@ evidence were refreshed after their Worker/config inputs changed.
 The VIS-18 browser checks wait for the live Bar entry control before clicking
 Simple, preventing a CI race with the asynchronously installed switch handler.
 
+## Living pixel-art bar scene · VIS-19
+
+Objective: replace the visibly rectangular noren/rain animation with
+registered scene layers, add restrained lantern flicker, window rain, a
+pixel-art bar cat and a four-duty grandfatherly bartender, and keep the cat
+on the left bar counter and the album sleeve on the right without text-box or
+control overlap.
+
+Evidence: On 2026-12-23 the noren was split into three cloth panels under
+static rod tabs; the exterior rain now uses 56 masked pixel streaks in the
+sky, right alley and wet street plus seven puddle rings, leaving the roofline
+clear. Scene-aligned lamp masks drive soft flicker at both lantern banks. The
+interior adds 24 pane-masked window streaks, a 12-frame cat sheet cycling
+through seated tail waves and blink, raised-back stretch and lying poses, and
+an eight-frame aged-bartender sheet cycling through glass cleaning, waiting
+with a blink, turning away for a record and making a drink. The cat sits on the
+left foreground counter and the standalone blue sleeve sits on the right; at
+375×812 both remain above the record dialogue, and at 1280×800 the room is
+right-aligned at 82dvh width so the left dialogue never covers either prop.
+Headless Chrome reviewed both widths, reduced motion, missing-noren,
+missing-sprite and missing-stage fallbacks; focused VIS-19, VIS-02, VIS-17,
+VIS-01, VIS-03 and VIS-14 browser suites pass. Visual captures were inspected
+for the enlarged cat (37% room width, about twice the whisky-glass height),
+its restyled 32-colour chunky pixel fur/contour, contact shadow and lantern
+shading matching the room and bartender, sleeve position and aged bartender
+identity.
+
+Art integration: the animated grandfatherly bartender atlas was derived from
+the PR #43 aged pose sheet and interior as identity references. The animation
+branch does not edit `public/prototype-interior.png` or the age-up concept
+sheets. Full and reduced motion both display the aged sprite frames, so the
+earlier bartender is not reintroduced; the failure-fallback plate now matches
+after merging the aged-bartender main at `4c85dae`.
+
+Unresolved: Physical iPhone Safari and independent human taste review of the
+new sprite timing remain separate checks.
+
+Next action: review the PR captures, rerun the full suite on the merged base,
+land PR #44, and fast-forward local `main`.
+
 OPS-01 · On 2026-12-23 the target Cloudflare account had no Workers Paid
 subscription, and Album Club declared no billable bindings or services. The
 account also carries a pre-existing unrelated R2 Paid pay-as-you-go

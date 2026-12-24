@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-14",
   "criterion": "VIS-14.view",
-  "revision": "bce5cd2d87df437c4df228b4091d61235f70cfd0",
-  "procedure": "Repeated tests/bar-previous.test.mjs with BAR_PREVIOUS_SCREENSHOT_DIR set to a temporary directory after the bartender art revision. Inspected the regenerated fictional 375×812 resting Bar, 1280×800 previous record with long title and theme, and 375×812 end of the scrolling previous record; the same suite checked normal and long records at both widths.",
-  "environment": "Headless Chrome on macOS with CSS pixel emulation, approved fictional artwork and the in-memory demo API. Agent screenshot and DOM review only. Physical Safari was not repeated for this art-only update; the owner explicitly waived the device recheck when closing it.",
+  "revision": "4c85daeb8ddd78eea09500da2133aac178a95ab9",
+  "procedure": "Ran tests/bar-previous.test.mjs with BAR_PREVIOUS_SCREENSHOT_DIR=/private/tmp/ev-14 after merging the aged-bartender main (4c85dae) and applying the final cat restyle and scale. Inspected fictional 375×812 and 1280×800 captures for the resting Bar, the normal previous record with attributed notes, and the long previous title, theme, selector note and reviews at the top and end of the scrolling dialog.",
+  "environment": "Headless Chrome on macOS with CSS pixel emulation, approved fictional artwork and the in-memory demo API. Agent screenshot and DOM review only. Physical Safari and human usability review remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "After the bartender art revision, the resting Bar kept the older long-bearded bartender unobstructed and Previous clear of the current record. The long previous dialog wrapped its title without covering the bartender, and the sticky Back to this week control remained visible at the last attributed track. Switching across a membership gap still opened the earlier authorized week in Simple, and immediate keyboard navigation kept focus on Listen.",
-  "digest": "f9a10a78e3d17b97ec921065d50a5cd453f9d29114f8ae907a807593a77d4d03"
+  "evidence": "After the living-scene layout change, the resting record kept Previous opposite its week tab and the right-side aged bartender, cat and sleeve remained visible behind the dialog. Both widths showed High Country, the sleeve, Listen, Open Week 02 in Simple and attributed notes. Long titles wrapped and the sticky return stayed visible at the last track. Switching across a membership gap opened the earlier authorized week in Simple, and immediate keyboard navigation kept focus on Listen.",
+  "digest": "e9f3f2100bfe4f68446039f0d71392d0e9534c1290d51d99e34b176a52a2a6a7"
 }

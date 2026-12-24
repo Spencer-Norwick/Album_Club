@@ -84,20 +84,27 @@ test('VIS-01 exterior dialogue asks for a key and supports yes, no, mistakes and
     `})
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
     await waitFor("document.querySelector('#knock') && document.querySelector('#app')?.dataset.screen === 'landing'", 'exterior landing')
-    await waitFor("document.querySelector('#scene-art')?.complete && document.querySelector('#noren-cloth')?.complete", "artwork finished loading for exterior landing")
+    await waitFor("document.querySelector('#scene-art')?.complete && [...document.querySelectorAll('.noren-piece')].every(img => img.complete)", "artwork finished loading for exterior landing")
     await new Promise(resolve => setTimeout(resolve, 320))
+    await waitFor(`getComputedStyle(document.querySelector('.overlay-column')).position === 'fixed'
+      && (()=>{
+        const box = document.querySelector('.dialogue-box').getBoundingClientRect()
+        return box.top > 600 && box.bottom <= innerHeight + .5
+      })()`, 'landing dialogue settles above the bottom edge')
 
     const landing = await evaluate(`(()=>{
       const img = document.querySelector('#scene-art')
-      const noren = document.querySelector('#noren-cloth')
+      const noren = [...document.querySelectorAll('.noren-piece')]
+      const norenTabs = document.querySelector('.noren-tabs')
       const box = document.querySelector('.dialogue-box').getBoundingClientRect()
       return {
         screen: document.querySelector('#app').dataset.screen,
         scene: document.querySelector('#app').dataset.scene,
         src: img.getAttribute('src'),
         loaded: img.complete && img.naturalWidth > 0,
-        norenSrc: noren.getAttribute('src'),
-        norenLoaded: noren.complete && noren.naturalWidth > 0,
+        norenSrcs: noren.map(img => img.getAttribute('src')),
+        norenLoaded: noren.every(img => img.complete && img.naturalWidth > 0),
+        norenTabsLoaded: norenTabs.complete && norenTabs.naturalWidth > 0,
         cards: document.querySelectorAll('.card').length,
         button: document.querySelector('#knock').textContent.replace(/[▶▸]/g, '').trim(),
         text: document.querySelector('.dialogue-box').innerText.replace(/\\s+/g, ' ').trim(),
@@ -108,8 +115,9 @@ test('VIS-01 exterior dialogue asks for a key and supports yes, no, mistakes and
     assert.equal(landing.scene, 'exterior')
     assert.equal(landing.src, '/prototype-exterior-base.png')
     assert.equal(landing.loaded, true, 'exterior artwork loads')
-    assert.equal(landing.norenSrc, '/prototype-noren.png')
-    assert.equal(landing.norenLoaded, true, 'separate noren cloth layer loads')
+    assert.deepEqual(landing.norenSrcs, ['/noren-left.png', '/noren-center.png', '/noren-right.png'])
+    assert.equal(landing.norenLoaded, true, 'separate noren cloth panels load')
+    assert.equal(landing.norenTabsLoaded, true, 'static noren rod tabs load')
     assert.equal(landing.cards, 0, 'immersive landing has no paper cards')
     assert.equal(landing.button, 'Enter')
     assert.match(landing.text, /Enter/i)
@@ -442,7 +450,8 @@ test('VIS-01 exterior dialogue and bar panels fit at 375 and 1280 px with long c
         const box = document.querySelector('article').getBoundingClientRect()
         return Math.min(art.right,box.right)-Math.max(art.left,box.left)
       })()`)
-      assert.ok(overlap > 100, 'dialogue overlaps the painting')
+      if (width === 1280) assert.ok(overlap <= 0, 'desktop dialogue leaves the right-side bar scene clear')
+      else assert.ok(overlap > 100, 'phone dialogue sits over the lower painting')
       assert.equal(await evaluate("document.querySelector('.artist').textContent"), longArtist)
       await capture(browser, 'bar-long-' + width)
       await evaluate("document.querySelector('summary').click()")
@@ -512,11 +521,11 @@ test('VIS-02 immersive landing animates rain and noren, reveals choices sequenti
     await send('Emulation.setTimezoneOverride', {timezoneId: 'UTC'})
     await setViewport(browser, 375, 812)
     await send('Page.navigate', {url: app.origin + '/prototype.html'})
-    await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#noren-cloth')?.complete && document.querySelectorAll('.rain-drop').length === 28", 'immersive landing ready')
+    await waitFor("Boolean(document.querySelector('#knock')) && [...document.querySelectorAll('.noren-piece')].every(img => img.complete) && document.querySelectorAll('.rain-drop').length === 56", 'immersive landing ready')
     await waitFor("document.querySelector('#scene-art')?.complete", "artwork finished loading for immersive landing ready")
 
     const motion = await evaluate(`(async()=>{
-      const noren = document.querySelector('#noren-cloth')
+      const noren = document.querySelector('.noren-piece')
       const drop = document.querySelector('.rain-drop')
       const overlay = document.querySelector('.overlay-column')
       const box = document.querySelector('.dialogue-box')
@@ -560,13 +569,13 @@ test('VIS-02 immersive landing animates rain and noren, reveals choices sequenti
     assert.equal(motion.cards, 0, 'immersive landing has no cards')
     assert.equal(motion.norenLoaded, true, 'noren cloth layer loads')
     assert.equal(motion.sceneLoaded, true, 'exterior base artwork loads')
-    assert.equal(motion.rainCount, 28, 'layered rain drops are present')
+    assert.equal(motion.rainCount, 56, 'layered rain drops are present')
     assert.ok(motion.ringCount >= 3, 'puddle rings are present')
-    assert.equal(motion.norenName, 'noren-sway')
+    assert.equal(motion.norenName, 'noren-wave')
     assert.equal(motion.rainName, 'rain-fall')
     assert.equal(motion.overlayFloat, 'dialogue-float')
     assert.equal(motion.boxEnter, 'dialogue-enter')
-    for (const name of ['noren-sway', 'rain-fall', 'dialogue-float']) {
+    for (const name of ['noren-wave', 'rain-fall', 'dialogue-float']) {
       assert.ok(motion.running.includes(name), name + ' is running')
     }
     assert.notEqual(motion.rainStart, motion.rainLater, 'rain moves between animation frames')
@@ -621,9 +630,9 @@ test('VIS-02 immersive landing animates rain and noren, reveals choices sequenti
 
     await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]})
     await send('Page.reload')
-    await waitFor("Boolean(document.querySelector('#knock')) && document.querySelector('#noren-cloth')?.complete", 'reduced-motion landing')
+    await waitFor("Boolean(document.querySelector('#knock')) && [...document.querySelectorAll('.noren-piece')].every(img => img.complete)", 'reduced-motion landing')
     const reduced = await evaluate(`(()=>{
-      const noren = document.querySelector('#noren-cloth')
+      const noren = document.querySelector('.noren-piece')
       const drop = document.querySelector('.rain-drop')
       const box = document.querySelector('.dialogue-box')
       return {

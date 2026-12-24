@@ -477,7 +477,7 @@
           "procedure": "Verify opt-out and deduplication with a fake sender against fictional members."
         }
       ],
-      "legacy": {"status": "open"}
+      "legacy": {"status": "tested"}
     },
     {
       "id": "BOOK-01",
@@ -541,7 +541,7 @@
       "priority": "should",
       "release": null,
       "scope": "approved",
-      "order": 39,
+      "order": 41,
       "dependencies": [],
       "decisions": [
         "Real canonical album metadata and cover art are used at the project owner's direction for the fictional Lantern Room demo; listeners, notes and reactions are fictional. Cover rights and public-distribution scope are recorded in docs/wrapped-showcase.md.",
@@ -1245,6 +1245,50 @@
         }
       ],
       "legacy": {"status": "review"}
+    },
+    {
+      "id": "VIS-19",
+      "title": "Living pixel-art bar scene",
+      "requirement": "Make the noren, rain, lamps, window weather, bar cat and bartender routines feel alive inside the layered pixel-art scene, with the cat on the left bar counter and the album sleeve on the right, without exposing rectangular animation seams or blocking the bar controls",
+      "verification": "Check independent noren panels, masked exterior and window rain, registered lamp flicker, left-counter cat sit-stretch-lie animation, right-side album sleeve, four bartender duties, reduced motion and asset-failure fallbacks at 375 and 1280 px",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 39,
+      "dependencies": ["VIS-02", "VIS-03"],
+      "decisions": ["Animated characters and effects sit in dedicated registered layers above a reconstructed empty room plate while the approved interior plate remains the reduced-motion and failure fallback."],
+      "paths": ["public/prototype.html", "public/prototype.css", "public/prototype.mjs", "public/prototype-runtime.mjs", "public/prototype-exterior-base.png", "public/bar-stage-empty.png", "public/bar-sleeve-clear.png", "public/bar-album-sleeve.png", "public/bar-bartender-sheet.png", "public/bar-cat-sheet.png", "public/noren-left.png", "public/noren-center.png", "public/noren-right.png", "public/noren-tabs.png", "public/exterior-rain-mask.png", "public/exterior-lamp-mask.png", "public/interior-window-mask.png", "public/interior-lamp-mask.png", "tests/bar-life.test.mjs", "tests/prototype.test.mjs", "tests/bar-motion.test.mjs", "README.md", "docs/scene-animation.md"],
+      "implementation": ["public/prototype.html", "public/prototype.css", "public/prototype.mjs", "public/prototype-runtime.mjs"],
+      "inputs": ["tests/bar-life.test.mjs"],
+      "criteria": [
+        {
+          "key": "VIS-19.exterior",
+          "method": "automated",
+          "expect": "The exterior noren is rendered as three individually registered cloth panels under static rod tabs, each pinned at its top and waving out of phase; masked stylized rain fills the sky, side alley and wet street without cutting across the roof; and the lantern glow flickers softly at 375 and 1280 px.",
+          "tests": [
+            {"file": "tests/bar-life.test.mjs", "name": "VIS-19 exterior waves individual noren panels, masks stylized rain and flickers lanterns"}
+          ]
+        },
+        {
+          "key": "VIS-19.interior",
+          "method": "automated",
+          "expect": "The bar layers a registered cat on the left bar counter cycling through sitting, raised-back stretching, lying, tail waving and blinking, an album sleeve on the right, a grandfatherly bartender cycling through glass cleaning, waiting with a blink, turning away for a record and making a drink, masked rain through the window, and restrained flickering lamps at 375 and 1280 px; the cat and sleeve remain inside the viewport and clear of text boxes and controls at both widths.",
+          "tests": [
+            {"file": "tests/bar-life.test.mjs", "name": "VIS-19 bar interior animates the cat, bartender duties, window rain and lantern light"}
+          ]
+        },
+        {
+          "key": "VIS-19.safety",
+          "method": "automated",
+          "expect": "Reduced motion freezes the noren, aged bartender and cat, hides animated rain and lamp overlays and keeps the static sleeve and bar controls; missing noren, sprite or empty-stage assets hide the affected layers without duplicating the bartender and leave all bar controls usable.",
+          "tests": [
+            {"file": "tests/bar-life.test.mjs", "name": "VIS-19 reduced motion freezes the living extras and failed sprite layers fall back safely"}
+          ]
+        }
+      ],
+      "legacy": {"status": "open"}
     }
   ]
 }

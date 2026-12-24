@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
-  "revision": "bce5cd2d87df437c4df228b4091d61235f70cfd0",
-  "procedure": "Repeated tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set after the bartender art revision. Inspected the regenerated fictional failed reaction edit at 375×812, reaction create at 1280×800, scrolled album actions at 375×480 and saved locked record at 375×812; the same suite rechecked album create/edit and cover replacement at both widths.",
-  "environment": "Headless Chrome on macOS with CSS pixel emulation, fictional records and the in-memory demo API. Agent screenshot review only. The owner waived a fresh physical-device recheck for this art-only update; the separate 30-second human UX-01 trial remains tracked on its own.",
+  "revision": "4c85daeb8ddd78eea09500da2133aac178a95ab9",
+  "procedure": "Repeated tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR=/private/tmp/ev-12 after merging the aged-bartender main (4c85dae) and applying the final cat restyle and scale. Inspected the regenerated fictional failed reaction edit at 375×812, reaction create at 1280×800, scrolled album actions at 375×480 and saved locked record at 375×812; the same suite rechecked album create/edit and cover replacement at both widths.",
+  "environment": "Headless Chrome on macOS with CSS pixel emulation, fictional records and the in-memory demo API. Agent screenshot review only. Real iPhone keyboard behavior and the 30-second human UX-01 trial remain separate outstanding checks.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "After the bartender art revision, the reaction, cover and album dialogs kept their amber controls and field labels with the Simple switch present. The failed edit retained both fields and showed a retry alert. At 375×480 the scrolled album form exposed Add album and Cancel. The saved record allowed cover replacement, and the older long-bearded bartender stayed visible in the reopened Bar.",
-  "digest": "2d32c75820348ec9a889656f4505fa195e933b74e4f8a53b59c655c910fc28a3"
+  "evidence": "After the living-scene layout change, the reaction, cover and album dialogs kept their amber controls and field labels with the Simple switch present and the right-side scene still readable behind the modal backdrop. The failed edit retained both fields and showed a retry alert. At 375×480 the scrolled album form exposed Add album and Cancel. The saved record allowed cover replacement.",
+  "digest": "0a8562d74f2b6760ed6e90beccf9e565ef80260ffb4b3a6bdb1e7bf8732ee1a2"
 }
