@@ -86,6 +86,11 @@ test('VIS-01 exterior dialogue asks for a key and supports yes, no, mistakes and
     await waitFor("document.querySelector('#knock') && document.querySelector('#app')?.dataset.screen === 'landing'", 'exterior landing')
     await waitFor("document.querySelector('#scene-art')?.complete && [...document.querySelectorAll('.noren-piece')].every(img => img.complete)", "artwork finished loading for exterior landing")
     await new Promise(resolve => setTimeout(resolve, 320))
+    await waitFor(`getComputedStyle(document.querySelector('.overlay-column')).position === 'fixed'
+      && (()=>{
+        const box = document.querySelector('.dialogue-box').getBoundingClientRect()
+        return box.top > 600 && box.bottom <= innerHeight + .5
+      })()`, 'landing dialogue settles above the bottom edge')
 
     const landing = await evaluate(`(()=>{
       const img = document.querySelector('#scene-art')

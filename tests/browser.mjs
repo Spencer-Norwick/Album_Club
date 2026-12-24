@@ -157,7 +157,12 @@ export async function launchChrome(){
   const wait=()=>new Promise(resolve=>setTimeout(resolve,100))
   const waitFor=async(expression,label)=>{
    for(let i=0;i<100;i++){
-    if(await evaluate(expression))return
+    try{
+     if(await evaluate(expression))return
+    }catch(error){
+     const message=error?.message||String(error)
+     if(!/Inspected target navigated or closed|Execution context was destroyed|Cannot find context|Target closed/i.test(message))throw error
+    }
     await wait()
    }
    throw Error('Timed out waiting for '+label)

@@ -7,5 +7,5 @@
   "outcome": "pass",
   "date": "2026-12-23",
   "evidence": "After the living-scene layout change, the reaction, cover and album dialogs kept their amber controls and field labels with the Simple switch present and the right-side scene still readable behind the modal backdrop. The failed edit retained both fields and showed a retry alert. At 375×480 the scrolled album form exposed Add album and Cancel. The saved record allowed cover replacement.",
-  "digest": "dacc383b9624d6097a567fb0fdfec021521504022beebcfbeb72f8b521878328"
+  "digest": "0a8562d74f2b6760ed6e90beccf9e565ef80260ffb4b3a6bdb1e7bf8732ee1a2"
 }
