@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "df8da0abad9a780c2114d4b164a9358f526687bd",
-  "procedure": "Repeated tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR set after the VIS-14 Bar changes. Inspected the regenerated 375×812 and 1280×800 saved record, the 375×812 end of the expanded long record and the 1280×800 end of Club notes; the same suite rechecked the empty selector, waiting listener and 375×667 saved view.",
-  "environment": "Headless Chrome on macOS, CSS pixel emulation with fictional records and the in-memory demo API. Agent screenshot review only. Physical Safari, live hosting and human usability checks remain outstanding.",
+  "revision": "bce5cd2d87df437c4df228b4091d61235f70cfd0",
+  "procedure": "Repeated tests/prototype.test.mjs with PROTOTYPE_SCREENSHOT_DIR set after replacing the approved interior with the older grandfatherly bartender and completing a hand-anatomy pass on the pose sheet. Inspected the regenerated 375×812 and 1280×800 saved record, the 375×812 long-content record and the 1280×800 expanded Club notes; the same suite rechecked the empty selector, waiting listener and 375×667 saved view.",
+  "environment": "Headless Chrome on macOS, CSS pixel emulation with fictional records and the in-memory demo API. Agent screenshot review only. Physical Safari and live hosting were not repeated for this art-only update; the owner explicitly waived the remaining device rechecks when closing it.",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "Repeated at both widths after adding the campaign-scoped Wrapped Demo link to the Bar menu. On the integrated views, Blue Hour stayed clear of the face and lit counter after saving. The waiting listener message and album action were readable, long titles wrapped, and the end of Club notes kept Back to bar visible.",
-  "digest": "5b840981766a8be62eec002ca94c6bc2ad527dbe2b0e7c19a7c57f1197d3f961"
+  "evidence": "After the bartender art revision, the long silver-gray beard, face and hands stayed visible and unobstructed at both widths in the saved Bar. The 375×812 long record left the head and beard clear above the overlay, and expanded Club notes at 1280×800 kept the older bartender visible at the right. Magnified 1:1 review of the interior and pose sheet showed four fingers plus one thumb per hand, with thumbs occluded naturally by cloth or glass and no extra digits.",
+  "digest": "90348e14e2b465ba1c994051dd494b65fc25934d7b8e33a0ecc6f7d1275b2182"
 }
