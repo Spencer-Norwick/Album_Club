@@ -46,6 +46,8 @@ visibility changes, missing artwork, entry, record controls, forms and Previous.
 All 74 tests passed without skips after updating the week-selection fixture
 and rebuilding the 42-row ledger. Evidence validation, check.mjs and
 project.mjs check passed. The next queued feature remains WRAP-01.
+The first PR verification polled Wrapped before the document root existed.
+Its readiness check now waits for the root, ready flag and all 12 cards.
 The Worker dry run used only the existing production D1 and ASSETS bindings.
 There are no schema or API changes. The pre-update alpha version for rollback
 is 3b35e117-44de-4d4e-ab91-1e1722f96520. Physical Safari and independent
