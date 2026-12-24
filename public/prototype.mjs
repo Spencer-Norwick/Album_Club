@@ -1,3 +1,4 @@
+import {arrangeScene} from './gestures.mjs'
 import {current, date, selector, themeFor, requestedClubId, chooseClub, visibleWeek, weeksFor} from './data.mjs'
 
 const $ = selectorText => document.querySelector(selectorText)
@@ -142,36 +143,38 @@ function revokePreviousCover() {
   }
 }
 
+// Short local paths keep the rain at the scale of the painted highlights.
+// Vary the phase, speed and brightness, with a pause between each glint.
+function rainStreak(kind, x, y, travel, duration, length, alpha) {
+  const delay = -Math.random() * duration
+  return '<i class="' + kind + '-drop" style="--x:' + x.toFixed(2) + '%;--y:' + y +
+    '%;--fall:' + travel + 'cqh;--dur:' + duration.toFixed(2) + 's;--delay:' + delay.toFixed(2) +
+    's;--len:' + length.toFixed(2) + 'cqw;--alpha:' + alpha.toFixed(2) + '"></i>'
+}
+
 function rainMarkup() {
   let drops = ''
-  for (let index = 0; index < 56; index++) {
-    const back = index < 26
-    const x = ((index * 37 + 11) % 100).toFixed(2)
-    const length = back ? 14 + (index * 5) % 14 : 32 + (index * 9) % 28
-    const width = back ? 2 : 3
-    const duration = back ? 1.6 + (index % 5) * .16 : 1.02 + (index % 5) * .13
-    const delay = (-((index * .371) % duration)).toFixed(2)
-    const drift = back ? 14 + (index % 3) * 5 : 30 + (index % 4) * 5
-    const alpha = back ? .4 + (index % 3) * .06 : .68 + (index % 3) * .08
-    drops += `<i class="rain-drop ${back ? 'rain-back' : 'rain-front'}" style="--x:${x}%;--len:${length}px;--w:${width}px;--dur:${duration.toFixed(2)}s;--delay:${delay}s;--drift:${drift}px;--alpha:${alpha.toFixed(2)}"></i>`
+  for (const [count, left, width, top, travel] of [
+    [14, 38, 55, -2, 14], [20, 81, 13, 13, 58], [22, 2, 96, 69, 33]
+  ]) {
+    for (let i = 0; i < count; i++) {
+      const x = left + width * (i + Math.random()) / count
+      const depth = Math.random()
+      drops += rainStreak('rain', x, top, travel, travel / 29 + Math.random() * .6,
+        .6 + depth * 1.1, .18 + depth * .24)
+    }
   }
-  const rings = [[8, 82, .4, 3], [22, 75, 1.4, 3.2], [36, 88, 2.2, 3.5], [52, 79, .8, 2.8], [67, 90, 1.8, 3.4], [81, 81, .2, 3.1], [93, 87, 2.6, 3.6]]
-    .map(([x, y, delay, duration]) => `<span class="puddle-ring" style="--x:${x}%;--y:${y}%;--delay:-${delay}s;--dur:${duration}s"></span>`).join('')
+  const rings = [[22, 77], [32, 84], [44, 74], [56, 81], [68, 86], [78, 77], [90, 75]]
+    .map(([x, y]) => '<span class="puddle-ring" style="--x:' + x + '%;--y:' + y + '%"></span>').join('')
   return drops + rings
 }
 
 function windowRainMarkup() {
   let drops = ''
-  for (let index = 0; index < 24; index++) {
-    const far = index < 12
-    const x = (2.5 + (index * 13.7) % 25).toFixed(2)
-    const length = far ? 18 + (index * 5) % 16 : 36 + (index * 7) % 28
-    const width = far ? 1 : 2
-    const duration = far ? 1.8 + (index % 4) * .25 : 1.15 + (index % 4) * .16
-    const delay = (-((index * .417) % duration)).toFixed(2)
-    const drift = far ? -3 + (index % 3) : -5 - (index % 3)
-    const alpha = far ? .36 + (index % 3) * .05 : .58 + (index % 3) * .08
-    drops += `<i class="window-drop ${far ? 'window-drop-far' : 'window-drop-near'}" style="--x:${x}%;--len:${length}px;--w:${width}px;--dur:${duration.toFixed(2)}s;--delay:${delay}s;--drift:${drift}px;--alpha:${alpha.toFixed(2)}"></i>`
+  for (let i = 0; i < 24; i++) {
+    const x = (i % 2 ? 14.6 : 2) + Math.random() * 10
+    drops += rainStreak('window', x, 16, 31, 2.7 + Math.random() * 2,
+      .65 + Math.random() * 1.05, .19 + Math.random() * .23)
   }
   return drops
 }
@@ -570,6 +573,7 @@ function renderBar() {
           <div class="bartender-stage" aria-hidden="true">
             <div class="bartender-sprite"></div>
           </div>
+          <div class="counter-shadow" aria-hidden="true"></div>
           <img id="album-sleeve" class="album-sleeve" src="/bar-album-sleeve.png" alt="" aria-hidden="true" draggable="false">
           <div class="cat-stage" aria-hidden="true">
             <div class="cat-sprite"></div>
@@ -759,6 +763,7 @@ function render() {
   $('#switch-simple').hidden = state.screen === 'bar'
   if (state.screen === 'bar' && state.club) renderBar()
   else renderLanding()
+  arrangeScene(app.querySelector('main'))
   window.prototypeRuntime?.sync()
   window.prototypeRuntime?.scanArt()
 }
@@ -987,6 +992,10 @@ function openReviewForm(review) {
     }
   })
 }
+
+document.addEventListener('visibilitychange', () => {
+  $('.room')?.toggleAttribute('data-away', document.hidden)
+})
 
 async function boot() {
   const {installSwitch} = await import('./modes.mjs')

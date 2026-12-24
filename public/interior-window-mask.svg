@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536" preserveAspectRatio="none">
+  <!-- Six panes on the empty stage. Keep the vine, lantern and mullions dry. -->
+  <path fill="white" d="M19 252L56 260V349L103 341L111 276H125V404L19 390Z
+    M147 282L198 288L251 312L273 313V431L147 412Z
+    M19 413L125 426V559L19 549Z M147 431L273 454V574L147 561Z
+    M19 574L125 581V703H19Z M147 584L273 594V703H147Z"/>
+</svg>
