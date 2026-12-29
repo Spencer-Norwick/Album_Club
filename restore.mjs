@@ -76,12 +76,15 @@ export function restore(db,snapshot){
   if(!Array.isArray(events)||!Array.isArray(identities)||!Array.isArray(pickIds)||
      !historyCoverage||typeof historyCoverage!=='object'||Array.isArray(historyCoverage))
    throw Error('Invalid history archive')
-  if(!Number.isInteger(revision)||revision<0||revision>events.length)throw Error('Invalid history revision')
+  if(!Number.isInteger(revision)||revision<0)throw Error('Invalid history revision')
   if(identities.length!==members.length)throw Error('Invalid history identities')
   const identityKeys=new Set()
-  for(const identity of identities){
+  for(const [index,identity] of identities.entries()){
    if(!identity||typeof identity.id!=='string'||!identity.id||identityKeys.has(identity.id)||
       typeof identity.name!=='string')throw Error('Invalid history identities')
+   if(index===0&&identity.id!=='0')throw Error('Invalid history identity order')
+   if(id===1&&index<3&&identity.id!==String(index))throw Error('Invalid history identity order')
+   if(identity.name!==members[index])throw Error('Invalid history identity name')
    identityKeys.add(identity.id)
   }
   if(typeof historyCoverage.unknownBefore!=='boolean'||
@@ -95,24 +98,39 @@ export function restore(db,snapshot){
    pickWeeks.add(entry.week)
    currentPickIds.add(entry.id)
   }
-  const historicalPickIds=new Set(currentPickIds)
+  const historicalPickWeeks=new Map(pickIds.map(entry=>[entry.id,entry.week]))
   for(const event of events){
    if(event?.replacesPickId!==undefined&&event?.replacesPickId!==null){
     if(!isUuid(event.replacesPickId))throw Error('Invalid replacement pick reference')
-    historicalPickIds.add(event.replacesPickId)
+    if(!validWeek(event.week))throw Error('Invalid replacement pick week')
+    const knownWeek=historicalPickWeeks.get(event.replacesPickId)
+    if(knownWeek!==undefined&&knownWeek!==event.week)throw Error('Replacement pick belongs to another week')
+    historicalPickWeeks.set(event.replacesPickId,event.week)
    }
   }
   const eventIds=new Set(),requestIds=new Set()
-  let sequence=0
+  let sequence=0,revisionEvents=0
   for(const event of events){
    if(!isUuid(event?.id)||eventIds.has(event.id))throw Error('Invalid or duplicate event ID')
    if(!Number.isInteger(event.sequence)||event.sequence!==sequence+1)throw Error('Invalid event sequence order')
    if(typeof event.requestId!=='string'||requestIds.has(event.requestId))throw Error('Duplicate event request ID')
    eventIds.add(event.id)
    requestIds.add(event.requestId)
-   validateEvent(event,id,weeks,identityKeys,historicalPickIds)
+   validateEvent(event,id,weeks,identityKeys,historicalPickWeeks)
+   for(const change of event.changes){
+    if(change.field==='selector'&&(!identityKeys.has(change.from)||!identityKeys.has(change.to)))
+     throw Error('Unknown selector identity')
+   }
+   if(event.entityType==='reaction'){
+    const separator=event.entityId.lastIndexOf(':')
+    if(event.actor.type!=='person'||separator<1||event.entityId.slice(0,separator)!==event.pickId||
+       event.entityId.slice(separator+1)!==event.actor.id)
+     throw Error('Invalid reaction identity reference')
+   }
+   if(!(event.entityType==='interaction'&&event.action==='clicked'))revisionEvents++
    sequence=event.sequence
   }
+  if(revision!==revisionEvents)throw Error('Invalid history revision')
  }
  if(policies){
   if(!Array.isArray(policies)||policies.length!==members.length)throw Error('Invalid membership')
@@ -189,12 +207,19 @@ export function restore(db,snapshot){
     actor_type,actor_id,contributor_id,entity_type,entity_id,action,request_id,request_hash,changes
    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
    for(const event of events){
+    const mappedActor=event.actor.type==='system'?'system':identityMap.get(event.actor.id)
+    const mappedContributor=event.contributorId?identityMap.get(event.contributorId):null
+    const mappedEntityId=event.entityType==='reaction'
+     ?event.entityId.slice(0,event.entityId.lastIndexOf(':')+1)+mappedActor
+     :event.entityId
+    const mappedChanges=event.changes.map(change=>change.field==='selector'
+     ?{...change,from:identityMap.get(change.from),to:identityMap.get(change.to)}
+     :change)
     insertEvent.run(
      event.id,event.schemaVersion,id,event.scope,event.week,event.pickId??null,event.replacesPickId??null,
      event.sequence,event.occurredAt,event.actor.type,
-     event.actor.type==='system'?'system':identityMap.get(event.actor.id),
-     event.contributorId?identityMap.get(event.contributorId):null,event.entityType,event.entityId,event.action,
-     event.requestId,event.requestHash,JSON.stringify(event.changes)
+     mappedActor,mappedContributor,event.entityType,mappedEntityId,event.action,
+     event.requestId,event.requestHash,JSON.stringify(mappedChanges)
     )
    }
   }
