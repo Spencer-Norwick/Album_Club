@@ -1003,6 +1003,21 @@ The full-season regression restored 540 events and 44 covers. The ledger now
 records the two HIST-01 manual checks and ARCH-02 local acceptance. Physical
 devices, live providers and isolated D1 budget measurement remain separate.
 
+## WRAP-01 offline recap
+
+The Node CLI generates a self-contained interactive recap from an authorized
+version 2 or 3 JSON export. The documented fictional example is
+[recap-demo.html](recap-demo.html). Current saved contributions, edits,
+removals and link clicks have separate totals. The report includes date and
+album-occurrence filters and identifies restricted or earlier-unknown coverage.
+
+Reviewed the fixture and real fictional-archive outputs and the 375 and
+1280 px local-file captures. The full-year fixture has 73 events, including
+seven clicks. The midyear fixture has 43 events and the restricted fixture
+has 26. Version 2 leaves activity unknown. Regression coverage also verifies
+reordered roster names and legacy click targets. The test browser loaded no
+external resources.
+
 ## Active Problems
 Blocked IDs: none
 
@@ -1089,5 +1104,5 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Integrate the offline recap against the verified Archive format. Before a
-live rollout, separately measure D1 costs using fictional staging data.
+Arrange the physical-phone check and isolated D1 budget rehearsal before
+considering a separately authorized live rollout.

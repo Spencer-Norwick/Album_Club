@@ -537,9 +537,9 @@
       "order": 19,
       "dependencies": ["HIST-01"],
       "decisions": [],
-      "paths": ["docs/architecture.md", "restore.mjs"],
-      "implementation": [],
-      "inputs": [],
+      "paths": ["recap.mjs", "docs/recap.md", "docs/recap-demo.html", "tests/recap.test.mjs", "fixtures/recap/full-year.json"],
+      "implementation": ["recap.mjs"],
+      "inputs": ["docs/recap-demo.html", "fixtures/recap/full-year.json", "fixtures/recap/midyear.json", "fixtures/recap/legacy-v2.json", "fixtures/recap/restricted.json"],
       "criteria": [
         {
           "key": "WRAP-01.recap",
@@ -552,6 +552,22 @@
           "method": "manual",
           "expect": "Offline reports and charts filter by album and date range, distinguish activity from current contributions and identify gaps in coverage.",
           "procedure": "Use fictional midyear and year-end exports. Check that one reaction edited twice counts as one contribution and two edits, a removed reference appears only in activity, and repeat picks remain separate. Verify date boundaries, restricted weeks, and a legacy snapshot with unknown activity."
+        },
+        {
+          "key": "WRAP-01.regression",
+          "method": "automated",
+          "expect": "The CLI renders an offline recap with stable authorship, accurate filtered totals, safe link labels and support for restricted and legacy exports.",
+          "tests": [
+            {"file": "tests/recap.test.mjs", "name": "WRAP-01 reports deterministic midyear and full-year current contributions and event totals"},
+            {"file": "tests/recap.test.mjs", "name": "WRAP-01 counts one edited reaction as one contribution and two edits"},
+            {"file": "tests/recap.test.mjs", "name": "WRAP-01 filters by album and inclusive date boundaries and keeps removed media in activity only"},
+            {"file": "tests/recap.test.mjs", "name": "WRAP-01 labels legacy, partial and restricted exports without inventing activity"},
+            {"file": "tests/recap.test.mjs", "name": "WRAP-01 reads the real v3 owner export shape from the Worker"},
+            {"file": "tests/recap.test.mjs", "name": "WRAP-01 resolves roster slots and legacy click targets from existing archives"},
+            {"file": "tests/recap.test.mjs", "name": "WRAP-01 renders one self-contained deterministic accessible offline file without private content"},
+            {"file": "tests/recap.test.mjs", "name": "WRAP-01 CLI writes a filtered recap locally and rejects invalid invocations"},
+            {"file": "tests/recap.test.mjs", "name": "WRAP-01 local artwork-free recap filters offline at 375 and 1280 px"}
+          ]
         }
       ],
       "legacy": {"status": "open"}

@@ -1,0 +1,3281 @@
+{
+  "version": 3,
+  "id": 9,
+  "name": "The Fictional Foghorn Club",
+  "start": "2027-01-04",
+  "weeks": 52,
+  "members": [
+    "Avery Quill",
+    "Briar Moss",
+    "Cedar Vale"
+  ],
+  "covers": [
+    1,
+    5,
+    9,
+    14,
+    18,
+    27,
+    40,
+    49
+  ],
+  "artwork": {},
+  "picks": [
+    {
+      "week": 1,
+      "title": "Glass Orchard",
+      "artist": "Paper Satellites",
+      "link": "https://links.example.test/1?token=private-note-token",
+      "note": "Private fictional note for Glass Orchard; do not embed.",
+      "owner": 0,
+      "updated": "2027-01-06T10:00:00.000Z"
+    },
+    {
+      "week": 5,
+      "title": "Copper Meridian",
+      "artist": "Fictional Four",
+      "link": "https://links.example.test/5?token=private-note-token",
+      "note": "Private fictional note for Copper Meridian; do not embed.",
+      "owner": 1,
+      "updated": "2027-02-02T09:00:00.000Z"
+    },
+    {
+      "week": 9,
+      "title": "Glass Orchard",
+      "artist": "Paper Satellites",
+      "link": "https://links.example.test/9?token=private-note-token",
+      "note": "Private fictional note for Glass Orchard; do not embed.",
+      "owner": 2,
+      "updated": "2027-03-02T09:00:00.000Z"
+    },
+    {
+      "week": 14,
+      "title": "Night Bus to Vela",
+      "artist": "Quiet Arcade",
+      "link": "https://links.example.test/14?token=private-note-token",
+      "note": "Private fictional note for Night Bus to Vela; do not embed.",
+      "owner": 1,
+      "updated": "2027-04-06T09:00:00.000Z"
+    },
+    {
+      "week": 18,
+      "title": "Salt & Static",
+      "artist": "Mirage Assembly",
+      "link": "https://links.example.test/18?token=private-note-token",
+      "note": "Private fictional note for Salt & Static; do not embed.",
+      "owner": 2,
+      "updated": "2027-05-25T09:00:00.000Z"
+    },
+    {
+      "week": 22,
+      "title": "Copper Meridian",
+      "artist": "Fictional Four",
+      "link": "https://links.example.test/22?token=private-note-token",
+      "note": "Private fictional note for Copper Meridian; do not embed.",
+      "owner": 0,
+      "updated": "2027-05-31T09:00:00.000Z"
+    },
+    {
+      "week": 27,
+      "title": "Harbor of Small Hours",
+      "artist": "Moth Radio",
+      "link": "https://links.example.test/27?token=private-note-token",
+      "note": "Private fictional note for Harbor of Small Hours; do not embed.",
+      "owner": 2,
+      "updated": "2027-07-06T09:00:00.000Z"
+    },
+    {
+      "week": 31,
+      "title": "Tangerine Transit",
+      "artist": "Velvet Lift",
+      "link": "https://links.example.test/31?token=private-note-token",
+      "note": "Private fictional note for Tangerine Transit; do not embed.",
+      "owner": 1,
+      "updated": "2027-08-03T09:00:00.000Z"
+    },
+    {
+      "week": 36,
+      "title": "Winter Kites",
+      "artist": "Slow Comets",
+      "link": "https://links.example.test/36?token=private-note-token",
+      "note": "Private fictional note for Winter Kites; do not embed.",
+      "owner": 2,
+      "updated": "2027-09-07T09:00:00.000Z"
+    },
+    {
+      "week": 40,
+      "title": "Maps for Underwater",
+      "artist": "Cobalt Choir",
+      "link": "https://links.example.test/40?token=private-note-token",
+      "note": "Private fictional note for Maps for Underwater; do not embed.",
+      "owner": 0,
+      "updated": "2027-10-08T09:00:00.000Z"
+    },
+    {
+      "week": 45,
+      "title": "Paper Moonshine",
+      "artist": "Junebug Cinema",
+      "link": "https://links.example.test/45?token=private-note-token",
+      "note": "Private fictional note for Paper Moonshine; do not embed.",
+      "owner": 2,
+      "updated": "2027-11-09T09:00:00.000Z"
+    },
+    {
+      "week": 49,
+      "title": "The Last Arcade",
+      "artist": "Northbound Signal",
+      "link": "https://links.example.test/49?token=private-note-token",
+      "note": "Private fictional note for The Last Arcade; do not embed.",
+      "owner": 0,
+      "updated": "2027-12-07T09:00:00.000Z"
+    }
+  ],
+  "reviews": [
+    {
+      "week": 1,
+      "member": 0,
+      "reaction": "Fictional private reflection for week 1, member 0.",
+      "track": "1. Orchard Gate",
+      "updated": "2027-01-15T09:00:00Z"
+    },
+    {
+      "week": 1,
+      "member": 1,
+      "reaction": "Fictional private reflection for week 1, member 1.",
+      "track": "2. Glass Hours",
+      "updated": "2027-02-12T09:00:00Z"
+    },
+    {
+      "week": 1,
+      "member": 2,
+      "reaction": "Fictional private reflection for week 1, member 2.",
+      "track": "",
+      "updated": "2027-01-10T09:00:00Z"
+    },
+    {
+      "week": 5,
+      "member": 0,
+      "reaction": "Fictional private reflection for week 5, member 0.",
+      "track": "3. Copper Sky",
+      "updated": "2027-02-05T09:00:00Z"
+    },
+    {
+      "week": 5,
+      "member": 1,
+      "reaction": "Fictional private reflection for week 5, member 1.",
+      "track": "",
+      "updated": "2027-02-06T09:00:00Z"
+    },
+    {
+      "week": 9,
+      "member": 1,
+      "reaction": "Fictional private reflection for week 9, member 1.",
+      "track": "1. Orchard Gate",
+      "updated": "2027-03-03T09:00:00Z"
+    },
+    {
+      "week": 14,
+      "member": 0,
+      "reaction": "Fictional private reflection for week 14, member 0.",
+      "track": "",
+      "updated": "2027-04-07T09:00:00Z"
+    },
+    {
+      "week": 14,
+      "member": 2,
+      "reaction": "Fictional private reflection for week 14, member 2.",
+      "track": "4. Last Bus",
+      "updated": "2027-04-12T09:00:00Z"
+    },
+    {
+      "week": 18,
+      "member": 0,
+      "reaction": "Fictional private reflection for week 18, member 0.",
+      "track": "1. Salt",
+      "updated": "2027-05-05T09:00:00Z"
+    },
+    {
+      "week": 18,
+      "member": 1,
+      "reaction": "Fictional private reflection for week 18, member 1.",
+      "track": "2. Static",
+      "updated": "2027-05-06T09:00:00Z"
+    },
+    {
+      "week": 18,
+      "member": 2,
+      "reaction": "Fictional private reflection for week 18, member 2.",
+      "track": "",
+      "updated": "2027-05-07T09:00:00Z"
+    },
+    {
+      "week": 22,
+      "member": 0,
+      "reaction": "Fictional private reflection for week 22, member 0.",
+      "track": "",
+      "updated": "2027-06-02T09:00:00Z"
+    },
+    {
+      "week": 27,
+      "member": 0,
+      "reaction": "Fictional private reflection for week 27, member 0.",
+      "track": "1. Lantern Pier",
+      "updated": "2027-07-07T09:00:00Z"
+    },
+    {
+      "week": 27,
+      "member": 2,
+      "reaction": "Fictional private reflection for week 27, member 2.",
+      "track": "5. Small Hours",
+      "updated": "2027-07-08T09:00:00Z"
+    },
+    {
+      "week": 31,
+      "member": 1,
+      "reaction": "Fictional private reflection for week 31, member 1.",
+      "track": "",
+      "updated": "2027-08-05T09:00:00Z"
+    },
+    {
+      "week": 31,
+      "member": 2,
+      "reaction": "Fictional private reflection for week 31, member 2.",
+      "track": "2. Platform Nine",
+      "updated": "2027-08-06T09:00:00Z"
+    },
+    {
+      "week": 36,
+      "member": 0,
+      "reaction": "Fictional private reflection for week 36, member 0.",
+      "track": "1. First Frost",
+      "updated": "2027-09-08T09:00:00Z"
+    },
+    {
+      "week": 36,
+      "member": 1,
+      "reaction": "Fictional private reflection for week 36, member 1.",
+      "track": "",
+      "updated": "2027-09-09T09:00:00Z"
+    },
+    {
+      "week": 36,
+      "member": 2,
+      "reaction": "Fictional private reflection for week 36, member 2.",
+      "track": "3. Red Kite",
+      "updated": "2027-09-10T09:00:00Z"
+    },
+    {
+      "week": 40,
+      "member": 1,
+      "reaction": "Fictional private reflection for week 40, member 1.",
+      "track": "2. Depth Mark",
+      "updated": "2027-10-06T09:00:00Z"
+    },
+    {
+      "week": 45,
+      "member": 0,
+      "reaction": "Fictional private reflection for week 45, member 0.",
+      "track": "1. Cinema Light",
+      "updated": "2027-11-10T09:00:00Z"
+    },
+    {
+      "week": 45,
+      "member": 1,
+      "reaction": "Fictional private reflection for week 45, member 1.",
+      "track": "4. Paper Moon",
+      "updated": "2027-11-11T09:00:00Z"
+    },
+    {
+      "week": 49,
+      "member": 0,
+      "reaction": "Fictional private reflection for week 49, member 0.",
+      "track": "",
+      "updated": "2027-12-08T09:00:00Z"
+    },
+    {
+      "week": 49,
+      "member": 1,
+      "reaction": "Fictional private reflection for week 49, member 1.",
+      "track": "2. High Score",
+      "updated": "2027-12-09T09:00:00Z"
+    },
+    {
+      "week": 49,
+      "member": 2,
+      "reaction": "Fictional private reflection for week 49, member 2.",
+      "track": "4. Final Continue",
+      "updated": "2027-12-10T09:00:00Z"
+    }
+  ],
+  "assignments": [
+    {
+      "week": 31,
+      "member": 1
+    }
+  ],
+  "themes": [],
+  "media": [
+    {
+      "id": "30000000-0000-4000-8000-000000000003",
+      "week": 1,
+      "caption": "Private caption token one.",
+      "credit": "Fictional credit one."
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000004",
+      "week": 5,
+      "caption": "Private caption token two.",
+      "credit": "Fictional credit two."
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000005",
+      "week": 18,
+      "caption": "Private caption token three.",
+      "credit": "Fictional credit three."
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000006",
+      "week": 27,
+      "caption": "Private caption token four.",
+      "credit": "Fictional credit four."
+    },
+    {
+      "id": "30000000-0000-4000-8000-000000000007",
+      "week": 40,
+      "caption": "Private caption token five.",
+      "credit": "Fictional credit five."
+    }
+  ],
+  "tools": [],
+  "releaseDetails": [
+    {
+      "week": 1,
+      "releaseId": "",
+      "status": "manual",
+      "tracks": [],
+      "streaming": {
+        "spotify": {
+          "url": "",
+          "source": ""
+        },
+        "appleMusic": {
+          "url": "",
+          "source": ""
+        }
+      },
+      "updated": "2027-01-06T10:00:00.000Z"
+    },
+    {
+      "week": 5,
+      "releaseId": "",
+      "status": "manual",
+      "tracks": [],
+      "streaming": {
+        "spotify": {
+          "url": "",
+          "source": ""
+        },
+        "appleMusic": {
+          "url": "",
+          "source": ""
+        }
+      },
+      "updated": "2027-02-02T09:00:00.000Z"
+    },
+    {
+      "week": 9,
+      "releaseId": "",
+      "status": "manual",
+      "tracks": [],
+      "streaming": {
+        "spotify": {
+          "url": "",
+          "source": ""
+        },
+        "appleMusic": {
+          "url": "",
+          "source": ""
+        }
+      },
+      "updated": "2027-03-02T09:00:00.000Z"
+    },
+    {
+      "week": 14,
+      "releaseId": "",
+      "status": "manual",
+      "tracks": [],
+      "streaming": {
+        "spotify": {
+          "url": "",
+          "source": ""
+        },
+        "appleMusic": {
+          "url": "",
+          "source": ""
+        }
+      },
+      "updated": "2027-04-06T09:00:00.000Z"
+    },
+    {
+      "week": 18,
+      "releaseId": "",
+      "status": "manual",
+      "tracks": [],
+      "streaming": {
+        "spotify": {
+          "url": "",
+          "source": ""
+        },
+        "appleMusic": {
+          "url": "",
+          "source": ""
+        }
+      },
+      "updated": "2027-05-04T09:00:00.000Z"
+    },
+    {
+      "week": 22,
+      "releaseId": "",
+      "status": "manual",
+      "tracks": [],
+      "streaming": {
+        "spotify": {
+          "url": "",
+          "source": ""
+        },
+        "appleMusic": {
+          "url": "",
+          "source": ""
+        }
+      },
+      "updated": "2027-05-31T09:00:00.000Z"
+    },
+    {
+      "week": 27,
+      "releaseId": "",
+      "status": "manual",
+      "tracks": [],
+      "streaming": {
+        "spotify": {
+          "url": "",
+          "source": ""
+        },
+        "appleMusic": {
+          "url": "",
+          "source": ""
+        }
+      },
+      "updated": "2027-07-06T09:00:00.000Z"
+    },
+    {
+      "week": 31,
+      "releaseId": "",
+      "status": "manual",
+      "tracks": [],
+      "streaming": {
+        "spotify": {
+          "url": "",
+          "source": ""
+        },
+        "appleMusic": {
+          "url": "",
+          "source": ""
+        }
+      },
+      "updated": "2027-08-03T09:00:00.000Z"
+    },
+    {
+      "week": 36,
+      "releaseId": "",
+      "status": "manual",
+      "tracks": [],
+      "streaming": {
+        "spotify": {
+          "url": "",
+          "source": ""
+        },
+        "appleMusic": {
+          "url": "",
+          "source": ""
+        }
+      },
+      "updated": "2027-09-07T09:00:00.000Z"
+    },
+    {
+      "week": 40,
+      "releaseId": "",
+      "status": "manual",
+      "tracks": [],
+      "streaming": {
+        "spotify": {
+          "url": "https://open.spotify.com/album/FictionalRecap00040",
+          "source": "manual"
+        },
+        "appleMusic": {
+          "url": "",
+          "source": ""
+        }
+      },
+      "updated": "2027-10-05T09:00:00.000Z"
+    },
+    {
+      "week": 45,
+      "releaseId": "",
+      "status": "manual",
+      "tracks": [],
+      "streaming": {
+        "spotify": {
+          "url": "",
+          "source": ""
+        },
+        "appleMusic": {
+          "url": "",
+          "source": ""
+        }
+      },
+      "updated": "2027-11-09T09:00:00.000Z"
+    },
+    {
+      "week": 49,
+      "releaseId": "",
+      "status": "manual",
+      "tracks": [],
+      "streaming": {
+        "spotify": {
+          "url": "",
+          "source": ""
+        },
+        "appleMusic": {
+          "url": "",
+          "source": ""
+        }
+      },
+      "updated": "2027-12-07T09:00:00.000Z"
+    }
+  ],
+  "revision": 66,
+  "historyCoverage": {
+    "coverageStart": "2027-01-06T10:00:00.000Z",
+    "unknownBefore": false
+  },
+  "identities": [
+    {
+      "id": "0",
+      "name": "Avery Quill"
+    },
+    {
+      "id": "1",
+      "name": "Briar Moss"
+    },
+    {
+      "id": "2",
+      "name": "Cedar Vale"
+    }
+  ],
+  "pickIds": [
+    {
+      "week": 1,
+      "id": "10000000-0000-4000-8000-000000000001"
+    },
+    {
+      "week": 5,
+      "id": "10000000-0000-4000-8000-000000000002"
+    },
+    {
+      "week": 9,
+      "id": "10000000-0000-4000-8000-000000000003"
+    },
+    {
+      "week": 14,
+      "id": "10000000-0000-4000-8000-000000000004"
+    },
+    {
+      "week": 18,
+      "id": "10000000-0000-4000-8000-000000000005"
+    },
+    {
+      "week": 22,
+      "id": "10000000-0000-4000-8000-000000000006"
+    },
+    {
+      "week": 27,
+      "id": "10000000-0000-4000-8000-000000000007"
+    },
+    {
+      "week": 31,
+      "id": "10000000-0000-4000-8000-000000000008"
+    },
+    {
+      "week": 36,
+      "id": "10000000-0000-4000-8000-000000000009"
+    },
+    {
+      "week": 40,
+      "id": "10000000-0000-4000-8000-000000000010"
+    },
+    {
+      "week": 45,
+      "id": "10000000-0000-4000-8000-000000000011"
+    },
+    {
+      "week": 49,
+      "id": "10000000-0000-4000-8000-000000000012"
+    }
+  ],
+  "events": [
+    {
+      "id": "20000000-0000-4000-8000-000000000001",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 1,
+      "pickId": "10000000-0000-4000-8000-000000000001",
+      "replacesPickId": null,
+      "sequence": 1,
+      "occurredAt": "2027-01-06T10:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000001",
+      "action": "created",
+      "requestId": "fictional-request-001",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000001",
+      "changes": [
+        {
+          "field": "title",
+          "change": "added",
+          "to": "Glass Orchard"
+        },
+        {
+          "field": "artist",
+          "change": "added",
+          "to": "Paper Satellites"
+        },
+        {
+          "field": "link",
+          "change": "added",
+          "label": "links.example.test"
+        },
+        {
+          "field": "note",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000002",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "month",
+      "week": null,
+      "pickId": null,
+      "replacesPickId": null,
+      "sequence": 2,
+      "occurredAt": "2027-01-06T11:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": null,
+      "entityType": "theme",
+      "entityId": "2027-01",
+      "action": "created",
+      "requestId": "fictional-request-002",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000002",
+      "changes": [
+        {
+          "field": "theme",
+          "change": "added",
+          "from": null,
+          "to": "Glass & Glow"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000003",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 1,
+      "pickId": "10000000-0000-4000-8000-000000000001",
+      "replacesPickId": null,
+      "sequence": 3,
+      "occurredAt": "2027-01-08T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000001:0",
+      "action": "created",
+      "requestId": "fictional-request-003",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000003",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000004",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 1,
+      "pickId": "10000000-0000-4000-8000-000000000001",
+      "replacesPickId": null,
+      "sequence": 4,
+      "occurredAt": "2027-01-09T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000001:1",
+      "action": "created",
+      "requestId": "fictional-request-004",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000004",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000005",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 1,
+      "pickId": "10000000-0000-4000-8000-000000000001",
+      "replacesPickId": null,
+      "sequence": 5,
+      "occurredAt": "2027-01-10T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000001:2",
+      "action": "created",
+      "requestId": "fictional-request-005",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000005",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000006",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 1,
+      "pickId": "10000000-0000-4000-8000-000000000001",
+      "replacesPickId": null,
+      "sequence": 6,
+      "occurredAt": "2027-01-12T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000001:0",
+      "action": "updated",
+      "requestId": "fictional-request-006",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000006",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "changed",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000007",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 1,
+      "pickId": "10000000-0000-4000-8000-000000000001",
+      "replacesPickId": null,
+      "sequence": 7,
+      "occurredAt": "2027-01-15T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000001:0",
+      "action": "updated",
+      "requestId": "fictional-request-007",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000007",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "changed",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000008",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 1,
+      "pickId": "10000000-0000-4000-8000-000000000001",
+      "replacesPickId": null,
+      "sequence": 8,
+      "occurredAt": "2027-01-20T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "media",
+      "entityId": "30000000-0000-4000-8000-000000000003",
+      "action": "created",
+      "requestId": "fictional-request-008",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000008",
+      "changes": [
+        {
+          "field": "media",
+          "change": "added",
+          "ref": "30000000-0000-4000-8000-000000000003",
+          "week": 1
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000009",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 1,
+      "pickId": "10000000-0000-4000-8000-000000000001",
+      "replacesPickId": null,
+      "sequence": 9,
+      "occurredAt": "2027-01-21T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "artwork",
+      "entityId": "10000000-0000-4000-8000-000000000001",
+      "action": "created",
+      "requestId": "fictional-request-009",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000009",
+      "changes": [
+        {
+          "field": "artwork",
+          "change": "added",
+          "ref": "/api/cover/1"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000010",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 1,
+      "pickId": "10000000-0000-4000-8000-000000000001",
+      "replacesPickId": null,
+      "sequence": 10,
+      "occurredAt": "2027-01-22T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "interaction",
+      "entityId": "10000000-0000-4000-8000-000000000001:album",
+      "action": "clicked",
+      "requestId": "fictional-request-010",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000010",
+      "changes": [
+        {
+          "field": "link",
+          "change": "clicked",
+          "target": "album",
+          "label": "Album listening link"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000011",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 1,
+      "pickId": "10000000-0000-4000-8000-000000000001",
+      "replacesPickId": null,
+      "sequence": 11,
+      "occurredAt": "2027-01-23T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "0",
+      "entityType": "interaction",
+      "entityId": "10000000-0000-4000-8000-000000000001:album",
+      "action": "clicked",
+      "requestId": "fictional-request-011",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000011",
+      "changes": [
+        {
+          "field": "link",
+          "change": "clicked",
+          "target": "album",
+          "label": "Album listening link"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000012",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 5,
+      "pickId": "10000000-0000-4000-8000-000000000002",
+      "replacesPickId": null,
+      "sequence": 12,
+      "occurredAt": "2027-02-02T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000002",
+      "action": "created",
+      "requestId": "fictional-request-012",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000012",
+      "changes": [
+        {
+          "field": "title",
+          "change": "added",
+          "to": "Copper Meridian"
+        },
+        {
+          "field": "artist",
+          "change": "added",
+          "to": "Fictional Four"
+        },
+        {
+          "field": "link",
+          "change": "added",
+          "label": "links.example.test"
+        },
+        {
+          "field": "note",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000013",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 5,
+      "pickId": "10000000-0000-4000-8000-000000000002",
+      "replacesPickId": null,
+      "sequence": 13,
+      "occurredAt": "2027-02-05T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000002:0",
+      "action": "created",
+      "requestId": "fictional-request-013",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000013",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000014",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 5,
+      "pickId": "10000000-0000-4000-8000-000000000002",
+      "replacesPickId": null,
+      "sequence": 14,
+      "occurredAt": "2027-02-06T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000002:1",
+      "action": "created",
+      "requestId": "fictional-request-014",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000014",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000015",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 5,
+      "pickId": "10000000-0000-4000-8000-000000000002",
+      "replacesPickId": null,
+      "sequence": 15,
+      "occurredAt": "2027-02-08T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "1",
+      "entityType": "media",
+      "entityId": "30000000-0000-4000-8000-000000000004",
+      "action": "created",
+      "requestId": "fictional-request-015",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000015",
+      "changes": [
+        {
+          "field": "media",
+          "change": "added",
+          "ref": "30000000-0000-4000-8000-000000000004",
+          "week": 5
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000016",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 5,
+      "pickId": "10000000-0000-4000-8000-000000000002",
+      "replacesPickId": null,
+      "sequence": 16,
+      "occurredAt": "2027-02-09T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "artwork",
+      "entityId": "10000000-0000-4000-8000-000000000002",
+      "action": "created",
+      "requestId": "fictional-request-016",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000016",
+      "changes": [
+        {
+          "field": "artwork",
+          "change": "added",
+          "ref": "/api/cover/5"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000017",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 1,
+      "pickId": "10000000-0000-4000-8000-000000000001",
+      "replacesPickId": null,
+      "sequence": 17,
+      "occurredAt": "2027-02-12T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000001:1",
+      "action": "updated",
+      "requestId": "fictional-request-017",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000017",
+      "changes": [
+        {
+          "field": "favoriteTrack",
+          "change": "changed",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000018",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 9,
+      "pickId": "10000000-0000-4000-8000-000000000003",
+      "replacesPickId": null,
+      "sequence": 18,
+      "occurredAt": "2027-03-02T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000003",
+      "action": "created",
+      "requestId": "fictional-request-018",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000018",
+      "changes": [
+        {
+          "field": "title",
+          "change": "added",
+          "to": "Glass Orchard"
+        },
+        {
+          "field": "artist",
+          "change": "added",
+          "to": "Paper Satellites"
+        },
+        {
+          "field": "link",
+          "change": "added",
+          "label": "links.example.test"
+        },
+        {
+          "field": "note",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000019",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 9,
+      "pickId": "10000000-0000-4000-8000-000000000003",
+      "replacesPickId": null,
+      "sequence": 19,
+      "occurredAt": "2027-03-03T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000003:1",
+      "action": "created",
+      "requestId": "fictional-request-019",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000019",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000020",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "month",
+      "week": null,
+      "pickId": null,
+      "replacesPickId": null,
+      "sequence": 20,
+      "occurredAt": "2027-03-05T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": null,
+      "entityType": "theme",
+      "entityId": "2027-01",
+      "action": "updated",
+      "requestId": "fictional-request-020",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000020",
+      "changes": [
+        {
+          "field": "theme",
+          "change": "changed",
+          "from": "Glass & Glow",
+          "to": "Copper & Glass"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000021",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 9,
+      "pickId": "10000000-0000-4000-8000-000000000003",
+      "replacesPickId": null,
+      "sequence": 21,
+      "occurredAt": "2027-03-10T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "2",
+      "entityType": "media",
+      "entityId": "30000000-0000-4000-8000-000000000001",
+      "action": "created",
+      "requestId": "fictional-request-021",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000021",
+      "changes": [
+        {
+          "field": "media",
+          "change": "added",
+          "ref": "30000000-0000-4000-8000-000000000001",
+          "week": 9
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000022",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 9,
+      "pickId": "10000000-0000-4000-8000-000000000003",
+      "replacesPickId": null,
+      "sequence": 22,
+      "occurredAt": "2027-03-12T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "artwork",
+      "entityId": "10000000-0000-4000-8000-000000000003",
+      "action": "created",
+      "requestId": "fictional-request-022",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000022",
+      "changes": [
+        {
+          "field": "artwork",
+          "change": "added",
+          "ref": "/api/cover/9"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000023",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 9,
+      "pickId": "10000000-0000-4000-8000-000000000003",
+      "replacesPickId": null,
+      "sequence": 23,
+      "occurredAt": "2027-03-15T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "2",
+      "entityType": "media",
+      "entityId": "30000000-0000-4000-8000-000000000001",
+      "action": "removed",
+      "requestId": "fictional-request-023",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000023",
+      "changes": [
+        {
+          "field": "media",
+          "change": "removed",
+          "ref": "30000000-0000-4000-8000-000000000001",
+          "week": 9
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000024",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 14,
+      "pickId": "10000000-0000-4000-8000-000000000004",
+      "replacesPickId": null,
+      "sequence": 24,
+      "occurredAt": "2027-04-06T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000004",
+      "action": "created",
+      "requestId": "fictional-request-024",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000024",
+      "changes": [
+        {
+          "field": "title",
+          "change": "added",
+          "to": "Night Bus to Vela"
+        },
+        {
+          "field": "artist",
+          "change": "added",
+          "to": "Quiet Arcade"
+        },
+        {
+          "field": "link",
+          "change": "added",
+          "label": "links.example.test"
+        },
+        {
+          "field": "note",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000025",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 14,
+      "pickId": "10000000-0000-4000-8000-000000000004",
+      "replacesPickId": null,
+      "sequence": 25,
+      "occurredAt": "2027-04-07T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000004:0",
+      "action": "created",
+      "requestId": "fictional-request-025",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000025",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000026",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 14,
+      "pickId": "10000000-0000-4000-8000-000000000004",
+      "replacesPickId": null,
+      "sequence": 26,
+      "occurredAt": "2027-04-08T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000004:2",
+      "action": "created",
+      "requestId": "fictional-request-026",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000026",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000027",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 14,
+      "pickId": "10000000-0000-4000-8000-000000000004",
+      "replacesPickId": null,
+      "sequence": 27,
+      "occurredAt": "2027-04-12T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000004:2",
+      "action": "updated",
+      "requestId": "fictional-request-027",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000027",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "changed",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000028",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 14,
+      "pickId": "10000000-0000-4000-8000-000000000004",
+      "replacesPickId": null,
+      "sequence": 28,
+      "occurredAt": "2027-04-20T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "1",
+      "entityType": "media",
+      "entityId": "30000000-0000-4000-8000-000000000002",
+      "action": "created",
+      "requestId": "fictional-request-028",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000028",
+      "changes": [
+        {
+          "field": "media",
+          "change": "added",
+          "ref": "30000000-0000-4000-8000-000000000002",
+          "week": 14
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000029",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 14,
+      "pickId": "10000000-0000-4000-8000-000000000004",
+      "replacesPickId": null,
+      "sequence": 29,
+      "occurredAt": "2027-04-21T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "1",
+      "entityType": "media",
+      "entityId": "30000000-0000-4000-8000-000000000002",
+      "action": "removed",
+      "requestId": "fictional-request-029",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000029",
+      "changes": [
+        {
+          "field": "media",
+          "change": "removed",
+          "ref": "30000000-0000-4000-8000-000000000002",
+          "week": 14
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000030",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 14,
+      "pickId": "10000000-0000-4000-8000-000000000004",
+      "replacesPickId": null,
+      "sequence": 30,
+      "occurredAt": "2027-04-22T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "artwork",
+      "entityId": "10000000-0000-4000-8000-000000000004",
+      "action": "created",
+      "requestId": "fictional-request-030",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000030",
+      "changes": [
+        {
+          "field": "artwork",
+          "change": "added",
+          "ref": "/api/cover/14"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000031",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 14,
+      "pickId": "10000000-0000-4000-8000-000000000004",
+      "replacesPickId": null,
+      "sequence": 31,
+      "occurredAt": "2027-04-25T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "interaction",
+      "entityId": "10000000-0000-4000-8000-000000000004:spotify",
+      "action": "clicked",
+      "requestId": "fictional-request-031",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000031",
+      "changes": [
+        {
+          "field": "link",
+          "change": "clicked",
+          "target": "spotify",
+          "label": "Spotify link"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000032",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 18,
+      "pickId": "10000000-0000-4000-8000-000000000005",
+      "replacesPickId": null,
+      "sequence": 32,
+      "occurredAt": "2027-05-04T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000005",
+      "action": "created",
+      "requestId": "fictional-request-032",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000032",
+      "changes": [
+        {
+          "field": "title",
+          "change": "added",
+          "to": "Salt & Static"
+        },
+        {
+          "field": "artist",
+          "change": "added",
+          "to": "Mirage Assembly"
+        },
+        {
+          "field": "link",
+          "change": "added",
+          "label": "links.example.test"
+        },
+        {
+          "field": "note",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000033",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 18,
+      "pickId": "10000000-0000-4000-8000-000000000005",
+      "replacesPickId": null,
+      "sequence": 33,
+      "occurredAt": "2027-05-05T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000005:0",
+      "action": "created",
+      "requestId": "fictional-request-033",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000033",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000034",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 18,
+      "pickId": "10000000-0000-4000-8000-000000000005",
+      "replacesPickId": null,
+      "sequence": 34,
+      "occurredAt": "2027-05-06T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000005:1",
+      "action": "created",
+      "requestId": "fictional-request-034",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000034",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000035",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 18,
+      "pickId": "10000000-0000-4000-8000-000000000005",
+      "replacesPickId": null,
+      "sequence": 35,
+      "occurredAt": "2027-05-07T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000005:2",
+      "action": "created",
+      "requestId": "fictional-request-035",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000035",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000036",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "week",
+      "week": 31,
+      "pickId": null,
+      "replacesPickId": null,
+      "sequence": 36,
+      "occurredAt": "2027-05-20T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "1",
+      "entityType": "assignment",
+      "entityId": "31",
+      "action": "updated",
+      "requestId": "fictional-request-036",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000036",
+      "changes": [
+        {
+          "field": "selector",
+          "from": "0",
+          "to": "1"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000037",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 18,
+      "pickId": "10000000-0000-4000-8000-000000000005",
+      "replacesPickId": null,
+      "sequence": 37,
+      "occurredAt": "2027-05-21T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "2",
+      "entityType": "media",
+      "entityId": "30000000-0000-4000-8000-000000000005",
+      "action": "created",
+      "requestId": "fictional-request-037",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000037",
+      "changes": [
+        {
+          "field": "media",
+          "change": "added",
+          "ref": "30000000-0000-4000-8000-000000000005",
+          "week": 18
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000038",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 18,
+      "pickId": "10000000-0000-4000-8000-000000000005",
+      "replacesPickId": null,
+      "sequence": 38,
+      "occurredAt": "2027-05-22T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "artwork",
+      "entityId": "10000000-0000-4000-8000-000000000005",
+      "action": "created",
+      "requestId": "fictional-request-038",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000038",
+      "changes": [
+        {
+          "field": "artwork",
+          "change": "added",
+          "ref": "/api/cover/18"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000039",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 18,
+      "pickId": "10000000-0000-4000-8000-000000000005",
+      "replacesPickId": null,
+      "sequence": 39,
+      "occurredAt": "2027-05-25T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000005",
+      "action": "updated",
+      "requestId": "fictional-request-039",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000039",
+      "changes": [
+        {
+          "field": "title",
+          "change": "changed",
+          "from": "Salt and Static",
+          "to": "Salt & Static"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000040",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 22,
+      "pickId": "10000000-0000-4000-8000-000000000006",
+      "replacesPickId": null,
+      "sequence": 40,
+      "occurredAt": "2027-05-31T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000006",
+      "action": "created",
+      "requestId": "fictional-request-040",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000040",
+      "changes": [
+        {
+          "field": "title",
+          "change": "added",
+          "to": "Copper Meridian"
+        },
+        {
+          "field": "artist",
+          "change": "added",
+          "to": "Fictional Four"
+        },
+        {
+          "field": "link",
+          "change": "added",
+          "label": "links.example.test"
+        },
+        {
+          "field": "note",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000041",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 22,
+      "pickId": "10000000-0000-4000-8000-000000000006",
+      "replacesPickId": null,
+      "sequence": 41,
+      "occurredAt": "2027-06-02T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000006:0",
+      "action": "created",
+      "requestId": "fictional-request-041",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000041",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000042",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 18,
+      "pickId": "10000000-0000-4000-8000-000000000005",
+      "replacesPickId": null,
+      "sequence": 42,
+      "occurredAt": "2027-06-20T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "interaction",
+      "entityId": "10000000-0000-4000-8000-000000000005:appleMusic",
+      "action": "clicked",
+      "requestId": "fictional-request-042",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000042",
+      "changes": [
+        {
+          "field": "link",
+          "change": "clicked",
+          "target": "appleMusic",
+          "label": "Apple Music link"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000043",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 22,
+      "pickId": "10000000-0000-4000-8000-000000000006",
+      "replacesPickId": null,
+      "sequence": 43,
+      "occurredAt": "2027-06-30T23:30:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "interaction",
+      "entityId": "10000000-0000-4000-8000-000000000006:album",
+      "action": "clicked",
+      "requestId": "fictional-request-043",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000043",
+      "changes": [
+        {
+          "field": "link",
+          "change": "clicked",
+          "target": "album",
+          "label": "Album listening link"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000044",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 27,
+      "pickId": "10000000-0000-4000-8000-000000000007",
+      "replacesPickId": null,
+      "sequence": 44,
+      "occurredAt": "2027-07-06T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000007",
+      "action": "created",
+      "requestId": "fictional-request-044",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000044",
+      "changes": [
+        {
+          "field": "title",
+          "change": "added",
+          "to": "Harbor of Small Hours"
+        },
+        {
+          "field": "artist",
+          "change": "added",
+          "to": "Moth Radio"
+        },
+        {
+          "field": "link",
+          "change": "added",
+          "label": "links.example.test"
+        },
+        {
+          "field": "note",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000045",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 27,
+      "pickId": "10000000-0000-4000-8000-000000000007",
+      "replacesPickId": null,
+      "sequence": 45,
+      "occurredAt": "2027-07-07T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000007:0",
+      "action": "created",
+      "requestId": "fictional-request-045",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000045",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000046",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 27,
+      "pickId": "10000000-0000-4000-8000-000000000007",
+      "replacesPickId": null,
+      "sequence": 46,
+      "occurredAt": "2027-07-08T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000007:2",
+      "action": "created",
+      "requestId": "fictional-request-046",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000046",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000047",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 27,
+      "pickId": "10000000-0000-4000-8000-000000000007",
+      "replacesPickId": null,
+      "sequence": 47,
+      "occurredAt": "2027-07-10T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "2",
+      "entityType": "media",
+      "entityId": "30000000-0000-4000-8000-000000000006",
+      "action": "created",
+      "requestId": "fictional-request-047",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000047",
+      "changes": [
+        {
+          "field": "media",
+          "change": "added",
+          "ref": "30000000-0000-4000-8000-000000000006",
+          "week": 27
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000048",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 27,
+      "pickId": "10000000-0000-4000-8000-000000000007",
+      "replacesPickId": null,
+      "sequence": 48,
+      "occurredAt": "2027-07-11T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "artwork",
+      "entityId": "10000000-0000-4000-8000-000000000007",
+      "action": "created",
+      "requestId": "fictional-request-048",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000048",
+      "changes": [
+        {
+          "field": "artwork",
+          "change": "added",
+          "ref": "/api/cover/27"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000049",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "month",
+      "week": null,
+      "pickId": null,
+      "replacesPickId": null,
+      "sequence": 49,
+      "occurredAt": "2027-07-15T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": null,
+      "entityType": "theme",
+      "entityId": "2027-01",
+      "action": "updated",
+      "requestId": "fictional-request-049",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000049",
+      "changes": [
+        {
+          "field": "theme",
+          "change": "changed",
+          "from": "Copper & Glass",
+          "to": "Signals & Static"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000050",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 31,
+      "pickId": "10000000-0000-4000-8000-000000000008",
+      "replacesPickId": null,
+      "sequence": 50,
+      "occurredAt": "2027-08-03T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000008",
+      "action": "created",
+      "requestId": "fictional-request-050",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000050",
+      "changes": [
+        {
+          "field": "title",
+          "change": "added",
+          "to": "Tangerine Transit"
+        },
+        {
+          "field": "artist",
+          "change": "added",
+          "to": "Velvet Lift"
+        },
+        {
+          "field": "link",
+          "change": "added",
+          "label": "links.example.test"
+        },
+        {
+          "field": "note",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000051",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 31,
+      "pickId": "10000000-0000-4000-8000-000000000008",
+      "replacesPickId": null,
+      "sequence": 51,
+      "occurredAt": "2027-08-05T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000008:1",
+      "action": "created",
+      "requestId": "fictional-request-051",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000051",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000052",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 31,
+      "pickId": "10000000-0000-4000-8000-000000000008",
+      "replacesPickId": null,
+      "sequence": 52,
+      "occurredAt": "2027-08-06T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000008:2",
+      "action": "created",
+      "requestId": "fictional-request-052",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000052",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000053",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 31,
+      "pickId": "10000000-0000-4000-8000-000000000008",
+      "replacesPickId": null,
+      "sequence": 53,
+      "occurredAt": "2027-08-10T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "1",
+      "entityType": "interaction",
+      "entityId": "10000000-0000-4000-8000-000000000008:spotify",
+      "action": "clicked",
+      "requestId": "fictional-request-053",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000053",
+      "changes": [
+        {
+          "field": "link",
+          "change": "clicked",
+          "target": "spotify",
+          "label": "Spotify link"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000054",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 36,
+      "pickId": "10000000-0000-4000-8000-000000000009",
+      "replacesPickId": null,
+      "sequence": 54,
+      "occurredAt": "2027-09-07T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000009",
+      "action": "created",
+      "requestId": "fictional-request-054",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000054",
+      "changes": [
+        {
+          "field": "title",
+          "change": "added",
+          "to": "Winter Kites"
+        },
+        {
+          "field": "artist",
+          "change": "added",
+          "to": "Slow Comets"
+        },
+        {
+          "field": "link",
+          "change": "added",
+          "label": "links.example.test"
+        },
+        {
+          "field": "note",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000055",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 36,
+      "pickId": "10000000-0000-4000-8000-000000000009",
+      "replacesPickId": null,
+      "sequence": 55,
+      "occurredAt": "2027-09-08T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000009:0",
+      "action": "created",
+      "requestId": "fictional-request-055",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000055",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000056",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 36,
+      "pickId": "10000000-0000-4000-8000-000000000009",
+      "replacesPickId": null,
+      "sequence": 56,
+      "occurredAt": "2027-09-09T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000009:1",
+      "action": "created",
+      "requestId": "fictional-request-056",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000056",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000057",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 36,
+      "pickId": "10000000-0000-4000-8000-000000000009",
+      "replacesPickId": null,
+      "sequence": 57,
+      "occurredAt": "2027-09-10T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000009:2",
+      "action": "created",
+      "requestId": "fictional-request-057",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000057",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000058",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 40,
+      "pickId": "10000000-0000-4000-8000-000000000010",
+      "replacesPickId": null,
+      "sequence": 58,
+      "occurredAt": "2027-10-05T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000010",
+      "action": "created",
+      "requestId": "fictional-request-058",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000058",
+      "changes": [
+        {
+          "field": "title",
+          "change": "added",
+          "to": "Maps for Underwater"
+        },
+        {
+          "field": "artist",
+          "change": "added",
+          "to": "Cobalt Choir"
+        },
+        {
+          "field": "link",
+          "change": "added",
+          "label": "links.example.test"
+        },
+        {
+          "field": "note",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000059",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 40,
+      "pickId": "10000000-0000-4000-8000-000000000010",
+      "replacesPickId": null,
+      "sequence": 59,
+      "occurredAt": "2027-10-06T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000010:1",
+      "action": "created",
+      "requestId": "fictional-request-059",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000059",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000060",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 40,
+      "pickId": "10000000-0000-4000-8000-000000000010",
+      "replacesPickId": null,
+      "sequence": 60,
+      "occurredAt": "2027-10-07T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "artwork",
+      "entityId": "10000000-0000-4000-8000-000000000010",
+      "action": "created",
+      "requestId": "fictional-request-060",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000060",
+      "changes": [
+        {
+          "field": "artwork",
+          "change": "added",
+          "ref": "/api/cover/40"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000061",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 40,
+      "pickId": "10000000-0000-4000-8000-000000000010",
+      "replacesPickId": null,
+      "sequence": 61,
+      "occurredAt": "2027-10-08T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000010",
+      "action": "updated",
+      "requestId": "fictional-request-061",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000061",
+      "changes": [
+        {
+          "field": "artist",
+          "change": "changed",
+          "from": "Cobalt Chorus",
+          "to": "Cobalt Choir"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000062",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 40,
+      "pickId": "10000000-0000-4000-8000-000000000010",
+      "replacesPickId": null,
+      "sequence": 62,
+      "occurredAt": "2027-10-09T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "media",
+      "entityId": "30000000-0000-4000-8000-000000000007",
+      "action": "created",
+      "requestId": "fictional-request-062",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000062",
+      "changes": [
+        {
+          "field": "media",
+          "change": "added",
+          "ref": "30000000-0000-4000-8000-000000000007",
+          "week": 40
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000063",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 40,
+      "pickId": "10000000-0000-4000-8000-000000000010",
+      "replacesPickId": null,
+      "sequence": 63,
+      "occurredAt": "2027-10-12T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "0",
+      "entityType": "release",
+      "entityId": "10000000-0000-4000-8000-000000000010",
+      "action": "updated",
+      "requestId": "fictional-request-063",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000063",
+      "changes": [
+        {
+          "field": "streaming.spotify",
+          "change": "added",
+          "provider": "spotify",
+          "source": "manual",
+          "previousSource": "cleared"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000064",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 45,
+      "pickId": "10000000-0000-4000-8000-000000000011",
+      "replacesPickId": null,
+      "sequence": 64,
+      "occurredAt": "2027-11-09T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000011",
+      "action": "created",
+      "requestId": "fictional-request-064",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000064",
+      "changes": [
+        {
+          "field": "title",
+          "change": "added",
+          "to": "Paper Moonshine"
+        },
+        {
+          "field": "artist",
+          "change": "added",
+          "to": "Junebug Cinema"
+        },
+        {
+          "field": "link",
+          "change": "added",
+          "label": "links.example.test"
+        },
+        {
+          "field": "note",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000065",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 45,
+      "pickId": "10000000-0000-4000-8000-000000000011",
+      "replacesPickId": null,
+      "sequence": 65,
+      "occurredAt": "2027-11-10T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000011:0",
+      "action": "created",
+      "requestId": "fictional-request-065",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000065",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000066",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 45,
+      "pickId": "10000000-0000-4000-8000-000000000011",
+      "replacesPickId": null,
+      "sequence": 66,
+      "occurredAt": "2027-11-11T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000011:1",
+      "action": "created",
+      "requestId": "fictional-request-066",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000066",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000067",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 49,
+      "pickId": "10000000-0000-4000-8000-000000000012",
+      "replacesPickId": null,
+      "sequence": 67,
+      "occurredAt": "2027-12-07T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "pick",
+      "entityId": "10000000-0000-4000-8000-000000000012",
+      "action": "created",
+      "requestId": "fictional-request-067",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000067",
+      "changes": [
+        {
+          "field": "title",
+          "change": "added",
+          "to": "The Last Arcade"
+        },
+        {
+          "field": "artist",
+          "change": "added",
+          "to": "Northbound Signal"
+        },
+        {
+          "field": "link",
+          "change": "added",
+          "label": "links.example.test"
+        },
+        {
+          "field": "note",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000068",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 49,
+      "pickId": "10000000-0000-4000-8000-000000000012",
+      "replacesPickId": null,
+      "sequence": 68,
+      "occurredAt": "2027-12-08T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000012:0",
+      "action": "created",
+      "requestId": "fictional-request-068",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000068",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000069",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 49,
+      "pickId": "10000000-0000-4000-8000-000000000012",
+      "replacesPickId": null,
+      "sequence": 69,
+      "occurredAt": "2027-12-09T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "1",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000012:1",
+      "action": "created",
+      "requestId": "fictional-request-069",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000069",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000070",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 49,
+      "pickId": "10000000-0000-4000-8000-000000000012",
+      "replacesPickId": null,
+      "sequence": 70,
+      "occurredAt": "2027-12-10T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "2"
+      },
+      "contributorId": "2",
+      "entityType": "reaction",
+      "entityId": "10000000-0000-4000-8000-000000000012:2",
+      "action": "created",
+      "requestId": "fictional-request-070",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000070",
+      "changes": [
+        {
+          "field": "reaction",
+          "change": "added",
+          "visibility": "private"
+        },
+        {
+          "field": "favoriteTrack",
+          "change": "added",
+          "visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000071",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 49,
+      "pickId": "10000000-0000-4000-8000-000000000012",
+      "replacesPickId": null,
+      "sequence": 71,
+      "occurredAt": "2027-12-11T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": "0",
+      "entityType": "artwork",
+      "entityId": "10000000-0000-4000-8000-000000000012",
+      "action": "created",
+      "requestId": "fictional-request-071",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000071",
+      "changes": [
+        {
+          "field": "artwork",
+          "change": "added",
+          "ref": "/api/cover/49"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000072",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "pick",
+      "week": 49,
+      "pickId": "10000000-0000-4000-8000-000000000012",
+      "replacesPickId": null,
+      "sequence": 72,
+      "occurredAt": "2027-12-12T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "1"
+      },
+      "contributorId": "0",
+      "entityType": "interaction",
+      "entityId": "10000000-0000-4000-8000-000000000012:album",
+      "action": "clicked",
+      "requestId": "fictional-request-072",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000072",
+      "changes": [
+        {
+          "field": "link",
+          "change": "clicked",
+          "target": "album",
+          "label": "Album listening link"
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000073",
+      "schemaVersion": 1,
+      "campaign": 9,
+      "scope": "month",
+      "week": null,
+      "pickId": null,
+      "replacesPickId": null,
+      "sequence": 73,
+      "occurredAt": "2027-12-15T09:00:00.000Z",
+      "actor": {
+        "type": "person",
+        "id": "0"
+      },
+      "contributorId": null,
+      "entityType": "theme",
+      "entityId": "2027-01",
+      "action": "removed",
+      "requestId": "fictional-request-073",
+      "requestHash": "0000000000000000000000000000000000000000000000000000000000000073",
+      "changes": [
+        {
+          "field": "theme",
+          "change": "removed",
+          "from": "Signals & Static",
+          "to": null
+        }
+      ]
+    }
+  ],
+  "visibleWeeks": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52
+  ],
+  "participants": {
+    "1": [
+      0,
+      1,
+      2
+    ],
+    "2": [
+      0,
+      1,
+      2
+    ],
+    "3": [
+      0,
+      1,
+      2
+    ],
+    "4": [
+      0,
+      1,
+      2
+    ],
+    "5": [
+      0,
+      1,
+      2
+    ],
+    "6": [
+      0,
+      1,
+      2
+    ],
+    "7": [
+      0,
+      1,
+      2
+    ],
+    "8": [
+      0,
+      1,
+      2
+    ],
+    "9": [
+      0,
+      1,
+      2
+    ],
+    "10": [
+      0,
+      1,
+      2
+    ],
+    "11": [
+      0,
+      1,
+      2
+    ],
+    "12": [
+      0,
+      1,
+      2
+    ],
+    "13": [
+      0,
+      1,
+      2
+    ],
+    "14": [
+      0,
+      1,
+      2
+    ],
+    "15": [
+      0,
+      1,
+      2
+    ],
+    "16": [
+      0,
+      1,
+      2
+    ],
+    "17": [
+      0,
+      1,
+      2
+    ],
+    "18": [
+      0,
+      1,
+      2
+    ],
+    "19": [
+      0,
+      1,
+      2
+    ],
+    "20": [
+      0,
+      1,
+      2
+    ],
+    "21": [
+      0,
+      1,
+      2
+    ],
+    "22": [
+      0,
+      1,
+      2
+    ],
+    "23": [
+      0,
+      1,
+      2
+    ],
+    "24": [
+      0,
+      1,
+      2
+    ],
+    "25": [
+      0,
+      1,
+      2
+    ],
+    "26": [
+      0,
+      1,
+      2
+    ],
+    "27": [
+      0,
+      1,
+      2
+    ],
+    "28": [
+      0,
+      1,
+      2
+    ],
+    "29": [
+      0,
+      1,
+      2
+    ],
+    "30": [
+      0,
+      1,
+      2
+    ],
+    "31": [
+      0,
+      1,
+      2
+    ],
+    "32": [
+      0,
+      1,
+      2
+    ],
+    "33": [
+      0,
+      1,
+      2
+    ],
+    "34": [
+      0,
+      1,
+      2
+    ],
+    "35": [
+      0,
+      1,
+      2
+    ],
+    "36": [
+      0,
+      1,
+      2
+    ],
+    "37": [
+      0,
+      1,
+      2
+    ],
+    "38": [
+      0,
+      1,
+      2
+    ],
+    "39": [
+      0,
+      1,
+      2
+    ],
+    "40": [
+      0,
+      1,
+      2
+    ],
+    "41": [
+      0,
+      1,
+      2
+    ],
+    "42": [
+      0,
+      1,
+      2
+    ],
+    "43": [
+      0,
+      1,
+      2
+    ],
+    "44": [
+      0,
+      1,
+      2
+    ],
+    "45": [
+      0,
+      1,
+      2
+    ],
+    "46": [
+      0,
+      1,
+      2
+    ],
+    "47": [
+      0,
+      1,
+      2
+    ],
+    "48": [
+      0,
+      1,
+      2
+    ],
+    "49": [
+      0,
+      1,
+      2
+    ],
+    "50": [
+      0,
+      1,
+      2
+    ],
+    "51": [
+      0,
+      1,
+      2
+    ],
+    "52": [
+      0,
+      1,
+      2
+    ]
+  },
+  "editableWeeks": [],
+  "me": {
+    "id": "0",
+    "name": "Avery Quill"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "requirement": "WRAP-01",
+  "criterion": "WRAP-01.activity",
+  "revision": "8ecf84937bfd38d6c971a99ad0151f65c0690d87",
+  "procedure": "Compare counts, individual event categories and filters against checked-in fictional input. Inspect the midyear, year-end, restricted and v2 cases.",
+  "environment": "Offline HTML and fictional Archive downloads, Node 26.9.0 and headless Chrome on macOS at 375 and 1280px.",
+  "outcome": "pass",
+  "date": "2026-12-29",
+  "evidence": "The full-year fixture showed 12 picks, 25 reactions, 53 contribution events, 10 edits, three removals and seven clicks. Midyear showed six picks, 12 reactions and 43 events including five clicks. The restricted fixture showed four picks, eight reactions and 26 events with hidden-week coverage. The v2 output showed six picks and unknown earlier activity. In the ledger a reaction with two edits retained one contribution. Glass Orchard appeared in separate weeks 1 and 9. Removed media appeared in activity. The inclusive date boundary put the same click on July 1 in Tokyo and June 30 in UTC. Checked reordered roster attribution, accepted legacy click targets, and verified private text and provider destinations were excluded.",
+  "digest": "92c9c9e6f4f178f19a9d48da6b5d3c8d3ce1a1e4b23595bed68f738b5235bdaf"
+}
