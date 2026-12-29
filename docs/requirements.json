@@ -321,7 +321,7 @@
       "order": 12,
       "dependencies": [],
       "decisions": [],
-      "paths": ["restore.mjs", "schema.sql", "local.mjs", "tests/app.test.mjs", "tests/preview.test.mjs", "tests/export.test.mjs"],
+      "paths": ["restore.mjs", "schema.sql", "local.mjs", "tests/app.test.mjs", "tests/preview.test.mjs", "tests/export.test.mjs", "tests/restore-tools.test.mjs"],
       "implementation": ["restore.mjs", "schema.sql", "local.mjs"],
       "inputs": [],
       "criteria": [
@@ -345,6 +345,15 @@
             {"file": "tests/export.test.mjs", "name": "OPS-02 round-trips Archive JSON for overlapping campaigns with their own artwork and tools"},
             {"file": "tests/app.test.mjs", "name": "OPS-02 restores all v2 tables atomically into an empty database"},
             {"file": "tests/app.test.mjs", "name": "OPS-02 rejects a restore target that already has a campaign tool"}
+          ]
+        },
+        {
+          "key": "OPS-02.restore-tools",
+          "method": "automated",
+          "expect": "An actual Archive export of a fictional EOY campaign restores through the CLI with its wrapped flag available only to that campaign, while older exports without tools restore no flags and Album Club 2027 never receives the EOY setting.",
+          "tests": [
+            {"file": "tests/restore-tools.test.mjs", "name": "OPS-02 exported EOY Wrapped opt-in survives CLI restore without leaking to Album Club 2027"},
+            {"file": "tests/restore-tools.test.mjs", "name": "OPS-02 exports without tools restore with no campaign flags"}
           ]
         }
       ],
