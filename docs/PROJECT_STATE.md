@@ -1,15 +1,27 @@
 # Project State
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29 UTC
 Repository: Album Club
-Branch: codex/archive-tools-restore
-Last known-good base: f204d8e (JOIN-01 merged into current main)
+Branch: codex/album-history-plan
+Last known-good base: a97f592 (archive tools restore)
 
 ## Current Objective
-OPS-02 · Keep the campaign-scoped Wrapped Demo opt-in faithful through Archive
-restore. Preserve `wrapped` only on the restored campaign carrying it, accept
-older version 2 exports without `tools`, and never attach the EOY setting to
-Album Club 2027.
+Queue persistent album history and reuse it for reports. HIST-01 must preserve
+who changed whose data and when through backup and restore. HIST-02 must show
+authorized activity on each album. WRAP-01 must distinguish edits from new
+contributions. See [the design](architecture.md#planned-album-history--hist-01-hist-02-and-wrap-01).
+
+The Worker overwrites records and reactions, preserves the scheduled owner
+on pick edits and deletes media references. Existing timestamps and membership
+history cannot recover earlier revisions. Capture comes first because missed
+changes cannot be reconstructed. No runtime change or historical backfill.
+All history behavior, privacy review and device checks remain outstanding.
+
+Verified with an in-memory Worker fixture. Listener B picked Waves, owner A
+corrected it to Waves II and listener C saved three reaction versions.
+GET /api/club returned only Waves II credited to B and C’s third version.
+The ledger regression failed at 48 rows before adding the two requirements.
+All eight focused evidence and map tests then passed with 50 rows.
 
 ## Archive restore fidelity · OPS-02
 
@@ -34,9 +46,6 @@ Unresolved checks: the complete manual `ARCH-02` launch rehearsal is still
 open and is not claimed by this focused automated regression. No production
 database, deployment, runtime implementation, schema, export handler or UI
 change is involved.
-
-Next action: after this PR merges, Batch 2 can integrate from the verified main
-SHA. The next separately selected launch item remains `LINK-01`.
 
 ## Launch Queue · JOIN-01
 
@@ -634,9 +643,8 @@ two-field album lookup remains outstanding. MusicBrainz can still return
 temporary busy or timeout responses, although three bounded attempts and the
 manual fallback preserve typed fields. Artwork thumbnails require up to one
 fixed Cover Art Archive request per displayed album group, cached in memory.
-No production change, deployment or provider-art commit was made. Later
-batches (`LINK-01`, `JOIN-01`, `MOBILE-01`, `ARCH-02`) are ledger-only until
-separately selected.
+No production change, deployment or provider-art commit was made.
+JOIN-01 is tested. Remaining open launch work requires separate selection.
 
 PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
 priority than the offline recap.
@@ -709,5 +717,5 @@ Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 c
 ## Next Action
 Spencer reviews the merged Batch 1.1 local demo with `node local.mjs`, opens
 http://127.0.0.1:4321/ or /simple, signs in with `A`, and searches from Add
-album using Artist and Album. Stop after Batch 1.1. Select `LINK-01`
-separately before any Batch 2 work.
+album using Artist and Album. Stop after Batch 1.1. HIST-01 requires
+separate selection before implementation.

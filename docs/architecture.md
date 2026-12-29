@@ -199,3 +199,74 @@ POST /api/owner/master requires the owner bearer. Browser-generated master keys 
 ## Phone key handoff
 
 Issued and replacement listener keys use a named copy button. The read-only field stays hidden until clipboard access fails. Master and recovered owner keys retain visible read-only fields and separate copy buttons. Copy runs on user activation and reports success only after a clipboard write or a successful browser copy command. If both fail, the app selects the full key for manual copying. Member sign-in trims surrounding whitespace, disables mobile autocorrection, autocapitalization and spellcheck, and offers clipboard paste with an honest permission fallback. Keys remain in local storage until Exit and are never placed in URLs.
+
+## Planned album history · HIST-01, HIST-02 and WRAP-01
+
+At a97f592, records and reactions store the latest values and UTC update time.
+The selector remains the owner of a pick even when the club owner edits it.
+Artwork is replaced and media references can be deleted. CLUB-02 controls
+which weeks a member may read. None of these records supplies a revision log.
+The Wrapped showcase uses fictional reactions. A fresh export cannot recover
+earlier overwritten values or establish who made those edits.
+
+### Write history once
+
+Keep current tables for fast reads. Add an append-only event table indexed by
+campaign, week and sequence. Give each pick occurrence a stable ID independent
+of title, edition and artist. Keep it through corrections. A replacement gets
+a new ID linked to the prior one. The same album picked twice has two histories.
+Keep week assignments and monthly themes at their natural scope and relate
+them to affected cards, counting each source event once in reports.
+
+Store an event ID, schema version, campaign, scope, pick ID where applicable,
+ordered sequence, server UTC instant, authenticated actor or system, affected
+contributor, entity type and ID, action, request ID and allowlisted field changes.
+Resolve actor and contributor separately from stable identities, even after key
+rotation. For example, show “Sam corrected the title on Lee’s pick” with the
+old and new titles. Preserve existing edit restrictions.
+
+- Cover creation, edits, removals and replacements of picks, notes, links,
+  artwork, media references, reactions and favorite tracks. Include ratings
+  if introduced. No rating is required to participate. Track the successful
+  cover upload separately from the pick save.
+- Commit the authorized mutation and event atomically in D1 and local SQLite.
+  Derive differences from the committed predecessor using a revision guard.
+  Test rollback, competing writers, repeated request IDs and stale retries.
+  Rejected, failed or unchanged writes must never appear as changes.
+- Record explicit album interactions such as opening a listening link as
+  separate events. Label them as clicks, never inferred plays. Deduplicate
+  retries, distinguish intentional repeats and disclose shared activity before
+  collection. Browser delivery can fail. Keep navigation usable and flag
+  incomplete coverage. Exclude page loads, scrolls, drafts, search terms,
+  History reads, credentials and account administration.
+
+### Member view and privacy
+
+Offer a collapsed History section next to the album details in Bar and Simple,
+including earlier weeks. Show newest first, local date and time, actor, action,
+affected author and safe differences. Use a stable sequence cursor, an accessible
+Load older button and retry in place. Keep the normal reaction flow short.
+Check current club, week and attribution permissions on every page and export.
+Clear stale results on club change or access loss. Never expose hidden weeks
+through related events. Use references for images and safe labels for links.
+Show that private text changed or was removed without retaining deleted prose
+in the log. Explain this limit in the UI. Never store raw request bodies.
+
+### Archive and reporting
+
+Version the owner JSON backup to include events, identity mappings and a
+coverage start. Keep personal exports filtered and existing CSV semantics.
+Validate event references, versions, order and uniqueness before restoring
+atomically. Preserve IDs and advance the sequence without replaying writes.
+Accept older v2 snapshots as current state with unknown earlier activity.
+During rollout back up first, migrate additively and mark any rollback gap.
+Before launch, rehearse a full fictional season with edits and retries through
+ARCH-02. Measure storage, write cost and paged reads against the free budget.
+
+Use the same events for monthly and year-end reports. Group by club, pick
+and time range with explicit timezone boundaries. Count distinct contributions,
+edits, removals and link opens separately. Use current records for current
+favorites. Label missing periods and avoid reconstructing unavailable content.
+WRAP-01 should render these counts and trends offline from a permitted export.
+Compute facts and charts deterministically. No model call or external transfer
+of member data is required.

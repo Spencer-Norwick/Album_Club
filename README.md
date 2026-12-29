@@ -10,6 +10,13 @@ Use Node 24.2+ for `node local.mjs`. Visit http://127.0.0.1:4321 for the listeni
 
 Run `node tools/run-tests.mjs` for SQLite, API and headless Chrome browser checks; it runs the full suite, writes ignored test events to `.test-results.jsonl` and feeds `node check.mjs`. The UX-02, ARCH-01, HOME-01 and ART-02 browser checks use an installed Chrome; set `CHROME_PATH` if it is outside the usual macOS or Linux locations. Run `node check.mjs must open` to filter [requirements](docs/requirements.csv). See [architecture and release plan](docs/architecture.md). Edit public/style.css for site-wide styles and icon.mjs for the mark. Run `node icon.mjs` to regenerate PNGs.
 
+## Planned album history
+
+The journal currently shows the latest saved contribution. Membership history
+controls access to past weeks. Earlier revisions are unavailable. The
+[album history plan](docs/architecture.md#planned-album-history--hist-01-hist-02-and-wrap-01)
+covers timestamped actions, a History section on each album and offline reports.
+
 ## Album search and local launch demo
 
 Selectors and owners can search MusicBrainz inside **Add album** in Bar and Simple using the same editable **Artist** and **Album** fields they can save manually. Enter either field alone or both. The app escapes the values and sends a structured query such as `release:"Revolver" AND artist:"The Beatles"`, preventing loose free-text matches and tribute results from outranking the intended album. Results group duplicate editions by album, prioritize exact official albums, show cover thumbnails, year, type and track count, and offer **Other editions** for alternate pressings. The original artwork-bearing edition is preferred. Selecting or changing an edition fills the same editable fields. The app then checks Cover Art Archive for that release, falling back to the fixed release-group front when the edition front is missing. Art is center-cropped and compressed through the existing authenticated 800px JPEG cover path after album metadata saves. Manual entry and file uploads remain available. Search, metadata or artwork failures keep the typed fields and never block saving a manual album. A missing cover does not replace existing artwork and an explicit upload takes precedence.

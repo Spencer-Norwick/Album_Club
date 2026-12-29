@@ -62,7 +62,7 @@ const run = (events, {root=process.cwd(), success=true}={}) => ingest([...events
 test('MAP-02 migrate the ledger and preserve fields, statuses and filters', ()=>{
   const registry = loadRegistry(process.cwd())
   assert.equal(registry.version, 1)
-  assert.equal(registry.items.length, 48)
+  assert.equal(registry.items.length, 50)
   const evidence = validateEvidence({root:process.cwd(), registry})
   const referenced = new Map()
   for (const entry of registry.items) {
@@ -77,6 +77,8 @@ test('MAP-02 migrate the ledger and preserve fields, statuses and filters', ()=>
   assert.equal(render(rows), readFileSync('docs/progress.md', 'utf8'))
   assert.deepEqual(parse(csv), rows)
   assert.deepEqual(rows.filter(row=>matches(row, ['must','review'])).map(row=>row.id), [])
+  assert.deepEqual(rows.filter(row=>matches(row, ['must','open'])).map(row=>row.id),
+    ['HIST-01','LINK-01','HIST-02','MOBILE-01','ARCH-02'])
   assert.deepEqual(rows.filter(row=>matches(row, ['should','open'])).map(row=>row.id), ['WRAP-01'])
   assert.deepEqual(rows.filter(row=>matches(row, ['could','open'])).map(row=>row.id), ['MSG-01','BOOK-01'])
   const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
