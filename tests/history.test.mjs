@@ -1,9 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync, readFileSync, rmSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
+import {fileURLToPath} from 'node:url'
 import {runInNewContext} from 'node:vm'
 import {local} from '../local.mjs'
 import {restore} from '../restore.mjs'
@@ -15,6 +17,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const jpegBlue=readFileSync('docs/art/blue.jpg')
 const jpegClub=readFileSync('public/club.jpg')
 const source=readFileSync('public/app.mjs','utf8').replace(/^import (.*) from .*$/m,'const $1=data')
+const restoreCli=fileURLToPath(new URL('../restore.mjs',import.meta.url))
 
 function api(env){
  const call=async(key,path,{method='GET',body,campaign=1,headers={}}={})=>{
@@ -198,7 +201,7 @@ test('HIST-01 captures ordered album writes with stable actors, contributors and
  assert.equal(assigned.scope,'week')
  assert.equal(assigned.actor.id,'0')
  assert.equal(assigned.contributorId,'1')
- assert.deepEqual(assigned.changes,[{field:'selector',from:'2',to:'1'}])
+ assert.deepEqual(assigned.changes,[{field:'selector',change:'changed',from:'2',to:'1'}])
 
  assert.equal(themed.entityType,'theme')
  assert.equal(themed.scope,'month')
@@ -445,6 +448,121 @@ test('HIST-01 keeps mutations atomic under conflicts, retries and capture failur
  assert.equal(final.events.at(-1).sequence,current.events.length+1)
 })
 
+test('HIST-01 keeps pick heads and request checks transactional across write paths and campaigns',async()=>{
+ const env=local(),{post,put,del,club}=api(env)
+ const run=sql=>env.DB.prepare(sql).bind().run()
+ const counts=()=>env.DB.prepare(`SELECT
+  (SELECT count(*) FROM pick_heads) AS heads,
+  (SELECT count(*) FROM album_events) AS events,
+  (SELECT count(*) FROM history_commits) AS commits,
+  (SELECT revision FROM campaign_revisions WHERE campaign=1) AS revision,
+  (SELECT count(*) FROM artwork) AS artwork,
+  (SELECT count(*) FROM release_details) AS details,
+  (SELECT count(*) FROM media) AS media`).all().results[0]
+ let result=await post('B','pick',{
+  week:2,title:'Paper Moons',artist:'Lantern Trio',link:'https://music.example/signal',
+  note:'Original.',requestId:'pick-base'
+ })
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ await run('DELETE FROM pick_heads WHERE campaign=1 AND week=2')
+ assert.deepEqual({...counts()},{
+  heads:0,events:1,commits:0,revision:1,artwork:0,details:0,media:0
+ })
+ const fail=(entity,action)=>run(`CREATE TRIGGER history_failure BEFORE INSERT ON album_events
+  WHEN NEW.entity_type='${entity}' AND NEW.action='${action}'
+  BEGIN SELECT RAISE(ABORT,'forced history failure'); END`)
+ const failed=async(label,entity,action,attempt)=>{
+  await fail(entity,action)
+  try{
+   const response=await attempt()
+   assert.equal(response.response.status,500,label+' fails closed')
+   assert.equal(response.data.error,'History could not be recorded. No changes were saved.')
+  }finally{
+   await run('DROP TRIGGER history_failure')
+  }
+  assert.equal(counts().heads,0,label+' leaves no eventless pick head')
+  assert.equal(counts().commits,0,label+' leaves no commit marker')
+ }
+ await failed('cover create','artwork','created',()=>put('B','cover/2',jpegBlue,1,{'X-Request-Id':'failed-cover'}))
+ assert.equal(counts().artwork,0)
+ await failed('reaction create','reaction','created',()=>post('B','review',{
+  week:2,reaction:'Should roll back.',track:'1. Rollback track',requestId:'failed-review'
+ }))
+ await failed('interaction click','interaction','clicked',()=>post('B','interaction',{
+  week:2,target:'album',requestId:'failed-click'
+ }))
+ await failed('streaming fill','release','updated',()=>post('B','streaming-link',{
+  week:2,provider:'spotify',url:'https://open.spotify.com/album/AbCdEfGhIjKlMnOpQrStUv',
+  requestId:'failed-streaming'
+ }))
+ assert.equal(counts().details,0)
+ const mediaId='55555555-5555-4555-8555-555555555555'
+ await failed('media add','media','created',()=>post('A','media',{
+  id:mediaId,week:2,caption:'Fictional caption',credit:'Fictional credit',requestId:'failed-media-add'
+ }))
+ assert.equal(counts().media,0)
+ await failed('pick correction','pick','updated',()=>post('A','pick',{
+  week:2,title:'Corrected title',artist:'Lantern Trio',link:'https://music.example/signal',
+  note:'Original.',requestId:'failed-pick-update'
+ }))
+ assert.equal((await club('A')).picks[0].title,'Paper Moons')
+ await env.DB.prepare('INSERT INTO media(campaign,id,week,caption,credit) VALUES(?,?,?,?,?)')
+  .bind(1,'66666666-6666-4666-8666-666666666666',2,'Fictional caption','Fictional credit').run()
+ await run('DELETE FROM pick_heads WHERE campaign=1 AND week=2')
+ await failed('media remove','media','removed',()=>del(
+  'A','media/66666666-6666-4666-8666-666666666666',1,{'X-Request-Id':'failed-media-remove'}
+ ))
+ assert.equal(counts().media,1)
+ assert.equal(counts().events,1)
+ assert.equal(counts().revision,1)
+
+ result=await post('B','review',{
+  week:2,reaction:'Saved once.',track:'1. Saved track',requestId:'saved-review'
+ })
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ const afterSave=await club('A')
+ const head=afterSave.pickIds.find(item=>item.week===2)
+ assert.ok(head)
+ assert.equal(afterSave.events.at(-1).pickId,head.id)
+ assert.equal(counts().heads,1)
+ assert.equal(counts().commits,0,'successful commit checks do not accumulate')
+
+ const second=await post('A','campaigns',{
+  name:'Second Fictional Club',start:'2027-01-04',weeks:8,members:[1,2]
+ })
+ assert.equal(second.response.status,200)
+ const otherId=second.data.id
+ result=await post('A','pick',{
+  week:1,title:'Other Club Record',artist:'Elsewhere',note:'Other private note',requestId:'pick-base'
+ },otherId)
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ const otherClub=await club('A',otherId)
+ assert.equal(otherClub.events.length,1)
+ assert.equal(otherClub.events[0].requestId,'pick-base')
+ assert.equal(otherClub.events[0].campaign,otherId)
+ assert.equal((await club('A')).events.length,2)
+ assert.equal(counts().commits,0,'campaign request checks clean up after success')
+
+ const raceEnv=local(),raceApi=api(raceEnv)
+ const originalBatch=raceEnv.DB.batch
+ let waiting=0,releaseGate
+ const gate=new Promise(resolve=>{releaseGate=resolve})
+ raceEnv.DB.batch=statements=>{
+  waiting++
+  if(waiting===2)releaseGate()
+  return gate.then(()=>originalBatch(statements))
+ }
+ const raced=await Promise.all([
+  raceApi.post('A','theme',{week:1,theme:'Race afternoon',requestId:'same-race'},1),
+  raceApi.post('A','theme',{week:1,theme:'Race midnight',requestId:'same-race'},1)
+ ])
+ assert.deepEqual(raced.map(item=>item.response.status).toSorted(),[200,409],
+  'a losing replay with different input cannot pass the hash-matching commit check')
+ const raceClub=await raceApi.club('A')
+ assert.equal(raceClub.events.length,1)
+ assert.equal(raceEnv.DB.prepare('SELECT count(*) AS n FROM history_commits').all().results[0].n,0)
+})
+
 test('HIST-01 filters, archives and restores history while marking legacy activity unknown',async t=>{
  const env=local(),{post,club}=api(env)
  const releaseId='33333333-3333-4333-8333-333333333333'
@@ -460,6 +578,7 @@ test('HIST-01 filters, archives and restores history while marking legacy activi
  }
  assert.equal((await post('A','theme',{week:1,theme:'January theme',requestId:'theme-jan'})).response.status,200)
  assert.equal((await post('A','theme',{week:6,theme:'February theme',requestId:'theme-feb'})).response.status,200)
+ assert.equal((await post('A','assign',{week:2,member:0,requestId:'assign-visible'})).response.status,200)
  const second=await post('A','campaigns',{
   name:'Overlapping Fictional Club',start:'2027-01-04',weeks:8,members:[1,2]
  })
@@ -542,12 +661,20 @@ test('HIST-01 filters, archives and restores history while marking legacy activi
 
  const invalidCases=[
   {label:'unknown actor',edit:value=>{value.events[0].actor.id='999'},pattern:/actor|identity/i},
+  {label:'misaligned identities',edit:value=>{value.identities=value.identities.toReversed()},pattern:/identity/i},
   {label:'duplicate event id',edit:value=>{value.events[1].id=value.events[0].id},pattern:/event ID|unique/i},
   {label:'duplicate sequence',edit:value=>{value.events[1].sequence=value.events[0].sequence},pattern:/sequence/i},
   {label:'out of order sequence',edit:value=>{value.events.reverse()},pattern:/sequence|order/i},
+  {label:'revision mismatch',edit:value=>{value.revision-=1},pattern:/revision/i},
   {label:'unknown pick reference',edit:value=>{value.events[0].pickId='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'},pattern:/pick/i},
+  {label:'cross-week pick reference',edit:value=>{value.events[0].pickId=value.pickIds.find(item=>item.week===6).id},pattern:/pick.*week|week.*pick/i},
   {label:'invalid week',edit:value=>{value.events[0].week=99},pattern:/week/i},
-  {label:'private prose in change',edit:value=>{value.events[0].changes.push({field:'note',from:'Secret prose',to:'More secret prose'})},pattern:/private|change/i}
+  {label:'private prose in change',edit:value=>{value.events[0].changes.push({field:'note',from:'Secret prose',to:'More secret prose'})},pattern:/private|change/i},
+  {label:'private prose in label',edit:value=>{value.events[0].changes.push({field:'note',change:'changed',visibility:'private',label:'Secret prose'})},pattern:/private|change/i},
+  {label:'selector range missing',edit:value=>{delete value.events.find(event=>event.entityType==='assignment').changes[0].to},pattern:/selector|change/i},
+  {label:'unknown selector identity',edit:value=>{value.events.find(event=>event.entityType==='assignment').changes[0].to='999'},pattern:/selector identity/i},
+  {label:'campaign ID mismatch',edit:value=>{value.events[1].campaign=value.id+1},pattern:/campaign/i},
+  {label:'duplicate request ID',edit:value=>{value.events[1].requestId=value.events[0].requestId},pattern:/request ID/i}
  ]
  for(const item of invalidCases){
   const broken=structuredClone(snapshot)
@@ -558,6 +685,18 @@ test('HIST-01 filters, archives and restores history while marking legacy activi
    assert.equal(target.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name='campaigns'").get().n,0,item.label+' remains empty')
   }finally{target.close()}
  }
+ const historicalShape=structuredClone(snapshot)
+ for(const event of historicalShape.events){
+  if(event.entityType==='assignment')delete event.changes[0].change
+ }
+ const historicalDb=new DatabaseSync(':memory:')
+ t.after(()=>historicalDb.close())
+ restore(historicalDb,historicalShape)
+ assert.deepEqual(
+  JSON.parse(historicalDb.prepare("SELECT changes FROM album_events WHERE entity_type='assignment'").get().changes),
+  [{field:'selector',from:'1',to:'0'}],
+  'known assignment events without a change discriminator restore unchanged'
+ )
 
  const legacy=structuredClone(snapshot)
  legacy.version=2
@@ -579,7 +718,7 @@ test('HIST-01 filters, archives and restores history while marking legacy activi
 
  const legacyEnv=local(legacyTarget)
  const legacyApi=api(legacyEnv)
- result=await legacyApi.post('A','assign',{week:2,member:0,requestId:'legacy-append'})
+ result=await legacyApi.post('A','assign',{week:3,member:2,requestId:'legacy-append'})
  assert.equal(result.response.status,200,JSON.stringify(result.data))
  const appended=await legacyApi.club('A')
  assert.equal(appended.events.length,1)
@@ -600,6 +739,409 @@ test('HIST-01 filters, archives and restores history while marking legacy activi
  assert.equal(continued.events.length,snapshot.events.length+1)
  assert.equal(continued.events.at(-1).sequence,snapshot.events.length+1)
  assert.deepEqual(continued.events.slice(0,-1).map(event=>event.id),snapshot.events.map(event=>event.id))
+})
+
+test('HIST-01 remaps reordered club identities in selector changes and reaction references',async t=>{
+ const env=local(),{post,club}=api(env)
+ let result=await post('A','campaigns',{
+  name:'Reordered Fictional Club',start:'2027-01-04',weeks:8,members:[2,1]
+ })
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ const campaign=result.data.id
+ result=await post('A','pick',{
+  week:1,title:'Reordered Signal',artist:'Index Four',link:'https://music.example/reordered',
+  note:'Original.',requestId:'reordered-pick'
+ },campaign)
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ result=await post('A','assign',{week:1,member:2,requestId:'reordered-assign'},campaign)
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ result=await post('C','review',{
+  week:1,reaction:'Private reordered reaction.',track:'1. Reordered track',requestId:'reordered-review'
+ },campaign)
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ const exported=await exportArchive(env,'A','https://example.org/?club='+campaign)
+ const snapshot=JSON.parse(exported.text)
+ assert.deepEqual(snapshot.identities.map(identity=>[identity.id,identity.name]),[
+  ['0','Listener A'],['2','Listener C'],['1','Listener B']
+ ])
+ const originalPick=snapshot.pickIds.find(item=>item.week===1).id
+ const originalAssignment=snapshot.events.find(event=>event.entityType==='assignment')
+ assert.deepEqual(originalAssignment.changes,[{field:'selector',change:'changed',from:'0',to:'1'}])
+ const originalReaction=snapshot.events.find(event=>event.entityType==='reaction')
+ assert.equal(originalReaction.actor.id,'2')
+ assert.equal(originalReaction.entityId,originalPick+':2')
+
+ const folder=mkdtempSync(join(tmpdir(),'hist-reordered-'))
+ t.after(()=>rmSync(folder,{recursive:true,force:true}))
+ const target=join(folder,'restored.sqlite')
+ const db=new DatabaseSync(target)
+ restore(db,snapshot)
+ const roster=JSON.parse(db.prepare('SELECT roster FROM campaigns WHERE id=?').get(campaign).roster)
+ const assignment=JSON.parse(db.prepare("SELECT changes FROM album_events WHERE entity_type='assignment'").get().changes)[0]
+ const reaction=db.prepare("SELECT actor_id,contributor_id,entity_id FROM album_events WHERE entity_type='reaction'").get()
+ db.close()
+ assert.deepEqual(roster.map(entry=>entry.id),[0,roster[1].id,roster[2].id])
+ assert.equal(assignment.from,'0')
+ assert.equal(assignment.to,String(roster[2].id),'raw member 1 maps to restored slot 2')
+ assert.equal(reaction.actor_id,String(roster[1].id),'raw member 2 maps to restored slot 1')
+ assert.equal(reaction.contributor_id,String(roster[1].id))
+ assert.equal(reaction.entity_id,originalPick+':'+roster[1].id,'reaction suffix follows the mapped actor')
+
+ const restored=api(local(target))
+ const view=await restored.club('A',campaign)
+ const names=new Map(view.identities.map(identity=>[identity.id,identity.name]))
+ assert.equal(names.get(assignment.from),'Listener A')
+ assert.equal(names.get(assignment.to),'Listener B')
+ assert.equal(names.get(reaction.actor_id),'Listener C')
+})
+
+test('HIST-01 legacy imports run once and cannot resurrect cleared campaign themes',()=>{
+ const schema=readFileSync('schema.sql','utf8')
+ const legacyDb=new DatabaseSync(':memory:')
+ legacyDb.exec(`
+  CREATE TABLE picks(week INTEGER PRIMARY KEY,title TEXT NOT NULL,artist TEXT NOT NULL,link TEXT NOT NULL,note TEXT NOT NULL,owner INTEGER NOT NULL,updated TEXT NOT NULL);
+  CREATE TABLE reviews(week INTEGER,member INTEGER NOT NULL,reaction TEXT NOT NULL,track TEXT NOT NULL,updated TEXT NOT NULL,PRIMARY KEY(week,member));
+  CREATE TABLE assignments(week INTEGER PRIMARY KEY,member INTEGER NOT NULL);
+  CREATE TABLE themes(month TEXT PRIMARY KEY,theme TEXT NOT NULL);
+  CREATE TABLE covers(week INTEGER PRIMARY KEY,jpeg BLOB NOT NULL);
+  INSERT INTO picks VALUES(1,'Legacy Paper Moons','Lantern Trio','','','1','2027-01-04T00:00:00.000Z');
+  INSERT INTO themes VALUES('2027-01','Legacy January');
+  INSERT INTO assignments VALUES(1,1);
+ `)
+ legacyDb.exec(schema)
+ assert.equal(legacyDb.prepare('SELECT count(*) AS n FROM records WHERE campaign=1').get().n,1)
+ assert.equal(legacyDb.prepare("SELECT theme FROM monthly WHERE campaign=1 AND month='2027-01'").get().theme,'Legacy January')
+ legacyDb.prepare("DELETE FROM monthly WHERE campaign=1 AND month='2027-01'").run()
+ legacyDb.exec(schema)
+ assert.equal(legacyDb.prepare("SELECT 1 FROM monthly WHERE campaign=1 AND month='2027-01'").get(),undefined)
+ assert.equal(legacyDb.prepare("SELECT theme FROM themes WHERE month='2027-01'").get().theme,'Legacy January')
+ legacyDb.close()
+
+ const restoredDb=new DatabaseSync(':memory:')
+ restore(restoredDb,{
+  version:2,members:['Listener A','Listener B','Listener C'],
+  picks:[{week:1,title:'Restored Paper Moons',artist:'Lantern Trio',link:'',note:'',owner:1,updated:'2027-01-04T00:00:00.000Z'}],
+  reviews:[],assignments:[],themes:[{month:'2027-01',theme:'Restored January'}],covers:[],artwork:{}
+ })
+ restoredDb.prepare("DELETE FROM monthly WHERE campaign=1 AND month='2027-01'").run()
+ restoredDb.exec(schema)
+ assert.equal(restoredDb.prepare("SELECT 1 FROM monthly WHERE campaign=1 AND month='2027-01'").get(),undefined)
+ assert.equal(restoredDb.prepare("SELECT theme FROM themes WHERE month='2027-01'").get().theme,'Restored January')
+ restoredDb.close()
+})
+
+test('HIST-01 round-trips the audited 52-week owner archive and preserves history, permissions and legacy continuation',async t=>{
+ const env=local(),{post,put,del,club}=api(env)
+ const releaseId=week=>'00000000-0000-4000-8000-'+String(week).padStart(12,'0')
+ const mediaId=index=>'10000000-0000-4000-8000-'+String(index).padStart(12,'0')
+ const titles=['Glass Harbor','Midnight Cartography','Static Orchard','Copper Meridian','Velvet Relay','North of Signal','Paper Constellations','Amber Transit']
+ const artists=['The Quiet Index','Marlowe Circuit','Ivy Telegraph','Northbound Choir','Tessellate','Harbor Lights','June Assembly','Lumen Field']
+ env.ALBUM_CATALOG={
+  async release(id){
+   const week=Number(id.slice(-12))
+   return {
+    id,title:titles[week%titles.length],artist:artists[week%artists.length],status:'ready',
+    tracks:Array.from({length:8+(week%7)},(_,index)=>({
+     discNumber:1,position:index+1,number:String(index+1),
+     title:'Movement '+(index+1)+' for '+titles[week%titles.length],
+     recordingId:'20000000-0000-4000-8000-'+String(week*100+index).padStart(12,'0'),
+     lengthMs:185000+index*13000
+    })),
+    streaming:{
+     spotify:'https://open.spotify.com/album/'+('AlbumId'+String(week).padStart(9,'0')),
+     appleMusic:''
+    }
+   }
+  }
+ }
+ const memberKeys=['A','B','C']
+ let requestNumber=0
+ const nextId=label=>label+'-'+String(++requestNumber).padStart(4,'0')
+ const expectOk=async(label,promise)=>{
+  const result=await promise
+  assert.equal(result.response.status,200,label+' '+JSON.stringify(result.data))
+  return result
+ }
+ const manualWeeks=[2,6,10,14,18,22,26,30,34,38,42,46]
+ const correctionWeeks=[2,7,12,17,22,27,32,37,42,47]
+ const replacementWeeks=[10,20,30]
+ const coverReplaceWeeks=[5,15,25,35,43]
+ const editWeeks=[4,8,12,16,20,24,28,32,36,40,44,48]
+ const mediaWeeks=Array.from({length:20},(_,index)=>1+index*2)
+ const removeMediaIndexes=new Set([0,2,4,6,8,10,12,14])
+ const themeWeeks=[]
+ for(let week=1;week<=52;week++){
+  const month=data.date(week,{start:'2027-01-04'}).slice(0,7)
+  if(!themeWeeks.some(other=>data.date(other,{start:'2027-01-04'}).slice(0,7)===month))themeWeeks.push(week)
+ }
+ const themeEdits=new Set([1,4,7,10])
+ const clicks=new Map()
+ const addClick=(week,member,target,label)=>{
+  if(!clicks.has(week))clicks.set(week,[])
+  clicks.get(week).push({member,target,label})
+ }
+ for(let index=0;index<120;index++)addClick((index%52)+1,index%3,'album','click-album')
+ for(let index=0;index<40;index++)addClick(index+1,index%3,'spotify','click-spotify')
+ for(let index=0;index<20;index++)addClick(manualWeeks[index%manualWeeks.length],(index+1)%3,'appleMusic','click-apple')
+ const reactions=new Map()
+ let clickNumber=0
+ for(let week=1;week<=52;week++){
+  const selector=(week-1)%3
+  const title=titles[week%titles.length],artist=artists[week%artists.length]
+  const link='https://listen.example/albums/'+week+'?session=privateToken'+week
+  const note='Private selector note for week '+week+': chosen after a late-night walk and kept here only as fictional rehearsal text.'
+  await expectOk('pick '+week,post(memberKeys[selector],'pick',{
+   week,title,artist,link,note,releaseId:releaseId(week),requestId:nextId('pick')
+  }))
+  if(correctionWeeks.includes(week))await expectOk('correction '+week,post('A','pick',{
+   week,title:title+' (Owner corrected)',artist,link,note:note+' Owner correction applied.',
+   requestId:nextId('pick-correct')
+  }))
+  if(replacementWeeks.includes(week))await expectOk('replacement '+week,post(memberKeys[selector],'pick',{
+   week,title:title+' (Replacement edition)',artist,link,note,releaseId:releaseId(week),
+   replace:true,requestId:nextId('pick-replace')
+  }))
+  if(week<=44)await expectOk('cover '+week,put(memberKeys[selector],'cover/'+week,
+   week%2?jpegBlue:jpegClub,1,{'X-Request-Id':nextId('cover-create')}))
+  const reviewers=week<=40?[0,1,2]:[0,1]
+  for(const member of reviewers){
+   const payload={
+    week,
+    reaction:'Fictional private reaction for week '+week+', member '+member+': the second half changed how I heard the record.',
+    track:(1+(member%2))+'. '+(member%2?'Second':'Opening')+' movement for week '+week,
+    requestId:nextId('review-create')
+   }
+   await expectOk('review '+week+' '+member,post(memberKeys[member],'review',payload))
+   reactions.set(week+':'+member,{key:memberKeys[member],payload})
+  }
+  if(manualWeeks.includes(week))await expectOk('streaming '+week,post(memberKeys[[0,1,2][week%3]],'streaming-link',{
+   week,provider:'appleMusic',
+   url:'https://music.apple.com/us/album/fictional-album-'+week+'/'+(5000+week),
+   requestId:nextId('streaming')
+  }))
+  if(editWeeks.includes(week)){
+   for(const member of [0,1,2])await expectOk('review edit '+week+' '+member,post(memberKeys[member],'review',{
+    week,
+    reaction:'Fictional private reaction for week '+week+', member '+member+' after relistening: the second half changed how I heard the record.',
+    track:'2. Revised favorite movement for week '+week,
+    requestId:nextId('review-edit')
+   }))
+  }
+  for(const click of clicks.get(week)??[]){
+   const requestId=nextId(click.label),payload={week,target:click.target,requestId}
+   await expectOk('click '+week,post(memberKeys[click.member],'interaction',payload))
+   if(clickNumber%30===0){
+    const retry=await expectOk('click retry '+week,post(memberKeys[click.member],'interaction',payload))
+    assert.equal(retry.data.idempotent,true)
+   }
+   clickNumber++
+  }
+ }
+ for(const week of coverReplaceWeeks)await expectOk('cover replace '+week,put('A','cover/'+week,
+  week%2?jpegClub:jpegBlue,1,{'X-Request-Id':nextId('cover-replace')}))
+ for(let index=0;index<mediaWeeks.length;index++)await expectOk('media add '+index,post('A','media',{
+  id:mediaId(index+1),week:mediaWeeks[index],
+  caption:'Private fictional photo caption '+(index+1)+' for week '+mediaWeeks[index]+'.',
+  credit:'Private fictional photo credit '+(index+1)+'.',
+  requestId:nextId('media-add')
+ }))
+ for(const index of removeMediaIndexes)await expectOk('media remove '+index,del(
+  'A','media/'+mediaId(index+1),1,{'X-Request-Id':nextId('media-remove')}
+ ))
+ for(let index=0;index<themeWeeks.length;index++){
+  await expectOk('theme '+index,post('A','theme',{
+   week:themeWeeks[index],theme:'Monthly theme '+(index+1),requestId:nextId('theme-create')
+  }))
+  if(themeEdits.has(index))await expectOk('theme edit '+index,post('A','theme',{
+   week:themeWeeks[index],theme:'Monthly theme '+(index+1)+' revised',requestId:nextId('theme-edit')
+  }))
+ }
+ for(const week of correctionWeeks)await expectOk('assignment '+week,post('A','assign',{
+  week,member:((week-1)%3+1)%3,requestId:nextId('assign')
+ }))
+ const reviewRetry=await expectOk('review retry',post(reactions.get('1:1').key,'review',reactions.get('1:1').payload))
+ assert.equal(reviewRetry.data.idempotent,true)
+ const unchangedTheme=await expectOk('theme unchanged',post('A','theme',{
+  week:themeWeeks[11],theme:'Monthly theme 12',requestId:nextId('theme-unchanged')
+ }))
+ assert.equal(unchangedTheme.data.unchanged,true)
+ for(const [label,key,path,body,campaign] of [
+  ['denied-pick','B','pick',{week:52,title:'Forbidden',artist:'Nobody',link:'',note:'',requestId:nextId('denied')}],
+  ['denied-theme','B','theme',{week:52,theme:'Forbidden',requestId:nextId('denied')},1],
+  ['denied-media','B','media',{week:52,caption:'Forbidden',credit:'Forbidden',requestId:nextId('denied')}]
+ ]){
+  const denied=await post(key,path,body,campaign??1)
+  assert.equal(denied.response.status,403,label)
+ }
+
+ const sourceClub=await club('A')
+ const sourceHistory=await api(env).call('A','history?week=2&limit=25')
+ assert.equal(sourceHistory.response.status,200)
+ const actionCounts=Object.fromEntries(sourceClub.events
+  .reduce((counts,event)=>{
+   const key=event.entityType+'.'+event.action
+   counts.set(key,(counts.get(key)??0)+1)
+   return counts
+  },new Map()))
+ assert.deepEqual(actionCounts,{
+  'pick.created':52,'pick.updated':10,'pick.replaced':3,
+  'artwork.created':44,'artwork.replaced':5,
+  'reaction.created':146,'reaction.updated':34,
+  'release.updated':12,'interaction.clicked':180,
+  'media.created':20,'media.removed':8,
+  'theme.created':12,'theme.updated':4,'assignment.updated':10
+ })
+ assert.equal(sourceClub.events.length,540)
+ assert.equal(sourceClub.revision,360)
+ assert.equal(sourceClub.pickIds.length,52)
+ assert.equal(sourceClub.identities.length,3)
+ assert.deepEqual(changesFor(sourceClub.events.find(event=>event.entityType==='assignment'),'selector'),[
+  {field:'selector',change:'changed',from:'1',to:'2'}
+ ])
+ assert.deepEqual(changesFor(sourceClub.events.find(event=>event.entityType==='interaction'),'link'),[
+  {field:'link',change:'clicked',target:'album',label:'Album listening link'}
+ ])
+
+ const ownerExport=await exportArchive(env,'A','https://example.org/?club=1')
+ assert.equal(ownerExport.ext,'json')
+ const snapshot=JSON.parse(ownerExport.text)
+ assert.equal(snapshot.version,3)
+ assert.equal(snapshot.events.length,540)
+ assert.equal(snapshot.revision,360)
+ assert.equal(snapshot.covers.length,44)
+ const folder=mkdtempSync(join(tmpdir(),'hist-audit-'))
+ t.after(()=>rmSync(folder,{recursive:true,force:true}))
+ const snapshotPath=join(folder,'owner-v3.json')
+ const restoredPath=join(folder,'restored.sqlite')
+ writeFileSync(snapshotPath,ownerExport.text)
+ execFileSync(process.execPath,[restoreCli,snapshotPath,restoredPath],{encoding:'utf8'})
+ const restoredRead=new DatabaseSync(restoredPath)
+ const restoredRows=restoredRead.prepare('SELECT * FROM album_events ORDER BY sequence').all().map(row=>({...row}))
+ restoredRead.close()
+ const sourceRows=env.DB.prepare('SELECT * FROM album_events ORDER BY sequence').all().results.map(row=>({...row}))
+ assert.deepEqual(restoredRows,sourceRows,'unmodified owner export restores every event field and change')
+ const restoredDb=new DatabaseSync(restoredPath)
+ assert.equal(restoredDb.prepare('SELECT count(*) AS n FROM history_commits').get().n,0)
+ restoredDb.close()
+ const restoredEnv=local(restoredPath),restored=api(restoredEnv)
+ const restoredClub=await restored.club('A')
+ assert.deepEqual(restoredClub,sourceClub,'restored Worker view matches the source club')
+ assert.equal(data.csv(restoredClub),data.csv(sourceClub),'CSV matches after restore')
+ const restoredHistory=await restored.call('A','history?week=2&limit=25')
+ assert.equal(restoredHistory.response.status,200)
+ assert.deepEqual(restoredHistory.data,sourceHistory.data,'paged History matches after restore')
+
+ const historical=structuredClone(snapshot)
+ for(const event of historical.events){
+  if(event.entityType==='assignment')delete event.changes[0].change
+ }
+ delete historical.events.find(event=>event.entityType==='interaction').changes[0].change
+ const historicalDb=new DatabaseSync(':memory:')
+ t.after(()=>historicalDb.close())
+ restore(historicalDb,historical)
+ assert.equal(historicalDb.prepare('SELECT count(*) AS n FROM album_events').get().n,540)
+ assert.deepEqual(
+  JSON.parse(historicalDb.prepare("SELECT changes FROM album_events WHERE entity_type='assignment' LIMIT 1").get().changes),
+  [{field:'selector',from:'1',to:'2'}],
+  'pre-fix assignment snapshots restore their original changes'
+ )
+ assert.deepEqual(
+  JSON.parse(historicalDb.prepare("SELECT changes FROM album_events WHERE entity_type='interaction' LIMIT 1").get().changes),
+  [{field:'link',target:'album',label:'Album listening link'}],
+  'known legacy click snapshots without a change discriminator restore unchanged'
+ )
+
+ const rejects=(label,edit,pattern)=>{
+  const broken=structuredClone(snapshot)
+  edit(broken)
+  const target=new DatabaseSync(':memory:')
+  try{
+   assert.throws(()=>restore(target,broken),pattern,label)
+   assert.equal(target.prepare("SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name='campaigns'").get().n,0,label+' remains empty')
+  }finally{target.close()}
+ }
+ const clickEvent=broken=>broken.events.find(event=>event.entityType==='interaction')
+ rejects('invalid click target',broken=>{clickEvent(broken).changes[0].target='youtube'},/click|target|history/i)
+ rejects('click target missing',broken=>{delete clickEvent(broken).changes[0].target},/click|target|history/i)
+ rejects('click with unrelated range',broken=>{clickEvent(broken).changes[0].from='old'},/click|history|change/i)
+ rejects('reaction missing pick ID',broken=>{broken.events.find(event=>event.entityType==='reaction').pickId=null},/pick/i)
+ rejects('reaction entity identity mismatch',broken=>{broken.events.find(event=>event.entityType==='reaction').entityId+=':999'},/reaction identity/i)
+ rejects('selector member outside identities',broken=>{broken.events.find(event=>event.entityType==='assignment').changes[0].to='999'},/selector identity/i)
+ rejects('revision zero',broken=>{broken.revision=0},/revision/i)
+ rejects('revision short by one',broken=>{broken.revision-=1},/revision/i)
+ rejects('misordered identities',broken=>{[broken.identities[1],broken.identities[2]]=[broken.identities[2],broken.identities[1]]},/identity/i)
+ rejects('week two event uses week one pick',broken=>{
+  broken.events.find(event=>event.week===2&&event.entityType==='reaction').pickId=broken.pickIds.find(item=>item.week===1).id
+ },/pick.*week|week.*pick/i)
+ rejects('week ten replacement uses week twenty pick',broken=>{
+  broken.events.find(event=>event.action==='replaced').replacesPickId=broken.pickIds.find(item=>item.week===20).id
+ },/pick.*week|week.*pick/i)
+
+ assert.equal((await post('A','membership',{
+  listener:1,week:13,action:'remove',history:'joined',requestId:'audit-restrict'
+ })).response.status,200)
+ const limited=await club('B')
+ assert.deepEqual(limited.visibleWeeks,Array.from({length:13},(_,index)=>index+1))
+ assert.equal(limited.events.length,158)
+ assert.ok(limited.events.every(event=>event.scope==='month'||Number.isInteger(event.week)&&event.week<=13))
+ assert.ok(limited.picks.every(pick=>pick.week<=13))
+ assert.doesNotMatch(JSON.stringify(limited),/for week 40:|privateToken40/)
+ const memberExport=await exportArchive(env,'B','https://example.org/?club=1')
+ const memberSnapshot=JSON.parse(memberExport.text)
+ assert.equal(memberSnapshot.events.length,158)
+ assert.equal(memberSnapshot.policies,undefined)
+ const memberTarget=new DatabaseSync(':memory:')
+ try{
+  assert.throws(()=>restore(memberTarget,memberSnapshot),/owner export/)
+ }finally{
+  memberTarget.close()
+ }
+
+ assert.equal((await restored.call('B','club')).response.status,401,'restore retires original member keys')
+ const keys=(await restored.call('A','keys')).data
+ const memberOne=keys.listeners.find(person=>person.id===1)
+ assert.equal(memberOne.status,'revoked')
+ const reissued=await restored.post('A','keys/change',{id:1,version:memberOne.version,action:'reissue'})
+ assert.equal(reissued.response.status,200,JSON.stringify(reissued.data))
+ assert.equal((await restored.club(reissued.data.key)).visibleWeeks.length,52)
+ const append=await restored.post(reissued.data.key,'review',{
+  week:1,reaction:'Post-restore private reaction by reissued member one.',
+  track:'1. Post-restore favorite',requestId:'post-restore-append'
+ })
+ assert.equal(append.response.status,200,JSON.stringify(append.data))
+ const continued=await restored.club('A')
+ assert.equal(continued.events.length,541)
+ assert.equal(continued.revision,361)
+ assert.equal(continued.events.at(-1).sequence,541)
+ assert.equal(continued.events.at(-1).actor.id,'1')
+ assert.equal(continued.events.at(-1).contributorId,'1')
+ assert.deepEqual(continued.events.slice(0,540),sourceClub.events)
+ const afterAppend=new DatabaseSync(restoredPath)
+ assert.equal(afterAppend.prepare('SELECT count(*) AS n FROM history_commits').get().n,0)
+ afterAppend.close()
+
+ const legacy=structuredClone(snapshot)
+ legacy.version=2
+ for(const key of ['events','identities','pickIds','historyCoverage','revision'])delete legacy[key]
+ const legacyPath=join(folder,'legacy.json'),legacyDbPath=join(folder,'legacy.sqlite')
+ writeFileSync(legacyPath,JSON.stringify(legacy,null,2))
+ execFileSync(process.execPath,[restoreCli,legacyPath,legacyDbPath],{encoding:'utf8'})
+ const legacyApi=api(local(legacyDbPath))
+ const legacyBefore=await legacyApi.club('A')
+ assert.equal(legacyBefore.events.length,0)
+ assert.equal(legacyBefore.revision,0)
+ assert.deepEqual(legacyBefore.pickIds,[])
+ assert.deepEqual(legacyBefore.historyCoverage,{coverageStart:null,unknownBefore:true})
+ assert.equal(data.csv(legacyBefore),data.csv(sourceClub))
+ assert.equal((await legacyApi.post('A','theme',{
+  week:1,theme:'Post-legacy first recorded theme',requestId:'legacy-append'
+ })).response.status,200)
+ const legacyAfter=await legacyApi.club('A')
+ assert.equal(legacyAfter.events.length,1)
+ assert.equal(legacyAfter.events[0].sequence,1)
+ assert.equal(legacyAfter.revision,1)
+ assert.equal(legacyAfter.historyCoverage.unknownBefore,true)
+ assert.match(legacyAfter.historyCoverage.coverageStart,/^\d{4}-\d\d-\d\dT/)
 })
 
 test('HIST-01 records explicit link clicks without blocking navigation or passive collection',async()=>{

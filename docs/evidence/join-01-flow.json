@@ -1,7 +1,7 @@
 {
   "requirement": "JOIN-01",
   "criterion": "JOIN-01.flow",
-  "revision": "5833da4596c089f3888465df4deaff3e3674db4b",
+  "revision": "6beecde831427845f2b6a57c2aaa9eadc42bc6e7",
   "procedure": "Run a fictional owner and member onboarding session at both widths through issue, sign-in, return, suspend/resume, reissue, owner recovery and club joining. Verify each person keeps one stable identity and capture the result.",
   "environment": "Headless Google Chrome on macOS at 375x812 and 1280x800 CSS px with fictional in-memory Album Club data on isolated ephemeral loopback ports. Agent visual review of fresh screenshots, not physical iPhone Safari or an independent human trial.",
   "outcome": "pass",
@@ -9,5 +9,6 @@
   "evidence": "Reviewed fresh 375 and 1280 px captures after LINK-01 integration of the issued-key slip, duplicate-name warning, namesake confirmation, two same-name Key Cabinet cards, suspended/revoked/reissued cards, and the returning member home. Issue key explained that a new listener starts outside every club. Typing an existing name pointed to Key Cabinet Reissue and disabled Issue key until the namesake box was explicitly checked. The confirmed namesake appeared as a separate listener with no copied clubs, then joined through Members and returned after reload with the same name. Suspend returned 401 and Resume restored the identical club view. Revoke returned 401 and offered Reissue, which retired the old key while the replacement retained the same listener ID, club membership and history. A fresh AUTH-04 pass at both widths exercised the issue slip, sign-in, return, cabinet reissue and owner master-key recovery. The new streaming and favorite controls did not change identity, key or membership permissions. All checks used fictional data.",
   "hist01Review": "2026-12-29: Reviewed fresh 375 and 1280 px duplicate-name warning, namesake confirmation, issued/replacement key slips, namesake cabinet cards and returning member home captures. All dialogs, cards and returning Simple/Bar views fit without overlap or changed identity presentation. Headless Chrome with fictional data only; no physical device or independent human trial.",
   "hist02Review": "2026-12-29: Reran the JOIN-01 onboarding, sign-in, return, suspend/resume, reissue and owner recovery browser flow at 375 and 1280 px after HIST-02. History affects only album cards and starts collapsed, leaving management dialogs, key slips, cabinet cards and permissions unchanged. Headless Chrome only; prior limits remain.",
-  "digest": "ffff5fb28685ae77cfeea6377ad0dd4fbf4642e431909704a27699294a99caa8"
+  "archiveReview": "2026-12-29: After the archive restore and history-integrity repair at 6beecde831427845f2b6a57c2aaa9eadc42bc6e7, reran the JOIN-01 flow at 375 and 1280 px and reviewed fresh captures for the duplicate-name warning, namesake confirmation, issued and replacement key slips and same-name Key Cabinet cards. Identity labels, club permissions and dialog layout were unchanged and fit without overlap. Headless Chrome with fictional data only; no physical-device or independent human review.",
+  "digest": "2765c0e0d6c57a19fcfe1d38a18c2331c7dba5130bc51c4620164ee3476927a3"
 }

@@ -20,6 +20,11 @@ CREATE TABLE IF NOT EXISTS campaign_tools(
  tool TEXT NOT NULL CHECK(tool IN ('wrapped')),
  PRIMARY KEY(campaign,tool)
 );
+CREATE TABLE IF NOT EXISTS schema_migrations(
+ id TEXT PRIMARY KEY
+);
+INSERT OR IGNORE INTO schema_migrations(id)
+ SELECT 'legacy-import' FROM sqlite_master WHERE type='table' AND name='records';
 CREATE TABLE IF NOT EXISTS records(campaign INTEGER, week INTEGER, title TEXT, artist TEXT, link TEXT, note TEXT, owner INTEGER, updated TEXT, PRIMARY KEY(campaign,week));
 CREATE TABLE IF NOT EXISTS reactions(campaign INTEGER, week INTEGER, member INTEGER, reaction TEXT, track TEXT, updated TEXT, PRIMARY KEY(campaign,week,member));
 CREATE TABLE IF NOT EXISTS selectors(campaign INTEGER, week INTEGER, member INTEGER, PRIMARY KEY(campaign,week));
@@ -80,6 +85,7 @@ CREATE INDEX IF NOT EXISTS album_events_campaign_week_sequence
  ON album_events(campaign,week,sequence);
 CREATE INDEX IF NOT EXISTS album_events_campaign_sequence
  ON album_events(campaign,sequence);
+-- Per-batch commit checks use campaign-scoped tokens and delete them before commit.
 CREATE TABLE IF NOT EXISTS history_commits(
  request_id TEXT PRIMARY KEY,
  campaign INTEGER NOT NULL,
@@ -94,11 +100,17 @@ CREATE TABLE IF NOT EXISTS media(
  PRIMARY KEY(campaign,id)
 );
 -- Preserve the original tables for rollback. Only import into campaign 1.
-INSERT OR IGNORE INTO records SELECT 1,* FROM picks;
-INSERT OR IGNORE INTO reactions SELECT 1,* FROM reviews;
-INSERT OR IGNORE INTO selectors SELECT 1,* FROM assignments;
-INSERT OR IGNORE INTO monthly SELECT 1,* FROM themes;
-INSERT OR IGNORE INTO artwork SELECT 1,* FROM covers;
+INSERT OR IGNORE INTO records SELECT 1,* FROM picks
+ WHERE NOT EXISTS(SELECT 1 FROM schema_migrations WHERE id='legacy-import');
+INSERT OR IGNORE INTO reactions SELECT 1,* FROM reviews
+ WHERE NOT EXISTS(SELECT 1 FROM schema_migrations WHERE id='legacy-import');
+INSERT OR IGNORE INTO selectors SELECT 1,* FROM assignments
+ WHERE NOT EXISTS(SELECT 1 FROM schema_migrations WHERE id='legacy-import');
+INSERT OR IGNORE INTO monthly SELECT 1,* FROM themes
+ WHERE NOT EXISTS(SELECT 1 FROM schema_migrations WHERE id='legacy-import');
+INSERT OR IGNORE INTO artwork SELECT 1,* FROM covers
+ WHERE NOT EXISTS(SELECT 1 FROM schema_migrations WHERE id='legacy-import');
+INSERT OR IGNORE INTO schema_migrations(id) VALUES('legacy-import');
 
 -- A row supersedes the original credential, never the listener's identity.
 CREATE TABLE IF NOT EXISTS key_state(

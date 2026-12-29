@@ -8,6 +8,9 @@ const CHANGE_FIELDS=new Set([
   'streaming.spotify','streaming.appleMusic','reaction','favoriteTrack',
   'artwork','media','selector','theme'
 ])
+const CLICK_TARGETS=new Set(['album','spotify','appleMusic'])
+const CLICK_KEYS=new Set(['field','change','target','label'])
+const SELECTOR_KEYS=new Set(['field','change','from','to'])
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export const isUuid=value=>typeof value==='string'&&UUID.test(value)
@@ -72,15 +75,39 @@ export function eventView(row){
  }
 }
 
-export function validateChanges(changes){
+export function validateChanges(changes,event=null){
  if(!Array.isArray(changes)||changes.length>64)throw Error('Invalid history changes')
+ const clickEvent=event?.entityType==='interaction'&&event?.action==='clicked'
+ const assignmentEvent=event?.entityType==='assignment'&&event?.action==='updated'
+ const clickChange=change=>change?.field==='link'&&
+  (change.change==='clicked'||clickEvent&&!Object.hasOwn(change,'change'))
+ if(clickEvent&&(changes.length!==1||!clickChange(changes[0])))
+  throw Error('Invalid history click')
+ if(assignmentEvent&&(changes.length!==1||changes[0]?.field!=='selector'))
+  throw Error('Invalid selector change')
  for(const change of changes){
   if(!change||typeof change!=='object'||Array.isArray(change)||!CHANGE_FIELDS.has(change.field))
    throw Error('Invalid history change field')
   if(PRIVATE_HISTORY_FIELDS.has(change.field)){
-   if(change.visibility!=='private'||Object.hasOwn(change,'from')||Object.hasOwn(change,'to')||
+   if(Object.keys(change).some(key=>!['field','change','visibility'].includes(key))||
+      change.visibility!=='private'||Object.hasOwn(change,'from')||Object.hasOwn(change,'to')||
       !['added','changed','removed'].includes(change.change))
     throw Error('Invalid private history change')
+   continue
+  }
+  if(change.field==='link'&&(change.change==='clicked'||clickEvent&&!Object.hasOwn(change,'change'))){
+   if(event&&!clickEvent||Object.keys(change).some(key=>!CLICK_KEYS.has(key))||
+      !CLICK_TARGETS.has(change.target)||
+      (Object.hasOwn(change,'label')&&(typeof change.label!=='string'||!change.label||change.label.length>40)))
+    throw Error('Invalid history click')
+   continue
+  }
+  if(change.field==='selector'){
+   if(event&&!assignmentEvent||Object.keys(change).some(key=>!SELECTOR_KEYS.has(key))||
+      (Object.hasOwn(change,'change')&&change.change!=='changed')||
+      typeof change.from!=='string'||!change.from||typeof change.to!=='string'||!change.to||
+      change.from===change.to)
+    throw Error('Invalid selector change')
    continue
   }
   if(typeof change.change!=='string'||!['added','changed','removed','replaced'].includes(change.change))
@@ -105,6 +132,8 @@ export function validateChanges(changes){
 
 export function validateEvent(event,campaign,weeks,identities,validPickIds){
  const validWeek=value=>Number.isInteger(value)&&value>=1&&value<=weeks
+ const pickKnown=value=>validPickIds instanceof Map?validPickIds.has(value):validPickIds.has(value)
+ const pickWeek=value=>validPickIds instanceof Map?validPickIds.get(value):null
  if(!event||typeof event!=='object'||Array.isArray(event))throw Error('Invalid history event')
  if(!isUuid(event.id))throw Error('Invalid event ID')
  if(event.schemaVersion!==HISTORY_SCHEMA_VERSION)throw Error('Unsupported event version')
@@ -112,11 +141,21 @@ export function validateEvent(event,campaign,weeks,identities,validPickIds){
  if(!HISTORY_SCOPES.includes(event.scope))throw Error('Invalid event scope')
  if(event.scope==='month'?event.week!==null:!validWeek(event.week))throw Error('Invalid event week')
  if(event.pickId!==null&&event.pickId!==undefined&&!isUuid(event.pickId))throw Error('Invalid pick reference')
+ const legacyArtworkPickId=event.scope==='pick'&&event.entityType==='artwork'&&!event.pickId&&isUuid(event.entityId)
+  ?event.entityId:null
+ if(event.scope==='pick'&&!event.pickId&&!legacyArtworkPickId)throw Error('Missing pick reference')
+ if(event.replacesPickId!==null&&event.replacesPickId!==undefined&&
+    !(event.entityType==='pick'&&event.action==='replaced'))throw Error('Invalid replacement pick event')
  if(event.replacesPickId!==null&&event.replacesPickId!==undefined){
   if(!isUuid(event.replacesPickId)||event.replacesPickId===event.pickId)throw Error('Invalid replacement pick reference')
-  if(!validPickIds.has(event.replacesPickId))throw Error('Unknown replacement pick reference')
+  if(!pickKnown(event.replacesPickId))throw Error('Unknown replacement pick reference')
+  if(validPickIds instanceof Map&&pickWeek(event.replacesPickId)!==event.week)
+   throw Error('Replacement pick belongs to another week')
  }
- if(event.pickId&&!validPickIds.has(event.pickId))throw Error('Unknown pick reference')
+ const referencedPickId=event.pickId??legacyArtworkPickId
+ if(referencedPickId&&!pickKnown(referencedPickId))throw Error('Unknown pick reference')
+ if(referencedPickId&&validPickIds instanceof Map&&pickWeek(referencedPickId)!==event.week)
+  throw Error('Pick reference belongs to another week')
  if(!Number.isInteger(event.sequence)||event.sequence<1)throw Error('Invalid event sequence')
  if(!isoUtc(event.occurredAt))throw Error('Invalid event time')
  if(!event.actor||typeof event.actor!=='object'||Array.isArray(event.actor)||
@@ -132,5 +171,5 @@ export function validateEvent(event,campaign,weeks,identities,validPickIds){
  if(typeof event.entityId!=='string'||!event.entityId||event.entityId.length>180)throw Error('Invalid event entity')
  if(typeof event.requestId!=='string'||!event.requestId||event.requestId.length>128)throw Error('Invalid event request ID')
  if(typeof event.requestHash!=='string'||!/^[0-9a-f]{64}$/.test(event.requestHash))throw Error('Invalid event request hash')
- validateChanges(event.changes)
+ validateChanges(event.changes,event)
 }
