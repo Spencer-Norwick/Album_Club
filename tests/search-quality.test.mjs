@@ -392,10 +392,10 @@ test('META-02 single-field searches supplement and merge canonical album results
   assert.equal(kidA.editions[0].id, IDS.radioheadKidA, 'the ten-track edition leads the collector pressing')
 
   assert.deepEqual(calls, [
-    { query: 'release:"Revolver"', limit: '25', start: 0 },
-    { query: 'release:"Revolver" AND primarytype:album AND status:official', limit: '100', start: 1200 },
-    { query: 'artist:"Radiohead"', limit: '25', start: 2400 },
-    { query: 'artist:"Radiohead" AND primarytype:album AND status:official', limit: '100', start: 3600 }
+    { query: 'release:"Revolver" AND primarytype:album AND status:official', limit: '100', start: 0 },
+    { query: 'release:"Revolver"', limit: '25', start: 1200 },
+    { query: 'artist:"Radiohead" AND primarytype:album AND status:official', limit: '100', start: 2400 },
+    { query: 'artist:"Radiohead"', limit: '25', start: 3600 }
   ])
   const settled = calls.length
   await catalog.search({ artist: 'Radiohead', title: '' })
@@ -441,47 +441,121 @@ test('META-02 combined searches use a relaxed fallback only when the exact query
   assert.equal(result.groups[0].artist, 'AC/DC Live')
 })
 
-test('META-02 catalog degrades to primary results when an optional supplement is unavailable', async () => {
+test('META-02 catalog bounds degraded single-field fallbacks and their cache lifetime', async () => {
   let time = 0
   const calls = []
-  const catalog = createAlbumCatalog({
+  let broadHealthy = false
+  const canonical = [rawRelease({
+    id: IDS.revolverOriginal,
+    title: 'Revolver',
+    artist: 'The Beatles',
+    groupId: IDS.groupRevolver,
+    date: '1966-08-05',
+    country: 'GB',
+    formats: ['12" Vinyl'],
+    trackCount: 14,
+    front: true
+  })]
+  const broadNoise = [rawRelease({
+    id: IDS.howard,
+    title: "Howard Stern Presents: The Beatles' Revolver",
+    artist: 'Various Artists',
+    groupId: IDS.groupHoward,
+    groupTitle: "Howard Stern Presents: The Beatles' Revolver",
+    date: '2016-10-07',
+    trackCount: 20
+  })]
+  const highSignalFirst = createAlbumCatalog({
     fetchImpl: async input => {
       const query = new URL(String(input)).searchParams.get('query')
-      calls.push({ query, start: time })
-      if (query === 'artist:"Sibylle Baier"') {
-        return Response.json({
-          releases: [rawRelease({
-            id: IDS.smallGreen,
-            title: 'Colour Green',
-            artist: 'Sibylle Baier',
-            groupId: IDS.groupSmall,
-            date: '2006-02-07',
-            country: 'US',
-            formats: ['CD'],
-            trackCount: 14,
-            front: true
-          })]
-        })
-      }
-      if (query === 'artist:"Nobody Known"') return Response.json({ releases: [] })
-      return new Response('busy', { status: 503, headers: { 'Retry-After': '1' } })
+      calls.push({ query, limit: new URL(String(input)).searchParams.get('limit'), start: time })
+      if (query.includes('primarytype:album')) return Response.json({ releases: canonical })
+      if (!broadHealthy) return new Response('busy', { status: 503, headers: { 'Retry-After': '1' } })
+      return Response.json({ releases: broadNoise })
     },
     now: () => time,
     sleep: async milliseconds => { time += milliseconds },
     maxAttempts: 2
   })
 
-  const primary = await catalog.search({ artist: 'Sibylle Baier', title: '' })
-  assert.equal(primary.groups.length, 1)
-  assert.equal(primary.groups[0].title, 'Colour Green')
-  assert.equal(primary.groups[0].artist, 'Sibylle Baier')
-  assert.deepEqual(calls.map(call => call.start), [0, 1200, 2400])
-  assert.ok(calls.slice(1).every(call => call.query.endsWith('primarytype:album AND status:official')))
+  const canonicalOnly = await highSignalFirst.search({ artist: '', title: 'Revolver' })
+  assert.equal(canonicalOnly.groups.length, 1)
+  assert.equal(canonicalOnly.groups[0].artist, 'The Beatles')
+  assert.deepEqual(calls, [
+    { query: 'release:"Revolver" AND primarytype:album AND status:official', limit: '100', start: 0 },
+    { query: 'release:"Revolver"', limit: '25', start: 1200 },
+    { query: 'release:"Revolver"', limit: '25', start: 2400 }
+  ], 'the high-signal query runs first and a failed broad enrichment still keeps its results')
+  broadHealthy = true
+  assert.equal((await highSignalFirst.search({ artist: '', title: 'Revolver' })).groups.length, 1)
+  assert.equal(calls.length, 3, 'a degraded result may serve only from its short cache window')
+  time = 32401
+  const recovered = await highSignalFirst.search({ artist: '', title: 'Revolver' })
+  assert.equal(recovered.groups.length, 2)
+  assert.equal(calls.length, 5, 'the degraded cache expires quickly and the next search refetches both queries')
+  assert.deepEqual(calls.slice(3).map(call => call.start), [32401, 33601])
 
+  let fallbackTime = 0
+  const fallbackCalls = []
+  let supplementHealthy = false
+  const broadFallback = createAlbumCatalog({
+    fetchImpl: async input => {
+      const query = new URL(String(input)).searchParams.get('query')
+      fallbackCalls.push({ query, start: fallbackTime })
+      if (query.includes('primarytype:album')) {
+        return supplementHealthy
+          ? Response.json({ releases: canonical })
+          : new Response('busy', { status: 503, headers: { 'Retry-After': '1' } })
+      }
+      return Response.json({
+        releases: [rawRelease({
+          id: IDS.smallGreen,
+          title: 'Colour Green',
+          artist: 'Sibylle Baier',
+          groupId: IDS.groupSmall,
+          date: '2006-02-07',
+          country: 'US',
+          formats: ['CD'],
+          trackCount: 14,
+          front: true
+        })]
+      })
+    },
+    now: () => fallbackTime,
+    sleep: async milliseconds => { fallbackTime += milliseconds },
+    maxAttempts: 2
+  })
+  const broadOnly = await broadFallback.search({ artist: 'Sibylle Baier', title: '' })
+  assert.equal(broadOnly.groups[0].title, 'Colour Green')
+  assert.deepEqual(fallbackCalls.map(call => call.start), [0, 1200, 2400])
+  assert.ok(fallbackCalls[0].query.includes('primarytype:album'))
+  assert.ok(fallbackCalls[1].query.includes('primarytype:album'))
+  assert.equal(fallbackCalls[2].query, 'artist:"Sibylle Baier"')
+  supplementHealthy = true
+  await broadFallback.search({ artist: 'Sibylle Baier', title: '' })
+  assert.equal(fallbackCalls.length, 3, 'primary-only fallback is not retained for the ten-minute TTL')
+  fallbackTime = 32401
+  await broadFallback.search({ artist: 'Sibylle Baier', title: '' })
+  assert.equal(fallbackCalls.length, 5)
+  assert.deepEqual(fallbackCalls.slice(3).map(call => call.start), [32401, 33601])
+
+  let failingTime = 0
+  const failing = createAlbumCatalog({
+    fetchImpl: async input => {
+      const query = new URL(String(input)).searchParams.get('query')
+      if (query.includes('primarytype:album')) {
+        return new Response('busy', { status: 503, headers: { 'Retry-After': '1' } })
+      }
+      return Response.json({ releases: [] })
+    },
+    now: () => failingTime,
+    sleep: async milliseconds => { failingTime += milliseconds },
+    maxAttempts: 2
+  })
   await assert.rejects(
-    () => catalog.search({ artist: 'Nobody Known', title: '' }),
+    () => failing.search({ artist: 'Nobody Known', title: '' }),
     error => error instanceof AlbumCatalogError && /temporarily unavailable/i.test(error.message),
-    'an empty primary result still reports provider failure when no supplement can settle'
+    'an empty broad result still reports provider failure when the high-signal query is unavailable'
   )
 })
 

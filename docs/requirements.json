@@ -1459,7 +1459,7 @@
         "Escape quoted field values and join them as release and artist clauses. Either field may be used alone.",
         "Group MusicBrainz releases by release-group ID when present and rank exact title and artist matches, official status and Album type first. Within a group, prefer the modal official studio track count and common CD, vinyl or digital formats while retaining every unusual or collector pressing in Other editions, then use artwork hints and earliest release date.",
         "Use the fixed Cover Art Archive release-group front path for one canonical album thumbnail and fall back to it for automatic artwork when an edition front is missing.",
-        "Keep exact combined searches first at 25 rows. Single-field searches request a canonical official studio-album supplement of up to 100 rows and merge it with the broad primary results; an empty combined result retries with relaxed fields, and an optional supplement failure keeps nonempty primary results. Use release-group pressing count as the title-only relevance tie-breaker before older dates. Cache settled queries and artwork, and ignore stale browser responses without attaching a previous selection.",
+        "Keep exact combined searches first at 25 rows. Single-field searches run their high-signal canonical official studio-album query of up to 100 rows first, then merge the broad 25-row query as optional enrichment. A failed enrichment keeps nonempty high-signal results, a failed high-signal query may fall back to nonempty broad results, and any partially degraded result caches for at most 30 seconds. An empty combined result retries with relaxed fields. Use release-group pressing count as the title-only relevance tie-breaker before older dates. Cache complete queries and artwork, and ignore stale browser responses without attaching a previous selection.",
         "Serialize MusicBrainz starts through a shared rolling 1.2-second gate so contending requests can overlap in flight without exceeding the provider interval. Share Retry-After cooldowns across requests and allow at most four retries within a 15-second total budget with capped exponential backoff."
       ],
       "paths": [
@@ -1526,11 +1526,11 @@
         {
           "key": "META-02.resilience",
           "method": "automated",
-          "expect": "MusicBrainz busy responses and transient timeouts retry at most four times within a 15-second overall budget with capped backoff while settled searches are cached. Contending searches share the start interval and Retry-After cooldown without blocking each other in flight, and an optional supplement failure keeps nonempty primary results. Late responses cannot replace newer results, failed searches preserve typed fields, manual edits keep chosen-edition artwork, and a new search or failure never attaches a prior selection.",
+          "expect": "MusicBrainz busy responses and transient timeouts retry at most four times within a 15-second overall budget with capped backoff while settled complete searches cache for ten minutes. Contending searches share the start interval and Retry-After cooldown without blocking each other in flight. Single-field searches prioritize the high-signal official-album query, retain nonempty results from either side when the other fails, and cache partially degraded results for at most 30 seconds so recovery is retried promptly. Late responses cannot replace newer results, failed searches preserve typed fields, manual edits keep chosen-edition artwork, and a new search or failure never attaches a prior selection.",
           "tests": [
             {"file": "tests/search-quality.test.mjs", "name": "META-02 catalog retries transient provider failures with bounded backoff and caches settled searches"},
             {"file": "tests/album-search.test.mjs", "name": "META-02 stale searches and manual edits cannot replace newer input, artwork or selections"},
-            {"file": "tests/search-quality.test.mjs", "name": "META-02 catalog degrades to primary results when an optional supplement is unavailable"},
+            {"file": "tests/search-quality.test.mjs", "name": "META-02 catalog bounds degraded single-field fallbacks and their cache lifetime"},
             {"file": "tests/search-quality.test.mjs", "name": "META-02 catalog spaces contending starts and shares Retry-After cooldown across searches"}
           ]
         }
@@ -1538,7 +1538,7 @@
       "criterionChanges": {
         "META-02.queries": "Cold live searches showed title-only Revolver omitted The Beatles because MusicBrainz's broad top-25 result and top-25 official-album result were both crowded by tied same-title rows. Added a single 100-row canonical official-album supplement and pressing-count tie-break for title-only relevance, merged-result coverage and an empty combined-query fallback while keeping the primary exact query at 25 rows and preserving its API guarantees.",
         "META-02.ranking": "Live Miles Davis results placed a 1959 three-track reel in the same group as standard five-track pressings. Added modal standard-track-count and common-format preference while retaining every unusual and collector edition.",
-        "META-02.resilience": "Sustained cold-search 503 waves exhausted three total attempts and contending requests waited behind another request's full retry cycle. Raised the bound to four retries inside a 15-second total budget so a primary query and its optional canonical supplement can both settle, capped backoff at 1.8 seconds, shared Retry-After cooldowns across starts, and added graceful primary-result retention when a supplement still fails."
+        "META-02.resilience": "Sustained cold-search 503 waves exhausted three total attempts and contending requests waited behind another request's full retry cycle. Raised the bound to four retries inside a 15-second total budget, capped backoff at 1.8 seconds, shared Retry-After cooldowns across starts, and added graceful retention when one query fails. A combined-demo retest showed a broad-only 25-release result could hide The Beatles and remain cached for ten minutes after a transient supplement failure. Single-field searches now run the high-signal official-album query first and cache any partial fallback for only 30 seconds."
       },
       "legacy": {"status": "open"}
     },

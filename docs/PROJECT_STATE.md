@@ -2,19 +2,17 @@
 
 Last updated: 2026-12-29 UTC
 Repository: Album Club
-Branch: codex/hist-02-album-card-history
-Last known-good base: 4a8fedc (HIST-01 merged)
+Branch: codex/meta-02-degraded-cache
+Last known-good base: 006f00b (HIST-02 merged)
 
 ## Current Objective
-Implement HIST-02 visible album-card history on current and earlier picks in
-Bar and Simple without changing the archive validator, Worker write model or
-catalog service. Authorized members need an accessible, newest-first paged
-timeline with local timestamps, explicit actor and affected contributor,
-readable safe differences, private-text redaction, honest click wording and
-fresh permission checks on every page. Preserve reading position and open
-drafts through loading, errors and retry, and clear stale content on access
-loss. Keep HIST-01 in review and do not absorb the separately audited archive
-remediation into this branch.
+Close the remaining META-02 combined-demo acceptance gap without changing the
+Worker, UI, schema, saved records, production data or paid-provider policy.
+Single-field searches must prioritize the high-signal official-album query so
+one busy enrichment cannot replace a useful result with a noisy broad-only
+page. Any partially degraded fallback must leave cache quickly so recovery is
+not hidden for ten minutes. HIST-02 is already merged at the base revision and
+the running fictional demo on port 4323 remains untouched.
 
 ## HIST-02 album card history
 
@@ -299,12 +297,15 @@ escapes and builds `release:"…"` and `artist:"…"` clauses, allows either fie
 alone, sends the exact combined query at the standard 25-row limit, and keeps
 exact official studio albums above tributes, boots, singles and non-studio
 types. Title-only and artist-only searches add one canonical
-`primarytype:album AND status:official` supplement of up to 100 rows and merge
-both responses by release ID. This surfaces The Beatles below same-title tied
-rows without discarding the broad result or alternate editions. An empty
-combined exact search retries once with normalized relaxed fields. A busy
-optional supplement degrades to nonempty primary results instead of failing
-the whole search.
+`primarytype:album AND status:official` query of up to 100 rows first, then
+merge the broad 25-row response by release ID as optional enrichment. This
+surfaces The Beatles below same-title tied rows without discarding the broad
+result or alternate editions. A busy broad request keeps nonempty high-signal
+results. If the high-signal request fails, a nonempty broad response may still
+recover the search. Any partially degraded result caches for at most 30
+seconds, so a transient provider failure cannot pin a noisy page for the full
+ten-minute complete-result TTL. An empty combined exact search retries once
+with normalized relaxed fields.
 
 Within each release group, the modal track count among official studio releases
 and common CD, vinyl or digital formats lead; artwork hints and earlier dates
@@ -322,19 +323,34 @@ response extends the shared start cooldown by `Retry-After`. Each operation
 allows up to four retries (five total attempts) inside a 15-second budget, with
 backoff growing from 1.2 seconds to a 1.8-second cap. Provider attempts retain
 the five-second individual timeout clipped by the remaining budget. Settled
-search and artwork caches remain bounded per process.
+complete searches cache for ten minutes, partial fallbacks for 30 seconds and
+artwork for 24 hours in bounded per-process maps.
 
 Evidence: `tests/search-quality.test.mjs` adds deterministic fictional
 regressions for 25/100-row query limits, canonical supplement merging,
-empty-combined relaxed fallback, optional-supplement outage degradation,
+high-signal-first query ordering, both partial-fallback directions, the
+30-second degraded cache expiry, empty-combined relaxed fallback,
 standard-edition preference with unusual pressings retained, four-retry
 recovery, persistent-outage bounding, total-deadline enforcement, contending
 in-flight requests and shared `Retry-After` cooldowns. Existing Worker, Bar and
 Simple tests continue to cover grouped thumbnails, editor state, stale
-responses and manual fallback. The LINK-01 fictional UI flow was rerun at 375
-and 1280 px and fresh screenshots were reviewed for its unchanged previews,
-favorites, member-added links and locked/ordinary-member states after the
-catalog dependency changed.
+responses and manual fallback.
+
+A combined-demo retest after PR #55 returned 25 releases and 17 groups for
+title-only Revolver with The Beatles absent. An isolated ephemeral Worker
+confirmed the distinction. With MusicBrainz healthy, the same app route
+returned 37 groups from 110 merged releases with The Beatles first and 58
+editions, while the normal two-field search returned one group from 25
+releases with The Beatles first. A deterministic temporary probe then showed
+the prior catalog cached a broad-only fallback for its full ten-minute TTL and
+reused it after the high-signal endpoint recovered. The follow-up runs the
+high-signal query first and short-caches every partial fallback. A cold run of
+the fixed code then recovered the high-signal query on its fifth attempt and
+the broad query on its first, returning 37 groups from 110 releases in 9.30
+seconds with The Beatles first and 58 editions. A later normal two-field probe
+landed inside another provider-wide 503 wave, while the unchanged exact path
+had already returned its clean single-group result during the healthy
+diagnostic run.
 
 Cold provider measurements used an ephemeral loopback Worker with an in-memory
 database and a fresh per-process catalog, then closed the server. During
@@ -350,23 +366,18 @@ supplement failure retained nonempty primary results. A direct read-only
 `limit=100` probe of
 `release:"Revolver" AND primarytype:album AND status:official` confirmed The
 Beatles rows occur at positions 33-90 below the tied-score first page, and the
-deterministic merged-ranking regression places that group first. Later live
-single-field reruns landed inside a provider outage where the primary or
-supplement returned five consecutive 503 responses, so the final title-only
-end-to-end response could not be re-observed before merge; the API degraded to
-the manual fallback in that condition. MusicBrainz's broader provider
-availability, not cache or model behavior, remains the limiting factor. No
-production database, paid API, deployment or provider artwork was used.
+deterministic merged-ranking regression places that group first. Intermittent
+provider-wide 503 waves can still exhaust the bounded operation and return the
+manual fallback. No production database, paid API, deployment or provider
+artwork was used.
 
-Validation on 2026-12-29 on the code at `1526e03`: `node tools/run-tests.mjs`
-passed all 108 tests on Node 26.9.0 with fictional in-memory data, generated
+Validation on 2026-12-29 on the code at `61769fd`: `node tools/run-tests.mjs`
+passed all 111 tests on Node 26.9.0 with fictional in-memory data, generated
 test artwork and headless Chrome at 375 and 1280 px. `node project.mjs build`
-regenerated the 50-row ledger as 43 tested, HIST-01 in review and 6 open.
+regenerated the 50-row ledger as 44 tested, HIST-01 in review and 5 open.
 `node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs check`
-and `node project.mjs next` passed. The refreshed LINK-01 manual record uses
-fresh fictional captures at both widths and its new dependency digest. The
-separate queue reports HIST-02 next; the parent timeline thread owns that
-combined follow-up.
+and `node project.mjs next` passed. Fresh fictional HIST-02 and LINK-01
+captures were rerun and reviewed, with evidence digests bound to `61769fd`.
 
 ## Launch Batch 1 · META-01
 
@@ -911,22 +922,17 @@ permissions. The mobile workstream should make the destructive action explicit
 and default-safe, preserve keyboard focus, add a 375 and 1280 px regression,
 then rerun the mobile usability review before recording MOBILE-01 evidence.
 
-META-02 is implemented for Batch 1.1 with the catalog reliability pass in
-review. Physical iPhone Safari testing of the two-field album lookup remains
-outstanding. MusicBrainz intermittently returns sustained 503 waves beyond the
-bounded four-retry operation budget, so the API can still return its manual
-save fallback and optional supplements can degrade to primary results. Artwork
-thumbnails require up to one fixed Cover Art Archive request per displayed
-album group, cached in memory. No production change, deployment or
-provider-art commit was made. LINK-01 and JOIN-01 are tested.
-A fresh title-only `Revolver` search from the combined 4323 demo on
-2026-12-29 returned 17 groups from 25 releases and kept the title, empty
-artist field and manual save available. The Beatles did not appear in those
-17 groups and the UI showed ordinary results rather than an explicit
-supplement-fallback notice. Canonical single-field completion under live
-provider contention therefore remains a manual META-02 limitation to
-investigate separately; no second provider retry or catalog edit was made in
-this display task.
+META-02 has a bounded follow-up in review for the combined-demo failure.
+Single-field searches now run the high-signal official-album query first, keep
+either nonempty side if the other fails, and expire partial results after 30
+seconds. MusicBrainz still intermittently returns sustained 503 waves beyond
+the bounded retry budget, in which case the API returns its manual-save
+fallback. Artwork thumbnails require up to one fixed Cover Art Archive request
+per displayed album group, cached in memory. Physical iPhone Safari testing of
+the two-field album lookup remains outstanding. No production change,
+deployment or provider-art commit was made. LINK-01 and JOIN-01 are tested.
+The running 4323 combined demo stayed untouched and its SQLite data was not
+changed.
 
 PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
 priority than the offline recap.
@@ -999,7 +1005,9 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Merge HIST-02 after the combined catalog and history checks pass. Next select
-MOBILE-01 for the audited Simple Manage → Members Enter-key default-action
-removal and the remaining 375/1280 polish. Keep ARCH-02 blocked on the separate
-archive remediation described under Active Problems.
+Review and merge the bounded META-02 single-field fallback follow-up, then
+verify the merged code on a separate fictional demo instance without touching
+port 4323 or its SQLite data. Next select MOBILE-01 for the audited Simple
+Manage → Members Enter-key default-action removal and the remaining 375/1280
+polish. Keep ARCH-02 blocked on the separate archive remediation described
+under Active Problems.
