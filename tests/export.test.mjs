@@ -1,14 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {DatabaseSync} from 'node:sqlite'
 import {runInNewContext} from 'node:vm'
 import {local} from '../local.mjs'
+import {restore} from '../restore.mjs'
 import worker from '../worker.mjs'
 import * as data from '../public/data.mjs'
 
 const source=readFileSync('public/app.mjs','utf8').replace(/^import (.*) from .*$/m,'const $1=data')
 
-function browser(env,key){
+function browser(env,key,locationHref='https://example.org/'){
  const nodes={}
  const node=s=>nodes[s]??={value:'',textContent:'',innerHTML:'',children:[],replaceChildren(){},
   append(){},insertAdjacentHTML(){},addEventListener(){}}
@@ -21,7 +23,7 @@ function browser(env,key){
  }
  const storage={clubKey:''}
  const fetch=(path,init={})=>worker.fetch(new Request(new URL(path,'https://example.org'),init),env)
- const context={document,localStorage:storage,location:{href:'https://example.org/'},fetch,FileReader,
+ const context={document,localStorage:storage,location:{href:locationHref},fetch,FileReader,
   Response,Request,Blob,URL,Buffer,TextEncoder,setTimeout,crypto,data}
  return runInNewContext(source+`
   ;(async()=>{
@@ -103,4 +105,53 @@ test('EXP-02 exports every pick, review and scheduled turn as versioned JSON',as
   week:i+1,
   selector:names[i+1===7?2:i%3]
  })))
+})
+
+test('OPS-02 round-trips Archive JSON for overlapping campaigns with their own artwork and tools',async()=>{
+ const env=local()
+ const call=(id,key,path,body)=>worker.fetch(new Request('https://example.org/api/'+path,{
+  method:body===undefined?'GET':Buffer.isBuffer(body)?'PUT':'POST',
+  headers:{Authorization:'Bearer '+key,'X-Campaign':String(id)},
+  body:Buffer.isBuffer(body)?body:JSON.stringify(body)
+ }),env)
+ const created=await call(1,'A','campaigns',{
+  name:'Fictional Year-End Club',start:'2026-12-21',weeks:4,members:[2,1]
+ })
+ assert.equal(created.status,200)
+ const {id:yearEnd}=await created.json()
+ env.DB.prepare('INSERT INTO campaign_tools(campaign,tool) VALUES(?,?)').bind(yearEnd,'wrapped').run()
+
+ // The two clubs share listeners and store different data in the same week slot.
+ const fixtures=[
+  {id:1,title:'January Echo',reaction:'The opening stayed with me.',track:'Snow',cover:'docs/art/blue.jpg',tools:[],member:1},
+  {id:yearEnd,title:'Closing Hours',reaction:'A warm ending.',track:'Last Light',cover:'public/club.jpg',tools:['wrapped'],member:2}
+ ]
+ for(const {id,title,reaction,track,cover} of fixtures){
+  assert.equal((await call(id,'A','pick',{week:1,title,artist:'Fictional Quartet'})).status,200)
+  assert.equal((await call(id,'A','cover/1',readFileSync(cover))).status,200)
+  assert.equal((await call(id,'B','review',{week:1,reaction,track})).status,200)
+ }
+ for(const {id,title,reaction,track,cover,tools,member} of fixtures){
+  const output=await browser(env,'A','https://example.org/?club='+id)
+  assert.equal(output.ext,'json')
+  const snapshot=JSON.parse(output.text)
+  const jpeg=readFileSync(cover)
+  assert.equal(snapshot.id,id)
+  assert.deepEqual(snapshot.picks.map(p=>p.title),[title])
+  assert.deepEqual(snapshot.reviews.map(r=>[r.member,r.reaction,r.track]),[[member,reaction,track]])
+  assert.equal(snapshot.members[member],'Listener B')
+  assert.deepEqual(snapshot.covers,[1])
+  assert.deepEqual(snapshot.artwork,{1:'data:image/jpeg;base64,'+jpeg.toString('base64')})
+  assert.deepEqual(snapshot.tools,tools)
+
+  const db=new DatabaseSync(':memory:')
+  try{
+   restore(db,snapshot)
+   const saved=table=>db.prepare('SELECT * FROM '+table).all().map(row=>({...row}))
+   assert.deepEqual(saved('records'),snapshot.picks.map(row=>({campaign:id,...row})))
+   assert.deepEqual(saved('reactions'),snapshot.reviews.map(row=>({campaign:id,...row})))
+   assert.deepEqual(saved('artwork').map(row=>({...row,jpeg:Buffer.from(row.jpeg)})),[{campaign:id,week:1,jpeg}])
+   assert.deepEqual(saved('campaign_tools'),tools.map(tool=>({campaign:id,tool})))
+  }finally{db.close()}
+ }
 })

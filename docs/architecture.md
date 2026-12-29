@@ -104,6 +104,10 @@ Demo ↗</a>` only when that club includes `wrapped`. The production EOY 2026
 Album Club (campaign 2) is the sole opted-in campaign; the seeded Album Club
 2027, other clubs, staging and Simple show no link.
 
+Archive JSON carries the selected campaign's tool list. Local restore validates
+the list and writes it in the same transaction as the campaign. Older version 2
+snapshots without the list restore with no tool flags.
+
 ## Switching views · VIS-15 / VIS-18
 
 - `/` always serves Bar through the mapped `public/prototype.html`; `/simple`
