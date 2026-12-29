@@ -10,6 +10,20 @@ Use Node 24.2+ for `node local.mjs`. Visit http://127.0.0.1:4321 for the listeni
 
 Run `node tools/run-tests.mjs` for SQLite, API and headless Chrome browser checks; it runs the full suite, writes ignored test events to `.test-results.jsonl` and feeds `node check.mjs`. The UX-02, ARCH-01, HOME-01 and ART-02 browser checks use an installed Chrome; set `CHROME_PATH` if it is outside the usual macOS or Linux locations. Run `node check.mjs must open` to filter [requirements](docs/requirements.csv). See [architecture and release plan](docs/architecture.md). Edit public/style.css for site-wide styles and icon.mjs for the mark. Run `node icon.mjs` to regenerate PNGs.
 
+## Album search and local launch demo
+
+Selectors and owners can search MusicBrainz by artist or album title inside **Add album** in Bar and Simple. Each result identifies the release edition by artist, date, country, format, label, catalog number and disambiguation. Selecting an edition fills the editable Album and Artist fields. The app then asks Cover Art Archive for that release's front art even when MusicBrainz's informational search flag says it is absent. When Cover Art Archive returns art, the browser receives it through the app, center-crops and compresses it, then saves it through the existing authenticated 800px JPEG cover path after the album metadata. Manual entry and file uploads remain available. Search, metadata or artwork failures do not block saving a manual album, a missing cover does not replace existing artwork and an explicit upload takes precedence over automatic artwork.
+
+To try it locally without touching production:
+
+1. In this worktree run `node local.mjs`.
+2. Open http://127.0.0.1:4321/ for Bar or http://127.0.0.1:4321/simple for Simple. Sign in with demo key `A`, the seeded owner and Week 1 selector.
+3. Choose **+ Add album** (Simple) or **Add album** (Bar). In **Find a release**, search a real catalog query such as `Kind of Blue Miles Davis`, then inspect and select an edition. Wait for the status to say **Front artwork is ready**, or try another edition if Cover Art Archive has no front image for it.
+4. Confirm Album and Artist are editable and filled from that edition. Change them if you like, choose **Add album**, and confirm the saved record uses the automatic front artwork. Try the same flow in the other view.
+5. To check the manual fallback, reopen the form and type metadata without selecting a search result, or attach a cover file. The same fields save when MusicBrainz or Cover Art Archive is busy, and an uploaded file takes precedence over any automatic artwork.
+
+The local server calls the real MusicBrainz and Cover Art Archive endpoints. Writes stay in the ignored `demo.sqlite` database. The automated suite uses fictional release metadata and a generated test PNG, never a live request. `Preview.html` contains one embedded fictional release result and cover so its search works offline without provider access. No third-party artwork is committed. The server sends the project User-Agent, spaces uncached MusicBrainz requests by at least one second, retries one busy response once with backoff, caches normalized responses in memory and never accepts a provider URL from the browser. The cache and spacing are per Worker isolate or local process, not a global quota.
+
 ## Switch views
 
 Open `/` for the listening bar or `/simple` for the journal and full

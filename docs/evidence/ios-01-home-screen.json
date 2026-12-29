@@ -6,6 +6,6 @@
   "environment": "Physical iPhone with an existing Home Screen web app and the local Blue Hour demo.",
   "outcome": "pass",
   "date": "2026-12-22",
-  "evidence": "The tester confirmed all five checks. The orange and black club icon appeared correctly. Blue Hour opened without Safari controls or a member key prompt. The saved reaction appeared in Club notes. The app reopened successfully after being closed. The existing icon was reused.",
-  "digest": "0c05e42669f46c4f42de5f468847377b344b68cafca71c6a2bc63a55c9d52b7b"
+  "evidence": "The tester confirmed all five checks on 2026-12-22. The orange and black club icon appeared correctly. Blue Hour opened without Safari controls or a member key prompt. The saved reaction appeared in Club notes. The app reopened successfully after being closed. The existing icon was reused. On 2026-12-28, reviewed the updated standalone Preview and reran the IOS-01 asset check. Album lookup adds controls only to the album form, while the Home Screen manifest, icons, launch sample and reaction path remain unchanged. No new physical-device trial is claimed.",
+  "digest": "7178edb51ebfac4a5293b36d53fb6f2c96485e60ad0eda29c30da68ee9c10a66"
 }

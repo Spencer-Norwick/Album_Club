@@ -587,6 +587,116 @@ textarea:focus-visible {
   font: 500 12.5px/1.45 var(--sans);
   letter-spacing: 0;
 }
+.form-dialog .album-lookup {
+  margin: 0 0 18px;
+  padding: 13px;
+  border: 1px solid rgba(228, 172, 97, .48);
+  background: linear-gradient(180deg, rgba(16, 36, 54, .92), rgba(7, 20, 31, .88));
+  box-shadow: inset 0 0 0 1px rgba(255, 243, 207, .04);
+  color: var(--cream);
+}
+.form-dialog .album-lookup-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.form-dialog .album-lookup-heading strong {
+  color: var(--cream);
+  font: 700 18px/1.2 var(--display);
+  letter-spacing: -.01em;
+}
+.form-dialog .album-lookup-heading span {
+  color: var(--gold);
+  font: 700 10px/1.3 var(--mono);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.form-dialog .album-lookup label { margin: 9px 0 0; }
+.form-dialog .album-search-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 7px;
+}
+.form-dialog .album-search-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+.form-dialog .album-search-action {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding: 9px 14px;
+  border: 1px solid var(--edge);
+  background: var(--oxblood);
+  color: var(--cream);
+  font: 700 12px/1.2 var(--mono);
+  letter-spacing: .03em;
+  cursor: pointer;
+}
+.form-dialog .album-search-action:hover { background: #7c2d3e; }
+.form-dialog .album-search-action:disabled { cursor: progress; opacity: .68; }
+.form-dialog .album-search-action:focus-visible,
+.form-dialog .album-result:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.form-dialog .album-search-status {
+  margin: 8px 0 0;
+  color: var(--rain);
+  font: 500 12.5px/1.45 var(--sans);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.form-dialog .album-search-status:empty { display: none; }
+.form-dialog .album-results {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.form-dialog .album-result {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 12px;
+  border: 1px solid rgba(228, 172, 97, .42);
+  background: #07141f;
+  color: var(--cream);
+  font: 500 14px/1.4 var(--sans);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.form-dialog .album-result:hover {
+  border-color: var(--edge);
+  background: #102436;
+}
+.form-dialog .album-result[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: #102436;
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+.form-dialog .album-result strong,
+.form-dialog .album-result span { display: block; }
+.form-dialog .album-result-title {
+  color: var(--cream);
+  font: 700 16px/1.3 var(--sans);
+}
+.form-dialog .album-result-artist {
+  margin-top: 2px;
+  color: var(--rain);
+  font-size: 13.5px;
+}
+.form-dialog .album-result-edition,
+.form-dialog .album-result-cover {
+  margin-top: 4px;
+  color: #c6c3b4;
+  font: 500 12px/1.4 var(--sans);
+}
 .form-dialog .form-note {
   margin: 0 0 16px;
   padding: 10px 12px;

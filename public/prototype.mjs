@@ -2,6 +2,7 @@ import {arrangeScene} from './gestures.mjs'
 import {current, date, selector, themeFor, requestedClubId, chooseClub, visibleWeek, weeksFor} from './data.mjs'
 
 const $ = selectorText => document.querySelector(selectorText)
+const {albumSearchMarkup, installAlbumSearch} = globalThis.AlbumSearch || {}
 const app = $('#app')
 const dialog = $('#form-card')
 const form = $('#card-form')
@@ -784,7 +785,7 @@ function formFailureMessage(error) {
   return error?.message || 'Something went wrong. Try again.'
 }
 
-function openForm({title, eyebrow, submitLabel, fields, onSubmit, afterSuccess}) {
+function openForm({title, eyebrow, submitLabel, fields, onSubmit, afterSuccess, initialFocus}) {
   $('#form-title').textContent = title
   $('#form-eyebrow').textContent = eyebrow
   $('#form-fields').innerHTML = fields
@@ -800,7 +801,9 @@ function openForm({title, eyebrow, submitLabel, fields, onSubmit, afterSuccess})
   formSubmit = onSubmit
   returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
   dialog.showModal()
-  const first = dialog.querySelector('input:not([type="file"]), textarea, select, input[type="file"]')
+  const first = initialFocus
+    ? dialog.querySelector(initialFocus)
+    : dialog.querySelector('input:not([type="file"]), textarea, select, input[type="file"]')
   first?.focus()
 }
 
@@ -903,12 +906,14 @@ async function fitImage(file) {
 
 function openAlbumForm(pick) {
   const editing = Boolean(pick)
+  let lookup = null
   openForm({
     eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
     title: editing ? 'Edit album' : 'Put a record on',
     submitLabel: editing ? 'Save album' : 'Add album',
     afterSuccess: '#edit-album',
-    fields: `
+    initialFocus: '#album-title-field',
+    fields: albumSearchMarkup() + `
       <label for="album-title-field">Album
         <input id="album-title-field" name="title" type="text" maxlength="180" value="${esc(pick?.title || '')}" placeholder="Title of the record" required>
       </label>
@@ -936,10 +941,40 @@ function openAlbumForm(pick) {
       const href = validLink(link)
       const image = await fitImage(values.art)
       await request('pick', {method: 'POST', body: {week: state.week, title, artist, link: href, note}, campaign: state.campaignId})
-      if (image) await request('cover/' + state.week, {method: 'PUT', body: image, campaign: state.campaignId})
-      await refreshClub(image ? 'Album and cover saved.' : editing ? 'Album updated.' : 'Album added.')
+      let cover = image
+      let artworkUnavailable = false
+      if (!cover && !values.art?.size && lookup?.selected()) {
+        try {
+          const original = await lookup?.artworkBlob()
+          if (original) cover = await fitImage(original)
+          else if (lookup?.selected()) artworkUnavailable = true
+        } catch {
+          artworkUnavailable = true
+        }
+      }
+      if (cover) await request('cover/' + state.week, {method: 'PUT', body: cover, campaign: state.campaignId})
+      await refreshClub(cover
+        ? 'Album and cover saved.'
+        : artworkUnavailable
+          ? (editing ? 'Album updated. Automatic artwork was unavailable.' : 'Album added. Automatic artwork was unavailable — you can upload a cover later.')
+          : editing ? 'Album updated.' : 'Album added.')
       return true
     }
+  })
+  lookup = installAlbumSearch($('#form-fields'), {
+    search: query => request('album-search?q=' + encodeURIComponent(query)),
+    artwork: async releaseId => {
+      try {
+        const response = await request('album-art/' + encodeURIComponent(releaseId))
+        return response.blob()
+      } catch (error) {
+        if (error.status === 404) return null
+        throw error
+      }
+    },
+    titleField: $('#album-title-field'),
+    artistField: $('#album-artist-field'),
+    artField: $('#album-art-field')
   })
 }
 

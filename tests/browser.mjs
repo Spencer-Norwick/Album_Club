@@ -22,7 +22,7 @@ export const skipWithoutChrome=chromePath?false:'Chrome not found; set CHROME_PA
 
 export async function startAlbumClub(){
  const root=fileURLToPath(new URL('../',import.meta.url))
- const types={html:'text/html',css:'text/css',mjs:'text/javascript',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json',jpg:'image/jpeg'}
+ const types={html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json',jpg:'image/jpeg'}
  const env=local(':memory:')
  const server=createServer(async(req,res)=>{
   try{
