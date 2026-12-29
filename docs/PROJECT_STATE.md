@@ -344,7 +344,13 @@ editions, while the normal two-field search returned one group from 25
 releases with The Beatles first. A deterministic temporary probe then showed
 the prior catalog cached a broad-only fallback for its full ten-minute TTL and
 reused it after the high-signal endpoint recovered. The follow-up runs the
-high-signal query first and short-caches every partial fallback.
+high-signal query first and short-caches every partial fallback. A cold run of
+the fixed code then recovered the high-signal query on its fifth attempt and
+the broad query on its first, returning 37 groups from 110 releases in 9.30
+seconds with The Beatles first and 58 editions. A later normal two-field probe
+landed inside another provider-wide 503 wave, while the unchanged exact path
+had already returned its clean single-group result during the healthy
+diagnostic run.
 
 Cold provider measurements used an ephemeral loopback Worker with an in-memory
 database and a fresh per-process catalog, then closed the server. During
@@ -365,12 +371,13 @@ provider-wide 503 waves can still exhaust the bounded operation and return the
 manual fallback. No production database, paid API, deployment or provider
 artwork was used.
 
-Validation baseline on merged `006f00b`: `node tools/run-tests.mjs` passed all
-111 tests on Node 26.9.0 with fictional in-memory data, generated test artwork
-and headless Chrome at 375 and 1280 px. The focused follow-up catalog tests
-pass, and fresh fictional LINK-01 and HIST-02 captures have been reviewed.
-Full release gates and regenerated ledger counts are recorded in the final
-evidence handoff commit.
+Validation on 2026-12-29 on the code at `61769fd`: `node tools/run-tests.mjs`
+passed all 111 tests on Node 26.9.0 with fictional in-memory data, generated
+test artwork and headless Chrome at 375 and 1280 px. `node project.mjs build`
+regenerated the 50-row ledger as 44 tested, HIST-01 in review and 5 open.
+`node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs check`
+and `node project.mjs next` passed. Fresh fictional HIST-02 and LINK-01
+captures were rerun and reviewed, with evidence digests bound to `61769fd`.
 
 ## Launch Batch 1 · META-01
 
