@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "ac997c5ae054445eaedbb6b487f986043ca388ca",
+  "revision": "b6ed22aa403733b53c22cc12c0508f6a1dd61539",
   "procedure": "Reviewed the fictional prototype captures for empty and waiting weeks, Blue Hour before and after saving, long titles, expanded notes and the end of Club notes. Included the 375×667 saved record.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
-  "date": "2026-12-28",
-  "evidence": "Reviewed fresh Bar captures after adding album lookup. Saved Blue Hour kept Listen, Write or Edit reaction, Club notes and Edit album or Change cover reachable. The counter and paired figures stayed above the phone dialogue and clear of the desktop record. Long notes wrapped, Back to bar remained visible at the last track, and the new lookup appeared only inside the modal album form.",
-  "digest": "b5d9daa51fe0b88f8dfe2db216bc2bf21aa6e708ab6b61008bf6fc120ee9ab4e"
+  "date": "2026-12-29",
+  "evidence": "Reviewed fresh Bar captures after LINK-01. Saved Blue Hour kept Listen, Write or Edit reaction and Club notes reachable, with the streaming group and explicit add-missing-link actions below them. The counter and paired figures stayed above the phone dialogue and clear of the desktop record. Long notes wrapped, Back to bar remained visible at the last track, and tracklists and streaming links stayed inside the record frame without horizontal overflow.",
+  "digest": "ad42d8912b06195be91160a659f3a3711c757d2930907785686b212cbf8daed1"
 }

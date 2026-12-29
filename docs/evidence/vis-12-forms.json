@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
-  "revision": "ac997c5ae054445eaedbb6b487f986043ca388ca",
+  "revision": "b6ed22aa403733b53c22cc12c0508f6a1dd61539",
   "procedure": "Reviewed bar-forms captures of reaction entry, a rejected edit, album creation and editing, a locked record, cover replacement and the scrolled 375×480 form.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
-  "date": "2026-12-28",
-  "evidence": "Reviewed fresh bar-form captures after Batch 1.1. Artist and Album are now shared search and manual-entry fields, stacked at 375 px and side by side at 1280 px, with Album still initially focused. The failed reaction alert kept both edited fields visible. The short 375 px viewport scrolled to reachable Add album and Cancel actions, and the 1280 px edit modal fit inside the viewport. The locked record still offered only Change cover. Search groups, thumbnails, Other editions and fallback states are covered separately by tests/album-search.test.mjs.",
-  "digest": "20ec00968bb42ab563d24a8fa354dc7c4f6cbc08a673249e082921fb3cab4952"
+  "date": "2026-12-29",
+  "evidence": "Reviewed fresh bar-form captures after LINK-01. Artist and Album remain the shared search and manual-entry fields with Album initially focused. The album dialog now includes the selected-edition preview and manual Spotify and Apple Music fields below the core inputs; the short 375 px viewport still scrolled to reachable Add album and Cancel actions, and the 1280 px modal stayed inside the viewport. The reaction dialog kept Your reaction, favorite track and failure retry behavior, with the tracklist selector appearing only when imported tracks exist. The locked record still offered only Change cover. Multi-disc previews, links and member missing-link actions were reviewed separately in tests/link-01.test.mjs.",
+  "digest": "389b4e2c95bb696e08eecde4097d9b39979b36d2cdf32deca49677871c9ee09a"
 }

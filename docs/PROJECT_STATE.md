@@ -1,15 +1,89 @@
 # Project State
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 Repository: Album Club
-Branch: codex/archive-tools-restore
-Last known-good base: f204d8e (JOIN-01 merged into current main)
+Branch: codex/link-01-tracklists-streaming
+Last known-good base: a97f592 (Archive restore CLI regression merged into current main)
 
 ## Current Objective
-OPS-02 · Keep the campaign-scoped Wrapped Demo opt-in faithful through Archive
-restore. Preserve `wrapped` only on the restored campaign carrying it, accept
-older version 2 exports without `tools`, and never attach the EOY setting to
-Album Club 2027.
+LINK-01 · Import ordered MusicBrainz edition track metadata into picks, let
+members choose or freely type a favorite while reacting, and show validated
+Spotify and Apple Music album links when known. Any active writer for that week
+can add a missing service link even after reactions without changing the pick
+or overwriting a supplied link. Preserve legacy reactions, free-text
+favorites, manual listening links, exports, restore and existing permissions.
+
+## Launch Queue · LINK-01
+
+Objective: make the selected edition useful for listening and reactions
+without blocking on provider availability. The shared Artist and Album fields
+are still the search and manual-entry controls. Selecting an edition previews
+its ordered tracks and disc headings, and saving the pick imports normalized
+release metadata from fixed MusicBrainz release and release-group lookups.
+Multi-disc releases retain medium position, track position, display number,
+title, recording ID and duration. When only one medium has tracks, favorite
+labels use the track number alone so a sparse empty medium does not invent a
+"Disc 2" label.
+
+Streaming links come only from returned MusicBrainz relationships or validated
+manual entry. Spotify requires `https://open.spotify.com/album/…`; Apple Music
+requires `https://music.apple.com/…/album/…`. Tracking queries, non-album paths,
+other hosts, credentials, custom ports and insecure links are rejected. Known
+links are anchors and missing providers remain explicit text. Selectors and
+owners keep album editing and manual overrides until the first reaction locks
+the record. A separate `POST /api/streaming-link` lets any active weekly writer
+fill only an empty provider slot, including after reactions, using a
+conditional upsert. It never edits the pick, reactions or supplied links;
+nonmembers and read-only history are rejected by the existing `canWrite` rule
+and overwrite attempts return 409.
+
+The optional favorite picker offers the imported tracklist without removing
+the existing text input. Choosing a track fills the same `reactions.track`
+value used by legacy free text, so save, edit, reload, Club notes, CSV and
+older snapshots remain compatible. Provider failure never blocks saving an
+album or reaction: a new selection is stored as `unavailable` with no stale
+tracks or automatic links, while an already imported edition is retained when
+its refresh is busy. Late preview responses for an older selection are
+ignored.
+
+Evidence: `tests/link-01.test.mjs` covers ordered fictional multi-disc import
+and sparse medium labeling, fixed provider URL validation, release/group
+relationships, retries and caching, busy-provider fallback, stale selection
+clearing, rejected overwrites, nonmember denial, ordinary-writer additions
+after reactions without pick/reaction changes, canonical and free-text
+favorites, reload, and Bar/Simple at 375 and 1280 px. `tests/export.test.mjs`
+round-trips new `releaseDetails` into SQLite while `tests/app.test.mjs` keeps
+older snapshots without the field valid. Existing manual records invalidated
+by the shared app and Bar inputs were rerun from fresh 375/1280 captures.
+Manual evidence is recorded in `docs/evidence/link-01-flow.json`.
+
+The separate isolated loopback demo used real MusicBrainz UI searches for
+Revolver (14 tracks, Taxman through Tomorrow Never Knows) and In Rainbows
+(10 tracks, 15 Step through Videotape on the selected pressing's populated
+medium 2). Listener B's fictional reaction saved `A3. Nude`; Listener C's
+fictional Revolver reaction saved `A2. Eleanor Rigby`. MusicBrainz exposed no
+Spotify or Apple Music relationships for those selected live editions, so the
+UI showed missing states. Apple Music album URLs verified from Apple's public
+search were supplied through the ordinary missing-link action, while Spotify
+remained visibly missing. No provider URL was fabricated in the product or
+demo.
+
+Validation: on 2026-12-29, `node tools/run-tests.mjs` passed all 97 tests on
+Node 26.9.0 after merging origin/main `a97f592`. `node project.mjs build`
+rebuilt the 48-row ledger as 43 tested, 0 review and 5 open. Evidence
+validation, `node check.mjs`, `node project.mjs check` and `node project.mjs
+next` passed.
+
+Unresolved checks: physical iPhone Safari and an independent human review were
+not rerun. The fictional fixtures and screenshots are headless Chrome evidence,
+not claims about live provider availability. The selected live Revolver and In
+Rainbows editions had no MusicBrainz media-service links; known-links behavior
+was verified with fictional provider relationships plus real manually verified
+Apple Music destinations. No production database, deployment, private data or
+paid API was used.
+
+Next action: merge LINK-01 after PR checks pass. The next queued item is
+`MOBILE-01`, subject to separate selection.
 
 ## Archive restore fidelity · OPS-02
 
