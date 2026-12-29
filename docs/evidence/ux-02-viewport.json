@@ -1,11 +1,11 @@
 {
   "requirement": "UX-02",
   "criterion": "UX-02.narrow-fit",
-  "revision": "88bc38dc446a9924897fb4a9b4402e562560b8ce",
+  "revision": "4bb6224ae39278bc945d8f325a8d59527d789667",
   "procedure": "Visually inspect rendered screenshots of the current-week sleeve with open reactions, Archive and edit dialog at 375px using long unbroken fictional title, artist, theme, note and reaction text. Review at 100%, 200% page zoom equivalent (188 CSS px at 2x density) and 200% computed text and line-height enlargement, looking for horizontal scrollbars, clipped text or content crossing the viewport edge.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",
-  "date": "2026-12-23",
-  "evidence": "Reviewed the long sleeve, Archive and editor at 375 px and the 188 CSS px sleeve. Text wrapped and the switch stayed inside the header. Bounds checks passed for page zoom and doubled text.",
-  "digest": "afd2041cca4ae5580262d39f24a2a6215042cf350f95e758f82ff841b009276e"
+  "date": "2026-12-28",
+  "evidence": "Rechecked fresh 375 px captures after the shared style changes. The long unbroken sleeve, Archive and cover dialog wrapped without horizontal overflow, and the 188 CSS px zoom view stayed inside the viewport. Bounds checks for 200% page zoom and doubled text passed. No physical Safari or human zoom trial is claimed.",
+  "digest": "b7e4f1367ad9ea49ae8870cdcec70e2167407ccca243c551484d889ea070a022"
 }

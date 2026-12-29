@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
-  "revision": "c4257cc1aac6986b7b8858101e701dcc50018986",
+  "revision": "4bb6224ae39278bc945d8f325a8d59527d789667",
   "procedure": "Reviewed bar-forms captures of reaction entry, a rejected edit, album creation and editing, a locked record, cover replacement and the scrolled 375×480 form.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
-  "date": "2026-12-24",
-  "evidence": "The alert kept the edited reaction and favorite track visible. The album form scrolled to Add album and Cancel, with labels and file input legible. The locked record still offered Change cover. The desktop modal dimmed the scene without obscuring its controls.",
-  "digest": "97785c52f9e027f614dfa30dbac825073cb7fd0fc4afa966f85386549c49d756"
+  "date": "2026-12-28",
+  "evidence": "Reviewed fresh bar-form captures after adding the optional Find a release block. The failed reaction alert kept both edited fields visible. Album creation showed the lookup above editable fields with Album still focused, the short 375 px viewport scrolled to reachable Add album and Cancel actions, and the 1280 px edit modal fit inside the viewport. The locked record still offered only Change cover. Automatic lookup states and layouts are covered separately by tests/album-search.test.mjs.",
+  "digest": "bc8a622e3d00935cac537a878236bcc07f116f70ed7eed28694f8982a534240d"
 }

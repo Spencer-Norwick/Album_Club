@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-20",
   "criterion": "VIS-20.scene",
-  "revision": "c4257cc1aac6986b7b8858101e701dcc50018986",
+  "revision": "4bb6224ae39278bc945d8f325a8d59527d789667",
   "procedure": "Reviewed 108 real-time counter frames per width by sampling pose changes and comparing animationstart times. Inspected moving cloth against the fixed doorway, isolated rain with still reference frames and checked the saved Blue Hour record.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
-  "date": "2026-12-24",
-  "evidence": "The cat started first at 375 and the bartender first at 1280. Across 22 starts the same actor recurred after 10.616–14.450 s, without overlapping three-second gestures. Tail, stretch, rest, rise, polishing, blink, record handling and pouring stayed grounded at both widths. The sleeve corners stayed inside the bar, the cat cleared the glass and the apron met the rail. The hems moved without carrying glass or wood. Fine glints stayed in the exterior and the six panes.",
-  "digest": "d6223e8388d93c3780c4356c7f38ad4312b463a92e19e9cc9a9bc68d389eeb95"
+  "date": "2026-12-28",
+  "evidence": "Fresh 375 and 1280 px captures after adding album lookup showed the counter placement, resting cat and bartender, right sleeve, cloth hems, rain masks and window panes unchanged, and the focused gesture, motion and scene tests passed. The original 22-start series remains the timing observation because Batch 1 did not edit gesture scheduling or scene layers. Across that series the same actor recurred after 10.616–14.450 s without overlapping three-second gestures, and the figures, sleeve, hems and fine rain stayed registered. No new frame-timing series is claimed for this revision.",
+  "digest": "93eb4418ddff54e237117592a02939023506b70537026f7b1f38ab9f2f3ded5a"
 }
