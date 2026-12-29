@@ -38,6 +38,53 @@ CREATE TABLE IF NOT EXISTS release_details(
  updated TEXT NOT NULL,
  PRIMARY KEY(campaign,week)
 );
+CREATE TABLE IF NOT EXISTS pick_heads(
+ campaign INTEGER NOT NULL,
+ week INTEGER NOT NULL CHECK(week BETWEEN 1 AND 52),
+ pick_id TEXT NOT NULL UNIQUE,
+ PRIMARY KEY(campaign,week)
+);
+CREATE TABLE IF NOT EXISTS album_history_coverage(
+ campaign INTEGER PRIMARY KEY,
+ coverage_start TEXT,
+ unknown_before INTEGER NOT NULL CHECK(unknown_before IN (0,1))
+);
+CREATE TABLE IF NOT EXISTS campaign_revisions(
+ campaign INTEGER PRIMARY KEY,
+ revision INTEGER NOT NULL CHECK(revision>=0),
+ request_id TEXT
+);
+CREATE TABLE IF NOT EXISTS album_events(
+ id TEXT PRIMARY KEY,
+ schema_version INTEGER NOT NULL CHECK(schema_version=1),
+ campaign INTEGER NOT NULL,
+ scope TEXT NOT NULL CHECK(scope IN ('pick','week','month','campaign')),
+ week INTEGER CHECK(week IS NULL OR week BETWEEN 1 AND 52),
+ pick_id TEXT,
+ replaces_pick_id TEXT,
+ sequence INTEGER NOT NULL CHECK(sequence>=1),
+ occurred_at TEXT NOT NULL,
+ actor_type TEXT NOT NULL CHECK(actor_type IN ('person','system')),
+ actor_id TEXT NOT NULL,
+ contributor_id TEXT,
+ entity_type TEXT NOT NULL CHECK(entity_type IN ('pick','release','reaction','artwork','media','assignment','theme','interaction')),
+ entity_id TEXT NOT NULL,
+ action TEXT NOT NULL CHECK(action IN ('created','updated','removed','replaced','clicked')),
+ request_id TEXT NOT NULL,
+ request_hash TEXT NOT NULL,
+ changes TEXT NOT NULL,
+ UNIQUE(campaign,sequence),
+ UNIQUE(campaign,request_id)
+);
+CREATE INDEX IF NOT EXISTS album_events_campaign_week_sequence
+ ON album_events(campaign,week,sequence);
+CREATE INDEX IF NOT EXISTS album_events_campaign_sequence
+ ON album_events(campaign,sequence);
+CREATE TABLE IF NOT EXISTS history_commits(
+ request_id TEXT PRIMARY KEY,
+ campaign INTEGER NOT NULL,
+ ok INTEGER NOT NULL CONSTRAINT history_commit_ok CHECK(ok=1)
+);
 CREATE TABLE IF NOT EXISTS media(
  campaign INTEGER NOT NULL,
  id TEXT NOT NULL,

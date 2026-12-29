@@ -2,30 +2,67 @@
 
 Last updated: 2026-12-29 UTC
 Repository: Album Club
-Branch: codex/album-history-plan
-Last known-good base: 2e3b659 (LINK-01 integrated)
+Branch: codex/hist-01-durable-album-activity
+Last known-good base: 4632bb7 (album-history plan merged)
 
 ## Current Objective
-Queue persistent album history and reuse it for reports. HIST-01 must preserve
-who changed whose data and when through backup and restore. HIST-02 must show
-authorized activity on each album. WRAP-01 must distinguish edits from new
-contributions. See [the design](architecture.md#planned-album-history--hist-01-hist-02-and-wrap-01).
+Implement HIST-01 durable album activity without starting the separate
+HIST-02 timeline or WRAP-01 report. Every committed album write must preserve
+who changed whose contribution, when and with what allowlisted difference.
+Explicit listening-link opens must be separate click events with honest
+delivery and privacy behavior. Owner backups must round-trip the events while
+older v2 snapshots restore as current state with unknown earlier activity.
 
-At a97f592 the Worker overwrote records and reactions, preserved the scheduled owner
-on pick edits and deleted media references. Existing timestamps and membership
-history cannot recover earlier revisions. Capture comes first because missed
-changes cannot be reconstructed. No runtime change or historical backfill.
-All history behavior, privacy review and device checks remain outstanding.
+The Worker, local SQLite adapter, restore command and both views now implement
+this contract. The remaining HIST-01 criteria are manual review records for
+the capture sequence and archive workflow. HIST-02 and WRAP-01 stay queued
+until separately selected.
 
-Verified with an in-memory Worker fixture. Listener B picked Waves, owner A
-corrected it to Waves II and listener C saved three reaction versions.
-GET /api/club returned only Waves II credited to B and C’s third version.
-The ledger regression failed at 48 rows before adding the two requirements.
-All eight focused evidence and map tests then passed with 50 rows.
-After PR #51 the queue starts with HIST-01 and HIST-02. Retain LINK-01
-provider attribution and OPS-02 restore coverage when adding history.
-The integrated suite passed 97 of 97 tests. Evidence validation, ledger build,
-release checks and queue checks passed with 43 tested and 7 open.
+## HIST-01 durable album activity
+
+Objective: capture durable album history at the write boundary and preserve it
+through Archive export and restore. See [the implemented design](architecture.md#planned-album-history--hist-01-hist-02-and-wrap-01).
+
+`album_events` stores one ordered event per successful action. `pick_heads`
+keeps current occurrence IDs, `campaign_revisions` provides the compare-and-set
+guard, `album_history_coverage` records the coverage start and earlier unknown
+activity, and `history_commits` makes a missing event abort the batch. The
+Worker and local adapter commit the revision claim, projection change, event
+and commit check atomically. Repeated request IDs are idempotent, changed
+payload reuse is rejected, stale revisions conflict, and unchanged, denied,
+invalid or failed writes append nothing. Private prose is recorded only as a
+redacted changed field. Images use week references and provider URLs reduce to
+source labels. Actor and contributor are separate stable person IDs, preserved
+through key reissue.
+
+Capture covers picks including explicit unreviewed replacement, notes and
+links, imported and manual release details, tracklist summaries, reactions and
+favorite-only edits, cover creation and replacement, media add and remove,
+assignment overrides, monthly themes and post-lock missing streaming links.
+Two active members racing to fill an empty provider slot produce one winner
+event and one 409. Explicit album, Spotify and Apple Music opens append
+separate click events without preventing navigation. Both views disclose the
+shared click before the link, keep unrelated open drafts editable and report
+incomplete coverage when delivery fails.
+
+Owner v3 exports include events, identity mappings, pick IDs, revision and
+coverage. Member exports filter events and identities to readable weeks and
+related months. Restore validates event version, UUIDs, identity and pick
+references, actor/contributor mapping, monotonic order, unique IDs and request
+IDs, allowlisted changes and private-field redaction atomically. A restored v3
+snapshot keeps its IDs and next sequence. A legacy v2 snapshot restores
+current tables plus optional release details and tools with no invented
+events, null coverage start and unknown earlier activity, then starts sequence
+one. Older clients that omit request IDs and revisions remain accepted.
+Rollback and coverage-gap guidance is recorded in the architecture and README.
+
+Automated coverage is in `tests/history.test.mjs` with six focused tests for
+all write paths, LINK-01 attribution, atomicity and conflicts, v3/v2 archive
+restore, explicit clicks, and both-width draft preservation plus incomplete
+coverage disclosure. Existing Archive, LINK-01, media, preview, browser and
+workflow suites remain part of the release gates. The two manual HIST-01
+criteria still need fresh reviewed evidence before the ledger can move from
+review to tested.
 
 ## Launch Queue · LINK-01
 

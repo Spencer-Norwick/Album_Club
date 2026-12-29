@@ -171,6 +171,9 @@ textarea.privateKey{margin:18px 0 0}
 .streaming-link{display:inline-flex;align-items:center;min-height:44px;padding:9px 13px;border-radius:24px;background:var(--ink);color:#fff;font-size:13px;font-weight:700;text-decoration:none}
 .streaming-link:hover{background:#50334e}
 .streaming-missing{padding:5px 4px;color:#694d5f;font-size:12px;line-height:1.35}
+.history-click-note{margin:8px 0 0;color:#59465b;font-size:12px;line-height:1.45}
+.streaming-links .history-click-note{flex-basis:100%;margin:0}
+.history-click-status{display:block;min-height:1.2em;margin-top:6px;color:#59465b;font-size:12px;line-height:1.4}
 .streaming-add-button{min-height:44px;padding:8px 13px;border-radius:24px;background:var(--butter);color:var(--ink);font-size:13px;font-weight:700}
 .streaming-add-button:enabled:hover{background:#ffd34b}
 .tracklist-panel{margin-top:8px;border:1px solid #29162a26;border-radius:14px;background:#fff9;overflow:hidden}

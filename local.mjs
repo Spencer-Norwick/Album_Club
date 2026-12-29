@@ -5,9 +5,26 @@ import worker from './worker.mjs'
 export function local(path=':memory:'){
  const db=new DatabaseSync(path)
  db.exec(readFileSync('schema.sql','utf8'))
+ const values=args=>args.map(x=>x instanceof ArrayBuffer?new Uint8Array(x):x)
  return {CLUB:JSON.stringify(['A','B','C'].map((name,id)=>({id,name:'Listener '+name,key:name}))),
- DB:{prepare(sql){const s=db.prepare(sql);return {all:()=>({results:s.all()}),bind:(...a)=>({all:()=>({results:s.all(...a)}),first:()=>s.get(...a),run:()=>({meta:s.run(...a.map(x=>x instanceof ArrayBuffer?new Uint8Array(x):x))})})}},
- batch:q=>q.map(x=>({...x.all()}))}}
+ DB:{prepare(sql){
+  const s=db.prepare(sql)
+  const bind=(...a)=>({all:()=>({results:s.all(...values(a))}),first:()=>s.get(...values(a)),
+   run:()=>({meta:s.run(...values(a))}),_batch:()=>/^\s*(SELECT|PRAGMA)\b/i.test(sql)?
+    {results:s.all(...values(a))}:{results:[],meta:s.run(...values(a))}})
+  return {all:()=>({results:s.all()}),bind}
+ },
+ batch(q){
+  db.exec('BEGIN IMMEDIATE')
+  try{
+   const results=q.map(statement=>statement._batch())
+   db.exec('COMMIT')
+   return results
+  }catch(error){
+   db.exec('ROLLBACK')
+   throw error
+  }
+ }}}
 }
 if(import.meta.main){
  const env=local('demo.sqlite')

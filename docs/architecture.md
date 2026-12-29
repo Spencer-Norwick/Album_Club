@@ -19,7 +19,7 @@ flowchart TD
 
 ## Interfaces
 
-GET /api/club returns version 2, viewer index, display names, picks, reviews and media references. POST /api/pick accepts week, title, artist and optional HTTPS link and note. POST /api/review accepts week, reaction and optional track. Owner-only POST /api/media accepts week, caption, credit and an optional UUID id; DELETE /api/media/{id} removes that reference. GET /api/album-search?artist=&title= searches structured MusicBrainz fields for a joined campaign member, either alone or together, with legacy `q` retained for already-open clients. GET /api/album-art/{releaseId} proxies that release's fixed Cover Art Archive front artwork. GET /api/album-group-art/{releaseGroupId} proxies the fixed release-group front thumbnail. All use Authorization Bearer, with X-Campaign for campaign scope. Treat 400 as validation failure, 401 as missing or revoked membership, 403 as wrong selector, unjoined campaign or non-owner action, 404 as missing artwork or unknown action, 409 as stale pick or unavailable media reference and 502 as a provider failure that preserves editable input. Writes use a single SQL statement each. A review locks the album. Concurrent edits from the same listener currently use last write wins. Album lookup never accepts an arbitrary URL and never changes album or cover write permissions.
+GET /api/club returns version 3, viewer index, display names, picks, reviews, media references, release details, the campaign revision, stable pick IDs, filtered history events, identity labels and coverage metadata. POST /api/pick accepts week, title, artist and optional HTTPS link and note. POST /api/review accepts week, reaction and optional track. Owner-only POST /api/media accepts week, caption, credit and an optional UUID id; DELETE /api/media/{id} removes that reference. GET /api/album-search?artist=&title= searches structured MusicBrainz fields for a joined campaign member, either alone or together, with legacy `q` retained for already-open clients. GET /api/album-art/{releaseId} proxies that release's fixed Cover Art Archive front artwork. GET /api/album-group-art/{releaseGroupId} proxies the fixed release-group front thumbnail. All use Authorization Bearer, with X-Campaign for campaign scope. Treat 400 as validation failure, 401 as missing or revoked membership, 403 as wrong selector, unjoined campaign or non-owner action, 404 as missing artwork or unknown action, 409 as stale revision, conflicting request ID or unavailable media reference and 502 as a provider failure that preserves editable input. Album writes use one atomic D1-compatible batch containing the revision claim, projection changes, history event and commit check. A review locks the album. Older clients that omit request IDs and revision guards remain compatible because each request reads the current revision and still guards its batch against competing writers. Album lookup never accepts an arbitrary URL and never changes album or cover write permissions.
 
 ## Decisions
 
@@ -225,6 +225,48 @@ which weeks a member may read. None of these records supplies a revision log.
 The Wrapped showcase uses fictional reactions. A fresh export cannot recover
 earlier overwritten values or establish who made those edits.
 
+### HIST-01 implementation
+
+`album_events` is append-only and ordered by a per-campaign sequence. Each row
+stores the event UUID, schema version, campaign, scope, week, stable pick IDs,
+server UTC instant, actor type and stable person ID, affected contributor,
+entity type and ID, action, request ID, request hash and allowlisted changes.
+`pick_heads` maps each current week to its pick occurrence. A normal correction
+keeps that ID. An explicit `replace: true` pick save before the first reaction
+creates a new ID and records `replacesPickId`, while a reviewed pick still
+returns 409.
+
+`campaign_revisions` makes each album action a compare-and-set. The Worker
+claims the next revision inside one `db.batch()` with the base-row changes, the
+history event and a `history_commits` check. A stale claim inserts no event, and
+that final check deliberately aborts and rolls back the whole batch. Failed
+event insertion also rolls the projection back. The local SQLite adapter wraps
+`batch()` in `BEGIN IMMEDIATE` and `COMMIT` so its behavior matches D1
+transaction semantics. A repeated request ID with the same normalized payload
+returns the recorded success without replaying the mutation. Reusing the ID for
+different input returns 409. Unchanged, denied, invalid and missing-target
+writes perform no projection change and append no event. `request_hash` is a
+SHA-256 digest of normalized input and never stores a raw request body.
+
+The redacted changes allowlist keeps old and new titles, artists, stable IDs,
+theme text, track counts and public source labels. Notes, reactions, favorite
+track text, media captions and credits are recorded only as added, changed or
+removed private fields. Artwork changes store `/api/cover/{week}` rather than
+JPEG bytes. Album listening-link changes store only a hostname. Spotify and
+Apple Music changes record the provider plus `manual`, `imported` or `cleared`
+source state without storing the URL. A pick save and its `release_details`
+edition, tracklist, status and provider changes share one event. A later
+successful `POST /api/streaming-link` is its own manual-link event attributed
+to the writer while the pick contributor remains the credited selector.
+Previews, failed lookups, GET requests and drafts never create events.
+
+`POST /api/interaction` accepts only `week`, `target` (`album`, `spotify` or
+`appleMusic`) and a request ID for a visible week with an existing target link.
+It appends an `interaction` event with action `clicked`. Two album-link clicks
+use different request IDs and remain two deliberate clicks. Retrying one
+request ID appends nothing. The Worker never infers a play from a page load,
+scroll, media query, search, History read, credential or administration call.
+
 ### Write history once
 
 Keep current tables for fast reads. Add an append-only event table indexed by
@@ -295,6 +337,32 @@ Accept older v2 snapshots as current state with unknown earlier activity.
 During rollout back up first, migrate additively and mark any rollback gap.
 Before launch, rehearse a full fictional season with edits and retries through
 ARCH-02. Measure storage, write cost and paged reads against the free budget.
+
+The implemented v3 snapshot adds `revision`, `historyCoverage`, `identities`,
+`pickIds` and `events` beside the existing v2 fields. A member export filters
+events to readable weeks and month-scoped themes linked to a readable month,
+and includes identities only for people referenced by those events. Owner
+exports retain the complete campaign history. Restore maps exported identity
+keys onto the restored stable person IDs, preserves event IDs, sequence, UTC
+times and changes, restores current pick heads and sets the next revision from
+the backup. A v2 snapshot still restores every current table and optional
+`releaseDetails` and `tools`, creates no events, leaves `coverageStart` null
+and sets `unknownBefore` true. The first later write starts sequence 1 without
+backfilling old activity. Restored v3 snapshots keep existing history and the
+first later write appends once at the next sequence.
+
+For a safe rollout, pause writes, take an owner v3 backup with the new Worker,
+apply the additive `schema.sql`, then resume traffic. Cached older clients
+continue saving because request IDs and expected revisions are optional, but
+their clicks are not collected until they reload the refreshed assets. If an
+older Worker must be used temporarily, its writes do not enter these tables.
+Treat that interval as a history gap: keep the pre-rollback v3 backup, avoid
+describing coverage as complete, and restore or reconcile the gap before
+claiming continuity. For an emergency rollback, first run
+`UPDATE album_history_coverage SET coverage_start=NULL, unknown_before=1 WHERE campaign=?`
+after taking the v3 backup. That makes later exports explicitly incomplete.
+Restoring a v2 backup is the supported path that
+explicitly declares earlier activity unknown.
 
 Use the same events for monthly and year-end reports. Group by club, pick
 and time range with explicit timezone boundaries. Count distinct contributions,

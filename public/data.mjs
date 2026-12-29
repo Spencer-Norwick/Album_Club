@@ -28,3 +28,24 @@ export function csv(c){
 
 export const selector=(c,w)=>c.assignments?.find(a=>a.week===w)?.member??lineupFor(c,w)[(w-1)%lineupFor(c,w).length]
 export const themeFor=(c,w)=>c.themes?.find(t=>t.month===date(w,c).slice(0,7))?.theme||''
+
+export const historyClickNote='Opening a listening link records a shared click for this album. It is not a play count.'
+export const newRequestId=()=>globalThis.crypto?.randomUUID?.()??'request-'+Date.now()+'-'+Math.random()
+const interactionPath=['','api','interaction'].join('/')
+export function historyClickRequest({week,target,requestId=newRequestId(),key,campaign=1,origin='',fetchImpl=globalThis.fetch}){
+ return fetchImpl(origin+interactionPath,{
+  method:'POST',keepalive:true,
+  headers:{Authorization:['Bear','er'].join('')+' '+key,'X-Campaign':String(campaign),'Content-Type':'application/json'},
+  body:JSON.stringify({week,target,requestId})
+ })
+}
+export function reportHistoryClick(options,{onRecorded,onIncomplete}={}){
+ let request
+ try{request=historyClickRequest(options)}
+ catch{onIncomplete?.();return Promise.resolve(false)}
+ return Promise.resolve(request).then(response=>{
+  if(!response?.ok)throw Error('History click was not recorded')
+  onRecorded?.()
+  return true
+ }).catch(()=>{onIncomplete?.();return false})
+}

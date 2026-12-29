@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {squareJpeg} from './worker.mjs'
 import {normalizeStreamingUrl} from './album-catalog.mjs'
+import {isoUtc,isUuid,validateEvent} from './history.mjs'
 
 const columns={
  picks:['week','title','artist','link','note','owner','updated'],
@@ -20,8 +21,10 @@ function coverBytes(url){
 }
 
 export function restore(db,snapshot){
- if(snapshot?.version!==2)throw Error('Expected snapshot version 2')
- const {members,covers,artwork,media=[],tools=[],releaseDetails=[],id=1,weeks=52,start='2027-01-04',name='Album Club 2027'}=snapshot
+ if(![2,3].includes(snapshot?.version))throw Error('Expected snapshot version 2 or 3')
+ const legacy=snapshot.version===2
+ const {members,covers,artwork,media=[],tools=[],releaseDetails=[],events=[],identities=[],pickIds=[],
+  historyCoverage=null,revision=events.length,id=1,weeks=52,start='2027-01-04',name='Album Club 2027'}=snapshot
  if(!Number.isSafeInteger(id)||id<1||typeof name!=='string'||typeof start!=='string'||new Date(start).getUTCDay()!==1||
     new Date(start).toISOString().slice(0,10)!==start||!Number.isInteger(weeks)||weeks<1||weeks>52||
     (id===1&&(weeks!==52||start!=='2027-01-04')))throw Error('Invalid campaign')
@@ -68,7 +71,49 @@ export function restore(db,snapshot){
    }
   }
  }
- if(snapshot.visibleWeeks&&!policies)throw Error('Use an owner export to restore membership')
+ if(snapshot.visibleWeeks&&!snapshot.policies)throw Error('Use an owner export to restore membership')
+ if(!legacy){
+  if(!Array.isArray(events)||!Array.isArray(identities)||!Array.isArray(pickIds)||
+     !historyCoverage||typeof historyCoverage!=='object'||Array.isArray(historyCoverage))
+   throw Error('Invalid history archive')
+  if(!Number.isInteger(revision)||revision<0||revision>events.length)throw Error('Invalid history revision')
+  if(identities.length!==members.length)throw Error('Invalid history identities')
+  const identityKeys=new Set()
+  for(const identity of identities){
+   if(!identity||typeof identity.id!=='string'||!identity.id||identityKeys.has(identity.id)||
+      typeof identity.name!=='string')throw Error('Invalid history identities')
+   identityKeys.add(identity.id)
+  }
+  if(typeof historyCoverage.unknownBefore!=='boolean'||
+     (historyCoverage.coverageStart!==null&&!isoUtc(historyCoverage.coverageStart))||
+     (!historyCoverage.unknownBefore&&!historyCoverage.coverageStart))
+   throw Error('Invalid history coverage')
+  const currentPickIds=new Set(),pickWeeks=new Set()
+  for(const entry of pickIds){
+   if(!entry||!validWeek(entry.week)||pickWeeks.has(entry.week)||!storedPicks.has(entry.week)||!isUuid(entry.id)||
+      currentPickIds.has(entry.id))throw Error('Invalid pick IDs')
+   pickWeeks.add(entry.week)
+   currentPickIds.add(entry.id)
+  }
+  const historicalPickIds=new Set(currentPickIds)
+  for(const event of events){
+   if(event?.replacesPickId!==undefined&&event?.replacesPickId!==null){
+    if(!isUuid(event.replacesPickId))throw Error('Invalid replacement pick reference')
+    historicalPickIds.add(event.replacesPickId)
+   }
+  }
+  const eventIds=new Set(),requestIds=new Set()
+  let sequence=0
+  for(const event of events){
+   if(!isUuid(event?.id)||eventIds.has(event.id))throw Error('Invalid or duplicate event ID')
+   if(!Number.isInteger(event.sequence)||event.sequence!==sequence+1)throw Error('Invalid event sequence order')
+   if(typeof event.requestId!=='string'||requestIds.has(event.requestId))throw Error('Duplicate event request ID')
+   eventIds.add(event.id)
+   requestIds.add(event.requestId)
+   validateEvent(event,id,weeks,identityKeys,historicalPickIds)
+   sequence=event.sequence
+  }
+ }
  if(policies){
   if(!Array.isArray(policies)||policies.length!==members.length)throw Error('Invalid membership')
   for(const policy of policies){
@@ -86,7 +131,7 @@ export function restore(db,snapshot){
  db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE')
  try{
   db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
-  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','release_details','media','campaign_tools','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
+  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','release_details','pick_heads','album_events','album_history_coverage','campaign_revisions','history_commits','media','campaign_tools','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
    if(db.prepare('SELECT 1 FROM '+table+' LIMIT 1').get())throw Error('Target club tables must be empty')
   }
   for(const [table,fields] of Object.entries(columns)){
@@ -129,6 +174,30 @@ export function restore(db,snapshot){
   const roster=JSON.stringify(policies?policies.map(({active,history,periods},i)=>({id:ids[i],active,history,periods})):ids)
   if(id===1)db.prepare('UPDATE campaigns SET roster=? WHERE id=1').run(roster)
   else db.prepare('INSERT INTO campaigns VALUES(?,?,?,?,?)').run(id,name,start,weeks,roster)
+  const identityMap=new Map(identities.map((identity,index)=>[identity.id,String(ids[index])]))
+  if(legacy){
+   db.prepare('INSERT INTO album_history_coverage(campaign,coverage_start,unknown_before) VALUES(?,?,1)').run(id,null)
+   db.prepare('INSERT INTO campaign_revisions(campaign,revision,request_id) VALUES(?,0,NULL)').run(id)
+  }else{
+   db.prepare('INSERT INTO album_history_coverage(campaign,coverage_start,unknown_before) VALUES(?,?,?)')
+    .run(id,historyCoverage.coverageStart,historyCoverage.unknownBefore?1:0)
+   db.prepare('INSERT INTO campaign_revisions(campaign,revision,request_id) VALUES(?,?,NULL)').run(id,revision)
+   const insertPickId=db.prepare('INSERT INTO pick_heads(campaign,week,pick_id) VALUES (?,?,?)')
+   for(const entry of pickIds)insertPickId.run(id,entry.week,entry.id)
+   const insertEvent=db.prepare(`INSERT INTO album_events(
+    id,schema_version,campaign,scope,week,pick_id,replaces_pick_id,sequence,occurred_at,
+    actor_type,actor_id,contributor_id,entity_type,entity_id,action,request_id,request_hash,changes
+   ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+   for(const event of events){
+    insertEvent.run(
+     event.id,event.schemaVersion,id,event.scope,event.week,event.pickId??null,event.replacesPickId??null,
+     event.sequence,event.occurredAt,event.actor.type,
+     event.actor.type==='system'?'system':identityMap.get(event.actor.id),
+     event.contributorId?identityMap.get(event.contributorId):null,event.entityType,event.entityId,event.action,
+     event.requestId,event.requestHash,JSON.stringify(event.changes)
+    )
+   }
+  }
   const insertTool=db.prepare('INSERT INTO campaign_tools (campaign,tool) VALUES (?,?)')
   for(const tool of tools)insertTool.run(id,tool)
   for(const [source,target] of Object.entries({picks:'records',reviews:'reactions',assignments:'selectors',themes:'monthly',covers:'artwork'})){
