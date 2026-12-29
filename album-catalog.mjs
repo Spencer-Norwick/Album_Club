@@ -3,8 +3,14 @@ export const MUSICBRAINZ_RELEASE_ENDPOINT = 'https://musicbrainz.org/ws/2/releas
 export const MUSICBRAINZ_RELEASE_GROUP_ENDPOINT = 'https://musicbrainz.org/ws/2/release-group/'
 export const COVER_ART_ARCHIVE_RELEASE_ENDPOINT = 'https://coverartarchive.org/release/'
 export const COVER_ART_ARCHIVE_RELEASE_GROUP_ENDPOINT = 'https://coverartarchive.org/release-group/'
+export const ITUNES_SEARCH_ENDPOINT = 'https://itunes.apple.com/search'
+export const ITUNES_LOOKUP_ENDPOINT = 'https://itunes.apple.com/lookup'
+export const DEEZER_SEARCH_ENDPOINT = 'https://api.deezer.com/search/album'
+export const DEEZER_ALBUM_ENDPOINT = 'https://api.deezer.com/album/'
 
 const ENTITY_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const ITUNES_HANDLE = /^itunes:(\d{1,15})$/i
+const DEEZER_HANDLE = /^deezer:(\d{1,15})$/i
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const SEARCH_LIMIT = 25
 const CANONICAL_SUPPLEMENT_LIMIT = 100
@@ -186,6 +192,166 @@ function providerLinks(relations) {
   return links
 }
 
+function itunesArtworkUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return ''
+  let url
+  try {
+    url = new URL(value)
+  } catch {
+    return ''
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port ||
+      !(url.hostname === 'mzstatic.com' || url.hostname.endsWith('.mzstatic.com')) ||
+      !/\.(?:jpe?g|png|webp)$/i.test(url.pathname)) return ''
+  return url.href.replace(/\/\d+x\d+bb\.(jpe?g|png|webp)$/i, '/600x600bb.$1')
+}
+
+function normalizeItunesRelease(result) {
+  if (typeof result?.collectionType === 'string' && result.collectionType !== 'Album') return null
+  const collectionId = Number(result?.collectionId)
+  const title = typeof result?.collectionName === 'string' ? result.collectionName.trim() : ''
+  const artist = typeof result?.artistName === 'string' ? result.artistName.trim() : ''
+  if (!Number.isSafeInteger(collectionId) || collectionId <= 0 || !title || !artist) return null
+  const date = typeof result.releaseDate === 'string' ? result.releaseDate.slice(0, 10) : ''
+  const year = /^\d{4}/.test(date) ? date.slice(0, 4) : ''
+  const trackCount = Number.isInteger(result.trackCount) && result.trackCount > 0 ? result.trackCount : 0
+  const artworkUrl = itunesArtworkUrl(result.artworkUrl100 ?? result.artworkUrl60 ?? result.artworkUrl30)
+  const collectionViewUrl = parseStreamingUrl(result.collectionViewUrl ?? '', 'appleMusic')
+  return {
+    id: 'itunes:' + collectionId,
+    provider: 'itunes',
+    collectionId: String(collectionId),
+    releaseGroupId: '',
+    releaseGroupTitle: title,
+    title,
+    artist,
+    date,
+    year,
+    country: typeof result.country === 'string' ? result.country.toUpperCase() : '',
+    status: 'Official',
+    disambiguation: 'Apple iTunes Search',
+    primaryType: 'Album',
+    secondaryTypes: [],
+    formats: ['Digital Media'],
+    trackCount,
+    label: '',
+    catalogNumber: '',
+    hasFrontArt: Boolean(artworkUrl),
+    artworkUrl,
+    collectionViewUrl
+  }
+}
+
+function normalizeItunesDetails(payload, handle) {
+  if (!payload || !Array.isArray(payload.results)) {
+    throw new AlbumCatalogError('Apple iTunes Search returned an unexpected response.', 'upstream')
+  }
+  const collectionId = ITUNES_HANDLE.exec(handle)?.[1] || ''
+  const collection = payload.results.find(result =>
+    Number(result?.collectionId) === Number(collectionId) &&
+    (result.wrapperType === 'collection' || result.collectionName)) || payload.results[0]
+  if (!collection) throw new AlbumCatalogError('Apple iTunes Search returned a different release.', 'upstream')
+  const summary = normalizeItunesRelease(collection)
+  if (!summary) throw new AlbumCatalogError('Apple iTunes Search returned an unexpected release.', 'upstream')
+  const tracks = payload.results
+    .filter(result => result?.wrapperType === 'track' && typeof result.trackName === 'string' && result.trackName.trim())
+    .map((result, index) => {
+      const discNumber = Number.isInteger(result.discNumber) && result.discNumber > 0 ? result.discNumber : 1
+      const position = Number.isInteger(result.trackNumber) && result.trackNumber > 0 ? result.trackNumber : index + 1
+      return {
+        discNumber,
+        position,
+        number: String(position),
+        title: result.trackName.trim(),
+        recordingId: '',
+        lengthMs: Number.isInteger(result.trackTimeMillis) && result.trackTimeMillis >= 0 ? result.trackTimeMillis : null
+      }
+    })
+  return {
+    ...summary,
+    status: 'ready',
+    tracks,
+    streaming: { spotify: '', appleMusic: summary.collectionViewUrl || '' }
+  }
+}
+
+function deezerArtworkUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return ''
+  let url
+  try {
+    url = new URL(value)
+  } catch {
+    return ''
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port ||
+      !(url.hostname === 'dzcdn.net' || url.hostname.endsWith('.dzcdn.net')) ||
+      !/\.(?:jpe?g|png|webp)$/i.test(url.pathname)) return ''
+  return url.href
+}
+
+function normalizeDeezerRelease(result) {
+  const id = Number(result?.id)
+  const title = typeof result?.title === 'string' ? result.title.trim() : ''
+  const artist = typeof result?.artist?.name === 'string' ? result.artist.name.trim() : ''
+  if (!Number.isSafeInteger(id) || id <= 0 || !title || !artist) return null
+  const date = typeof result.release_date === 'string' ? result.release_date.slice(0, 10) : ''
+  const artworkUrl = deezerArtworkUrl(result.cover_big ?? result.cover_medium ?? result.cover)
+  return {
+    id: 'deezer:' + id,
+    provider: 'deezer',
+    collectionId: String(id),
+    releaseGroupId: '',
+    releaseGroupTitle: title,
+    title,
+    artist,
+    date,
+    year: /^\d{4}/.test(date) ? date.slice(0, 4) : '',
+    country: '',
+    status: 'Official',
+    disambiguation: 'Deezer catalog',
+    primaryType: 'Album',
+    secondaryTypes: [],
+    formats: ['Digital Media'],
+    trackCount: Number.isInteger(result.nb_tracks) && result.nb_tracks > 0 ? result.nb_tracks : 0,
+    label: '',
+    catalogNumber: '',
+    hasFrontArt: Boolean(artworkUrl),
+    artworkUrl,
+    collectionViewUrl: ''
+  }
+}
+
+function normalizeDeezerDetails(payload, handle) {
+  if (!payload || !payload.artist || typeof payload !== 'object') {
+    throw new AlbumCatalogError('Deezer returned an unexpected release.', 'upstream')
+  }
+  const summary = normalizeDeezerRelease(payload)
+  if (!summary || summary.id !== handle.toLowerCase()) {
+    throw new AlbumCatalogError('Deezer returned a different release.', 'upstream')
+  }
+  const rawTracks = Array.isArray(payload.tracks?.data) ? payload.tracks.data : []
+  const tracks = rawTracks
+    .filter(track => typeof track?.title === 'string' && track.title.trim())
+    .map((track, index) => {
+      const discNumber = Number.isInteger(track.disk_number) && track.disk_number > 0 ? track.disk_number : 1
+      const position = Number.isInteger(track.track_position) && track.track_position > 0 ? track.track_position : index + 1
+      return {
+        discNumber,
+        position,
+        number: String(position),
+        title: track.title.trim(),
+        recordingId: '',
+        lengthMs: Number.isInteger(track.duration) && track.duration >= 0 ? track.duration * 1000 : null
+      }
+    })
+  return {
+    ...summary,
+    status: 'ready',
+    tracks,
+    streaming: {spotify: '', appleMusic: ''}
+  }
+}
+
 export function normalizeReleaseDetails(payload, expectedReleaseId = '') {
   if (!payload || typeof payload !== 'object' || !ENTITY_ID.test(payload.id ?? '')) {
     throw new AlbumCatalogError('MusicBrainz returned an unexpected release.', 'upstream')
@@ -288,7 +454,8 @@ function automaticProviderLinks(streaming) {
 
 export function mergeReleaseMetadata(existing, incoming, expectedReleaseId) {
   const releaseId = typeof expectedReleaseId === 'string' ? expectedReleaseId.trim().toLowerCase() : ''
-  if (!ENTITY_ID.test(releaseId)) {
+  const fallbackProvider = ITUNES_HANDLE.test(releaseId) || DEEZER_HANDLE.test(releaseId)
+  if (!ENTITY_ID.test(releaseId) && !fallbackProvider) {
     throw new AlbumCatalogError('Choose a valid MusicBrainz release ID.', 'validation')
   }
   if (!incoming || typeof incoming !== 'object' ||
@@ -309,7 +476,7 @@ export function mergeReleaseMetadata(existing, incoming, expectedReleaseId) {
     const existingUrl = typeof existing?.[prefix + '_url'] === 'string' ? existing[prefix + '_url'] : ''
     const existingSource = typeof existing?.[prefix + '_source'] === 'string' ? existing[prefix + '_source'] : ''
     if (existingSource === 'manual' && existingUrl) return { url: existingUrl, source: 'manual' }
-    if (incomingUrl) return { url: incomingUrl, source: 'musicbrainz' }
+    if (incomingUrl) return { url: incomingUrl, source: fallbackProvider ? 'manual' : 'musicbrainz' }
     if (sameEdition && existingUrl) return { url: existingUrl, source: existingSource }
     return { url: '', source: '' }
   }
@@ -510,6 +677,12 @@ export function createAlbumCatalog({
   totalTimeoutMs = 15000,
   maxAttempts = 5,
   maxBackoffMs = 1800,
+  itunesMinIntervalMs = 3000,
+  itunesTimeoutMs = 4000,
+  itunesSearchTtlMs = 30 * 60 * 1000,
+  itunesReleaseTtlMs = 6 * 60 * 60 * 1000,
+  deezerMinIntervalMs = 200,
+  deezerTimeoutMs = 4000,
   maxImageBytes = 5 * 1024 * 1024,
   maxEntries = 100
 } = {}) {
@@ -518,12 +691,30 @@ export function createAlbumCatalog({
   const releases = new Map()
   const artwork = new Map()
   const groupArtworkCache = new Map()
+  const itunesSearches = new Map()
+  const itunesReleases = new Map()
+  const itunesArtwork = new Map()
+  const itunesCollections = new Map()
+  const deezerSearches = new Map()
+  const deezerReleases = new Map()
+  const deezerArtwork = new Map()
+  const deezerCollections = new Map()
   const inflightSearches = new Map()
   const inflightReleases = new Map()
   const inflightArtwork = new Map()
   const inflightGroupArtwork = new Map()
+  const inflightItunesSearches = new Map()
+  const inflightItunesReleases = new Map()
+  const inflightItunesArtwork = new Map()
+  const inflightDeezerSearches = new Map()
+  const inflightDeezerReleases = new Map()
+  const inflightDeezerArtwork = new Map()
   let nextMusicBrainzStart = 0
   let musicBrainzGate = Promise.resolve()
+  let nextItunesStart = 0
+  let itunesGate = Promise.resolve()
+  let nextDeezerStart = 0
+  let deezerGate = Promise.resolve()
 
   const readCache = (cache, key) => {
     const entry = cache.get(key)
@@ -549,6 +740,8 @@ export function createAlbumCatalog({
     : undefined
 
   const unavailable = () => new AlbumCatalogError('MusicBrainz is temporarily unavailable. Try again shortly.', 'upstream')
+  const itunesUnavailable = () => new AlbumCatalogError('Apple iTunes Search is temporarily unavailable. Try again shortly.', 'upstream')
+  const deezerUnavailable = () => new AlbumCatalogError('Deezer is temporarily unavailable. Try again shortly.', 'upstream')
   const retryBackoff = attempt =>
     Math.max(minIntervalMs, Math.min(minIntervalMs * 2 ** attempt, maxBackoffMs))
 
@@ -617,6 +810,201 @@ export function createAlbumCatalog({
     throw unavailable()
   }
 
+  const reserveItunesStart = deadline => {
+    const reservation = itunesGate.then(async () => {
+      while (true) {
+        const current = now()
+        const wait = Math.max(0, nextItunesStart - current)
+        if (current + wait >= deadline) throw itunesUnavailable()
+        if (wait > 0) {
+          await sleep(wait)
+          continue
+        }
+        nextItunesStart = current + Math.max(0, itunesMinIntervalMs)
+        return current
+      }
+    })
+    itunesGate = reservation.then(() => {}, () => {})
+    return reservation
+  }
+
+  const fetchItunesJson = async target => {
+    const deadline = now() + Math.max(itunesTimeoutMs * 2 + itunesMinIntervalMs, itunesTimeoutMs)
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (deadline - now() <= 0) throw itunesUnavailable()
+      await reserveItunesStart(deadline)
+      let response
+      try {
+        response = await fetchImpl(target.href, {
+          headers: { Accept: 'application/json', 'User-Agent': MUSICBRAINZ_USER_AGENT },
+          signal: signal(Math.min(itunesTimeoutMs, Math.max(1, deadline - now())))
+        })
+      } catch {
+        if (attempt === 1) throw itunesUnavailable()
+        const delay = Math.max(itunesMinIntervalMs, 0)
+        if (now() + delay >= deadline) throw itunesUnavailable()
+        await sleep(delay)
+        continue
+      }
+      if (response?.status === 429 || response?.status >= 500) {
+        if (attempt === 1) throw itunesUnavailable()
+        const retryAfter = retryAfterMs(response, now())
+        nextItunesStart = Math.max(nextItunesStart, now() + retryAfter)
+        const delay = Math.max(itunesMinIntervalMs, retryAfter)
+        if (now() + delay >= deadline) throw itunesUnavailable()
+        await sleep(delay)
+        continue
+      }
+      if (!response?.ok) throw itunesUnavailable()
+      try {
+        return await response.json()
+      } catch {
+        throw new AlbumCatalogError('Apple iTunes Search returned an unexpected response.', 'upstream')
+      }
+    }
+    throw itunesUnavailable()
+  }
+
+  const rememberItunesCollection = release => {
+    if (!release?.collectionId) return
+    if (itunesCollections.size >= maxEntries && !itunesCollections.has(release.collectionId)) {
+      itunesCollections.delete(itunesCollections.keys().next().value)
+    }
+    itunesCollections.set(release.collectionId, release)
+  }
+
+  const fetchItunesArtwork = async (handle, release) => {
+    const artworkUrl = itunesArtworkUrl(release?.artworkUrl)
+    if (!artworkUrl) return null
+    let response
+    try {
+      response = await fetchImpl(artworkUrl, {
+        headers: { Accept: 'image/jpeg,image/png,image/webp', 'User-Agent': MUSICBRAINZ_USER_AGENT },
+        redirect: 'follow',
+        signal: signal(timeoutMs)
+      })
+    } catch {
+      throw new AlbumCatalogError('Front artwork is unavailable.', 'upstream')
+    }
+    if (response?.status === 404) return null
+    if (!response?.ok) throw new AlbumCatalogError('Front artwork is unavailable.', 'upstream')
+    const type = (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+    if (!IMAGE_TYPES.has(type)) throw new AlbumCatalogError('Front artwork is unavailable.', 'upstream')
+    const declaredLength = Number(response.headers.get('content-length'))
+    if (Number.isFinite(declaredLength) && declaredLength > maxImageBytes) {
+      throw new AlbumCatalogError('Front artwork is too large.', 'upstream')
+    }
+    let buffer
+    try {
+      buffer = new Uint8Array(await response.arrayBuffer())
+    } catch {
+      throw new AlbumCatalogError('Front artwork is unavailable.', 'upstream')
+    }
+    if (!buffer.byteLength || buffer.byteLength > maxImageBytes) {
+      throw new AlbumCatalogError('Front artwork is unavailable.', 'upstream')
+    }
+    return { bytes: buffer, type }
+  }
+
+  const reserveDeezerStart = deadline => {
+    const reservation = deezerGate.then(async () => {
+      while (true) {
+        const current = now()
+        const wait = Math.max(0, nextDeezerStart - current)
+        if (current + wait >= deadline) throw deezerUnavailable()
+        if (wait > 0) {
+          await sleep(wait)
+          continue
+        }
+        nextDeezerStart = current + Math.max(0, deezerMinIntervalMs)
+        return current
+      }
+    })
+    deezerGate = reservation.then(() => {}, () => {})
+    return reservation
+  }
+
+  const fetchDeezerJson = async target => {
+    const deadline = now() + deezerTimeoutMs * 2 + deezerMinIntervalMs
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (deadline - now() <= 0) throw deezerUnavailable()
+      await reserveDeezerStart(deadline)
+      let response
+      try {
+        response = await fetchImpl(target.href, {
+          headers: { Accept: 'application/json', 'User-Agent': MUSICBRAINZ_USER_AGENT },
+          signal: signal(Math.min(deezerTimeoutMs, Math.max(1, deadline - now())))
+        })
+      } catch {
+        if (attempt === 1) throw deezerUnavailable()
+        const delay = Math.max(deezerMinIntervalMs, 0)
+        if (now() + delay >= deadline) throw deezerUnavailable()
+        await sleep(delay)
+        continue
+      }
+      if (response?.status === 429 || response?.status >= 500) {
+        if (attempt === 1) throw deezerUnavailable()
+        const retryAfter = retryAfterMs(response, now())
+        nextDeezerStart = Math.max(nextDeezerStart, now() + retryAfter)
+        const delay = Math.max(deezerMinIntervalMs, retryAfter)
+        if (now() + delay >= deadline) throw deezerUnavailable()
+        await sleep(delay)
+        continue
+      }
+      if (!response?.ok) throw deezerUnavailable()
+      try {
+        const payload = await response.json()
+        if (payload?.error) throw deezerUnavailable()
+        return payload
+      } catch (error) {
+        if (error instanceof AlbumCatalogError) throw error
+        throw new AlbumCatalogError('Deezer returned an unexpected response.', 'upstream')
+      }
+    }
+    throw deezerUnavailable()
+  }
+
+  const rememberDeezerCollection = release => {
+    if (!release?.collectionId) return
+    if (deezerCollections.size >= maxEntries && !deezerCollections.has(release.collectionId)) {
+      deezerCollections.delete(deezerCollections.keys().next().value)
+    }
+    deezerCollections.set(release.collectionId, release)
+  }
+
+  const fetchDeezerArtwork = async release => {
+    const artworkUrl = deezerArtworkUrl(release?.artworkUrl)
+    if (!artworkUrl) return null
+    let response
+    try {
+      response = await fetchImpl(artworkUrl, {
+        headers: { Accept: 'image/jpeg,image/png,image/webp', 'User-Agent': MUSICBRAINZ_USER_AGENT },
+        redirect: 'follow',
+        signal: signal(timeoutMs)
+      })
+    } catch {
+      throw new AlbumCatalogError('Front artwork is unavailable.', 'upstream')
+    }
+    if (response?.status === 404) return null
+    if (!response?.ok) throw new AlbumCatalogError('Front artwork is unavailable.', 'upstream')
+    const type = (response.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+    if (!IMAGE_TYPES.has(type)) throw new AlbumCatalogError('Front artwork is unavailable.', 'upstream')
+    const declaredLength = Number(response.headers.get('content-length'))
+    if (Number.isFinite(declaredLength) && declaredLength > maxImageBytes) {
+      throw new AlbumCatalogError('Front artwork is too large.', 'upstream')
+    }
+    let buffer
+    try {
+      buffer = new Uint8Array(await response.arrayBuffer())
+    } catch {
+      throw new AlbumCatalogError('Front artwork is unavailable.', 'upstream')
+    }
+    if (!buffer.byteLength || buffer.byteLength > maxImageBytes) {
+      throw new AlbumCatalogError('Front artwork is unavailable.', 'upstream')
+    }
+    return { bytes: buffer, type }
+  }
+
   const fetchMusicBrainz = async (query, deadline, limit = SEARCH_LIMIT) => {
     const target = new URL(MUSICBRAINZ_RELEASE_ENDPOINT)
     target.searchParams.set('query', query)
@@ -675,6 +1063,19 @@ export function createAlbumCatalog({
       .finally(() => inflight.delete(entityId))
     inflight.set(entityId, pending)
     return pending
+  }
+
+  const cachedFallbackSearch = input => {
+    try {
+      const structured = typeof input === 'string'
+        ? { artist: '', title: '', query: normalizeSearchQuery(input), legacy: true }
+        : { ...buildStructuredQuery(input), legacy: false }
+      const key = (structured.legacy ? 'q:' : 'fields:') + structured.query.toLowerCase()
+      const cached = readCache(itunesSearches, key)
+      return cached.hit && cached.value?.groups?.length ? cached.value : null
+    } catch {
+      return null
+    }
   }
 
   return {
@@ -739,6 +1140,210 @@ export function createAlbumCatalog({
         .finally(() => inflightSearches.delete(key))
       inflightSearches.set(key, pending)
       return pending
+    },
+
+    async fallbackSearch(input) {
+      const structured = typeof input === 'string'
+        ? { artist: '', title: '', query: normalizeSearchQuery(input), legacy: true }
+        : { ...buildStructuredQuery(input), legacy: false }
+      const key = (structured.legacy ? 'q:' : 'fields:') + structured.query.toLowerCase()
+      const cached = readCache(itunesSearches, key)
+      if (cached.hit) return cached.value
+      if (inflightItunesSearches.has(key)) return inflightItunesSearches.get(key)
+      const term = structured.legacy
+        ? structured.query
+        : [structured.artist, structured.title].filter(Boolean).join(' ')
+      const relevant = release => {
+        const artist = normalizedText(release.artist)
+        const title = normalizedText(release.title)
+        const wantedArtist = normalizedText(structured.artist)
+        const wantedTitle = normalizedText(structured.title)
+        const phrase = (value, wanted) => (' ' + value + ' ').includes(' ' + wanted + ' ')
+        const artistMatch = !wantedArtist || phrase(artist, wantedArtist) || phrase(wantedArtist, artist)
+        const titleMatch = !wantedTitle || phrase(title, wantedTitle) || phrase(wantedTitle, title)
+        return artistMatch && titleMatch
+      }
+      const pending = (async () => {
+        let value = null
+        let firstError = null
+        try {
+          const target = new URL(ITUNES_SEARCH_ENDPOINT)
+          target.searchParams.set('term', structured.legacy ? structured.query : structured.artist || structured.title)
+          target.searchParams.set('entity', 'album')
+          target.searchParams.set('media', 'music')
+          target.searchParams.set('country', 'US')
+          target.searchParams.set('limit', String(SEARCH_LIMIT))
+          if (structured.artist) target.searchParams.set('attribute', 'artistTerm')
+          else if (structured.title) target.searchParams.set('attribute', 'albumTerm')
+          const payload = await fetchItunesJson(target)
+          if (!Array.isArray(payload?.results)) {
+            throw new AlbumCatalogError('Apple iTunes Search returned an unexpected response.', 'upstream')
+          }
+          const releases = payload.results.map(normalizeItunesRelease).filter(release => release && relevant(release))
+          for (const release of releases) rememberItunesCollection(release)
+          if (releases.length) {
+            value = {
+              releases,
+              groups: groupAlbumReleases(releases, structured).map(group => ({ ...group, provider: 'itunes' })),
+              query: structured.query,
+              provider: 'itunes',
+              fallback: true
+            }
+          }
+        } catch (error) {
+          firstError = error
+        }
+        if (!value) {
+          try {
+            const target = new URL(DEEZER_SEARCH_ENDPOINT)
+            target.searchParams.set('q', term)
+            target.searchParams.set('limit', String(SEARCH_LIMIT))
+            const payload = await fetchDeezerJson(target)
+            if (!Array.isArray(payload?.data)) throw new AlbumCatalogError('Deezer returned an unexpected response.', 'upstream')
+            const releases = payload.data.map(normalizeDeezerRelease).filter(release => release && relevant(release))
+            for (const release of releases) rememberDeezerCollection(release)
+            value = {
+              releases,
+              groups: groupAlbumReleases(releases, structured).map(group => ({ ...group, provider: 'deezer' })),
+              query: structured.query,
+              provider: 'deezer',
+              fallback: true
+            }
+          } catch (deezerError) {
+            if (firstError && !value) throw firstError
+            value = {releases: [], groups: [], query: structured.query, provider: 'fallback', fallback: true}
+          }
+        }
+        writeCache(itunesSearches, key, value, value.groups.length ? itunesSearchTtlMs : 60 * 1000)
+        return value
+      })()
+        .finally(() => inflightItunesSearches.delete(key))
+      inflightItunesSearches.set(key, pending)
+      return pending
+    },
+
+    async fallbackRelease(rawHandle) {
+      const deezer = DEEZER_HANDLE.exec(typeof rawHandle === 'string' ? rawHandle : '')
+      if (deezer) {
+        const handle = 'deezer:' + deezer[1]
+        const cached = readCache(deezerReleases, handle)
+        if (cached.hit) return cached.value
+        if (inflightDeezerReleases.has(handle)) return inflightDeezerReleases.get(handle)
+        const pending = fetchDeezerJson(new URL(DEEZER_ALBUM_ENDPOINT + deezer[1]))
+          .then(payload => {
+            const details = normalizeDeezerDetails(payload, handle)
+            rememberDeezerCollection(details)
+            writeCache(deezerReleases, handle, details, itunesReleaseTtlMs)
+            return details
+          })
+          .finally(() => inflightDeezerReleases.delete(handle))
+        inflightDeezerReleases.set(handle, pending)
+        return pending
+      }
+      const match = ITUNES_HANDLE.exec(typeof rawHandle === 'string' ? rawHandle : '')
+      if (!match) throw new AlbumCatalogError('Choose a valid Apple iTunes release.', 'validation')
+      const handle = 'itunes:' + match[1]
+      const cached = readCache(itunesReleases, handle)
+      if (cached.hit) return cached.value
+      if (inflightItunesReleases.has(handle)) return inflightItunesReleases.get(handle)
+      const target = new URL(ITUNES_LOOKUP_ENDPOINT)
+      target.searchParams.set('id', match[1])
+      target.searchParams.set('entity', 'song')
+      target.searchParams.set('country', 'US')
+      target.searchParams.set('limit', '200')
+      const pending = fetchItunesJson(target)
+        .then(payload => {
+          const details = normalizeItunesDetails(payload, handle)
+          rememberItunesCollection(details)
+          writeCache(itunesReleases, handle, details, itunesReleaseTtlMs)
+          return details
+        })
+        .finally(() => inflightItunesReleases.delete(handle))
+      inflightItunesReleases.set(handle, pending)
+      return pending
+    },
+
+    async fallbackArt(rawHandle) {
+      const deezer = DEEZER_HANDLE.exec(typeof rawHandle === 'string' ? rawHandle : '')
+      if (deezer) {
+        const handle = 'deezer:' + deezer[1]
+        const cached = readCache(deezerArtwork, handle)
+        if (cached.hit) return cached.value
+        if (inflightDeezerArtwork.has(handle)) return inflightDeezerArtwork.get(handle)
+        const pending = (async () => {
+          let release = deezerCollections.get(deezer[1])
+          if (!release) release = await this.fallbackRelease(handle)
+          const image = await fetchDeezerArtwork(release)
+          writeCache(deezerArtwork, handle, image, artTtlMs)
+          return image
+        })().finally(() => inflightDeezerArtwork.delete(handle))
+        inflightDeezerArtwork.set(handle, pending)
+        return pending
+      }
+      const match = ITUNES_HANDLE.exec(typeof rawHandle === 'string' ? rawHandle : '')
+      if (!match) throw new AlbumCatalogError('Choose a valid Apple iTunes release.', 'validation')
+      const handle = 'itunes:' + match[1]
+      const cached = readCache(itunesArtwork, handle)
+      if (cached.hit) return cached.value
+      if (inflightItunesArtwork.has(handle)) return inflightItunesArtwork.get(handle)
+      const pending = (async () => {
+        let release = itunesCollections.get(match[1])
+        if (!release) release = await this.fallbackRelease(handle)
+        const image = await fetchItunesArtwork(handle, release)
+        writeCache(itunesArtwork, handle, image, artTtlMs)
+        return image
+      })().finally(() => inflightItunesArtwork.delete(handle))
+      inflightItunesArtwork.set(handle, pending)
+      return pending
+    },
+
+    async searchWithFallback(input, { fallbackDelayMs = 2500 } = {}) {
+      const primary = this.search(input)
+      const warmFallback = cachedFallbackSearch(input)
+      let fallback = null
+      let settled = false
+      let timer
+      const startFallback = () => fallback ??= this.fallbackSearch(input)
+      return new Promise((resolve, reject) => {
+        timer = setTimeout(() => {
+          startFallback().then(result => {
+            if (settled) return
+            settled = true
+            resolve(result)
+          }, () => {})
+        }, Math.max(0, warmFallback ? Math.min(250, fallbackDelayMs) : fallbackDelayMs))
+        primary.then(result => {
+          if (settled) return
+          if (result?.groups?.length) {
+            settled = true
+            clearTimeout(timer)
+            resolve(result)
+            return
+          }
+          clearTimeout(timer)
+          startFallback().then(alternate => {
+            if (settled) return
+            settled = true
+            resolve(alternate)
+          }, () => {
+            if (settled) return
+            settled = true
+            resolve(result)
+          })
+        }, error => {
+          if (settled) return
+          clearTimeout(timer)
+          startFallback().then(alternate => {
+            if (settled) return
+            settled = true
+            resolve(alternate)
+          }, () => {
+            if (settled) return
+            settled = true
+            reject(error)
+          })
+        })
+      })
     },
 
     async release(rawReleaseId) {

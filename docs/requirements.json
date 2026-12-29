@@ -1476,11 +1476,13 @@
         "Group MusicBrainz releases by release-group ID when present and rank exact title and artist matches, official status and Album type first. Within a group, prefer the modal official studio track count and common CD, vinyl or digital formats while retaining every unusual or collector pressing in Other editions, then use artwork hints and earliest release date.",
         "Use the fixed Cover Art Archive release-group front path for one canonical album thumbnail and fall back to it for automatic artwork when an edition front is missing.",
         "Keep exact combined searches first at 25 rows. Single-field searches run their high-signal canonical official studio-album query of up to 100 rows first, then merge the broad 25-row query as optional enrichment. A failed enrichment keeps nonempty high-signal results, a failed high-signal query may fall back to nonempty broad results, and any partially degraded result caches for at most 30 seconds. An empty combined result retries with relaxed fields. Use release-group pressing count as the title-only relevance tie-breaker before older dates. Cache complete queries and artwork, and ignore stale browser responses without attaching a previous selection.",
-        "Serialize MusicBrainz starts through a shared rolling 1.2-second gate so contending requests can overlap in flight without exceeding the provider interval. Share Retry-After cooldowns across requests and allow at most four retries within a 15-second total budget with capped exponential backoff."
+        "Serialize MusicBrainz starts through a shared rolling 1.2-second gate so contending requests can overlap in flight without exceeding the provider interval. Share Retry-After cooldowns across requests and allow at most four retries within a 15-second total budget with capped exponential backoff.",
+        "Use free Apple iTunes Search metadata first after 2.5 seconds of primary slowness, an earlier provider error or an empty result, then use free Deezer metadata only when Apple returns no relevant album or fails. Target artist or album phrases, respect a three-second iTunes start interval and a 200 ms Deezer interval, cache successful public metadata for 30 minutes in the process and bounded browser storage, and load selected track details progressively. Use itunes:<collectionId> or deezer:<id> only as portable provider handles, retain tracks and a valid Apple Music collection link when present, and never copy preview artwork into club storage or synthesize Spotify links."
       ],
       "paths": [
         "album-catalog.mjs",
         "worker.mjs",
+        "restore.mjs",
         "public/album-search.js",
         "public/prototype.mjs",
         "public/prototype.css",
@@ -1488,6 +1490,7 @@
         "public/style.css",
         "preview.mjs",
         "tests/album-search.test.mjs",
+        "tests/search-fallback.test.mjs",
         "tests/search-quality.test.mjs",
         "README.md",
         "docs/architecture.md",
@@ -1498,6 +1501,7 @@
       "implementation": [
         "album-catalog.mjs",
         "worker.mjs",
+        "restore.mjs",
         "public/album-search.js",
         "public/prototype.mjs",
         "public/prototype.css",
@@ -1507,6 +1511,7 @@
       ],
       "inputs": [
         "tests/album-search.test.mjs",
+        "tests/search-fallback.test.mjs",
         "tests/search-quality.test.mjs"
       ],
       "criteria": [
@@ -1552,6 +1557,18 @@
             {"file": "tests/metadata-preservation.test.mjs", "name": "META-02 catalog release rejects mismatched release and recording IDs before caching"},
             {"file": "tests/metadata-preservation.test.mjs", "name": "META-02 pick saves preserve same-edition metadata and reject bad provider responses"},
             {"file": "tests/metadata-preservation.test.mjs", "name": "META-02 failed search on an existing album preserves the saved edition and manual links"}
+          ]
+        },
+        {
+          "key": "META-02.fallback",
+          "method": "automated",
+          "expect": "Healthy MusicBrainz results return normally. A slow, failed or empty primary starts the free multi-provider fallback after the bounded delay and returns normalized relevant groups promptly. Apple iTunes Search runs first with targeted artist or album terms, a three-second start interval and bounded success caching, and Deezer is queried only when Apple has no relevant album or fails. A fallback selection previews artwork and tracks progressively, uses only itunes:<collectionId> or deezer:<id> provider handles with no fake MusicBrainz UUID or Spotify link, persists its tracks and valid Apple Music collection URL when present through save, history, export and restore, does not copy preview artwork into club storage, uses cross-session browser caching only for public successful metadata, and ignores stale responses.",
+          "tests": [
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 secondary provider normalizes metadata, bounds calls and exposes no fake MusicBrainz IDs"},
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 secondary provider gate spaces distinct calls and caches expiry honestly"},
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 fallback chain uses Deezer when Apple has no relevant album and keeps metadata provider-neutral"},
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 fallback selections persist tracks, valid provider links and history through restore"},
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 Bar and Simple use slow-primary fallback, warm cache, preview tracks and save safely"}
           ]
         }
       ],

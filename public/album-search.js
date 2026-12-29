@@ -2,11 +2,81 @@
   'use strict'
 
   const MAX_VISIBLE_GROUPS = 8
+  const SEARCH_CACHE_PREFIX = 'albumClub.search.v2:'
+  const SEARCH_CACHE_LIMIT = 12
+  const SEARCH_CACHE_TTL_MS = 30 * 60 * 1000
+  const FALLBACK_NOTICE_MS = 2600
   const esc = value => String(value ?? '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;')
+
+  function cacheKey(artist, title) {
+    const value = String(artist || '').trim().toLowerCase() + '|' + String(title || '').trim().toLowerCase()
+    let hash = 2166136261
+    for (let index = 0; index < value.length; index += 1) {
+      hash ^= value.charCodeAt(index)
+      hash = Math.imul(hash, 16777619)
+    }
+    return SEARCH_CACHE_PREFIX + (hash >>> 0).toString(36)
+  }
+
+  function cacheStorage() {
+    try {
+      return globalThis.localStorage || null
+    } catch {
+      return null
+    }
+  }
+
+  function readCachedSearch(artist, title) {
+    const storage = cacheStorage()
+    if (!storage) return null
+    const key = cacheKey(artist, title)
+    try {
+      const entry = JSON.parse(storage.getItem(key) || 'null')
+      if (!entry || !Number.isFinite(entry.expires) || entry.expires <= Date.now() ||
+          !Array.isArray(entry.payload?.groups)) {
+        if (entry) storage.removeItem(key)
+        return null
+      }
+      return entry.payload
+    } catch {
+      try { storage.removeItem(key) } catch {}
+      return null
+    }
+  }
+
+  function writeCachedSearch(artist, title, payload) {
+    const storage = cacheStorage()
+    if (!storage || !Array.isArray(payload?.groups) || !payload.groups.length) return
+    const key = cacheKey(artist, title)
+    try {
+      const entries = []
+      for (let index = 0; index < storage.length; index += 1) {
+        const stored = storage.key(index)
+        if (!stored?.startsWith(SEARCH_CACHE_PREFIX)) continue
+        try {
+          const parsed = JSON.parse(storage.getItem(stored) || 'null')
+          if (!parsed || parsed.expires <= Date.now()) storage.removeItem(stored)
+          else entries.push({ key: stored, expires: parsed.expires })
+        } catch {
+          storage.removeItem(stored)
+        }
+      }
+      entries.sort((left, right) => left.expires - right.expires)
+      while (entries.length >= SEARCH_CACHE_LIMIT) storage.removeItem(entries.shift().key)
+      storage.setItem(key, JSON.stringify({
+        expires: Date.now() + SEARCH_CACHE_TTL_MS,
+        payload: {
+          groups: payload.groups.slice(0, MAX_VISIBLE_GROUPS),
+          provider: payload.provider || 'musicbrainz',
+          fallback: Boolean(payload.fallback)
+        }
+      }))
+    } catch {}
+  }
 
   function editionLabel(release) {
     const label = [release.label, release.catalogNumber].filter(Boolean).join(' · ')
@@ -85,6 +155,7 @@
     let searchRun = 0
     let selectionRun = 0
     let previewRun = 0
+    let noticeTimer = null
     let searching = false
     let applying = false
     let searchStarted = false
@@ -251,19 +322,27 @@
       }
       status.dataset.kind = 'checking'
       status.textContent = edition.title + ' by ' + edition.artist + ' filled into this form. Checking for front artwork…'
+      const fallbackEdition = Boolean(edition.provider && edition.provider !== 'musicbrainz')
+      const providerName = edition.provider === 'deezer' ? 'Deezer' : 'Apple iTunes'
       coverFor(edition).then(({ blob }) => {
         if (run !== selectionRun) return
         if (blob) {
-          status.dataset.kind = 'ready'
-          status.textContent = edition.title + ' by ' + edition.artist + ' is ready. Front artwork will be added when you save.'
+          status.dataset.kind = fallbackEdition ? 'preview-art' : 'ready'
+          status.textContent = fallbackEdition
+            ? edition.title + ' by ' + edition.artist + ' preview artwork is ready from ' + providerName + '. Artwork is not copied on save; its available tracklist and provider link will be saved.'
+            : edition.title + ' by ' + edition.artist + ' is ready. Front artwork will be added when you save.'
         } else {
-          status.dataset.kind = 'no-art'
-          status.textContent = edition.title + ' by ' + edition.artist + ' is ready. No front artwork was found for this edition. Save without artwork or upload a cover.'
+          status.dataset.kind = fallbackEdition ? 'preview-no-art' : 'no-art'
+          status.textContent = fallbackEdition
+            ? edition.title + ' by ' + edition.artist + ' is ready from ' + providerName + '. No preview artwork was found. Its available tracklist and provider link will be saved; upload a cover if needed.'
+            : edition.title + ' by ' + edition.artist + ' is ready. No front artwork was found for this edition. Save without artwork or upload a cover.'
         }
       }).catch(error => {
         if (run !== selectionRun) return
         status.dataset.kind = 'art-error'
-        status.textContent = error?.message || 'Front artwork is unavailable. Your edits are still here. Save without artwork or upload a cover.'
+        status.textContent = fallbackEdition
+          ? 'Artwork preview is unavailable. Your edits are still here; the available tracklist and Apple Music link can still be saved.'
+          : error?.message || 'Front artwork is unavailable. Your edits are still here. Save without artwork or upload a cover.'
       })
     }
 
@@ -389,6 +468,10 @@
         return
       }
       const run = ++searchRun
+      if (noticeTimer) {
+        clearTimeout(noticeTimer)
+        noticeTimer = null
+      }
       searching = true
       searchStarted = true
       manualMismatch = false
@@ -405,7 +488,26 @@
       status.dataset.kind = 'searching'
       status.textContent = 'Searching MusicBrainz…'
       try {
-        const payload = await search({ artist: artistQuery, title: titleQuery })
+        let payload = readCachedSearch(artistQuery, titleQuery)
+        const fromCache = Boolean(payload)
+        if (!payload) {
+          noticeTimer = setTimeout(() => {
+            if (run !== searchRun || !searching) return
+            status.dataset.kind = 'searching'
+            status.textContent = 'MusicBrainz is slow. Trying free backup catalogs…'
+          }, FALLBACK_NOTICE_MS)
+          try {
+            payload = await search({ artist: artistQuery, title: titleQuery })
+          } finally {
+            if (noticeTimer) {
+              clearTimeout(noticeTimer)
+              noticeTimer = null
+            }
+          }
+          if (Array.isArray(payload?.groups) && payload.groups.length) {
+            writeCachedSearch(artistQuery, titleQuery, payload)
+          }
+        }
         if (run !== searchRun) return
         groups = Array.isArray(payload?.groups) ? payload.groups : []
         if (!groups.length) {
@@ -415,10 +517,15 @@
         }
         renderResults(run)
         const shown = Math.min(groups.length, MAX_VISIBLE_GROUPS)
-        status.dataset.kind = 'results'
-        status.textContent = groups.length > shown
-          ? 'Showing the top ' + shown + ' of ' + groups.length + ' matching albums. Choose one to fill this form, then open Other editions if needed.'
-          : groups.length + (groups.length === 1 ? ' album found' : ' albums found') + '. Choose one to fill this form, then open Other editions if needed.'
+        const alternate = payload?.fallback === true || Boolean(payload?.provider && payload.provider !== 'musicbrainz')
+        status.dataset.kind = alternate ? 'fallback-results' : 'results'
+        const summary = groups.length > shown
+          ? 'Showing the top ' + shown + ' of ' + groups.length + ' matching albums.'
+          : groups.length + (groups.length === 1 ? ' album found' : ' albums found') + '.'
+        status.textContent = (alternate
+          ? 'MusicBrainz was slow or unavailable. A free backup catalog returned results. ' + summary + ' Choose one to preview its tracklist and save its available provider link.'
+          : summary + ' Choose one to fill this form' + (groups.some(group => (group.editions?.length || 0) > 1) ? ', then open Other editions if needed.' : '.'))
+          + (fromCache ? ' Loaded from this browser’s saved catalog cache.' : '')
       } catch (error) {
         if (run !== searchRun) return
         groups = []
@@ -458,7 +565,9 @@
     return {
       selected: () => selected,
       releaseId: () => selected?.id || (stillInitial() || (!searchStarted && !manualMismatch) ? initial.id : ''),
-      artworkBlob: () => selected ? coverFor(selected).then(result => result.blob) : Promise.resolve(null)
+      artworkBlob: () => selected && (!selected.provider || selected.provider === 'musicbrainz')
+        ? coverFor(selected).then(result => result.blob)
+        : Promise.resolve(null)
     }
   }
 
