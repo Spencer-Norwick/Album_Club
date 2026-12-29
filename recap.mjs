@@ -595,7 +595,7 @@ function clientRuntime(computeRecap){
   const coverage=report.coverage
   const coverageMarkup=coverage.gaps.length
    ? `<section class="coverage" aria-labelledby="coverage-heading"><div class="coverage-heading"><span class="coverage-mark" aria-hidden="true">!</span><div><p class="eyebrow">Read with care</p><h2 id="coverage-heading">Coverage notes</h2></div></div><ul>${coverage.gaps.map(gap=>`<li class="coverage-gap"><strong>${esc(gap.title)}</strong><span>${esc(gap.detail)}</span></li>`).join('')}</ul></section>`
-   : `<section class="coverage coverage-complete" aria-labelledby="coverage-heading"><div class="coverage-heading"><span class="coverage-mark" aria-hidden="true">✓</span><div><p class="eyebrow">Coverage</p><h2 id="coverage-heading">Complete recorded history</h2></div></div><p class="coverage-detail">This owner export includes every scheduled week and ${report.activity.total} recorded ${report.activity.total===1?'event':'events'} in the full export.</p></section>`
+   : `<section class="coverage coverage-complete" aria-labelledby="coverage-heading"><div class="coverage-heading"><span class="coverage-mark" aria-hidden="true">✓</span><div><p class="eyebrow">Coverage</p><h2 id="coverage-heading">Complete recorded history</h2></div></div><p class="coverage-detail">This export includes every scheduled week and ${report.activity.total} recorded ${report.activity.total===1?'event':'events'} in the full export.</p></section>`
   const activityHelp=report.activity.available
    ? 'Each recorded event counts once. New contributions and edits are separate. Clicks are shared link opens and are never counted as listens or plays.'
    : 'This version 2 export predates recorded activity, so edits, removals and clicks are unknown.'

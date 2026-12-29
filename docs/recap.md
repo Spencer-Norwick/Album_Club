@@ -119,7 +119,7 @@ An event at `2027-06-30T23:30:00.000Z` is June 30 in UTC and July 1 in
 Coverage is disclosed above the reports instead of treating missing data as
 zero.
 
-- **Complete v3 owner export:** every scheduled week and the exported event
+- **Complete v3 export:** every scheduled week and the exported event
   stream are present.
 - **Unknown earlier history:** `historyCoverage.unknownBefore` marks a gap before
   `coverageStart`. Recorded counts are lower bounds for the club's real history.

@@ -234,7 +234,7 @@ test('WRAP-01 resolves roster slots and legacy click targets from existing archi
  assert.equal(report.events.find(event=>event.id===click.id).target,'spotify')
  assert.equal(report.events.find(event=>event.id===click.id).label,'Spotify link')
  assert.equal(report.activity.clicksByTarget.other,1)
- assert.doesNotMatch(renderRecap(snapshot),/private provider URL/)
+ assert.doesNotMatch(renderRecap({...snapshot,me:1}),/private provider URL|This owner export includes/)
 })
 
 test('WRAP-01 renders one self-contained deterministic accessible offline file without private content',()=>{
