@@ -279,6 +279,62 @@ export default {
     return json({error:'Front artwork is unavailable. Save the album or upload a cover.'},502)
    }
   }
+  if(path==='/api/history'){
+   if(req.method!=='GET')return json({error:'Unknown action'},404)
+   const rawWeek=url.searchParams.get('week')
+   if(!rawWeek||!/^\d+$/.test(rawWeek)||Number(rawWeek)<1||Number(rawWeek)>campaign.weeks)
+    return json({error:'Choose a week in this club.'},400)
+   const week=Number(rawWeek)
+   if(!visibleWeeks.includes(week))return denied()
+   const rawBefore=url.searchParams.get('before')
+   let before=null
+   if(rawBefore!==null){
+    if(!/^\d+$/.test(rawBefore)||!Number.isSafeInteger(Number(rawBefore))||Number(rawBefore)<1)
+     return json({error:'Use a valid history cursor.'},400)
+    before=Number(rawBefore)
+   }
+   const rawLimit=url.searchParams.get('limit')
+   const limit=rawLimit===null?8:Number(rawLimit)
+   if(rawLimit!==null&&(!/^\d+$/.test(rawLimit)||!Number.isInteger(limit)||limit<1||limit>25))
+    return json({error:'Choose between 1 and 25 history items.'},400)
+   const month=date(week,campaign).slice(0,7)
+   let sql=`SELECT * FROM album_events WHERE campaign=?
+    AND (week=? OR (scope='month' AND week IS NULL AND entity_id=?))`
+   const args=[id,week,month]
+   if(before!==null){sql+=' AND sequence<?';args.push(before)}
+   sql+=' ORDER BY sequence DESC LIMIT ?'
+   args.push(limit+1)
+   const [rows,coverageRows]=await db.batch([
+    db.prepare(sql).bind(...args),
+    db.prepare('SELECT coverage_start,unknown_before FROM album_history_coverage WHERE campaign=?').bind(id)
+   ])
+   const hasMore=rows.results.length>limit
+   const events=rows.results.slice(0,limit).map(eventView)
+   const referenced=new Set()
+   for(const event of events){
+    if(event.actor.type==='person')referenced.add(event.actor.id)
+    if(event.contributorId)referenced.add(event.contributorId)
+    for(const change of event.changes){
+     if(change.field!=='selector')continue
+     if(typeof change.from==='string'&&change.from)referenced.add(change.from)
+     if(typeof change.to==='string'&&change.to)referenced.add(change.to)
+    }
+   }
+   const names=new Map((await directory()).map(m=>[String(m.id),m.name]))
+   const coverage=coverageRows.results[0]
+   return json({
+    week,
+    viewerId:String(viewer.id),
+    events,
+    nextBefore:hasMore?events.at(-1).sequence:null,
+    identities:entries.filter(m=>referenced.has(String(m.id)))
+     .map(m=>({id:String(m.id),name:names.get(String(m.id))||''})),
+    historyCoverage:{
+     coverageStart:coverage?.coverage_start??null,
+     unknownBefore:coverage?Boolean(coverage.unknown_before):true
+    }
+   })
+  }
   if(path==='/api/club' && req.method==='GET'){
    const names=new Map((await directory()).map(m=>[m.id,m.name]))
    const [p,r,a,t,c,m,tools,d,h,rev,heads,eventRows]=await db.batch([

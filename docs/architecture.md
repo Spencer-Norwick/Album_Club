@@ -19,7 +19,7 @@ flowchart TD
 
 ## Interfaces
 
-GET /api/club returns version 3, viewer index, display names, picks, reviews, media references, release details, the campaign revision, stable pick IDs, filtered history events, identity labels and coverage metadata. POST /api/pick accepts week, title, artist and optional HTTPS link and note. POST /api/review accepts week, reaction and optional track. Owner-only POST /api/media accepts week, caption, credit and an optional UUID id; DELETE /api/media/{id} removes that reference. GET /api/album-search?artist=&title= searches structured MusicBrainz fields for a joined campaign member, either alone or together, with legacy `q` retained for already-open clients. GET /api/album-art/{releaseId} proxies that release's fixed Cover Art Archive front artwork. GET /api/album-group-art/{releaseGroupId} proxies the fixed release-group front thumbnail. All use Authorization Bearer, with X-Campaign for campaign scope. Treat 400 as validation failure, 401 as missing or revoked membership, 403 as wrong selector, unjoined campaign or non-owner action, 404 as missing artwork or unknown action, 409 as stale revision, conflicting request ID or unavailable media reference and 502 as a provider failure that preserves editable input. Album writes use one atomic D1-compatible batch containing the revision claim, projection changes, history event and commit check. A review locks the album. Older clients that omit request IDs and revision guards remain compatible because each request reads the current revision and still guards its batch against competing writers. Album lookup never accepts an arbitrary URL and never changes album or cover write permissions.
+GET /api/club returns version 3, viewer index, display names, picks, reviews, media references, release details, the campaign revision, stable pick IDs, filtered history events, identity labels and coverage metadata. GET /api/history?week=&before=&limit= returns one newest-first album-card page for a readable week, including month-scoped theme events for that card, with a stable sequence cursor, only identities referenced by that page and coverage metadata; it checks campaign and week access on every request. POST /api/pick accepts week, title, artist and optional HTTPS link and note. POST /api/review accepts week, reaction and optional track. Owner-only POST /api/media accepts week, caption, credit and an optional UUID id; DELETE /api/media/{id} removes that reference. GET /api/album-search?artist=&title= searches structured MusicBrainz fields for a joined campaign member, either alone or together, with legacy `q` retained for already-open clients. GET /api/album-art/{releaseId} proxies that release's fixed Cover Art Archive front artwork. GET /api/album-group-art/{releaseGroupId} proxies the fixed release-group front thumbnail. All use Authorization Bearer, with X-Campaign for campaign scope. Treat 400 as validation failure, 401 as missing or revoked membership, 403 as wrong selector, hidden or unjoined week, campaign access loss or non-owner action, 404 as missing artwork or unknown action, 409 as stale revision, conflicting request ID or unavailable media reference and 502 as a provider failure that preserves editable input. Album writes use one atomic D1-compatible batch containing the revision claim, projection changes, history event and commit check. A review locks the album. Older clients that omit request IDs and revision guards remain compatible because each request reads the current revision and still guards its batch against competing writers. Album lookup never accepts an arbitrary URL and never changes album or cover write permissions.
 
 ## Decisions
 
@@ -315,17 +315,34 @@ adds an event. Distinguish an explicit Spotify, Apple Music or manual link
 open from a link edit. Verify event restore alongside optional v2 release
 details and campaign tools, including the OPS-02 CLI regression.
 
-### Member view and privacy
+### HIST-02 member view and privacy
 
-Offer a collapsed History section next to the album details in Bar and Simple,
-including earlier weeks. Show newest first, local date and time, actor, action,
-affected author and safe differences. Use a stable sequence cursor, an accessible
-Load older button and retry in place. Keep the normal reaction flow short.
-Check current club, week and attribution permissions on every page and export.
-Clear stale results on club change or access loss. Never expose hidden weeks
-through related events. Use references for images and safe labels for links.
-Show that private text changed or was removed without retaining deleted prose
-in the log. Explain this limit in the UI. Never store raw request bodies.
+Bar and Simple render a collapsed History section on current cards and earlier
+picks, including the previous-pick dialog in Bar. `public/history-view.js`
+loads six entries at a time from `GET /api/history`, newest first. A sequence
+cursor limits each older page to events below the last loaded sequence, so
+equal timestamps and new writes above the cursor cannot reorder or duplicate a
+page. The accessible Load older button stays focused while more history
+remains. When the final page completes, focus moves to its oldest newly loaded
+entry without moving the reading position. A failed page keeps loaded entries
+and retries in place. Hidden weeks return 403, and a 401 or 403 clears any stale
+entries already on screen. Changing clubs re-renders the card and discards its
+old controller.
+
+Each entry shows the local date and time with its UTC instant in `<time>`,
+then names the actor, action and affected contributor or pick. The text
+distinguishes an owner correcting someone else's pick from a member editing
+their own contribution. Public differences show readable before/after values
+for titles, artists, themes, selectors, track counts and source states. Notes,
+reactions, favorite tracks, captions and credits appear only as private text
+that was added, changed or removed. Images are represented by fixed references
+and listening links only by safe service or hostname labels. Click events say
+they are clicks and are never described as plays. The section explains this
+privacy limit. Empty histories explain that no changes were recorded; legacy
+or restored snapshots with `unknownBefore` also state that earlier activity is
+unknown. The normal record actions remain above the collapsed section, and a
+history response updates only its own panel, leaving an open reaction draft
+intact.
 
 ### Archive and reporting
 

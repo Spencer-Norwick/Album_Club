@@ -1,5 +1,6 @@
 import {current,date,csv,rows,selector,themeFor,weeksFor,lineupFor,clubPhase,requestedClubId,chooseClub,visibleWeek,historyClickNote,newRequestId,reportHistoryClick} from './data.mjs'
 const $=s=>document.querySelector(s)
+const historyUi=globalThis.AlbumHistory||{}
 const {albumSearchMarkup,installAlbumSearch}=globalThis.AlbumSearch||{}
 const releaseUi=globalThis.AlbumRelease||{}
 const main=$('main'),dialog=$('dialog'),form=$('form')
@@ -320,7 +321,11 @@ async function api(action='club',body){
   location.reload()
  }
  const data=await res.json()
- if(!res.ok)throw Error(data.error)
+ if(!res.ok){
+  const error=Error(data.error)
+  error.status=res.status
+  throw error
+ }
  return data
 }
 const brassKey='<svg class="brass" aria-hidden="true" viewBox="0 0 100 40"><path fill-rule="evenodd" d="M38 15A19 19 0 1 0 38 25H69V34H77V25H84V37H94V25H99V15ZM11 20a6 6 0 1 1 12 0a6 6 0 1 1-12 0"/></svg>'
@@ -493,6 +498,7 @@ function show(){
  ${pick&&releaseUi.releaseExtrasMarkup?releaseUi.releaseExtrasMarkup(releaseDetails,{canAddLinks:!!editable}):''}
  <span class="history-click-status" data-history-click-status role="status" aria-live="polite"></span>
  ${reviews.length?'<details><summary>Club notes ('+reviews.length+')</summary>'+reviews.map(r=>'<aside><b>'+esc(club.members[r.member])+'</b><p>'+esc(r.reaction)+'</p>'+esc(r.track)+'</aside>').join('')+'</details>':''}
+ ${pick&&historyUi.albumHistoryMarkup?historyUi.albumHistoryMarkup({week:w,hasPick:true,context:'simple'}):''}
  </section></article>
  ${club?`<div class="tiles"><button id="theme" ${admin?'':'disabled'}><small>${month} theme ${admin?' ↗':''}</small><strong>${esc(themeFor(club,w)||'Free choice')}</strong></button>
  ${last&&w===current(new Date(),club)?`<button id="last">${sleeve(w-1)}<span><small>Last week ↗</small><strong>${esc(last.title)}</strong>${esc(last.artist)}</span></button>`:''}</div>`:''}`
@@ -570,6 +576,11 @@ function show(){
    releaseUi.favoriteTrackMarkup?releaseUi.favoriteTrackMarkup(mine,releaseDetails):'')
   releaseUi.installFavoritePicker?.($('#fields'))
  }
+ historyUi.installAlbumHistory?.(main,{fetchPage:({week:historyWeek,before,limit})=>{
+  const params=new URLSearchParams({week:String(historyWeek),limit:String(limit)})
+  if(before)params.set('before',String(before))
+  return api('history?'+params)
+ }})
 }
 function download(ext,text){
  const a=document.createElement('a')

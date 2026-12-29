@@ -10,12 +10,24 @@ Use Node 24.2+ for `node local.mjs`. Visit http://127.0.0.1:4321 for the listeni
 
 Run `node tools/run-tests.mjs` for SQLite, API and headless Chrome browser checks; it runs the full suite, writes ignored test events to `.test-results.jsonl` and feeds `node check.mjs`. The UX-02, ARCH-01, HOME-01 and ART-02 browser checks use an installed Chrome; set `CHROME_PATH` if it is outside the usual macOS or Linux locations. Run `node check.mjs must open` to filter [requirements](docs/requirements.csv). See [architecture and release plan](docs/architecture.md). Edit public/style.css for site-wide styles and icon.mjs for the mark. Run `node icon.mjs` to regenerate PNGs.
 
-## Planned album history
+## Album history on cards
 
-The journal currently shows the latest saved contribution. Membership history
-controls access to past weeks. Earlier revisions are unavailable. The
-[album history plan](docs/architecture.md#planned-album-history--hist-01-hist-02-and-wrap-01)
-covers timestamped actions, a History section on each album and offline reports.
+Open **History** on a current album card or an earlier pick in Bar or Simple.
+The collapsed section loads six entries at a time, newest first, with more
+available through **Load older**. Each entry shows local date and time, who
+acted, whose pick or contribution was affected, and safe before/after values
+for public fields. Owner corrections stay attributed to the owner while the
+pick remains credited to its selector; self-edits say so.
+
+Notes, reactions, favorite tracks, photo captions and credits are private.
+History records only that their text was added, changed or removed and
+explains that limit in the card. Links show safe host or service labels without
+destinations. Album listening-link clicks are separate entries labeled as
+clicks, never as plays. Empty histories and legacy backups state that no
+earlier activity was recorded. Each page rechecks the current club and week,
+and revoked access clears entries already on screen. A loading failure keeps
+the reading position and retries in place without disturbing an open reaction
+draft. See [the history architecture](docs/architecture.md#planned-album-history--hist-01-hist-02-and-wrap-01).
 
 ## Album search and local launch demo
 

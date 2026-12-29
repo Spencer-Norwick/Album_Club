@@ -1,12 +1,13 @@
 {
   "requirement": "UX-02",
   "criterion": "UX-02.narrow-fit",
-  "revision": "ef91c1d262240d9925fef7d56334a11e99516336",
+  "revision": "5833da4596c089f3888465df4deaff3e3674db4b",
   "procedure": "Visually inspect rendered screenshots of the current-week sleeve with open reactions, Archive and edit dialog at 375px using long unbroken fictional title, artist, theme, note and reaction text. Review at 100%, 200% page zoom equivalent (188 CSS px at 2x density) and 200% computed text and line-height enlargement, looking for horizontal scrollbars, clipped text or content crossing the viewport edge.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",
   "date": "2026-12-29",
   "evidence": "Rechecked fresh 375 px captures after LINK-01. The long unbroken sleeve, Archive and cover dialog wrapped without horizontal overflow, and the 188 CSS px zoom view stayed inside the viewport. The new streaming states and touch-sized add-link buttons also wrapped inside the narrow sleeve. Bounds checks for 200% page zoom and doubled text passed. No physical Safari or human zoom trial is claimed.",
   "hist01Review": "2026-12-29: Reviewed fresh 375 px normal and 188 CSS px zoom captures for long record, Archive and dialog states. The new disclosure/status region wrapped inside the narrow sleeve and did not introduce horizontal overflow. Headless Chrome only; no physical Safari or human zoom trial.",
-  "digest": "0f8374d4584daa3ebfe6b5d229aadd21785940366c298a4309970ddbee2b3b7c"
+  "hist02Review": "2026-12-29: Reran the 375 px long unbroken title, artist, theme, note and reaction checks at normal and enlarged zoom after HIST-02. The new History escapes and wraps long public values, private placeholders and local timestamps without horizontal overflow. Fresh 375 px History captures were reviewed. Headless Chrome only; prior limits remain.",
+  "digest": "c22d4c7eeae022ce28ca2074d055d79164ff6ef99feb59d4dc31f70ccedae55d"
 }

@@ -2,6 +2,7 @@ import {arrangeScene} from './gestures.mjs'
 import {current, date, selector, themeFor, requestedClubId, chooseClub, visibleWeek, weeksFor, historyClickNote, newRequestId, reportHistoryClick} from './data.mjs'
 
 const $ = selectorText => document.querySelector(selectorText)
+const historyUi = globalThis.AlbumHistory || {}
 const {albumSearchMarkup, installAlbumSearch} = globalThis.AlbumSearch || {}
 const releaseUi = globalThis.AlbumRelease || {}
 const app = $('#app')
@@ -519,7 +520,8 @@ function renderBar() {
        </div>
        ${pick.link ? `<p class="history-click-note">${historyClickNote}</p>` : ''}
        <span class="history-click-status" data-history-click-status role="status" aria-live="polite"></span>
-       ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(releaseDetails, {canAddLinks: canReact}) : ''}`
+       ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(releaseDetails, {canAddLinks: canReact}) : ''}
+       ${historyUi.albumHistoryMarkup ? historyUi.albumHistoryMarkup({week,hasPick:true,context:'bar'}) : ''}`
     : `<h1 id="album-title" tabindex="-1">No record on the turntable yet</h1>
        ${themeLine}
        <p class="waiting">${canManage && owner === club.me
@@ -562,6 +564,7 @@ function renderBar() {
           <a id="previous-simple" data-switch data-week="${earlier.pick.week}" href="/?view=simple&amp;club=${club.id}&amp;week=${earlier.pick.week}">Open Week ${num(earlier.pick.week)} in Simple ↗</a>
         </div>
         ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(earlier.releaseDetails) : ''}
+        ${historyUi.albumHistoryMarkup ? historyUi.albumHistoryMarkup({week:earlier.pick.week,hasPick:true,context:'bar-previous'}) : ''}
         <section class="previous-notes" aria-labelledby="previous-notes-title">
           <h3 id="previous-notes-title" class="previous-notes-title">Club notes <span class="note-count">${earlierCount}</span></h3>
           ${earlier.notes}
@@ -718,6 +721,11 @@ function renderBar() {
       })
     })
   }
+  historyUi.installAlbumHistory?.(app,{fetchPage:({week:historyWeek,before,limit})=>{
+   const params=new URLSearchParams({week:String(historyWeek),limit:String(limit)})
+   if(before)params.set('before',String(before))
+   return request('history?'+params)
+  }})
 }
 
 async function hydrateCover() {

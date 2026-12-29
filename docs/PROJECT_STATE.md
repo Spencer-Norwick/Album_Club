@@ -2,21 +2,91 @@
 
 Last updated: 2026-12-29 UTC
 Repository: Album Club
-Branch: codex/meta-02-search-reliability
+Branch: codex/hist-02-album-card-history
 Last known-good base: 4a8fedc (HIST-01 merged)
 
 ## Current Objective
-Harden META-02 album search against the cold-search relevance and MusicBrainz
-contention failures observed in the launch demo. Keep the catalog-only scope:
-no schema, saved-record, UI, Worker-route, artwork-policy, production or paid
-provider change. Preserve exact combined searches, single-field browsing,
-edition choices, streaming links, tracklists and manual fallback.
+Implement HIST-02 visible album-card history on current and earlier picks in
+Bar and Simple without changing the archive validator, Worker write model or
+catalog service. Authorized members need an accessible, newest-first paged
+timeline with local timestamps, explicit actor and affected contributor,
+readable safe differences, private-text redaction, honest click wording and
+fresh permission checks on every page. Preserve reading position and open
+drafts through loading, errors and retry, and clear stale content on access
+loss. Keep HIST-01 in review and do not absorb the separately audited archive
+remediation into this branch.
 
-The catalog now supplements single-field searches, ranks standard editions
-without hiding unusual pressings, spaces contending starts through a shared
-gate, honors shared `Retry-After` cooldowns and bounds each operation to 15
-seconds. HIST-01 is already merged at the base revision and HIST-02 remains
-queued for the timeline workstream.
+## HIST-02 album card history
+
+Objective: expose the durable HIST-01 events on each current or earlier album
+card without changing how they are captured or exported. The UI and read route
+are specified in
+[the history architecture](architecture.md#planned-album-history--hist-01-hist-02-and-wrap-01).
+
+`GET /api/history` requires an authenticated campaign member and a readable
+week, returns six-item-or-smaller pages through the UI's stable `before`
+sequence cursor, defaults to eight with a maximum of 25, and includes
+month-scoped theme events for that card. It rechecks campaign, week and
+revocation permissions for every request, returns names only for actors,
+contributors and selector choices referenced by that page, and never joins
+events or related themes from hidden weeks or another campaign.
+
+`public/history-view.js` renders the collapsed History section used by both
+views. Current Bar cards and the previous-pick dialog, plus current and
+earlier Simple cards, show newest first with local date/time and UTC
+`<time datetime>`, actor, action, affected contributor or pick, and safe
+before/after or added/removed/replaced differences. Private note, reaction,
+favorite-track, caption and credit prose is never in the event payload and the
+UI states that only a private text change or removal is retained. Artwork uses
+fixed references and link changes use safe host or source labels. Explicit
+interaction events say click and never play.
+
+Load older keeps its button focused while more pages remain, appends entries
+without moving the reading position, and moves focus to the oldest new entry
+when the final page completes. A failed request retries in the same place
+with existing entries intact. A 401/403 clears loaded entries and reports that
+access may have changed. Loading updates only the History panel, so an open
+reaction dialog and its draft survive an in-flight page. Empty new histories
+say no changes were recorded; legacy snapshots additionally say earlier
+activity is unknown. The formatter is defensive about click events with or
+without a `change: "clicked"` discriminator and assignment events with an
+explicit, implicit or absent selector change because the read-only archive
+audit found both stored shapes. No archive validator or restore file changed.
+
+Automated coverage is in `tests/history.test.mjs`: the route test proves
+stable cursors under equal timestamps and new writes, private-field filtering,
+month-theme inclusion, hidden-week and revocation denial, and validation
+failures. A formatter test covers every entity family, replacements,
+removals, both legacy shapes and HTML escaping. The browser test exercises Bar
+and Simple at 375 and 1280 px on current and earlier picks with three pages,
+forced loading failure and retry, local timezone formatting, a draft held
+through an in-flight page, focus return, preserved scroll, 44px controls, no
+overflow, empty and legacy states, and live revocation clearing.
+
+Fresh reviewed captures are in `docs/evidence/hist-02/` for current and
+earlier cards in both views at 375 and 1280 px. They use fictional names,
+titles, notes and reactions in an in-memory database. Review was by headless
+Chrome and inspected screenshots, not physical touch hardware, a screen
+reader or an independent human usability trial. The manual evidence record
+retains those limits. A separate CDP input review confirmed an emulated touch
+tap opened History and Enter on the focused Load older button fetched the
+older page whose final item then received focus. Thirteen existing manual
+evidence records whose shared app, style, prototype or Preview inputs changed
+were rerun and annotated for HIST-02 after reviewing the fresh captures.
+
+Validation on 2026-12-29 against the combined tree at `89ae67a`, after
+META-02 reliability merged at `0d04545`: `node tools/run-tests.mjs` passed all
+111 tests on Node 26.9.0 with fictional in-memory data and headless Chrome at
+375 and 1280 px. The run included the catalog reliability suites, the LINK-01
+and HIST-02 375/1280 flows, and all existing regressions.
+`node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs build`,
+`node project.mjs check` and `node project.mjs next` passed. The rebuilt
+50-row ledger has 44 tested, HIST-01 in review and 5 open; ARCH-02 is listed
+in `Blocked IDs` because of the archive audit above. Unresolved HIST-02 checks
+are physical touch hardware, a real screen reader and an independent human
+usability review. No production database, deployment, paid provider or
+archive-remediation file was changed. HIST-02 itself made no catalog edit;
+the merged branch also carries the reviewed META-02 reliability change.
 
 ## HIST-01 durable album activity
 
@@ -55,6 +125,10 @@ current tables plus optional release details and tools with no invented
 events, null coverage start and unknown earlier activity, then starts sequence
 one. Older clients that omit request IDs and revisions remain accepted.
 Rollback and coverage-gap guidance is recorded in the architecture and README.
+
+A later read-only archive audit found v3 restore edge cases and a failed-write
+pick-head gap on `4a8fedc`; see Active Problems. Those findings keep HIST-01
+in review and block ARCH-02, and are not changed by this display-only branch.
 
 Automated coverage is in `tests/history.test.mjs` with six focused tests for
 all write paths, LINK-01 attribution, atomicity and conflicts, v3/v2 archive
@@ -812,7 +886,30 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 - No UI files changed, so Preview.html was not regenerated.
 
 ## Active Problems
-Blocked IDs: none
+Blocked IDs: ARCH-02
+
+The read-only archive audit on `4a8fedc` found that a 52-week owner v3 backup
+with 540 events does not restore: 180 click events use the stored
+`change: "clicked"` and `target` shape that the current restore validator
+rejects, and 10 assignment events omit the `change` discriminator that the
+validator expects. Failed writes can also leave a `pick_heads` row behind.
+ARCH-02 remains open and is
+blocked on a separate archive-remediation change; do not weaken its rehearsal
+criteria. Remediation is to make restore validation accept both the existing
+click/assignment event shapes under an explicit allowlist, make pick-head
+changes atomic with the history commit on every write and failure path, add a
+52-week v3 round-trip plus failed-write regression, then repeat the archive
+audit and full ARCH-02 rehearsal. HIST-01 stays in review because its two
+manual criteria are still outstanding. HIST-02 remains display-only and
+handles click events with or without an explicit `change: "clicked"` field and
+assignment events with explicit, implicit or absent selector differences.
+
+MOBILE-01 remains open and has a separate read-only audit finding: pressing
+Enter again in Simple **Manage → Members** submits the default form action and
+removes the first listener. HIST-02 does not change membership forms or
+permissions. The mobile workstream should make the destructive action explicit
+and default-safe, preserve keyboard focus, add a 375 and 1280 px regression,
+then rerun the mobile usability review before recording MOBILE-01 evidence.
 
 META-02 is implemented for Batch 1.1 with the catalog reliability pass in
 review. Physical iPhone Safari testing of the two-field album lookup remains
@@ -822,6 +919,14 @@ save fallback and optional supplements can degrade to primary results. Artwork
 thumbnails require up to one fixed Cover Art Archive request per displayed
 album group, cached in memory. No production change, deployment or
 provider-art commit was made. LINK-01 and JOIN-01 are tested.
+A fresh title-only `Revolver` search from the combined 4323 demo on
+2026-12-29 returned 17 groups from 25 releases and kept the title, empty
+artist field and manual save available. The Beatles did not appear in those
+17 groups and the UI showed ordinary results rather than an explicit
+supplement-fallback notice. Canonical single-field completion under live
+provider contention therefore remains a manual META-02 limitation to
+investigate separately; no second provider retry or catalog edit was made in
+this display task.
 
 PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
 priority than the offline recap.
@@ -894,7 +999,7 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Review and merge the catalog reliability change, then rerun the parent
-timeline thread's combined launch demo. Keep provider outages and optional
-supplement degradation explicit in that evidence. HIST-02 and the remaining
-launch batches still require separate selection.
+Merge HIST-02 after the combined catalog and history checks pass. Next select
+MOBILE-01 for the audited Simple Manage → Members Enter-key default-action
+removal and the remaining 375/1280 polish. Keep ARCH-02 blocked on the separate
+archive remediation described under Active Problems.

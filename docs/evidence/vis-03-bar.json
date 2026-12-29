@@ -1,12 +1,13 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "ef91c1d262240d9925fef7d56334a11e99516336",
+  "revision": "5833da4596c089f3888465df4deaff3e3674db4b",
   "procedure": "Reviewed the fictional prototype captures for empty and waiting weeks, Blue Hour before and after saving, long titles, expanded notes and the end of Club notes. Included the 375×667 saved record.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
   "date": "2026-12-29",
   "evidence": "Reviewed fresh Bar captures after LINK-01 and the final desktop width adjustment. Saved Blue Hour kept Listen, Write or Edit reaction and Club notes reachable, with the streaming group and explicit add-missing-link actions below them. The counter and paired figures stayed above the phone dialogue and clear of the desktop record, including the long-content 1280 px record with room for a classic scrollbar. Long notes wrapped, Back to bar remained visible at the last track, and tracklists and streaming links stayed inside the record frame without horizontal overflow.",
   "hist01Review": "2026-12-29: Reviewed fresh Bar captures at 375 and 1280 px for saved Blue Hour, long title, long notes end and Club notes. The shared-click disclosure sat below Listen, wrapped inside the frame and did not cover the bartender, cat, sleeve, theme or actions. Headless Chrome only; physical Safari and independent human review remain separate.",
-  "digest": "359d2bc941e56746365a3842a407967876e1e41711b3ee01c233e57c9063aa02"
+  "hist02Review": "2026-12-29: Reran the Bar empty, saved, long-title, Notes and width checks at 375 and 1280 px after HIST-02, and reviewed fresh Bar current and previous captures at both widths. History is collapsed below streaming and notes, expands inside the dialogue without covering the bartender or room, and keeps 44px controls with no horizontal overflow. Headless Chrome only; prior limits remain.",
+  "digest": "5acd8c2a53c73c1dde5cd69808e2d61d2958d7672f7aed8a90c5e75e97ce3196"
 }

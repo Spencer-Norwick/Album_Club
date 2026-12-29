@@ -1,5 +1,6 @@
 import {readFileSync as read,writeFileSync} from 'node:fs'
 const src=f=>read('public/'+f,'utf8')
+const historyView=src('history-view.js')
 const releaseDisplay=src('release-display.js')
 const albumSearch=src('album-search.js')
 const inline=f=>'data:image/'+(f.endsWith('jpg')?'jpeg':'png')+';base64,'+read(f).toString('base64')
@@ -12,6 +13,10 @@ const previewTracks=[
 ]
 const previewStreaming={spotify:{url:'',source:''},appleMusic:{url:'',source:''}}
 let key='A',w=2,club={version:2,me:0,members:['Alex','Jules','Sam'],assignments:[],themes:[{month:'2027-01',theme:'After dark'}],covers:[2],releaseDetails:[{week:2,releaseId:'11111111-1111-4111-8111-111111111111',status:'ready',tracks:previewTracks,streaming:previewStreaming,updated:'2027-01-11T00:00:00.000Z'}],picks:[{week:2,title:'Blue Hour',artist:'The Kiso Trio',note:'For the last train home.',owner:1},{week:1,title:'High Country',artist:'Mara Vale',owner:0}],reviews:[]}
+const historyEvents=[
+ {id:'10000000-0000-4000-8000-000000000002',schemaVersion:1,campaign:1,scope:'pick',week:2,pickId:'20000000-0000-4000-8000-000000000002',replacesPickId:null,sequence:2,occurredAt:'2027-01-12T19:15:00.000Z',actor:{type:'person',id:'0'},contributorId:'1',entityType:'pick',entityId:'20000000-0000-4000-8000-000000000002',action:'updated',requestId:'preview-correction',requestHash:'0'.repeat(64),changes:[{field:'title',change:'changed',from:'Blue Hour',to:'Blue Hour · Late Train Edition'}]},
+ {id:'10000000-0000-4000-8000-000000000001',schemaVersion:1,campaign:1,scope:'pick',week:2,pickId:'20000000-0000-4000-8000-000000000002',replacesPickId:null,sequence:1,occurredAt:'2027-01-12T18:05:00.000Z',actor:{type:'person',id:'1'},contributorId:'1',entityType:'pick',entityId:'20000000-0000-4000-8000-000000000002',action:'created',requestId:'preview-create',requestHash:'0'.repeat(64),changes:[{field:'title',change:'added',to:'Blue Hour'},{field:'artist',change:'added',to:'The Kiso Trio'},{field:'note',change:'added',visibility:'private'}]}
+]
 const art={2:'${inline('docs/art/blue.jpg')}'}
 async function coverBlob(n){return typeof art[n]==='string'? (await fetch(art[n])).blob():art[n]}
 async function albumArt(id){
@@ -24,6 +29,16 @@ async function albumGroupArt(id){
 }
 async function upload(n,b){art[n]=b;if(!club.covers.includes(n))club.covers.push(n)}
 async function api(action,d){
+ if(typeof action==='string'&&action.startsWith('history?')){
+  const query=new URLSearchParams(action.slice(action.indexOf('?')+1))
+  const wanted=Number(query.get('week')),limit=Number(query.get('limit')||8)
+  const before=query.has('before')?Number(query.get('before')):Infinity
+  const events=historyEvents.filter(event=>event.week===wanted&&event.sequence<before)
+   .sort((a,b)=>b.sequence-a.sequence)
+  return {week:wanted,viewerId:'0',events:events.slice(0,limit),nextBefore:events.length>limit?events[limit-1].sequence:null,
+   identities:[{id:'0',name:'Alex'},{id:'1',name:'Jules'}],
+   historyCoverage:{coverageStart:'2027-01-11T00:00:00.000Z',unknownBefore:true}}
+ }
  if(typeof action==='string'&&action.startsWith('album-release/')){
   return {id:action.slice('album-release/'.length),releaseGroupId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',status:'ready',title:'Blue Hour',artist:'The Kiso Trio',date:'2025-03-07',tracks:previewTracks,streaming:{spotify:'',appleMusic:''}}
  }
@@ -52,5 +67,5 @@ async function api(action,d){
 }
 `
 const app=src('data.mjs').replaceAll('export ','').replace(/const current=.*$/m,'const current=()=>2')+src('app.mjs').replace(/^import .*$/m,'').replace(/let key=[\s\S]*?function edit/,()=>mock+'function edit').replace(/function login\(\)[\s\S]*?async function fit/,'async function fit').replace('if(key)load(show);else show()','show()').replace("+' / Exit'","+' / Demo'").replace(/localStorage.removeItem.*?reload\(\)/,'location.reload()')
-export const html=src('index.html').replace(/<link .*head>/,'<style>'+src('style.css')+'</style></head>').replace(/<script.*script>/,()=>'<script>'+releaseDisplay+'\n;\n'+albumSearch+'\n;\n'+app+'</script>').replace('/club.jpg',inline('public/club.jpg')).replace('/icon180.png',inline('public/icon180.png')).replace('</body>','<p><small>Fictional demo · Reload to reset</small></p></body>')
+export const html=src('index.html').replace(/<link .*head>/,'<style>'+src('style.css')+'</style></head>').replace(/<script.*script>/,()=>'<script>'+historyView+'\n;\n'+releaseDisplay+'\n;\n'+albumSearch+'\n;\n'+app+'</script>').replace('/club.jpg',inline('public/club.jpg')).replace('/icon180.png',inline('public/icon180.png')).replace('</body>','<p><small>Fictional demo · Reload to reset</small></p></body>')
 if(import.meta.main)writeFileSync('Preview.html',html)
