@@ -78,3 +78,24 @@ For development, follow the complete cycle below unless the user narrows it.
    If blocked, preserve a reviewable checkpoint and specify what is local,
    pushed or merged and the exact remaining dependency. Never claim delivery
    from local checks alone.
+
+## On-demand launch batches
+
+Work one approved outcome, or up to three related small fixes, sequentially.
+Reuse existing scripts and tools before adding code. Avoid speculative changes.
+After a failed check, make one focused correction; if it still fails, surface
+the persistent failure without weakening checks. Stop for a demo, decision,
+permission, or an empty queue. Do not poll in the background.
+
+The canonical ledger queue, with stable IDs and verifiable criteria, comes
+before offline recap work and preserves all approved requirements. For the
+Jan 4, 2027 launch, work in this order:
+
+1. `META-01` · Album search, release metadata, and automatic front artwork.
+2. `LINK-01` · Tracklists, favorite-track selection, and streaming links.
+3. `JOIN-01` · Member onboarding and key management without duplicate identities.
+4. `MOBILE-01` · Mobile usability and polish.
+5. `ARCH-02` · Archive integrity and launch rehearsal.
+
+Only `META-01` is authorized for the current implementation batch. Batches
+2–5 stay queued in `docs/requirements.json` until separately selected.

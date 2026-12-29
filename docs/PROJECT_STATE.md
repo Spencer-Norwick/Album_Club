@@ -1,16 +1,46 @@
 # Project State
 
-Last updated: 2026-12-24
+Last updated: 2026-12-28
 Repository: Album Club
-Branch: codex/quiet-bar
-Last known-good commit: c4257cc (scene code reviewed at both widths)
+Branch: codex/launch-batch-1-search
+Last known-good commit: 08e6f16 (74-test baseline before Batch 1)
 
 ## Current Objective
-VIS-20 · Prepare the listening bar for the alpha demo at
-`https://albumclub.norwick-spencer.workers.dev`. Separate the cat and bartender
-actions by varying each actor’s start interval between 10 and 15 seconds.
-Keep the characters and sleeve grounded, the door stationary and the rain
-inside the exterior and pane masks.
+META-01 · Deliver launch Batch 1 only. Authorized selectors and owners search
+MusicBrainz releases by artist or title in Bar and Simple, identify and choose
+an edition to fill editable album metadata, and automatically save Cover Art
+Archive front artwork when available. Keep manual entry, manual uploads,
+existing permissions and all saved album data intact. Batches 2–5 remain
+canonical ledger queue entries only.
+
+## Launch Batch 1 · META-01
+
+Objective: reduce album-add friction without changing production, schema,
+permissions or committed artwork. `album-catalog.mjs` owns fixed MusicBrainz
+and Cover Art Archive paths, the project User-Agent, one-second request-start
+spacing, one busy-response retry with backoff and bounded in-memory caches.
+Authenticated Worker routes expose normalized release editions and validated
+front artwork only. One shared browser script renders the optional lookup in
+both album forms, keeps Album as initial focus, fills editable fields and sends
+automatic art through the existing 800px JPEG path. Manual entry and uploads
+remain available and an explicit file wins.
+
+Evidence: `tests/album-search.test.mjs` covers fixed-provider auth, validation,
+throttling, retry, caching, edition normalization, 375 and 1280 px Bar and
+Simple flows, editable autofill, automatic JPEG storage, missing/down artwork
+and explicit-upload precedence using fictional metadata and a generated PNG.
+Existing Bar, Simple, archive, artwork and preview regressions pass in focused
+runs. Fresh fictional screenshots were reviewed for the changed shared UI.
+Final full-suite count and generated-ledger refresh are recorded below after
+completion.
+
+Unresolved checks: physical iPhone Safari testing of the new lookup was not
+run and no production deployment is authorized. Live provider behavior is
+reported separately from fixtures. A local demo uses `node local.mjs` and
+demo key `A`.
+
+Next action: Spencer reviews the local Batch 1 demo. Do not start Batch 2 until
+`LINK-01` is explicitly selected.
 
 ## Verified State
 VIS-18 · On 2026-12-23 the production Worker, `local.mjs`, and the browser test

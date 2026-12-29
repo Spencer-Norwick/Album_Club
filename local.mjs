@@ -11,7 +11,7 @@ export function local(path=':memory:'){
 }
 if(import.meta.main){
  const env=local('demo.sqlite')
- const types={html:'text/html',css:'text/css',mjs:'text/javascript',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json',jpg:'image/jpeg'}
+ const types={html:'text/html',css:'text/css',js:'text/javascript',mjs:'text/javascript',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json',jpg:'image/jpeg'}
  createServer(async(req,res)=>{
  try{
  const url=new URL(req.url,'http://localhost')

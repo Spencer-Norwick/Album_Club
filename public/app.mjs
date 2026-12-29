@@ -1,5 +1,6 @@
 import {current,date,csv,rows,selector,themeFor,weeksFor,lineupFor,clubPhase,requestedClubId,chooseClub,visibleWeek} from './data.mjs'
 const $=s=>document.querySelector(s)
+const {albumSearchMarkup,installAlbumSearch}=globalThis.AlbumSearch||{}
 const main=$('main'),dialog=$('dialog'),form=$('form')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const num=w=>String(w).padStart(2,'0')
@@ -336,6 +337,15 @@ async function upload(week,blob){
  const res=await fetch('/api/cover/'+week,{method:'PUT',headers:headers(),body:blob})
  if(!res.ok)throw Error('Cover upload failed. Please retry.')
 }
+async function albumArt(releaseId){
+ const res=await fetch('/api/album-art/'+encodeURIComponent(releaseId),{headers:headers()})
+ if(!res.ok){
+  let message='Front artwork is unavailable.'
+  try{const data=await res.json();if(data?.error)message=data.error}catch{}
+  throw Error(message)
+ }
+ return res.blob()
+}
 async function fit(file){
  if(!file?.size)return
  if(file.size>20000000)throw Error('Choose a photo under 20 MB')
@@ -413,13 +423,33 @@ function show(){
   $('#assign').onclick=()=>edit('Choose selector',[['member','Week '+num(w),'select']],data=>save('assign')({member:Number(data.member)}),{member:owner})
   $('#theme').onclick=()=>edit(month+' theme',[['theme','Leave blank for free choice']],save('theme'),{theme:themeFor(club,w)})
  }
- if(manage)$('#pick').onclick=()=>edit('Week '+num(w),[
- ...reviews.length?[]:[['title','Album','text',true],['artist','Artist','text',true],['link','Listening link · optional','url'],['note','Why this one? · optional','area']],
- ['art','Cover · square center crop, 800 px','file',!!reviews.length]],async ({art,...data})=>{
- const image=await fit(art)
- if(!reviews.length)await save('pick')(data)
- if(image){await upload(w,image);club=await api()}
- },pick)
+ if(manage)$('#pick').onclick=()=>{
+  let lookup=null
+  edit('Week '+num(w),[
+  ...reviews.length?[]:[['title','Album','text',true],['artist','Artist','text',true],['link','Listening link · optional','url'],['note','Why this one? · optional','area']],
+  ['art','Cover · square center crop, 800 px','file',!!reviews.length]],async ({art,...data})=>{
+  const manual=await fit(art)
+  if(!reviews.length)await save('pick')(data)
+  let cover=manual
+  if(!reviews.length&&!cover&&!art?.size&&lookup?.selected()?.hasFrontArt!==false){
+   try{
+    const original=await lookup?.artworkBlob()
+    if(original)cover=await fit(original)
+   }catch{}
+  }
+  if(cover){await upload(w,cover);club=await api()}
+  },pick)
+  if(!reviews.length){
+   $('#fields').insertAdjacentHTML('afterbegin',albumSearchMarkup())
+   lookup=installAlbumSearch($('#fields'),{
+    search:query=>api('album-search?q='+encodeURIComponent(query)),
+    artwork:albumArt,
+    titleField:$('[name=title]'),
+    artistField:$('[name=artist]'),
+    artField:$('[name=art]')
+   })
+  }
+ }
  if(pick&&editable)$('#review').onclick=()=>edit('Your reaction',[['reaction','What stayed with you?','area',true],['track','Favorite track · optional']],save('review'),mine)
 }
 function download(ext,text){

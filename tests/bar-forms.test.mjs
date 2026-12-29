@@ -386,7 +386,7 @@ test('VIS-12 selector album and cover dialogs keep fields, restrictions and shor
     assert.equal(await evaluate("document.querySelector('#form-title').textContent"), 'Put a record on')
     assert.equal(await evaluate("document.querySelector('#form-submit').textContent.trim()"), 'Add album')
     assert.equal(await evaluate("document.querySelector('#form-cancel').textContent.trim()"), 'Cancel')
-    const albumFields = await evaluate(`(()=>[...document.querySelectorAll('#card-form input, #card-form textarea')].map(field => ({
+    const albumFields = await evaluate(`(()=>[...document.querySelectorAll('#card-form input[name], #card-form textarea')].map(field => ({
       id: field.id,
       name: field.name,
       type: field.type,

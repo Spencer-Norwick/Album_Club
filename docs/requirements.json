@@ -1324,6 +1324,201 @@
           "procedure": "Inspect real-time Chrome frame sequences at 375×812 and 1280×800 through all four actions per actor. Check the moving hems, stationary door and windows, rain, hands, paws, shadows and sleeve. Inspect the saved record at both widths."
         }
       ]
+    },
+    {
+      "id": "META-01",
+      "title": "Album search, editions and automatic artwork",
+      "requirement": "Let the selector or owner search MusicBrainz releases by artist or title in Bar and Simple, identify and select an edition to autofill editable album metadata and fetch its Cover Art Archive front artwork when available, while preserving manual entry and cover uploads when artwork is missing or a provider is unavailable",
+      "verification": "Verify authenticated fixed-provider search, meaningful User-Agent, one-request-per-second throttling and caching, UUID-only front-art proxy, editable autofill and automatic 800px cover upload at 375 and 1280 px, and manual fallback in both views",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 43,
+      "dependencies": [],
+      "decisions": [
+        "Use MusicBrainz release search and Cover Art Archive release front art through fixed server paths only; never accept an arbitrary fetch URL from the browser.",
+        "Throttle upstream MusicBrainz requests to at least one second between starts and cache normalized searches and artwork per process.",
+        "Return provider artwork only through the app for client-side cropping into the existing authenticated 800px square JPEG cover path; do not commit third-party artwork."
+      ],
+      "paths": [
+        "album-catalog.mjs",
+        "worker.mjs",
+        "local.mjs",
+        "public/album-search.js",
+        "public/prototype.html",
+        "public/prototype.mjs",
+        "public/prototype.css",
+        "public/index.html",
+        "public/app.mjs",
+        "public/style.css",
+        "preview.mjs",
+        "tests/browser.mjs",
+        "tests/album-search.test.mjs",
+        "tests/bar-forms.test.mjs",
+        "README.md",
+        "docs/architecture.md",
+        "docs/bar-interface.md",
+        "docs/PROJECT_STATE.md"
+      ],
+      "implementation": [
+        "album-catalog.mjs",
+        "worker.mjs",
+        "local.mjs",
+        "public/album-search.js",
+        "public/prototype.mjs",
+        "public/prototype.css",
+        "public/prototype.html",
+        "public/app.mjs",
+        "public/style.css",
+        "public/index.html",
+        "preview.mjs",
+        "tests/browser.mjs"
+      ],
+      "inputs": [
+        "tests/album-search.test.mjs"
+      ],
+      "criteria": [
+        {
+          "key": "META-01.provider",
+          "method": "automated",
+          "expect": "The catalog sends release searches only to MusicBrainz with a meaningful User-Agent, serializes uncached upstream starts at least one second apart, retries one busy response only after respecting Retry-After and the interval, caches normalized searches and front artwork, and fetches artwork only from the validated MusicBrainz release ID on Cover Art Archive. Authenticated API requests reject missing keys, invalid queries, invalid release IDs, unjoined campaigns and unsafe or failed upstream responses without fetching arbitrary URLs.",
+          "tests": [
+            {"file": "tests/album-search.test.mjs", "name": "META-01 catalog throttles MusicBrainz, caches results and fetches only fixed front art"},
+            {"file": "tests/album-search.test.mjs", "name": "META-01 album API authenticates, validates input and proxies only fixed providers"}
+          ]
+        },
+        {
+          "key": "META-01.bar",
+          "method": "automated",
+          "expect": "At 375 and 1280 px, an authorized selector or owner opens Add album in the Bar, searches by artist or title, distinguishes MusicBrainz release editions by date, country, format, label and catalog details, selects one, sees editable album title and artist autofill, and saves the album with its Cover Art Archive front art stored through the existing 800px JPEG cover path. Existing permissions still hide album controls from other listeners.",
+          "tests": [
+            {"file": "tests/album-search.test.mjs", "name": "META-01 Bar album search autofills editable metadata and saves automatic artwork at both widths"}
+          ]
+        },
+        {
+          "key": "META-01.simple",
+          "method": "automated",
+          "expect": "At 375 and 1280 px, an authorized selector or owner can search, distinguish editions, select and edit autofilled title and artist, and save an album with automatic front artwork in Simple without horizontal overflow.",
+          "tests": [
+            {"file": "tests/album-search.test.mjs", "name": "META-01 Simple album search autofills editable metadata and saves automatic artwork at both widths"}
+          ]
+        },
+        {
+          "key": "META-01.fallback",
+          "method": "automated",
+          "expect": "In Bar and Simple, manual title and artist entry and manual cover upload still succeed when search or artwork is unavailable; a selected edition without front art still autofills editable fields and saves without blocking on artwork or replacing an existing cover. Explicit uploaded artwork takes precedence over automatic artwork.",
+          "tests": [
+            {"file": "tests/album-search.test.mjs", "name": "META-01 missing or unavailable artwork keeps manual entry and uploads working in both views"}
+          ]
+        }
+      ],
+      "legacy": {"status": "open"}
+    },
+    {
+      "id": "LINK-01",
+      "title": "Tracklists, favorite tracks and streaming links",
+      "requirement": "Let members choose a favorite track from the selected album edition's tracklist and open available streaming links while preserving existing reactions, free-text favorite tracks and pick links",
+      "verification": "Verify edition tracklist, favorite-track selection, persistence and export, streaming-link destinations and authorization at 375 and 1280 px with fictional provider fixtures",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 44,
+      "dependencies": [],
+      "decisions": ["Keep existing saved picks and reactions readable. Provider availability must not block saving a reaction."],
+      "paths": ["docs/requirements.json", "docs/PROJECT_STATE.md"],
+      "implementation": [],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "LINK-01.flow",
+          "method": "manual",
+          "expect": "A selected edition shows its tracklist, members can select and edit a favorite track, available streaming links use approved destinations, and legacy free-text favorite tracks and listening links remain intact.",
+          "procedure": "Exercise selector album setup and member reactions at 375 and 1280 px with fictional provider fixtures. Check tracklists, favorite-track save/edit/export, streaming-link destinations, permissions and provider-failure fallback. Record results and distinguish mocked providers from any live check."
+        }
+      ],
+      "legacy": {"status": "open"}
+    },
+    {
+      "id": "JOIN-01",
+      "title": "Member onboarding and key management",
+      "requirement": "Make member onboarding and key management low-friction while keeping stable identities and preventing duplicate identities during issue, reissue, recovery and club joining",
+      "verification": "Verify onboarding and key workflows at 375 and 1280 px, including returning, suspended, revoked and reissued identities with fictional accounts",
+      "capability": "Access and operations",
+      "component": "identity",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 45,
+      "dependencies": [],
+      "decisions": ["Reuse and manage an existing listener identity; do not issue a second identity for the same person."],
+      "paths": ["docs/requirements.json", "docs/PROJECT_STATE.md"],
+      "implementation": [],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "JOIN-01.flow",
+          "method": "manual",
+          "expect": "An owner can onboard a listener, recover or reissue access, and see clear next steps at 375 and 1280 px without creating a duplicate identity or changing existing history and permissions.",
+          "procedure": "Run a fictional owner and member onboarding session at both widths through issue, sign-in, return, suspend/resume, reissue, owner recovery and club joining. Verify each person keeps one stable identity and capture the result."
+        }
+      ],
+      "legacy": {"status": "open"}
+    },
+    {
+      "id": "MOBILE-01",
+      "title": "Mobile usability and launch polish",
+      "requirement": "Polish the member and owner flows on mobile screens while preserving desktop behavior, accessibility and existing permissions",
+      "verification": "Review onboarding, album selection, listening, reactions, notes and management at 375 and 1280 px for touch targets, overflow, focus, readability and recovery",
+      "capability": "Phone experience",
+      "component": "ui",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 46,
+      "dependencies": [],
+      "decisions": ["Prioritize observed launch friction and regressions over speculative redesign."],
+      "paths": ["docs/requirements.json", "docs/PROJECT_STATE.md"],
+      "implementation": [],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "MOBILE-01.polish",
+          "method": "manual",
+          "expect": "The launch flows remain readable and operable at 375 and 1280 px with no horizontal overflow, 44px touch targets, useful focus behavior and recoverable errors.",
+          "procedure": "Exercise onboarding, album selection, reactions, notes and owner management at 375 and 1280 px in Chrome and on a physical phone where available. Fix only observed launch issues and record each result."
+        }
+      ],
+      "legacy": {"status": "open"}
+    },
+    {
+      "id": "ARCH-02",
+      "title": "Archive integrity and launch rehearsal",
+      "requirement": "Verify Archive exports and restore round-trip fidelity and rehearse the complete Jan 4, 2027 launch with fictional data before production use",
+      "verification": "Compare fresh Archive JSON and CSV with their source records, restore JSON into an empty database, and rehearse rotation, album selection, artwork, reactions, membership and recovery without production changes",
+      "capability": "Archive and portability",
+      "component": "archive",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 47,
+      "dependencies": [],
+      "decisions": ["Rehearse locally or in an isolated staging/demo database. Production mutations and deployment require separate direction."],
+      "paths": ["docs/requirements.json", "docs/PROJECT_STATE.md"],
+      "implementation": [],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "ARCH-02.rehearsal",
+          "method": "manual",
+          "expect": "A fresh fictional launch rehearsal completes across the member flows, Archive exports match the source records, and JSON restores into an empty database without losing picks, reactions, schedule, themes, artwork or media references.",
+          "procedure": "Run the launch rehearsal locally without production changes. Export JSON and CSV, compare them with source data, restore JSON to a new local database, inspect the results and record limitations separately from live-provider checks."
+        }
+      ],
+      "legacy": {"status": "open"}
     }
   ]
 }

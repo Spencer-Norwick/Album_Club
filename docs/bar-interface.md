@@ -99,6 +99,15 @@ line height for reactions. Keep prose in sentence case.
   focuses **Your reaction** in one action from the current record. There is no
   intervening bartender prompt. Retain the existing reaction, favorite track,
   album metadata, listening link, selector note and cover fields and limits.
+- Editable album dialogs begin with an optional midnight-and-amber **Find a
+  release** block while Album keeps initial focus. Search MusicBrainz by artist
+  or title, show each edition's artist, date, country, format, label, catalog
+  number and disambiguation, then fill the editable title and artist from a
+  selected result. Move focus and scroll to the filled Album field so the
+  result can be adjusted immediately. State plainly whether front artwork is
+  available, will be added or could not be loaded. An explicit manual cover
+  file takes precedence. Manual metadata and uploads remain available when
+  providers fail or a release has no front art.
 - While saving, the primary button reads **Saving…**, the form is busy and
   repeated submits are ignored. A failed save keeps every entered value in
   place, shows an alert and enables a retry. A successful save refreshes the

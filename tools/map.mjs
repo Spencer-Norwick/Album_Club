@@ -4,10 +4,10 @@ import assert from 'node:assert/strict'
 const columns=['id','priority','component','status','shall','verification']
 const groups={
   'Schedule and themes':['CAL','OPS-04','THEME'],
-  'Listening and artwork':['PICK','REV','ART','HOME','VIS'],
-  'Phone experience':['IOS','UX'],
+  'Listening and artwork':['PICK','REV','ART','HOME','VIS','META','LINK'],
+  'Phone experience':['IOS','UX','MOBILE'],
   'Archive and portability':['ARCH','EXP','OPS-02'],
-  'Access and operations':['CLUB','AUTH','OPS-01','OPS-03','OPS-05'],
+  'Access and operations':['CLUB','AUTH','OPS-01','OPS-03','OPS-05','JOIN'],
   'Future projects':['MEDIA','MSG','BOOK','WRAP']
 }
 export const capabilities=Object.keys(groups)

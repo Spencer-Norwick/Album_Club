@@ -1,6 +1,7 @@
 import {masterReady,setMaster,recoverOwner} from './recovery.mjs'
 import {authenticate,cabinet,changeKey,digest,newKey} from './cabinet.mjs'
 import {rosterFor,joined,readable,changeMembership} from './membership.mjs'
+import {AlbumCatalogError,albumCatalog} from './album-catalog.mjs'
 import {date} from './public/data.mjs'
 const mediaIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export function squareJpeg(b){
@@ -116,6 +117,32 @@ export default {
   const lineup=w=>entries.flatMap((m,i)=>joined(m,w)?[i]:[])
   const rotation=w=>{const slots=lineup(w);return slots[(w-1)%slots.length]}
   const canWrite=w=>self.active&&joined(self,w)
+  const catalog=env.ALBUM_CATALOG??albumCatalog
+  if(path==='/api/album-search'){
+   if(req.method!=='GET')return json({error:'Unknown action'},404)
+   try{
+    const result=await catalog.search(url.searchParams.get('q'))
+    return json(result)
+   }catch(error){
+    if(error instanceof AlbumCatalogError&&error.code==='validation')return json({error:error.message},400)
+    return json({error:'Album search is unavailable. Enter the album manually.'},502)
+   }
+  }
+  const albumArt=path.match(/^\/api\/album-art\/([^/]+)$/)
+  if(albumArt){
+   if(req.method!=='GET')return json({error:'Unknown action'},404)
+   const releaseId=albumArt[1]
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(releaseId))
+    return json({error:'Album artwork not found.'},404)
+   try{
+    const image=await catalog.art(releaseId)
+    if(!image)return json({error:'No front artwork available. Upload a cover instead.'},404)
+    return new Response(image.bytes,{headers:{'Content-Type':image.type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
+   }catch(error){
+    if(error instanceof AlbumCatalogError&&error.code==='validation')return json({error:error.message},400)
+    return json({error:'Front artwork is unavailable. Save the album or upload a cover.'},502)
+   }
+  }
   if(path==='/api/club' && req.method==='GET'){
    const names=new Map((await directory()).map(m=>[m.id,m.name]))
    const [p,r,a,t,c,m,tools]=await db.batch([
