@@ -1618,7 +1618,8 @@
           "method": "automated",
           "expect": "Concurrent writers, stale revisions, repeated request IDs, unchanged or denied writes and forced event failure cannot save a projection without its single matching event or append a false event.",
           "tests": [
-            {"file": "tests/history.test.mjs", "name": "HIST-01 keeps mutations atomic under conflicts, retries and capture failure"}
+            {"file": "tests/history.test.mjs", "name": "HIST-01 keeps mutations atomic under conflicts, retries and capture failure"},
+            {"file": "tests/history.test.mjs", "name": "HIST-01 keeps pick heads and request checks transactional across write paths and campaigns"}
           ]
         },
         {
@@ -1626,7 +1627,10 @@
           "method": "automated",
           "expect": "Owner and member exports filter history and identities by readable week and campaign, v3 restores event IDs, order, times, changes, pick IDs and revision atomically, invalid history rejects, and v2 restores with explicit unknown coverage before continuing at sequence one.",
           "tests": [
-            {"file": "tests/history.test.mjs", "name": "HIST-01 filters, archives and restores history while marking legacy activity unknown"}
+            {"file": "tests/history.test.mjs", "name": "HIST-01 filters, archives and restores history while marking legacy activity unknown"},
+            {"file": "tests/history.test.mjs", "name": "HIST-01 remaps reordered club identities in selector changes and reaction references"},
+            {"file": "tests/history.test.mjs", "name": "HIST-01 legacy imports run once and cannot resurrect cleared campaign themes"},
+            {"file": "tests/history.test.mjs", "name": "HIST-01 round-trips the audited 52-week owner archive and preserves history, permissions and legacy continuation"}
           ]
         },
         {
@@ -1639,6 +1643,10 @@
           ]
         }
       ],
+      "criterionChanges": {
+        "HIST-01.atomicity": "Expanded regression coverage for per-path pick-head rollback, campaign-scoped transient commit checks and concurrent request-ID hash matching without changing the acceptance outcome.",
+        "HIST-01.archive-roundtrip": "Expanded regression coverage for unmodified 52-week v3 CLI restore, reordered identity remapping, known legacy shapes, strict revision/week/identity rejection and one-time legacy import without changing the acceptance outcome."
+      },
       "legacy": {
         "status": "review"
       }
