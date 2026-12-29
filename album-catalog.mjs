@@ -388,6 +388,7 @@ export function createAlbumCatalog({
   sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)),
   minIntervalMs = 1200,
   searchTtlMs = 10 * 60 * 1000,
+  degradedSearchTtlMs = 30 * 1000,
   releaseTtlMs = 24 * 60 * 60 * 1000,
   artTtlMs = 24 * 60 * 60 * 1000,
   timeoutMs = 5000,
@@ -573,34 +574,51 @@ export function createAlbumCatalog({
       if (inflightSearches.has(key)) return inflightSearches.get(key)
       const pending = (async () => {
         const deadline = now() + totalTimeoutMs
-        const primary = await fetchMusicBrainz(structured.query, deadline)
-        let releases = primary
-        let supplementQuery = ''
-        let supplementLimit = SEARCH_LIMIT
-        if (!structured.legacy) {
-          if (structured.artist && structured.title) {
-            if (!primary.length && !hasExactStructuredMatch(primary, structured)) {
-              supplementQuery = canonicalSupplementQuery(structured)
-            }
-          } else {
-            supplementQuery = canonicalSupplementQuery(structured)
-            supplementLimit = CANONICAL_SUPPLEMENT_LIMIT
-          }
-        }
-        if (supplementQuery) {
+        const singleField = !structured.legacy && Boolean(structured.artist) !== Boolean(structured.title)
+        let releases
+        let degraded = false
+        if (singleField) {
+          let highSignalError = null
           try {
-            const supplement = await fetchMusicBrainz(supplementQuery, deadline, supplementLimit)
-            releases = mergeReleases(primary, supplement)
+            releases = await fetchMusicBrainz(
+              canonicalSupplementQuery(structured),
+              deadline,
+              CANONICAL_SUPPLEMENT_LIMIT
+            )
           } catch (error) {
-            if (!primary.length) throw error
+            highSignalError = error
+            releases = null
+          }
+          try {
+            const broad = await fetchMusicBrainz(structured.query, deadline)
+            releases = mergeReleases(releases ?? [], broad)
+          } catch (error) {
+            if (!releases?.length) throw error
+            degraded = true
+          }
+          if (highSignalError) {
+            if (!releases?.length) throw highSignalError
+            degraded = true
+          }
+        } else {
+          const primary = await fetchMusicBrainz(structured.query, deadline)
+          releases = primary
+          if (!structured.legacy && structured.artist && structured.title &&
+              !primary.length && !hasExactStructuredMatch(primary, structured)) {
+            const relaxedQuery = canonicalSupplementQuery(structured)
+            if (relaxedQuery) {
+              releases = mergeReleases(primary, await fetchMusicBrainz(relaxedQuery, deadline))
+            }
           }
         }
-        return releases
+        return { releases, degraded }
       })()
-        .then(releases => {
+        .then(({ releases, degraded }) => {
           const groups = groupAlbumReleases(releases, structured)
           const value = { releases, groups, query: structured.query }
-          writeCache(searches, key, value, searchTtlMs)
+          writeCache(searches, key, value, degraded
+            ? Math.min(searchTtlMs, degradedSearchTtlMs)
+            : searchTtlMs)
           return value
         })
         .finally(() => inflightSearches.delete(key))
