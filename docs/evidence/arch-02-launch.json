@@ -1,0 +1,11 @@
+{
+  "requirement": "ARCH-02",
+  "criterion": "ARCH-02.rehearsal",
+  "procedure": "Rehearse the Jan 4 rotation in a temporary fictional club, compare browser Archive JSON and CSV, restore into empty SQLite, and verify artwork bytes and owner recovery.",
+  "evidence": "Started the fictional rotation on Jan 4, 2027 and verified owner, listener B and listener C in successive weeks. Off-turn pick was denied. Browser sign-in worked with the recovered owner key and both the retired key and standalone master key were rejected. Downloaded JSON and CSV from Simple. The CSV matched 8,381 bytes from the source projection and stayed byte-identical after restore. The inspected restore retained three picks, four reactions, a cover with identical JPEG bytes, a photo reference, 29 events, selector assignments, monthly theme, participants and imported metadata. The complementary 52-week test verified an owner JSON round-trip with 540 events and 44 covers. Live providers, physical devices and isolated D1 resource measurements remain separate.",
+  "revision": "574bbb6d0a84334e96c6dcdf3d59021155d58584",
+  "date": "2026-12-29",
+  "outcome": "pass",
+  "environment": "Local fictional SQLite, Node 26.9.0 and headless Chrome at 375 and 1280px, with controlled provider fixtures.",
+  "digest": "d3f6483c231529a40828f091d761172810da70be2105e0e0c2eb79b92e284017"
+}

@@ -1899,9 +1899,9 @@
       "order": 50,
       "dependencies": [],
       "decisions": ["Rehearse locally or in an isolated staging/demo database. Production mutations and deployment require separate direction."],
-      "paths": ["docs/requirements.json", "docs/PROJECT_STATE.md"],
-      "implementation": [],
-      "inputs": [],
+      "paths": ["worker.mjs", "restore.mjs", "schema.sql", "public/app.mjs", "tests/history.test.mjs"],
+      "implementation": ["worker.mjs", "restore.mjs", "schema.sql", "public/app.mjs"],
+      "inputs": ["public/data.mjs", "public/history-view.js", "local.mjs"],
       "criteria": [
         {
           "key": "ARCH-02.rehearsal",

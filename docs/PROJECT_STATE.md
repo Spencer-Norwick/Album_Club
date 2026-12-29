@@ -987,15 +987,24 @@ fictional Chrome review. All 132 tests passed on Node 26.9.0.
 Physical phones, live providers and D1 remain
 outside this verification.
 
+## HIST-01 and ARCH-02 launch rehearsal
+
+The independent fictional capture and archive session passed 65 checks.
+Reviewed the browser timelines and downloads at both widths, including
+intentional link clicks, a simulated click failure, the exact selector
+identities in restricted exports, denied cross-club access, key reissue,
+malformed backups, legacy restore and one successful append after recovery.
+
+A separate launch walkthrough rotated three fictional selectors beginning
+Jan 4, 2027, denied an out-of-turn save, recovered the owner into a new browser
+session and exported JSON and CSV. The restore matched the 8,381-byte CSV,
+saved schedule, artwork bytes, media reference, reviews and event history.
+The full-season regression restored 540 events and 44 covers. The ledger now
+records the two HIST-01 manual checks and ARCH-02 local acceptance. Physical
+devices, live providers and isolated D1 budget measurement remain separate.
+
 ## Active Problems
 Blocked IDs: none
-
-The archive-remediation findings from the `4a8fedc` audit are implemented on
-this branch with regressions. HIST-01 remains in review only for its two
-manual criteria, and ARCH-02 remains open for the complete manual launch
-rehearsal and isolated D1 budget measurement. Do not infer those human or
-staging results from the automated suite. Physical iPhone Safari and
-independent manual review limitations recorded in existing evidence remain.
 
 META-02 has a bounded follow-up in review for the combined-demo failure.
 Single-field searches now run the high-signal official-album query first, keep
@@ -1080,5 +1089,5 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Record the independent HIST-01 capture and archive checks and the ARCH-02
-local launch rehearsal against the merged revision.
+Integrate the offline recap against the verified Archive format. Before a
+live rollout, separately measure D1 costs using fictional staging data.
