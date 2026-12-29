@@ -509,7 +509,7 @@ textarea:focus-visible {
   .bar-toolbar { padding-top: 24px; padding-right: max(9vw, 100px); }
   .bar article {
     margin-left: max(0px, 95vw - max(155dvh, 740px));
-    width: min(48vw, 550px, max(420px, 70dvh));
+    width: min(48vw, 530px, max(420px, 70dvh));
   }
 }
 
