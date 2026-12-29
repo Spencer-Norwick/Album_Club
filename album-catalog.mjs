@@ -306,11 +306,11 @@ export function mergeReleaseMetadata(existing, incoming, expectedReleaseId) {
   const tracks = incomingTracks.length >= existingTracks.length ? incomingTracks : existingTracks
   const mergedLink = (provider, incomingUrl) => {
     const prefix = provider === 'spotify' ? 'spotify' : 'apple_music'
-    const existingUrl = sameEdition && typeof existing[prefix + '_url'] === 'string' ? existing[prefix + '_url'] : ''
-    const existingSource = sameEdition && typeof existing[prefix + '_source'] === 'string' ? existing[prefix + '_source'] : ''
+    const existingUrl = typeof existing?.[prefix + '_url'] === 'string' ? existing[prefix + '_url'] : ''
+    const existingSource = typeof existing?.[prefix + '_source'] === 'string' ? existing[prefix + '_source'] : ''
     if (existingSource === 'manual' && existingUrl) return { url: existingUrl, source: 'manual' }
     if (incomingUrl) return { url: incomingUrl, source: 'musicbrainz' }
-    if (existingUrl) return { url: existingUrl, source: existingSource }
+    if (sameEdition && existingUrl) return { url: existingUrl, source: existingSource }
     return { url: '', source: '' }
   }
   const spotify = mergedLink('spotify', automatic.spotify)

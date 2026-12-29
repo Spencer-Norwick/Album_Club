@@ -457,7 +457,7 @@
 
     return {
       selected: () => selected,
-      releaseId: () => selected?.id || (stillInitial() ? initial.id : ''),
+      releaseId: () => selected?.id || (stillInitial() || (!searchStarted && !manualMismatch) ? initial.id : ''),
       artworkBlob: () => selected ? coverFor(selected).then(result => result.blob) : Promise.resolve(null)
     }
   }

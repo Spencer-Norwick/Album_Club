@@ -114,6 +114,14 @@ test('META-02 metadata helper preserves same-edition data and rejects mismatched
   assert.equal(merged.row.apple_music_source, 'manual', 'a manual override stays authoritative')
   assert.deepEqual(merged.automatic, {spotify: '', appleMusic: ''})
 
+  const changedEdition = mergeReleaseMetadata(existing, {
+    ...fullDetails(IDS.other),
+    streaming: {spotify: '', appleMusic: ''}
+  }, IDS.other)
+  assert.equal(changedEdition.row.spotify_url, '', 'the old edition’s imported link is not reused')
+  assert.equal(changedEdition.row.apple_music_url, APPLE_MANUAL, 'a saved manual override survives explicit edition changes')
+  assert.equal(changedEdition.row.apple_music_source, 'manual')
+
   assert.throws(
     () => mergeReleaseMetadata(existing, {...fullDetails(IDS.other)}, IDS.garden),
     error => error instanceof AlbumCatalogError && /different release/i.test(error.message)
