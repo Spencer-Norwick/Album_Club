@@ -7,6 +7,13 @@ export const COVER_ART_ARCHIVE_RELEASE_GROUP_ENDPOINT = 'https://coverartarchive
 const ENTITY_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const SEARCH_LIMIT = 25
+const CANONICAL_SUPPLEMENT_LIMIT = 100
+const TRANSIENT_HTTP_STATUSES = new Set([429, 500, 502, 503, 504])
+const COMMON_RELEASE_FORMATS = new Set(['cd', 'vinyl', '12 vinyl', 'digital media'])
+const NON_STUDIO_SECONDARY_TYPES = new Set([
+  'compilation', 'live', 'remix', 'dj mix', 'mixtape', 'demo',
+  'soundtrack', 'spokenword', 'audio drama', 'interview', 'audiobook'
+])
 const SPOTIFY_ALBUM_PATH = /^(?:\/intl-[a-z]{2})?\/album\/([a-z0-9]{10,32})\/?$/i
 const APPLE_ALBUM_PATH = /^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/album(?:\/[^/]+)?\/\d+\/?$/i
 
@@ -222,7 +229,25 @@ function dateValue(date) {
   return Number(year + month.padStart(2, '0') + day.padStart(2, '0'))
 }
 
-function editionScore(release, context) {
+function secondaryTypePenalty(release) {
+  return release.secondaryTypes.some(type => NON_STUDIO_SECONDARY_TYPES.has(normalizedText(type)))
+}
+
+function standardTrackCountFor(releases) {
+  const counts = new Map()
+  for (const release of releases) {
+    if (normalizedText(release.status) !== 'official') continue
+    if (normalizedText(release.primaryType) !== 'album') continue
+    if (secondaryTypePenalty(release)) continue
+    if (!Number.isInteger(release.trackCount) || release.trackCount <= 0) continue
+    counts.set(release.trackCount, (counts.get(release.trackCount) || 0) + 1)
+  }
+  if (!counts.size) return 0
+  return [...counts.entries()]
+    .sort((left, right) => right[1] - left[1] || left[0] - right[0])[0][0]
+}
+
+function editionScore(release, context, standardTrackCount) {
   let score = 0
   const releaseTitle = normalizedText(release.title)
   const albumTitle = normalizedText(release.releaseGroupTitle || release.title)
@@ -232,71 +257,62 @@ function editionScore(release, context) {
   const primaryType = normalizedText(release.primaryType)
   if (primaryType === 'album') score += 120
   else if (primaryType === 'ep') score += 30
-  const secondary = release.secondaryTypes.map(normalizedText)
-  if (secondary.some(type => ['compilation', 'live', 'remix', 'dj mix', 'mixtape'].includes(type))) score -= 90
+  if (secondaryTypePenalty(release)) score -= 180
+  if (standardTrackCount && release.trackCount === standardTrackCount) score += 80
+  const formats = release.formats.map(normalizedText)
+  if (formats.some(format => COMMON_RELEASE_FORMATS.has(format))) score += 100
+  else if (formats.some(format => format.includes('vinyl') || format.includes('cd'))) score += 60
   if (release.hasFrontArt) score += 20
   return score
 }
 
 export function groupAlbumReleases(releases, { artist = '', title = '' } = {}) {
   const context = { artist: normalizedText(artist), title: normalizedText(title) }
-  const byGroup = new Map()
+  const buckets = new Map()
   for (const release of releases) {
     const fallback = normalizedText(release.releaseGroupTitle || release.title) + '|' + normalizedText(release.artist)
     const key = release.releaseGroupId || 'fallback:' + fallback
-    const score = editionScore(release, context)
-    let group = byGroup.get(key)
-    if (!group) {
-      group = {
-        key,
-        releaseGroupId: release.releaseGroupId || '',
-        title: release.releaseGroupTitle || release.title,
-        artist: release.artist,
-        editions: [],
-        bestScore: score,
-        exactTitle: false,
-        exactArtist: false,
-        official: false,
-        earliestYear: Number.POSITIVE_INFINITY
-      }
-      byGroup.set(key, group)
-    }
-    group.editions.push({ ...release, _score: score })
-    group.bestScore = Math.max(group.bestScore, score)
-    if (context.title && (
-      normalizedText(release.title) === context.title ||
-      normalizedText(release.releaseGroupTitle || '') === context.title
-    )) group.exactTitle = true
-    if (context.artist && normalizedText(release.artist) === context.artist) group.exactArtist = true
-    if (normalizedText(release.status) === 'official') group.official = true
-    if (/^\d{4}$/.test(release.year)) group.earliestYear = Math.min(group.earliestYear, Number(release.year))
+    if (!buckets.has(key)) buckets.set(key, [])
+    buckets.get(key).push(release)
   }
 
-  const groups = [...byGroup.values()].map(group => {
-    group.editions.sort((left, right) =>
+  const groups = [...buckets.entries()].map(([key, bucket]) => {
+    const standardTrackCount = standardTrackCountFor(bucket)
+    const scored = bucket.map(release => ({
+      ...release,
+      _score: editionScore(release, context, standardTrackCount)
+    }))
+    scored.sort((left, right) =>
       right._score - left._score ||
       Number(right.hasFrontArt) - Number(left.hasFrontArt) ||
       dateValue(left.date) - dateValue(right.date) ||
       left.title.localeCompare(right.title) ||
       left.id.localeCompare(right.id)
     )
-    const editions = group.editions.map(({ _score, ...release }) => release)
+    const editions = scored.map(({ _score, ...release }) => release)
     const preferred = editions[0]
+    const earliestYear = bucket.reduce((earliest, release) =>
+      /^\d{4}$/.test(release.year) ? Math.min(earliest, Number(release.year)) : earliest,
+    Number.POSITIVE_INFINITY)
     return {
-      key: group.key,
-      releaseGroupId: group.releaseGroupId,
-      title: group.title,
-      artist: preferred.artist || group.artist,
-      year: Number.isFinite(group.earliestYear) ? String(group.earliestYear) : preferred.year,
+      key,
+      releaseGroupId: bucket.find(release => release.releaseGroupId)?.releaseGroupId || '',
+      title: bucket.find(release => release.releaseGroupTitle)?.releaseGroupTitle || preferred.title,
+      artist: preferred.artist || bucket[0].artist,
+      year: Number.isFinite(earliestYear) ? String(earliestYear) : preferred.year,
       primaryType: preferred.primaryType,
       trackCount: preferred.trackCount,
       editions,
       _sort: {
-        exactTitle: group.exactTitle,
-        exactArtist: group.exactArtist,
-        score: group.bestScore,
-        official: group.official,
-        earliestYear: group.earliestYear
+        exactTitle: Boolean(context.title && bucket.some(release =>
+          normalizedText(release.title) === context.title ||
+          normalizedText(release.releaseGroupTitle || '') === context.title)),
+        exactArtist: Boolean(context.artist && bucket.some(release =>
+          normalizedText(release.artist) === context.artist)),
+        score: Math.max(...scored.map(release => release._score)),
+        official: bucket.some(release => normalizedText(release.status) === 'official'),
+        editionCount: bucket.length,
+        earliestYear
       }
     }
   })
@@ -312,6 +328,9 @@ export function groupAlbumReleases(releases, { artist = '', title = '' } = {}) {
     }
     return right._sort.score - left._sort.score ||
       Number(right._sort.official) - Number(left._sort.official) ||
+      (context.title && !context.artist
+        ? right._sort.editionCount - left._sort.editionCount
+        : 0) ||
       left._sort.earliestYear - right._sort.earliestYear ||
       left.title.localeCompare(right.title) ||
       left.artist.localeCompare(right.artist)
@@ -328,16 +347,53 @@ function retryAfterMs(response, now) {
   return Number.isFinite(date) ? Math.max(0, date - now()) : 0
 }
 
+function mergeReleases(...lists) {
+  const seen = new Set()
+  const merged = []
+  for (const releases of lists) {
+    for (const release of releases) {
+      if (seen.has(release.id)) continue
+      seen.add(release.id)
+      merged.push(release)
+    }
+  }
+  return merged
+}
+
+function hasExactStructuredMatch(releases, structured) {
+  if (!structured.artist || !structured.title) return false
+  const artist = normalizedText(structured.artist)
+  const title = normalizedText(structured.title)
+  return releases.some(release =>
+    normalizedText(release.artist) === artist &&
+    (normalizedText(release.title) === title || normalizedText(release.releaseGroupTitle) === title))
+}
+
+function canonicalSupplementQuery(structured) {
+  if (structured.legacy) return ''
+  const suffix = ' AND primarytype:album AND status:official'
+  if (structured.artist && structured.title) {
+    const title = normalizedText(structured.title)
+    const artist = normalizedText(structured.artist)
+    return title && artist ? 'release:(' + title + ') AND artist:(' + artist + ')' : ''
+  }
+  if (structured.artist) return 'artist:' + quotedPhrase(structured.artist) + suffix
+  if (structured.title) return 'release:' + quotedPhrase(structured.title) + suffix
+  return ''
+}
+
 export function createAlbumCatalog({
   fetchImpl = globalThis.fetch,
   now = () => Date.now(),
   sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)),
-  minIntervalMs = 1000,
+  minIntervalMs = 1200,
   searchTtlMs = 10 * 60 * 1000,
   releaseTtlMs = 24 * 60 * 60 * 1000,
   artTtlMs = 24 * 60 * 60 * 1000,
   timeoutMs = 5000,
-  maxAttempts = 3,
+  totalTimeoutMs = 15000,
+  maxAttempts = 5,
+  maxBackoffMs = 1800,
   maxImageBytes = 5 * 1024 * 1024,
   maxEntries = 100
 } = {}) {
@@ -372,49 +428,68 @@ export function createAlbumCatalog({
     cache.set(key, { value, expires: now() + ttl })
   }
 
-  const signal = () => typeof globalThis.AbortSignal?.timeout === 'function'
-    ? globalThis.AbortSignal.timeout(timeoutMs)
+  const signal = milliseconds => typeof globalThis.AbortSignal?.timeout === 'function'
+    ? globalThis.AbortSignal.timeout(Math.max(1, Math.ceil(milliseconds)))
     : undefined
 
-  const scheduledMusicBrainz = run => {
-    const result = musicBrainzGate.then(async () => {
-      const wait = Math.max(0, nextMusicBrainzStart - now())
-      if (wait > 0) await sleep(wait)
-      nextMusicBrainzStart = now() + Math.max(0, minIntervalMs)
-      return run()
+  const unavailable = () => new AlbumCatalogError('MusicBrainz is temporarily unavailable. Try again shortly.', 'upstream')
+  const retryBackoff = attempt =>
+    Math.max(minIntervalMs, Math.min(minIntervalMs * 2 ** attempt, maxBackoffMs))
+
+  const reserveMusicBrainzStart = deadline => {
+    const reservation = musicBrainzGate.then(async () => {
+      while (true) {
+        const current = now()
+        const wait = Math.max(0, nextMusicBrainzStart - current)
+        if (current + wait >= deadline) throw unavailable()
+        if (wait > 0) {
+          await sleep(wait)
+          continue
+        }
+        nextMusicBrainzStart = current + Math.max(0, minIntervalMs)
+        return current
+      }
     })
-    musicBrainzGate = result.catch(() => {})
-    return result
+    musicBrainzGate = reservation.then(() => {}, () => {})
+    return reservation
   }
 
-  const fetchMusicBrainzJson = async target => {
+  const fetchMusicBrainzJson = async (target, { deadline = now() + totalTimeoutMs } = {}) => {
     const headers = {
       Accept: 'application/json',
       'User-Agent': MUSICBRAINZ_USER_AGENT
     }
     const attempts = Math.max(1, maxAttempts)
     for (let attempt = 0; attempt < attempts; attempt += 1) {
+      if (deadline - now() <= 0) throw unavailable()
+      await reserveMusicBrainzStart(deadline)
+      const attemptTimeout = Math.min(timeoutMs, Math.max(1, deadline - now()))
       let response
       try {
-        response = await fetchImpl(target.href, { headers, signal: signal() })
+        response = await fetchImpl(target.href, { headers, signal: signal(attemptTimeout) })
       } catch {
         if (attempt + 1 >= attempts) {
-          throw new AlbumCatalogError('MusicBrainz is temporarily unavailable. Try again shortly.', 'upstream')
+          throw unavailable()
         }
-        await sleep(Math.max(minIntervalMs * 2 ** attempt, 0) + 200)
-        nextMusicBrainzStart = now() + Math.max(0, minIntervalMs)
+        const delay = retryBackoff(attempt)
+        if (now() + delay >= deadline) throw unavailable()
+        await sleep(delay)
         continue
       }
-      if (response?.status === 503 || response?.status === 429) {
-        if (attempt + 1 >= attempts) {
-          throw new AlbumCatalogError('MusicBrainz is temporarily unavailable. Try again shortly.', 'upstream')
-        }
+      if (TRANSIENT_HTTP_STATUSES.has(response?.status)) {
         const retryAfter = retryAfterMs(response, now())
-        await sleep(Math.max(minIntervalMs * 2 ** attempt, retryAfter) + 200)
-        nextMusicBrainzStart = now() + Math.max(0, minIntervalMs)
+        if (retryAfter > 0) {
+          nextMusicBrainzStart = Math.max(nextMusicBrainzStart, now() + retryAfter)
+        }
+        if (attempt + 1 >= attempts) {
+          throw unavailable()
+        }
+        const delay = Math.max(retryBackoff(attempt), retryAfter)
+        if (now() + delay >= deadline) throw unavailable()
+        await sleep(delay)
         continue
       }
-      if (!response?.ok) throw new AlbumCatalogError('MusicBrainz is temporarily unavailable. Try again shortly.', 'upstream')
+      if (!response?.ok) throw unavailable()
       let payload
       try {
         payload = await response.json()
@@ -423,15 +498,15 @@ export function createAlbumCatalog({
       }
       return payload
     }
-    throw new AlbumCatalogError('MusicBrainz is temporarily unavailable. Try again shortly.', 'upstream')
+    throw unavailable()
   }
 
-  const fetchMusicBrainz = async query => {
+  const fetchMusicBrainz = async (query, deadline, limit = SEARCH_LIMIT) => {
     const target = new URL(MUSICBRAINZ_RELEASE_ENDPOINT)
     target.searchParams.set('query', query)
     target.searchParams.set('fmt', 'json')
-    target.searchParams.set('limit', String(SEARCH_LIMIT))
-    return normalizeMusicBrainzSearch(await fetchMusicBrainzJson(target))
+    target.searchParams.set('limit', String(limit))
+    return normalizeMusicBrainzSearch(await fetchMusicBrainzJson(target, { deadline }))
   }
 
   const fetchArtwork = async (endpoint, entityId) => {
@@ -443,7 +518,7 @@ export function createAlbumCatalog({
           'User-Agent': MUSICBRAINZ_USER_AGENT
         },
         redirect: 'follow',
-        signal: signal()
+        signal: signal(timeoutMs)
       })
     } catch {
       throw new AlbumCatalogError('Front artwork is unavailable.', 'upstream')
@@ -496,7 +571,32 @@ export function createAlbumCatalog({
       const cached = readCache(searches, key)
       if (cached.hit) return cached.value
       if (inflightSearches.has(key)) return inflightSearches.get(key)
-      const pending = scheduledMusicBrainz(() => fetchMusicBrainz(structured.query))
+      const pending = (async () => {
+        const deadline = now() + totalTimeoutMs
+        const primary = await fetchMusicBrainz(structured.query, deadline)
+        let releases = primary
+        let supplementQuery = ''
+        let supplementLimit = SEARCH_LIMIT
+        if (!structured.legacy) {
+          if (structured.artist && structured.title) {
+            if (!primary.length && !hasExactStructuredMatch(primary, structured)) {
+              supplementQuery = canonicalSupplementQuery(structured)
+            }
+          } else {
+            supplementQuery = canonicalSupplementQuery(structured)
+            supplementLimit = CANONICAL_SUPPLEMENT_LIMIT
+          }
+        }
+        if (supplementQuery) {
+          try {
+            const supplement = await fetchMusicBrainz(supplementQuery, deadline, supplementLimit)
+            releases = mergeReleases(primary, supplement)
+          } catch (error) {
+            if (!primary.length) throw error
+          }
+        }
+        return releases
+      })()
         .then(releases => {
           const groups = groupAlbumReleases(releases, structured)
           const value = { releases, groups, query: structured.query }
@@ -516,20 +616,18 @@ export function createAlbumCatalog({
       const cached = readCache(releases, releaseId)
       if (cached.hit) return cached.value
       if (inflightReleases.has(releaseId)) return inflightReleases.get(releaseId)
-      const pending = scheduledMusicBrainz(async () => {
+      const pending = (async () => {
+        const deadline = now() + totalTimeoutMs
         const target = new URL(MUSICBRAINZ_RELEASE_ENDPOINT + releaseId)
         target.searchParams.set('inc', 'recordings+artist-credits+labels+url-rels+release-groups')
         target.searchParams.set('fmt', 'json')
-        return normalizeReleaseDetails(await fetchMusicBrainzJson(target))
-      }).then(async details => {
+        const details = normalizeReleaseDetails(await fetchMusicBrainzJson(target, { deadline }))
         if (details.releaseGroupId && (!details.streaming.spotify || !details.streaming.appleMusic)) {
           try {
-            const group = await scheduledMusicBrainz(async () => {
-              const target = new URL(MUSICBRAINZ_RELEASE_GROUP_ENDPOINT + details.releaseGroupId)
-              target.searchParams.set('inc', 'url-rels')
-              target.searchParams.set('fmt', 'json')
-              return fetchMusicBrainzJson(target)
-            })
+            const groupTarget = new URL(MUSICBRAINZ_RELEASE_GROUP_ENDPOINT + details.releaseGroupId)
+            groupTarget.searchParams.set('inc', 'url-rels')
+            groupTarget.searchParams.set('fmt', 'json')
+            const group = await fetchMusicBrainzJson(groupTarget, { deadline })
             const links = providerLinks(group?.relations)
             return {
               ...details,
@@ -541,7 +639,7 @@ export function createAlbumCatalog({
           } catch {}
         }
         return details
-      }).then(details => {
+      })().then(details => {
         writeCache(releases, releaseId, details, releaseTtlMs)
         return details
       }).finally(() => inflightReleases.delete(releaseId))
