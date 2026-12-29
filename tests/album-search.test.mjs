@@ -271,8 +271,8 @@ test('META-01 catalog throttles MusicBrainz, caches results and fetches only fix
   assert.equal(calls.length, 1, 'normalized structured repeat query comes from cache')
   await catalog.search({ artist: 'Mara Vale', title: 'High Country' })
   await catalog.search({ artist: '', title: 'Night Bus' })
-  assert.deepEqual(starts, [0, 1000, 2000])
-  assert.deepEqual(waits, [1000, 1000])
+  assert.deepEqual(starts, [0, 1200, 2400, 3600])
+  assert.deepEqual(waits, [1200, 1200, 1200])
 
   const artBefore = calls.length
   const artwork = await catalog.art(IDS.deluxe)
