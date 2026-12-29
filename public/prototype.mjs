@@ -559,7 +559,8 @@ function renderBar() {
         ${earlier.pick.link ? `<div class="record-actions previous-actions">
           <a id="previous-listen" data-history-link="album" data-history-week="${earlier.pick.week}" href="${esc(earlier.pick.link)}" target="_blank" rel="noreferrer" aria-label="Listen to ${esc(earlier.pick.title)} ↗">Listen ↗</a>
         </div>` : ''}
-        ${earlier.pick.link ? `<p class="history-click-note">${historyClickNote}</p>` : ''}
+        ${earlier.pick.link ? `<p class="history-click-note">${historyClickNote}</p>
+          <span class="history-click-status" data-history-click-status role="status" aria-live="polite"></span>` : ''}
         <div class="record-links">
           <a id="previous-simple" data-switch data-week="${earlier.pick.week}" href="/?view=simple&amp;club=${club.id}&amp;week=${earlier.pick.week}">Open Week ${num(earlier.pick.week)} in Simple ↗</a>
         </div>
@@ -705,7 +706,7 @@ function renderBar() {
   }
   for (const link of app.querySelectorAll('[data-history-link]')) {
     link.addEventListener('click', () => {
-      const status = document.querySelector('[data-history-click-status]')
+      const status = link.closest('dialog')?.querySelector('[data-history-click-status]') || document.querySelector('[data-history-click-status]')
       const announceClick = message => {
         if (status) status.textContent = message
         announce(message)
@@ -901,7 +902,13 @@ dialog.addEventListener('close', () => {
   formSaved = false
   returnFocus = null
   // The queued close can arrive after the listener has already moved on.
-  if (document.activeElement === document.body) target?.focus({preventScroll: true})
+  const restore = () => {
+    if (!dialog.open && document.activeElement === document.body && target?.isConnected) {
+      target.focus({preventScroll: true})
+    }
+  }
+  restore()
+  requestAnimationFrame(restore)
 })
 
 function checkLength(value, max, label) {

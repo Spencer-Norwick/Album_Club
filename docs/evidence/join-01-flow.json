@@ -1,7 +1,7 @@
 {
   "requirement": "JOIN-01",
   "criterion": "JOIN-01.flow",
-  "revision": "6beecde831427845f2b6a57c2aaa9eadc42bc6e7",
+  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
   "procedure": "Run a fictional owner and member onboarding session at both widths through issue, sign-in, return, suspend/resume, reissue, owner recovery and club joining. Verify each person keeps one stable identity and capture the result.",
   "environment": "Headless Google Chrome on macOS at 375x812 and 1280x800 CSS px with fictional in-memory Album Club data on isolated ephemeral loopback ports. Agent visual review of fresh screenshots, not physical iPhone Safari or an independent human trial.",
   "outcome": "pass",
@@ -10,5 +10,6 @@
   "hist01Review": "2026-12-29: Reviewed fresh 375 and 1280 px duplicate-name warning, namesake confirmation, issued/replacement key slips, namesake cabinet cards and returning member home captures. All dialogs, cards and returning Simple/Bar views fit without overlap or changed identity presentation. Headless Chrome with fictional data only; no physical device or independent human trial.",
   "hist02Review": "2026-12-29: Reran the JOIN-01 onboarding, sign-in, return, suspend/resume, reissue and owner recovery browser flow at 375 and 1280 px after HIST-02. History affects only album cards and starts collapsed, leaving management dialogs, key slips, cabinet cards and permissions unchanged. Headless Chrome only; prior limits remain.",
   "archiveReview": "2026-12-29: After the archive restore and history-integrity repair at 6beecde831427845f2b6a57c2aaa9eadc42bc6e7, reran the JOIN-01 flow at 375 and 1280 px and reviewed fresh captures for the duplicate-name warning, namesake confirmation, issued and replacement key slips and same-name Key Cabinet cards. Identity labels, club permissions and dialog layout were unchanged and fit without overlap. Headless Chrome with fictional data only; no physical-device or independent human review.",
-  "digest": "2765c0e0d6c57a19fcfe1d38a18c2331c7dba5130bc51c4620164ee3476927a3"
+  "digest": "a4de58dd6f5ad7476476886fca1627b28d0425a3d2799dbc888f83c1efc248a1",
+  "mobileReview": "2026-12-29. Reviewed freshly captured duplicate-name warning, namesake confirmation, key slips and Key Cabinet at 375 and 1280px. The full fictional suite exercised opening keys, sign-in, reissue, recovery and next steps. The refresh used headless Chrome and fictional data."
 }

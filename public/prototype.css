@@ -314,7 +314,7 @@ textarea:focus-visible {
   min-height: 44px;
   padding: 4px 8px;
   color: var(--rain);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.15;
   letter-spacing: .02em;
   text-decoration: none;
@@ -557,7 +557,7 @@ textarea:focus-visible {
   background: var(--oxblood);
   box-shadow: 0 0 0 2px #071018;
   color: #ffe3ab;
-  font: 700 10.5px/1.25 var(--mono);
+  font: 700 11px/1.25 var(--mono);
   letter-spacing: .13em;
   text-shadow: none;
   text-transform: uppercase;
@@ -1374,7 +1374,7 @@ noscript {
   background: #0b1c2a;
   box-shadow: 0 0 0 2px #071018;
   color: #ffd27e;
-  font: 700 10.5px/1.25 var(--mono);
+  font: 700 11px/1.25 var(--mono);
   letter-spacing: .14em;
   text-transform: uppercase;
   text-shadow: none;
@@ -1600,7 +1600,7 @@ noscript {
   background: rgba(7, 17, 26, .84);
   box-shadow: 0 0 0 1px #071018;
   color: #ffe7b5;
-  font: 700 10px/1.2 var(--mono);
+  font: 700 11px/1.2 var(--mono);
   letter-spacing: .025em;
   text-shadow: none;
   white-space: nowrap;
@@ -1766,7 +1766,7 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
 }
 .streaming-links > strong {
   color: #ffcb7c;
-  font: 700 11px/1.3 var(--mono);
+  font: 700 12px/1.3 var(--mono);
   letter-spacing: .06em;
   text-transform: uppercase;
 }
@@ -1779,7 +1779,7 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
 .history-click-note {
   margin: 6px 0 0;
   color: #c4dadb;
-  font: 500 11.5px/1.4 var(--sans);
+  font: 500 12px/1.4 var(--sans);
 }
 .streaming-links .history-click-note {
   flex-basis: 100%;
@@ -1790,17 +1790,17 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
   min-height: 1.2em;
   margin-top: 5px;
   color: #ffcb7c;
-  font: 600 11.5px/1.4 var(--sans);
+  font: 600 12px/1.4 var(--sans);
 }
 .bar .streaming-link,
 .form-dialog .streaming-link {
   display: inline-flex;
   align-items: center;
-  min-height: 42px;
-  padding: 7px 11px;
+  min-height: 44px;
+  padding: 8px 12px;
   background: #102436;
   color: var(--cream);
-  font: 700 12px/1.25 var(--mono);
+  font: 700 13px/1.25 var(--mono);
   text-decoration: none;
 }
 .bar .streaming-link { border: 1px solid #dda357; }
