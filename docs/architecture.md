@@ -38,6 +38,22 @@ GET /api/club returns version 2, viewer index, display names, picks, reviews and
 
 `album-catalog.mjs` owns the only outbound provider calls. Release search always targets `https://musicbrainz.org/ws/2/release/` with `AlbumClub/0.1 (+https://github.com/Spencer-Norwick/Album_Club)` as the User-Agent and JSON Accept header. Edition artwork targets `https://coverartarchive.org/release/{releaseId}/front-500`. Canonical group thumbnails target `https://coverartarchive.org/release-group/{releaseGroupId}/front-500`. Both accept only validated MusicBrainz UUIDs, JPEG, PNG or WebP and at most 5 MiB. No request parameter, redirect target or cover URL is accepted from the browser. The catalog serializes uncached MusicBrainz starts at least one second apart, retries at most three transient timeout, network, 503 or 429 attempts with exponential backoff and `Retry-After`, and caches normalized searches for ten minutes plus artwork for 24 hours in bounded per-process maps. In-flight identical requests share one provider call. This is best-effort per Worker isolate or local Node process, not a global cross-isolate quota. Each provider attempt times out after five seconds. The browser center-crops and compresses the returned blob through its existing cover path before authenticated upload. Third-party artwork is never stored in Git.
 
+## Tracklists, favorites and streaming links · LINK-01
+
+`album-catalog.mjs` also owns fixed MusicBrainz release and release-group lookups. `GET /api/album-release/{releaseId}` and the Worker's pick-save path accept only a MusicBrainz UUID and request `release/{id}` with `recordings+artist-credits+labels+url-rels+release-groups`. Ordered `media` and `tracks` become normalized `{discNumber, position, number, title, recordingId, lengthMs}` rows. Provider relationships are read only from returned `relations[].url.resource` values that pass the album-URL allowlist below. When the release itself lacks a provider link and has a release-group ID, the catalog makes one best-effort `release-group/{id}?inc=url-rels` lookup through the same one-second gate; a busy or missing group lookup does not discard imported tracks. Release metadata uses the same bounded retries, in-flight deduplication and bounded cache pattern as search, with a 24-hour TTL. No browser-provided provider URL is fetched or trusted as a relationship.
+
+`release_details(campaign, week, release_id, status, tracks, spotify_url, spotify_source, apple_music_url, apple_music_source, updated)` is an additive table keyed by campaign and week. `status` is `ready`, `unavailable` or `manual`; each source is empty, `musicbrainz` or `manual`. Tracks are stored as normalized JSON, not raw provider payloads. Reapplying `schema.sql` creates the table on an existing SQLite or D1 database. Older Workers ignore it, and no existing column or row is rewritten, so rollback keeps the original record, reaction and export behavior.
+
+`POST /api/pick` continues to own selector/owner album edits before the first reaction. When `releaseId` is supplied, the Worker imports details before saving the record. A provider failure never blocks the album save: a new or changed release is stored as `unavailable` with an empty tracklist and no stale automatic links. Re-saving the same release while the provider is busy keeps existing imported metadata. Manual fields on the album form accept only validated provider album URLs and are marked `manual`; a manual source overrides an automatic provider value for selector/owner edits. Existing API clients that omit all new fields keep saved metadata unchanged.
+
+`POST /api/streaming-link` implements the missing-link path for any active member with weekly write access, including after reactions. The caller supplies `week`, `provider` (`spotify` or `appleMusic`) and `url`. The Worker validates membership with the existing `canWrite` rule, checks that the pick exists, normalizes the URL, and conditionally fills only an empty provider column. It never updates `records`, `reactions`, album metadata or the other provider. A nonempty automatic or manual value is left untouched and the response is HTTP 409. Unjoined, suspended, revoked, read-only or out-of-week callers receive the existing authorization errors. The Shared UI adds the inline action only for weeks in `editableWeeks`, so ordinary writers can add a missing link but still see no album-edit controls.
+
+Provider URL validation accepts HTTPS only, no credentials or custom ports, and exact album hosts. Spotify requires `open.spotify.com/album/{id}` (optionally with an `/intl-xx` prefix). Apple Music requires `music.apple.com`, an optional two-letter storefront, `/album/`, an optional slug and a numeric album ID. Query strings and fragments are discarded, and non-album paths such as Spotify tracks or Apple playlists are rejected. Missing links are rendered as text with their reason, distinct from anchors. A provider link is never synthesized from album or track names, and no audio bytes or paid catalog APIs are involved.
+
+`GET /api/club` adds top-level `releaseDetails` rows for visible weeks without changing the shape of `picks` or `reviews`. Both Bar and Simple render the same streaming anchors, missing-link controls, tracklist disclosures and previous-week history. The shared `public/release-display.js` renders the selected-edition preview, saved tracklist, provider states and optional favorite picker; `public/album-search.js` ignores late preview responses after a newer edition selection. Album form manual-link fields remain selector/owner editing controls, while ordinary writers use the missing-link dialog or form.
+
+Favorite selection reuses `reactions.track`. A chosen track is stored as a stable, human-readable label such as `Disc 2 · 1. After the Rain` or `2. Slow Orbit`; free text remains accepted and editable, and the picker clears when the member edits that text. Existing rows, legacy snapshots, Club notes and CSV track output need no transformation, and provider failure cannot block saving a reaction or free-text favorite. Archive JSON now spreads `releaseDetails` into the same version 2 snapshot. `restore.mjs` treats it as an optional array: old snapshots without it still restore, while new snapshots validate and insert normalized tracks and streaming sources into `release_details` inside the existing transaction. The populated-target guard includes `release_details`. CSV keeps its established column list; the chosen favorite stays in `track`.
+
 ## Living pixel-art scene · VIS-19 / VIS-20
 
 The DOM and CSS layers share the 2:3 painting coordinates. Each of the three
@@ -239,6 +255,23 @@ old and new titles. Preserve existing edit restrictions.
   collection. Browser delivery can fail. Keep navigation usable and flag
   incomplete coverage. Exclude page loads, scrolls, drafts, search terms,
   History reads, credentials and account administration.
+
+### LINK-01 coverage
+
+Treat the saved pick and its `release_details` as one logical save. Coordinate
+the currently separate statements with the event write. Record edition ID,
+tracklist status and a compact summary of track changes. Distinguish imported
+links, manual overrides and cleared links without storing provider payloads.
+A preview or failed lookup alone creates no revision. Keep a favorite in
+`reactions.track`, including legacy free text. A favorite edit is one field
+change on the reaction, even when chosen from a tracklist.
+
+After the first reaction locks the pick, an active weekly writer can still
+fill an empty provider slot through `POST /api/streaming-link`. Attribute that
+addition to the writer. Test two members racing to fill it. Only the winner
+adds an event. Distinguish an explicit Spotify, Apple Music or manual link
+open from a link edit. Verify event restore alongside optional v2 release
+details and campaign tools, including the OPS-02 CLI regression.
 
 ### Member view and privacy
 

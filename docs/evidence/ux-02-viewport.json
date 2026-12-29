@@ -1,11 +1,11 @@
 {
   "requirement": "UX-02",
   "criterion": "UX-02.narrow-fit",
-  "revision": "8746817fd7a4489c1e2ec7fa451d0e4dd3376e28",
+  "revision": "b6ed22aa403733b53c22cc12c0508f6a1dd61539",
   "procedure": "Visually inspect rendered screenshots of the current-week sleeve with open reactions, Archive and edit dialog at 375px using long unbroken fictional title, artist, theme, note and reaction text. Review at 100%, 200% page zoom equivalent (188 CSS px at 2x density) and 200% computed text and line-height enlargement, looking for horizontal scrollbars, clipped text or content crossing the viewport edge.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",
-  "date": "2026-12-28",
-  "evidence": "Rechecked fresh 375 px captures after the JOIN-01 onboarding changes. The long unbroken sleeve, Archive and cover dialog wrapped without horizontal overflow, and the 188 CSS px zoom view stayed inside the viewport. Bounds checks for 200% page zoom and doubled text passed. No physical Safari or human zoom trial is claimed.",
-  "digest": "8dc60b050a635041948618985025e52d855f8de17e974639a770958106d60788"
+  "date": "2026-12-29",
+  "evidence": "Rechecked fresh 375 px captures after LINK-01. The long unbroken sleeve, Archive and cover dialog wrapped without horizontal overflow, and the 188 CSS px zoom view stayed inside the viewport. The new streaming states and touch-sized add-link buttons also wrapped inside the narrow sleeve. Bounds checks for 200% page zoom and doubled text passed. No physical Safari or human zoom trial is claimed.",
+  "digest": "8c843e5286cc93dbee37434d59ba19ba9f01d63eed436217a3bc7ec3720adf34"
 }

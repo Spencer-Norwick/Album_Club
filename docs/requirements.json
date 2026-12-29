@@ -1541,8 +1541,9 @@
       "priority": "must",
       "release": "2027-01-04",
       "scope": "approved",
-      "order": 45,
+      "order": 47,
       "dependencies": [
+        "LINK-01",
         "REV-01",
         "CLUB-02",
         "OPS-02"
@@ -1556,6 +1557,7 @@
         "worker.mjs",
         "local.mjs",
         "restore.mjs",
+        "public/release-display.js",
         "public/data.mjs"
       ],
       "implementation": [],
@@ -1565,7 +1567,7 @@
           "key": "HIST-01.capture",
           "method": "manual",
           "expect": "Every committed album change produces one ordered event per action with server UTC time, stable identity and safe differences. Explicit interactions are distinguishable from writes.",
-          "procedure": "Compare the event list with a scripted sequence of pick, owner correction, link open, review and track edits, cover replacement, media add/remove, assignment and theme changes. Exercise concurrent edits, retries, unchanged and denied saves and forced event failure. Verify atomicity, attribution and ordering."
+          "procedure": "Compare the event list with a scripted sequence of pick, owner correction, edition and tracklist changes, manual and imported provider links, review and free-text or selected favorite edits, active member filling a missing service link after lock, rejected overwrite, deliberate link open, cover replacement, media add/remove, assignment and theme changes. Exercise concurrent edits, retries, unchanged and denied saves and forced event failure. Verify atomicity, attribution and ordering."
         },
         {
           "key": "HIST-01.archive",
@@ -1588,12 +1590,54 @@
       "priority": "must",
       "release": "2027-01-04",
       "scope": "approved",
-      "order": 46,
+      "order": 45,
       "dependencies": [],
-      "decisions": ["Keep existing saved picks and reactions readable. Provider availability must not block saving a reaction."],
-      "paths": ["docs/requirements.json", "docs/PROJECT_STATE.md"],
-      "implementation": [],
-      "inputs": [],
+      "decisions": [
+        "Keep existing saved picks and reactions readable. Provider availability must not block saving a reaction.",
+        "Use only MusicBrainz release or release-group relationships and validated manual album URLs for Spotify and Apple Music destinations. Never fabricate provider URLs or download audio.",
+        "Store a selected favorite in the existing reaction track text so legacy free-text favorites, editing and version 2 export/restore remain compatible.",
+        "Any active listener with weekly write access may add a missing Spotify or Apple Music link after reactions. This only fills an empty provider slot, keeps pick metadata and reactions unchanged, and never overwrites a supplied link. Selector and owner album editing stays separate."
+      ],
+      "paths": [
+        "album-catalog.mjs",
+        "worker.mjs",
+        "schema.sql",
+        "restore.mjs",
+        "preview.mjs",
+        "public/album-search.js",
+        "public/release-display.js",
+        "public/app.mjs",
+        "public/prototype.mjs",
+        "public/index.html",
+        "public/prototype.html",
+        "public/style.css",
+        "public/prototype.css",
+        "tests/link-01.test.mjs",
+        "tests/app.test.mjs",
+        "tests/export.test.mjs",
+        "tests/bar-forms.test.mjs",
+        "README.md",
+        "docs/architecture.md",
+        "docs/bar-interface.md",
+        "docs/requirements.json",
+        "docs/PROJECT_STATE.md"
+      ],
+      "implementation": [
+        "album-catalog.mjs",
+        "worker.mjs",
+        "schema.sql",
+        "restore.mjs",
+        "preview.mjs",
+        "public/album-search.js",
+        "public/release-display.js",
+        "public/app.mjs",
+        "public/prototype.mjs",
+        "public/index.html",
+        "public/prototype.html",
+        "public/style.css",
+        "public/prototype.css"
+      ],
+      "inputs": ["tests/link-01.test.mjs", "tests/app.test.mjs", "tests/export.test.mjs", "tests/bar-forms.test.mjs"],
       "criteria": [
         {
           "key": "LINK-01.flow",
@@ -1614,7 +1658,7 @@
       "priority": "must",
       "release": "2027-01-04",
       "scope": "approved",
-      "order": 47,
+      "order": 46,
       "dependencies": [],
       "decisions": [
         "Reuse and manage an existing listener identity; do not issue a second identity for the same person.",

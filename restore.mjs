@@ -1,6 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {squareJpeg} from './worker.mjs'
+import {normalizeStreamingUrl} from './album-catalog.mjs'
 
 const columns={
  picks:['week','title','artist','link','note','owner','updated'],
@@ -20,7 +21,7 @@ function coverBytes(url){
 
 export function restore(db,snapshot){
  if(snapshot?.version!==2)throw Error('Expected snapshot version 2')
- const {members,covers,artwork,media=[],tools=[],id=1,weeks=52,start='2027-01-04',name='Album Club 2027'}=snapshot
+ const {members,covers,artwork,media=[],tools=[],releaseDetails=[],id=1,weeks=52,start='2027-01-04',name='Album Club 2027'}=snapshot
  if(!Number.isSafeInteger(id)||id<1||typeof name!=='string'||typeof start!=='string'||new Date(start).getUTCDay()!==1||
     new Date(start).toISOString().slice(0,10)!==start||!Number.isInteger(weeks)||weeks<1||weeks>52||
     (id===1&&(weeks!==52||start!=='2027-01-04')))throw Error('Invalid campaign')
@@ -41,6 +42,32 @@ export function restore(db,snapshot){
   mediaIds.add(refId)
  }
  const {policies}=snapshot
+ if(!Array.isArray(releaseDetails))throw Error('Invalid release details')
+ const detailWeeks=new Set(),uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+ const storedPicks=new Set(Array.isArray(snapshot.picks)?snapshot.picks.map(row=>row?.week):[])
+ for(const detail of releaseDetails){
+  if(!detail||!validWeek(detail.week)||detailWeeks.has(detail.week)||!storedPicks.has(detail.week)||
+     typeof detail.releaseId!=='string'||(detail.releaseId&&!uuid.test(detail.releaseId))||
+     !['ready','unavailable','manual'].includes(detail.status)||!Array.isArray(detail.tracks)||
+     typeof detail.updated!=='string'||!detail.updated.trim())throw Error('Invalid release details')
+  detailWeeks.add(detail.week)
+  for(const track of detail.tracks){
+   if(!track||!Number.isInteger(track.discNumber)||track.discNumber<1||!Number.isInteger(track.position)||track.position<1||
+      typeof track.number!=='string'||!track.number.trim()||typeof track.title!=='string'||!track.title.trim()||
+      typeof track.recordingId!=='string'||(track.recordingId&&!uuid.test(track.recordingId))||
+      (track.lengthMs!==null&&(!Number.isInteger(track.lengthMs)||track.lengthMs<0)))throw Error('Invalid release details')
+  }
+  if(!detail.streaming||typeof detail.streaming!=='object'||Array.isArray(detail.streaming))throw Error('Invalid release details')
+  for(const [provider,key] of [['spotify','spotify'],['appleMusic','appleMusic']]){
+   const link=detail.streaming[key]
+   if(!link||typeof link!=='object'||typeof link.url!=='string'||!['','manual','musicbrainz'].includes(link.source)||
+      Boolean(link.url)!==Boolean(link.source))throw Error('Invalid release details')
+   if(link.url){
+    try{if(normalizeStreamingUrl(link.url,provider)!==link.url)throw Error('Invalid release details')}
+    catch{throw Error('Invalid release details')}
+   }
+  }
+ }
  if(snapshot.visibleWeeks&&!policies)throw Error('Use an owner export to restore membership')
  if(policies){
   if(!Array.isArray(policies)||policies.length!==members.length)throw Error('Invalid membership')
@@ -59,7 +86,7 @@ export function restore(db,snapshot){
  db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE')
  try{
   db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
-  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','media','campaign_tools','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
+  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','release_details','media','campaign_tools','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
    if(db.prepare('SELECT 1 FROM '+table+' LIMIT 1').get())throw Error('Target club tables must be empty')
   }
   for(const [table,fields] of Object.entries(columns)){
@@ -83,6 +110,12 @@ export function restore(db,snapshot){
   }
   const insertMedia=db.prepare('INSERT INTO media (campaign,id,week,caption,credit) VALUES (?,?,?,?,?)')
   for(const ref of media)insertMedia.run(id,ref.id.toLowerCase(),ref.week,ref.caption,ref.credit)
+  const insertRelease=db.prepare('INSERT INTO release_details (campaign,week,release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source,updated) VALUES (?,?,?,?,?,?,?,?,?,?)')
+  for(const detail of releaseDetails){
+   insertRelease.run(id,detail.week,detail.releaseId,detail.status,JSON.stringify(detail.tracks),
+    detail.streaming.spotify.url,detail.streaming.spotify.source,detail.streaming.appleMusic.url,
+    detail.streaming.appleMusic.source,detail.updated)
+  }
   // Legacy tables validate references before moving a non-original snapshot.
   // A club snapshot carries no credentials. Require fresh keys for original
   // listeners too, so an old configured key cannot return after recovery.

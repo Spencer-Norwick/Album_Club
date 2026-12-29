@@ -25,6 +25,19 @@ CREATE TABLE IF NOT EXISTS reactions(campaign INTEGER, week INTEGER, member INTE
 CREATE TABLE IF NOT EXISTS selectors(campaign INTEGER, week INTEGER, member INTEGER, PRIMARY KEY(campaign,week));
 CREATE TABLE IF NOT EXISTS monthly(campaign INTEGER, month TEXT, theme TEXT, PRIMARY KEY(campaign,month));
 CREATE TABLE IF NOT EXISTS artwork(campaign INTEGER, week INTEGER, jpeg BLOB, PRIMARY KEY(campaign,week));
+CREATE TABLE IF NOT EXISTS release_details(
+ campaign INTEGER NOT NULL,
+ week INTEGER NOT NULL CHECK(week BETWEEN 1 AND 52),
+ release_id TEXT NOT NULL DEFAULT '',
+ status TEXT NOT NULL CHECK(status IN ('ready','unavailable','manual')),
+ tracks TEXT NOT NULL DEFAULT '[]',
+ spotify_url TEXT NOT NULL DEFAULT '',
+ spotify_source TEXT NOT NULL DEFAULT '' CHECK(spotify_source IN ('','musicbrainz','manual')),
+ apple_music_url TEXT NOT NULL DEFAULT '',
+ apple_music_source TEXT NOT NULL DEFAULT '' CHECK(apple_music_source IN ('','musicbrainz','manual')),
+ updated TEXT NOT NULL,
+ PRIMARY KEY(campaign,week)
+);
 CREATE TABLE IF NOT EXISTS media(
  campaign INTEGER NOT NULL,
  id TEXT NOT NULL,

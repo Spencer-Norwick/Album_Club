@@ -3,7 +3,7 @@
 Last updated: 2026-12-29 UTC
 Repository: Album Club
 Branch: codex/album-history-plan
-Last known-good base: a97f592 (archive tools restore)
+Last known-good base: 2e3b659 (LINK-01 integrated)
 
 ## Current Objective
 Queue persistent album history and reuse it for reports. HIST-01 must preserve
@@ -11,8 +11,8 @@ who changed whose data and when through backup and restore. HIST-02 must show
 authorized activity on each album. WRAP-01 must distinguish edits from new
 contributions. See [the design](architecture.md#planned-album-history--hist-01-hist-02-and-wrap-01).
 
-The Worker overwrites records and reactions, preserves the scheduled owner
-on pick edits and deletes media references. Existing timestamps and membership
+At a97f592 the Worker overwrote records and reactions, preserved the scheduled owner
+on pick edits and deleted media references. Existing timestamps and membership
 history cannot recover earlier revisions. Capture comes first because missed
 changes cannot be reconstructed. No runtime change or historical backfill.
 All history behavior, privacy review and device checks remain outstanding.
@@ -22,6 +22,79 @@ corrected it to Waves II and listener C saved three reaction versions.
 GET /api/club returned only Waves II credited to B and C’s third version.
 The ledger regression failed at 48 rows before adding the two requirements.
 All eight focused evidence and map tests then passed with 50 rows.
+After PR #51 the queue starts with HIST-01 and HIST-02. Retain LINK-01
+provider attribution and OPS-02 restore coverage when adding history.
+The integrated suite passed 97 of 97 tests. Evidence validation, ledger build,
+release checks and queue checks passed with 43 tested and 7 open.
+
+## Launch Queue · LINK-01
+
+Objective: make the selected edition useful for listening and reactions
+without blocking on provider availability. The shared Artist and Album fields
+are still the search and manual-entry controls. Selecting an edition previews
+its ordered tracks and disc headings, and saving the pick imports normalized
+release metadata from fixed MusicBrainz release and release-group lookups.
+Multi-disc releases retain medium position, track position, display number,
+title, recording ID and duration. When only one medium has tracks, favorite
+labels use the track number alone so a sparse empty medium does not invent a
+"Disc 2" label.
+
+Streaming links come only from returned MusicBrainz relationships or validated
+manual entry. Spotify requires `https://open.spotify.com/album/…`; Apple Music
+requires `https://music.apple.com/…/album/…`. Tracking queries, non-album paths,
+other hosts, credentials, custom ports and insecure links are rejected. Known
+links are anchors and missing providers remain explicit text. Selectors and
+owners keep album editing and manual overrides until the first reaction locks
+the record. A separate `POST /api/streaming-link` lets any active weekly writer
+fill only an empty provider slot, including after reactions, using a
+conditional upsert. It never edits the pick, reactions or supplied links;
+nonmembers and read-only history are rejected by the existing `canWrite` rule
+and overwrite attempts return 409.
+
+The optional favorite picker offers the imported tracklist without removing
+the existing text input. Choosing a track fills the same `reactions.track`
+value used by legacy free text, so save, edit, reload, Club notes, CSV and
+older snapshots remain compatible. Provider failure never blocks saving an
+album or reaction: a new selection is stored as `unavailable` with no stale
+tracks or automatic links, while an already imported edition is retained when
+its refresh is busy. Late preview responses for an older selection are
+ignored.
+
+Evidence: `tests/link-01.test.mjs` covers ordered fictional multi-disc import
+and sparse medium labeling, fixed provider URL validation, release/group
+relationships, retries and caching, busy-provider fallback, stale selection
+clearing, rejected overwrites, nonmember denial, ordinary-writer additions
+after reactions without pick/reaction changes, canonical and free-text
+favorites, reload, and Bar/Simple at 375 and 1280 px. `tests/export.test.mjs`
+round-trips new `releaseDetails` into SQLite while `tests/app.test.mjs` keeps
+older snapshots without the field valid. Existing manual records invalidated
+by the shared app and Bar inputs were rerun from fresh 375/1280 captures.
+Manual evidence is recorded in `docs/evidence/link-01-flow.json`.
+
+The separate isolated loopback demo used real MusicBrainz UI searches for
+Revolver (14 tracks, Taxman through Tomorrow Never Knows) and In Rainbows
+(10 tracks, 15 Step through Videotape on the selected pressing's populated
+medium 2). Listener B's fictional reaction saved `A3. Nude`; Listener C's
+fictional Revolver reaction saved `A2. Eleanor Rigby`. MusicBrainz exposed no
+Spotify or Apple Music relationships for those selected live editions, so the
+UI showed missing states. Apple Music album URLs verified from Apple's public
+search were supplied through the ordinary missing-link action, while Spotify
+remained visibly missing. No provider URL was fabricated in the product or
+demo.
+
+Validation: on 2026-12-29, `node tools/run-tests.mjs` passed all 97 tests on
+Node 26.9.0 after merging origin/main `a97f592`. `node project.mjs build`
+rebuilt the 48-row ledger as 43 tested, 0 review and 5 open. Evidence
+validation, `node check.mjs`, `node project.mjs check` and `node project.mjs
+next` passed.
+
+Unresolved checks: physical iPhone Safari and an independent human review were
+not rerun. The fictional fixtures and screenshots are headless Chrome evidence,
+not claims about live provider availability. The selected live Revolver and In
+Rainbows editions had no MusicBrainz media-service links; known-links behavior
+was verified with fictional provider relationships plus real manually verified
+Apple Music destinations. No production database, deployment, private data or
+paid API was used.
 
 ## Archive restore fidelity · OPS-02
 
@@ -153,9 +226,6 @@ and no production deployment is authorized. MusicBrainz was intermittently
 busy, so the manual fallback remains the recovery path. The in-memory
 MusicBrainz spacing and cache are per Worker isolate or local process, not a
 global quota. A local demo uses `node local.mjs` and demo key `A`.
-
-Next action: Spencer reviews the local Batch 1 demo. Do not start Batch 2 until
-`LINK-01` is explicitly selected.
 
 ## Verified State
 AUTH-02 · The cabinet regression uses both configured and issued listeners.
@@ -643,8 +713,7 @@ two-field album lookup remains outstanding. MusicBrainz can still return
 temporary busy or timeout responses, although three bounded attempts and the
 manual fallback preserve typed fields. Artwork thumbnails require up to one
 fixed Cover Art Archive request per displayed album group, cached in memory.
-No production change, deployment or provider-art commit was made.
-JOIN-01 is tested. Remaining open launch work requires separate selection.
+No production change, deployment or provider-art commit was made. LINK-01 and JOIN-01 are tested.
 
 PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
 priority than the offline recap.
@@ -715,7 +784,5 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Spencer reviews the merged Batch 1.1 local demo with `node local.mjs`, opens
-http://127.0.0.1:4321/ or /simple, signs in with `A`, and searches from Add
-album using Artist and Album. Stop after Batch 1.1. HIST-01 requires
-separate selection before implementation.
+Select HIST-01 separately and inventory every album write and explicit
+interaction in both views and the Worker before implementation.

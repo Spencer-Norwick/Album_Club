@@ -3,6 +3,7 @@ import {current, date, selector, themeFor, requestedClubId, chooseClub, visibleW
 
 const $ = selectorText => document.querySelector(selectorText)
 const {albumSearchMarkup, installAlbumSearch} = globalThis.AlbumSearch || {}
+const releaseUi = globalThis.AlbumRelease || {}
 const app = $('#app')
 const dialog = $('#form-card')
 const form = $('#card-form')
@@ -440,6 +441,7 @@ function renderBar() {
     weeksFor(club).includes(requested) ? requested : null
   const owner = selector(club, week)
   const pick = club.picks.find(entry => entry.week === week)
+  const releaseDetails = club.releaseDetails?.find(item => item.week === week)
   const reviews = club.reviews.filter(entry => entry.week === week)
   const mine = reviews.find(entry => entry.member === club.me)
   const admin = club.me === 0
@@ -471,7 +473,8 @@ function renderBar() {
       selectorName: club.members[earlierOwner] || 'a club member',
       theme: earlierTheme,
       reviews: earlierReviews,
-      notes: notesMarkup(club, earlierReviews, 'No notes from that week yet.')
+      notes: notesMarkup(club, earlierReviews, 'No notes from that week yet.'),
+      releaseDetails: club.releaseDetails?.find(item => item.week === earlierPick.week)
     }
   }
 
@@ -511,7 +514,8 @@ function renderBar() {
          <button id="club-notes" aria-haspopup="dialog">Club notes <span class="note-count">${noteCount}</span> <span aria-hidden="true">▸</span></button>
          ${canEditAlbum ? '<button id="edit-album">Edit album</button>' : ''}
          ${canChangeCover ? '<button id="change-cover">Change cover</button>' : ''}
-       </div>`
+       </div>
+       ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(releaseDetails, {canAddLinks: canReact}) : ''}`
     : `<h1 id="album-title" tabindex="-1">No record on the turntable yet</h1>
        ${themeLine}
        <p class="waiting">${canManage && owner === club.me
@@ -552,6 +556,7 @@ function renderBar() {
         <div class="record-links">
           <a id="previous-simple" data-switch data-week="${earlier.pick.week}" href="/?view=simple&amp;club=${club.id}&amp;week=${earlier.pick.week}">Open Week ${num(earlier.pick.week)} in Simple ↗</a>
         </div>
+        ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(earlier.releaseDetails) : ''}
         <section class="previous-notes" aria-labelledby="previous-notes-title">
           <h3 id="previous-notes-title" class="previous-notes-title">Club notes <span class="note-count">${earlierCount}</span></h3>
           ${earlier.notes}
@@ -687,6 +692,9 @@ function renderBar() {
   if ($('#add-album')) $('#add-album').onclick = () => openAlbumForm()
   if ($('#edit-album')) $('#edit-album').onclick = () => openAlbumForm(pick)
   if ($('#change-cover')) $('#change-cover').onclick = () => openCoverForm()
+  for (const button of document.querySelectorAll('[data-add-streaming-link]')) {
+    button.onclick = () => openStreamingLinkForm(button.dataset.addStreamingLink)
+  }
 }
 
 async function hydrateCover() {
@@ -907,6 +915,7 @@ async function fitImage(file) {
 function openAlbumForm(pick) {
   const editing = Boolean(pick)
   let lookup = null
+  const details = state.club.releaseDetails?.find(item => item.week === state.week)
   openForm({
     eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
     title: editing ? 'Edit album' : 'Put a record on',
@@ -920,6 +929,7 @@ function openAlbumForm(pick) {
       <label for="album-note-field">Why this one? <span class="field-hint">Optional</span>
         <textarea id="album-note-field" name="note" maxlength="2000" placeholder="A line to set the scene.">${esc(pick?.note || '')}</textarea>
       </label>
+      ${releaseUi.manualLinksMarkup ? releaseUi.manualLinksMarkup(details) : ''}
       <label for="album-art-field">Cover artwork <span class="field-hint">Optional · square center crop, saved at 800 px under 400 KiB</span>
         <input id="album-art-field" name="art" type="file" accept="image/*">
       </label>`,
@@ -934,7 +944,12 @@ function openAlbumForm(pick) {
       checkLength(note, 2000, 'Note')
       const href = validLink(link)
       const image = await fitImage(values.art)
-      await request('pick', {method: 'POST', body: {week: state.week, title, artist, link: href, note}, campaign: state.campaignId})
+      const response = await request('pick', {method: 'POST', body: {
+        week: state.week, title, artist, link: href, note,
+        releaseId: lookup?.releaseId?.() ?? '',
+        manualSpotify: String(values.manualSpotify || '').trim(),
+        manualAppleMusic: String(values.manualAppleMusic || '').trim()
+      }, campaign: state.campaignId})
       let cover = image
       let artworkUnavailable = false
       if (!cover && !values.art?.size && lookup?.selected()) {
@@ -947,11 +962,14 @@ function openAlbumForm(pick) {
         }
       }
       if (cover) await request('cover/' + state.week, {method: 'PUT', body: cover, campaign: state.campaignId})
+      const metadataUnavailable = response?.metadataStatus === 'unavailable'
       await refreshClub(cover
         ? 'Album and cover saved.'
-        : artworkUnavailable
-          ? (editing ? 'Album updated. Automatic artwork was unavailable.' : 'Album added. Automatic artwork was unavailable — you can upload a cover later.')
-          : editing ? 'Album updated.' : 'Album added.')
+        : metadataUnavailable
+          ? 'Album saved. MusicBrainz tracklist and streaming links were unavailable; edit the album to retry or type a favorite track.'
+          : artworkUnavailable
+            ? (editing ? 'Album updated. Automatic artwork was unavailable.' : 'Album added. Automatic artwork was unavailable — you can upload a cover later.')
+            : editing ? 'Album updated.' : 'Album added.')
       return true
     }
   })
@@ -980,9 +998,38 @@ function openAlbumForm(pick) {
         throw error
       }
     },
+    releaseLookup: releaseId => request('album-release/' + encodeURIComponent(releaseId)),
+    initialReleaseId: details?.releaseId || '',
     titleField: $('#album-title-field'),
     artistField: $('#album-artist-field'),
     artField: $('#album-art-field')
+  })
+}
+
+function openStreamingLinkForm(provider) {
+  const label = provider === 'spotify' ? 'Spotify' : 'Apple Music'
+  openForm({
+    eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
+    title: 'Add ' + label + ' link',
+    submitLabel: 'Add link',
+    afterSuccess: '#album-title',
+    initialFocus: '#streaming-link-url',
+    fields: `
+      <p class="form-note">Anyone with writing access for this week can add a missing ${label} link. This fills only the empty ${label} slot and does not change the album or reactions.</p>
+      <label for="streaming-link-url">${label} album link
+        <input id="streaming-link-url" name="url" type="url" maxlength="1000" required inputmode="url" autocomplete="off" spellcheck="false" placeholder="${provider === 'spotify' ? 'https://open.spotify.com/album/…' : 'https://music.apple.com/…/album/…'}">
+      </label>`,
+    async onSubmit(values) {
+      const url = String(values.url || '').trim()
+      if (!url) throw new Error('Enter a complete album link.')
+      await request('streaming-link', {
+        method: 'POST',
+        body: {week: state.week, provider, url},
+        campaign: state.campaignId
+      })
+      await refreshClub(label + ' link added.')
+      return true
+    }
   })
 }
 
@@ -1009,6 +1056,7 @@ function openCoverForm() {
 
 function openReviewForm(review) {
   const editing = Boolean(review)
+  const details = state.club.releaseDetails?.find(item => item.week === state.week)
   openForm({
     eyebrow: state.club.picks.find(entry => entry.week === state.week)?.title
       ? 'On ' + state.club.picks.find(entry => entry.week === state.week).title
@@ -1020,9 +1068,10 @@ function openReviewForm(review) {
       <label for="reaction-field">Your reaction
         <textarea id="reaction-field" name="reaction" maxlength="4000" placeholder="A sentence is plenty." required>${esc(review?.reaction || '')}</textarea>
       </label>
+      ${releaseUi.favoriteTrackMarkup ? releaseUi.favoriteTrackMarkup(review, details) : `
       <label for="track-field">Favorite track <span class="field-hint">Optional</span>
         <input id="track-field" name="track" type="text" maxlength="180" value="${esc(review?.track || '')}" placeholder="What should we play again?">
-      </label>`,
+      </label>`}`,
     async onSubmit(values) {
       const reaction = String(values.reaction || '').trim()
       const track = String(values.track || '').trim()
@@ -1034,6 +1083,7 @@ function openReviewForm(review) {
       return true
     }
   })
+  releaseUi.installFavoritePicker?.($('#form-fields'))
 }
 
 document.addEventListener('visibilitychange', () => {
