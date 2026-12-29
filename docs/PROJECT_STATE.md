@@ -967,6 +967,26 @@ Evidence validation, project gates and the updated ledger assertions passed.
 Physical phone and screen-reader
 review remain outstanding.
 
+## Album write integrity
+
+Cover saves verify the current selector and roster at commit time. Missing
+streaming-link writes similarly verify roster access, and legacy reaction,
+assignment and theme saves read the revision before the prior value. Media
+creation returns the same generated reference on an identical request retry.
+
+Same-edition saves retain a longer saved tracklist and known provider links
+when MusicBrainz returns partial data. Mismatched release or unsupported
+recording identifiers cannot overwrite the saved metadata. Manual provider
+links remain authoritative across edition changes. Restricted Archive JSON
+includes both people named by a visible selector change and excludes identities
+referenced only by hidden events.
+
+Focused regressions cover these changes, including a failed search in the
+existing-album form and restricted member export. Evidence was refreshed after
+fictional Chrome review. All 132 tests passed on Node 26.9.0.
+Physical phones, live providers and D1 remain
+outside this verification.
+
 ## Active Problems
 Blocked IDs: none
 
@@ -1060,5 +1080,5 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Integrate the reviewed album write race and metadata preservation changes, then
-rehearse HIST-01 capture and archive fidelity against the integrated revision.
+Record the independent HIST-01 capture and archive checks and the ARCH-02
+local launch rehearsal against the merged revision.
