@@ -1,0 +1,11 @@
+{
+  "requirement": "WRAP-01",
+  "criterion": "WRAP-01.recap",
+  "revision": "8ecf84937bfd38d6c971a99ad0151f65c0690d87",
+  "procedure": "Generate HTML from fictional fixtures and newly downloaded owner and member exports. Open the local file at both widths and inspect filters, charts and coverage.",
+  "environment": "Offline HTML and fictional Archive downloads, Node 26.9.0 and headless Chrome on macOS at 375 and 1280px.",
+  "outcome": "pass",
+  "date": "2026-12-29",
+  "evidence": "Generated standalone HTML from full-year, midyear, restricted and v2 fixtures and from two actual fictional Archive downloads. Reviewed local-file renders and took fresh captures at 375 and 1280px. The Browser test recorded zero external resources and 44px controls, with date filters and keyboard interaction. The actual owner Archive showed three picks, four reactions, 28 events and five clicks with an earlier-activity warning.",
+  "digest": "f0b3403e6a94226a387c10c50ae71b245975d0eeef7d27000712414614a26d34"
+}
