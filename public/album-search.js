@@ -100,6 +100,9 @@
       title: norm(title.value),
       artist: norm(artist.value)
     }
+    const stillInitial = () => Boolean(initial.id) &&
+      norm(title.value) === initial.title &&
+      norm(artist.value) === initial.artist
     const stillMatches = (selectedTitle, selectedArtist, currentTitle, currentArtist) =>
       currentTitle.includes(selectedTitle) || selectedTitle.includes(currentTitle) ||
       currentArtist === selectedArtist
@@ -454,7 +457,7 @@
 
     return {
       selected: () => selected,
-      releaseId: () => selected?.id || (!searchStarted && !manualMismatch ? initial.id : ''),
+      releaseId: () => selected?.id || (stillInitial() ? initial.id : ''),
       artworkBlob: () => selected ? coverFor(selected).then(result => result.blob) : Promise.resolve(null)
     }
   }

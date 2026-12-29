@@ -1,7 +1,7 @@
 import {masterReady,setMaster,recoverOwner} from './recovery.mjs'
 import {authenticate,cabinet,changeKey,digest,newKey} from './cabinet.mjs'
 import {rosterFor,joined,readable,changeMembership} from './membership.mjs'
-import {AlbumCatalogError,albumCatalog,normalizeStreamingUrl} from './album-catalog.mjs'
+import {AlbumCatalogError,albumCatalog,mergeReleaseMetadata,normalizeStreamingUrl} from './album-catalog.mjs'
 import {date} from './public/data.mjs'
 import {HISTORY_SCHEMA_VERSION,eventView,linkChange,publicChange,requestHash,sha256} from './history.mjs'
 const mediaIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -735,9 +735,13 @@ export default {
    const reviewed=Boolean(existing)&&Boolean(await db.prepare('SELECT 1 FROM reactions WHERE campaign=? AND week=? LIMIT 1').bind(id,w).first())
    if(reviewed)
     return json({error:'Pick missing or already reviewed. Refresh the page.'},409)
-   let releaseDetails=null,releaseUnavailable=false
+   let releaseDetails=null,automaticLinks={spotify:'',appleMusic:''},releaseUnavailable=false
    if(releaseProvided&&requestedReleaseId){
-    try{releaseDetails=await catalog.release(requestedReleaseId)}
+    try{
+     const merged=mergeReleaseMetadata(existingDetail,await catalog.release(requestedReleaseId),requestedReleaseId)
+     releaseDetails=merged.row
+     automaticLinks=merged.automatic
+    }
     catch(error){
      if(error instanceof AlbumCatalogError&&error.code==='validation')return json({error:error.message},400)
      releaseUnavailable=true
@@ -751,10 +755,7 @@ export default {
      if(detail.spotify_source!=='manual'){detail.spotify_url='';detail.spotify_source=''}
      if(detail.apple_music_source!=='manual'){detail.apple_music_url='';detail.apple_music_source=''}
     }else if(releaseDetails){
-     detail=detailTarget();detail.release_id=requestedReleaseId;detail.status='ready'
-     detail.tracks=JSON.stringify(Array.isArray(releaseDetails.tracks)?releaseDetails.tracks:[])
-     if(detail.spotify_source!=='manual'){detail.spotify_url=releaseDetails.streaming?.spotify??'';detail.spotify_source=detail.spotify_url?'musicbrainz':''}
-     if(detail.apple_music_source!=='manual'){detail.apple_music_url=releaseDetails.streaming?.appleMusic??'';detail.apple_music_source=detail.apple_music_url?'musicbrainz':''}
+     detail={...releaseDetails}
     }else if(!existingDetail||existingDetail.release_id!==requestedReleaseId){
      detail=detailTarget();detail.release_id=requestedReleaseId;detail.status='unavailable';detail.tracks='[]'
      if(detail.spotify_source!=='manual'){detail.spotify_url='';detail.spotify_source=''}
@@ -765,7 +766,7 @@ export default {
     detail=detailTarget()
     if(manualSpotify){detail.spotify_url=manualSpotify;detail.spotify_source='manual'}
     else if(detail.spotify_source==='manual'){
-     const automatic=releaseDetails&&requestedReleaseId&&detail.release_id===requestedReleaseId?releaseDetails.streaming?.spotify??'':''
+     const automatic=releaseDetails&&requestedReleaseId&&detail.release_id===requestedReleaseId?automaticLinks.spotify:''
      detail.spotify_url=automatic;detail.spotify_source=automatic?'musicbrainz':''
     }
    }
@@ -773,7 +774,7 @@ export default {
     detail=detailTarget()
     if(manualAppleMusic){detail.apple_music_url=manualAppleMusic;detail.apple_music_source='manual'}
     else if(detail.apple_music_source==='manual'){
-     const automatic=releaseDetails&&requestedReleaseId&&detail.release_id===requestedReleaseId?releaseDetails.streaming?.appleMusic??'':''
+     const automatic=releaseDetails&&requestedReleaseId&&detail.release_id===requestedReleaseId?automaticLinks.appleMusic:''
      detail.apple_music_url=automatic;detail.apple_music_source=automatic?'musicbrainz':''
     }
    }
