@@ -469,6 +469,10 @@ test('HIST-01 filters, archives and restores history while marking legacy activi
   week:1,title:'Other Club Record',artist:'Elsewhere',releaseId,requestId:'other-pick'
  },otherId)
  assert.equal(result.response.status,200,JSON.stringify(result.data))
+ result=await post('B','review',{
+  week:1,reaction:'Other private reaction.',track:'Other favorite',requestId:'other-review'
+ },otherId)
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
 
  result=await post('A','membership',{
   listener:1,week:1,action:'remove',history:'joined',requestId:'membership-restrict'
@@ -500,6 +504,8 @@ test('HIST-01 filters, archives and restores history while marking legacy activi
  assert.ok(memberSnapshot.events.every(event=>event.week===1||event.scope==='month'&&event.entityId==='2027-01'))
  assert.equal(memberSnapshot.policies,undefined)
  assert.doesNotMatch(memberExport.text,/Visible 6|Hidden note 6|Private reaction 6|February theme/)
+ assert.ok(snapshot.events.every(event=>event.campaign===1))
+ assert.doesNotMatch(ownerExport.text,/Other Club Record|Other private reaction/)
  const rejectedDb=new DatabaseSync(':memory:')
  t.after(()=>rejectedDb.close())
  assert.throws(()=>restore(rejectedDb,memberSnapshot),/owner export/)
@@ -515,6 +521,24 @@ test('HIST-01 filters, archives and restores history while marking legacy activi
  assert.deepEqual(restored.prepare('SELECT week,pick_id FROM pick_heads ORDER BY week').all().map(row=>({week:row.week,id:row.pick_id})),snapshot.pickIds)
  assert.equal(restored.prepare('SELECT revision FROM campaign_revisions WHERE campaign=1').get().revision,snapshot.events.length)
  assert.throws(()=>restore(restored,snapshot),/empty/i)
+
+ const otherExport=await exportArchive(env,'A','https://example.org/?club='+otherId)
+ const otherSnapshot=JSON.parse(otherExport.text)
+ assert.equal(otherSnapshot.id,otherId)
+ assert.deepEqual(otherSnapshot.events.map(event=>event.campaign),[otherId,otherId])
+ assert.deepEqual(otherSnapshot.events.map(event=>event.actor.id),['0','1'])
+ const otherDb=new DatabaseSync(':memory:')
+ t.after(()=>otherDb.close())
+ restore(otherDb,otherSnapshot)
+ const restoredRoster=JSON.parse(otherDb.prepare('SELECT roster FROM campaigns WHERE id=?').get(otherId).roster)
+ assert.deepEqual(otherDb.prepare('SELECT actor_id,contributor_id,action FROM album_events ORDER BY sequence').all().map(row=>({...row})),[
+  {actor_id:'0',contributor_id:'0',action:'created'},
+  {actor_id:restoredRoster[1].id,contributor_id:restoredRoster[1].id,action:'created'}
+ ])
+
+ result=await post('A','membership',{listener:1,week:1,action:'access',history:'revoke',requestId:'membership-revoke'})
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ assert.equal((await api(env).call('B','club')).response.status,403)
 
  const invalidCases=[
   {label:'unknown actor',edit:value=>{value.events[0].actor.id='999'},pattern:/actor|identity/i},

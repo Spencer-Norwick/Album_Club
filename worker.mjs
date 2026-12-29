@@ -119,11 +119,10 @@ function detailChanges(oldRow,next){
  const changes=[]
  if(!oldRow||oldRow.release_id!==next.release_id)changes.push(publicChange('releaseId',oldRow?.release_id,next.release_id))
  if(!oldRow||oldRow.status!==next.status)changes.push(publicChange('releaseStatus',oldRow?.status,next.status))
- if(!oldRow||oldRow.tracks!==next.tracks)changes.push({
-  field:'tracks',
-  change:oldRow?.tracks&&oldRow.tracks!=='[]'?(next.tracks&&next.tracks!=='[]'?'replaced':'removed'):(next.tracks&&next.tracks!=='[]'?'added':null),
-  count:storedTracks(next.tracks).length
- })
+ if(!oldRow||oldRow.tracks!==next.tracks){
+  const change=oldRow?.tracks&&oldRow.tracks!=='[]'?(next.tracks&&next.tracks!=='[]'?'replaced':'removed'):(next.tracks&&next.tracks!=='[]'?'added':null)
+  if(change)changes.push({field:'tracks',change,count:storedTracks(next.tracks).length})
+ }
  for(const provider of ['spotify','appleMusic']){
   const prefix=provider==='spotify'?'spotify':'apple_music'
   const oldUrl=oldRow?.[prefix+'_url']??'',oldSource=oldRow?.[prefix+'_source']??''
