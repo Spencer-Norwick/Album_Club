@@ -3,6 +3,7 @@ const $=s=>document.querySelector(s)
 const {albumSearchMarkup,installAlbumSearch}=globalThis.AlbumSearch||{}
 const main=$('main'),dialog=$('dialog'),form=$('form')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const nameKey=value=>String(value??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
 const num=w=>String(w).padStart(2,'0')
 let key=localStorage.clubKey||'',club,w=current()
 let listing,campaignId
@@ -88,7 +89,9 @@ function showKey(person,key,replacement=false){
   </button>
   <textarea hidden class="keyValue" rows="4" readonly aria-label="Member key"></textarea>
   <p class="copyStatus" role="status"></p>
-  <p>${replacement?'Replacement key. The old key no longer works.':'Add this listener through Manage → Members.'} Copy now and share privately. You can’t view this key again.</p>
+  <p>${replacement
+    ?'Replacement key. The old key no longer works. Same listener ID, club permissions and listening history.'
+    :'New listener. No club access yet. Add them through Manage → Members, or include them in New club.'} Copy now and share privately. You can’t view this key again.</p>
   <button class="dismiss" type="button">Dismiss</button>`
  const field=slip.querySelector('textarea')
  field.value=key
@@ -116,10 +119,10 @@ async function openCabinet(){
   suspend:['Suspend','Pause access to every club. Resume later with the same key.'],
   resume:['Resume','Restore access with the same key.'],
   revoke:['Revoke','Permanently disable this key across every club. Returning will require a new key.'],
-  reissue:['Reissue','Activate a new key across all permitted clubs and retire the old key. Copy the replacement before leaving this page.']
+  reissue:['Reissue','Activate a new key for the same listener ID. Club permissions and listening history stay intact, and the old key stops working. Copy the replacement before leaving this page.']
  }
  function render(){
-  main.innerHTML='<h2>'+heading+'</h2><p>Key changes apply across all clubs. Use Members to change access to one club.</p><section class="cabinet"></section>'
+  main.innerHTML='<h2>'+heading+'</h2><p>Key changes apply across all clubs. Reissue is for an existing listener who lost their key: it keeps the same listener ID, club permissions and listening history and retires the old key. Use Members to change access to one club.</p><section class="cabinet"></section>'
   for(const [index,person] of listeners.entries()){
    const card=document.createElement('article')
    card.className='keycard'
@@ -145,7 +148,7 @@ async function openCabinet(){
       if(result.key)showKey(person,result.key,true)
       return false
      })
-     $('#fields').innerHTML='<strong>'+esc(person.name)+' · #'+index+'</strong><p>'+description+'</p><p>Memberships and listening history stay intact.</p>'
+     $('#fields').innerHTML='<strong>'+esc(person.name)+' · #'+index+'</strong><p>'+description+'</p><p>Same listener ID, club permissions and listening history stay intact.</p>'
      $('form .solid').textContent=label+' key'
     }
     card.querySelector('.actions').append(button)
@@ -153,6 +156,58 @@ async function openCabinet(){
   }
  }
  render()
+}
+async function issueKey(){
+ try{listing=await api('campaigns')}catch{}
+ edit('Issue a new listener key',[['name','New listener’s name','text',true]],async data=>{
+  const name=data.name.trim()
+  const matches=nameMatches(name)
+  if(matches.length&&data.allowDuplicate!=='yes')
+   throw Error('Use Key Cabinet → Reissue for an existing listener, or confirm this is a different person with the same name.')
+  const result=await api('keys',{name,allowDuplicate:matches.length>0})
+  listing.directory.push({id:result.id,name})
+  showKey({id:result.id,name},result.key)
+ })
+ const fields=$('#fields'),nameInput=$('[name=name]'),saveButton=$('form .solid')
+ const nameMatches=value=>{
+  const wanted=nameKey(value)
+  return wanted?listing.directory.map((person,index)=>({person,index}))
+   .filter(({person})=>nameKey(person.name)===wanted):[]
+ }
+ nameInput.setAttribute('aria-describedby','issueHelp issueMatchText')
+ nameInput.setAttribute('autocomplete','off')
+ fields.insertAdjacentHTML('afterbegin',
+  '<p id="issueHelp" class="formHelp">Issue key is for a new person only. It creates a listener with no club access yet. For an existing listener who needs a replacement, cancel and use Key Cabinet → Reissue so their ID, club access and history stay intact.</p>')
+ fields.insertAdjacentHTML('beforeend',
+  '<div id="issueMatch" class="issueMatch" hidden>'+
+  '<p id="issueMatchText" role="status" aria-live="polite"></p>'+
+  '<label class="namesake"><input type="checkbox" name="allowDuplicate" value="yes"> This is a different person with the same name.</label>'+
+  '<p class="namesakeNote">A namesake creates a separate listener identity with no copied clubs, reactions or access.</p></div>')
+ const panel=$('#issueMatch'),message=$('#issueMatchText'),confirmInput=$('[name=allowDuplicate]')
+ let lastMatch=''
+ const sync=()=>{
+  const matches=nameMatches(nameInput.value)
+  const signature=matches.map(({index})=>index).join(',')
+  if(signature!==lastMatch){confirmInput.checked=false;lastMatch=signature}
+  panel.hidden=!matches.length
+  if(!matches.length){
+   message.textContent=''
+   saveButton.disabled=false
+   return
+  }
+  const labels=matches.map(({index})=>index===0?'Owner':'Listener #'+index)
+  const who=labels.length===1?labels[0]:labels.slice(0,-1).join(', ')+' and '+labels.at(-1)
+  const listener=matches.some(({index})=>index!==0)
+  message.textContent=`This name already belongs to ${who}. `+
+   (listener?'To replace that listener’s key, use Key Cabinet → Reissue so the same identity keeps their club access and history. ':'')+
+   (matches.some(({index})=>index===0)?'The owner key is replaced through Master key settings or recovery. ':'')+
+   'If this is a different person, confirm below.'
+  saveButton.disabled=!confirmInput.checked
+ }
+ nameInput.addEventListener('input',sync)
+ confirmInput.addEventListener('change',sync)
+ $('form .solid').textContent='Issue key'
+ sync()
 }
 function masterSetup(){
  const rotating=listing.masterReady
@@ -239,11 +294,7 @@ function renderClubs(){
  $('#cabinet').onclick=openCabinet
  $('#master').textContent=listing.masterReady?'Master key settings':'Set up master key'
  $('#master').onclick=masterSetup
- $('#issue').onclick=()=>edit('Issue a member key',[['name','New listener’s name','text',true]],async data=>{
-  const result=await api('keys',data)
-  listing.directory.push({id:result.id,name:data.name})
-  showKey({id:result.id,name:data.name},result.key)
- })
+ $('#issue').onclick=issueKey
  $('#create').onclick=()=>{
   const people=listing.directory.slice(1)
   const next=new Date()

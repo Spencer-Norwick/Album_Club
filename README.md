@@ -119,7 +119,9 @@ The command prints the stable UUID used for the reference and stores the origina
 
 Run `node local.mjs` and sign in with A. Tap the club name to switch clubs. As owner, tap **Manage** to open the five owner actions.
 
-**Issue key** creates a new listener. Tap the gold card with the listener’s name and wait for **Copied to clipboard**. If copying fails, copy the selected text manually. Save or share the key privately before tapping **Dismiss**. The card also appears when you reissue a key. On sign-in, use **Paste key** or paste manually. The key stays on that device until **Exit**.
+**Issue key** creates a new listener with no club access yet. Tap the gold card with the listener’s name and wait for **Copied to clipboard**. If copying fails, copy the selected text manually. Save or share the key privately before tapping **Dismiss**. On sign-in, use **Paste key** or paste manually. The key stays on that device until **Exit**. Add the new listener through **Manage → Members**, or include them when creating a **New club**.
+
+The issue dialog warns when a name already belongs to a listener and points to **Key Cabinet → Reissue** for a replacement key. To preserve those permissions and history, cancel the issue flow instead of creating another person. For a legitimate namesake, tick the explicit confirmation. The API also rejects an unconfirmed duplicate with HTTP 409, and only an owner can confirm one.
 
 Reuse the listener in **New club** for every campaign they join. Choose a name or theme, first Monday, duration of 1–52 weeks and at least one other listener. The owner always participates. Use **Members** to change a lineup. **My clubs** lists only joined campaigns, including past and upcoming ones. Former members have read-only access to any history you keep available. Archive exports cover the selected campaign only. Preview.html remains a single fictional sleeve demo.
 
@@ -127,7 +129,7 @@ The original three CLUB entries start as members of campaign 1. Reapplying schem
 
 ### Changing membership
 
-Select the club and open **Members** as owner. For a new listener, issue a key first. Select the listener and choose their first week. Grant only member weeks or the entire history from week 1. Earlier history does not grant editing rights or change the earlier rotation.
+Select the club and open **Members** as owner. For a new listener, issue a key first. Select the listener and choose their first week. Grant only member weeks or the entire history from week 1. Earlier history does not grant editing rights or change the earlier rotation. The issued listener starts outside every club, so joining here or through **New club** is a separate step.
 
 When removing a listener, choose their last included week. Saving immediately ends editing. Keep only their member weeks, keep everything from week 1 through their last week, or revoke access to this club. **Change history access** lets you revise that choice later. Rejoining starts a new period after the last one. Member-only access skips gaps. Access changes cannot recall information already viewed or downloaded.
 
@@ -135,7 +137,7 @@ Use an owner JSON export for recovery. Member downloads are personal copies. Exi
 
 ### Owner’s Key Cabinet
 
-Sign in as owner and open **Manage → Key Cabinet** to see each listener’s status and club permissions. Select a listener’s action and confirm it. **Suspend** pauses access across all clubs. **Resume** restores the same key. **Revoke** permanently retires the key. **Reissue** activates a new key and immediately retires any previous one, even when the listener was suspended. Copy the replacement before dismissing it. The cabinet cannot display existing keys.
+Sign in as owner and open **Manage → Key Cabinet** to see each listener’s status and club permissions. Select a listener’s action and confirm it. **Suspend** pauses access across all clubs. **Resume** restores the same key. **Revoke** permanently retires the key. **Reissue** is the replacement path for an existing listener: it activates a new key for the same listener ID, preserves club permissions and listening history, and immediately retires the old key, even when the listener was suspended or revoked. Copy the replacement before dismissing it. The cabinet cannot display existing keys.
 
 These controls preserve weekly permissions, selection turns, attribution and history. Use **Members** for changes in a single club. The initial owner key comes from CLUB. After recovery, only the replacement everyday key signs in as owner. Archive JSON excludes credentials. After restoring campaign 1, reissue listener keys before use. A backup of the complete database includes private credential state and must be protected separately.
 

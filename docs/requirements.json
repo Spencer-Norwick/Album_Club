@@ -1554,10 +1554,31 @@
       "scope": "approved",
       "order": 45,
       "dependencies": [],
-      "decisions": ["Reuse and manage an existing listener identity; do not issue a second identity for the same person."],
-      "paths": ["docs/requirements.json", "docs/PROJECT_STATE.md"],
-      "implementation": [],
-      "inputs": [],
+      "decisions": [
+        "Reuse and manage an existing listener identity; do not issue a second identity for the same person.",
+        "Block unconfirmed duplicate names at the owner key API and explain in Simple that existing listeners belong in Key Cabinet Reissue.",
+        "Allow legitimate namesakes only after an explicit per-issue confirmation, starting the separate identity with no copied clubs or access."
+      ],
+      "paths": [
+        "worker.mjs",
+        "public/app.mjs",
+        "public/style.css",
+        "tests/app.test.mjs",
+        "tests/onboarding.test.mjs",
+        "README.md",
+        "docs/architecture.md",
+        "docs/requirements.json",
+        "docs/PROJECT_STATE.md"
+      ],
+      "implementation": [
+        "worker.mjs",
+        "public/app.mjs",
+        "public/style.css"
+      ],
+      "inputs": [
+        "tests/app.test.mjs",
+        "tests/onboarding.test.mjs"
+      ],
       "criteria": [
         {
           "key": "JOIN-01.flow",

@@ -2,16 +2,59 @@
 
 Last updated: 2026-12-28
 Repository: Album Club
-Branch: codex/search-quality
-Last known-good base: 535ebe7 (Batch 1 merged into current main)
+Branch: codex/join-01-onboarding
+Last known-good base: 75659d4 (Batch 1.1 META-02 merged into current main)
 
 ## Current Objective
-META-02 · Deliver Batch 1.1 search quality and reliability only. Replace the
-single loose lookup box in Bar and Simple with shared Artist and Album fields,
-structured queries, accurate grouping and ranking, thumbnails, Other editions,
-and bounded recovery from provider trouble. Preserve manual entry, uploads,
-saved data, permissions and all unrelated work. No later launch batch is
-authorized here.
+JOIN-01 · Deliver low-friction member onboarding and key management without
+duplicate identities. Explain that Issue key creates a new listener with no
+club access, guard duplicate normalized names in Simple and the Worker, route
+existing listeners to Key Cabinet Reissue, and allow legitimate namesakes only
+after explicit confirmation. Preserve existing IDs, memberships, reactions,
+permissions, owner recovery and unrelated work.
+
+## Launch Queue · JOIN-01
+
+Objective: keep one stable identity through issue, club joining, returning
+sign-in, suspend/resume, revoke, reissue and owner recovery. Issuing a key now
+shows that the new listener starts outside every club and must be added through
+Members or included in a new club. The issue dialog explains the difference
+between a new listener and an existing listener who needs a replacement key.
+
+Implementation: the owner-only key API rejects an unconfirmed duplicate name
+after Unicode compatibility normalization, whitespace collapsing and case
+folding. It returns 409 with the Key Cabinet Reissue path or the explicit
+namesake option. Simple refreshes the owner directory, disables Issue key when
+an existing name matches, shows the matching listener labels and requires a
+per-name namesake checkbox before calling the API with `allowDuplicate: true`.
+A confirmed namesake is a separate listener with no copied clubs, reactions or
+access. Reissue continues to use the existing stable ID, permissions, rotation
+and attributed history while retiring the old key. No schema or deployment
+change is included.
+
+Evidence: `tests/app.test.mjs` covers normalized duplicate rejection,
+authorization, explicit namesakes with no inherited clubs, and reissue
+preserving two memberships and reactions while retiring the old key at both
+campaigns. `tests/onboarding.test.mjs` exercises the duplicate warning,
+namesake confirmation, no-access slip and Key Cabinet reissue at 375 and
+1280 px without horizontal overflow. Fresh fictional headless Chrome reviews
+covered the onboarding, member return, join, suspend/resume, revoke, reissue
+and owner recovery screens; screenshots were inspected at both widths. Manual
+evidence is recorded in `docs/evidence/join-01-flow.json`. The shared
+app/style inputs invalidated six existing manual records, so their stated
+Archive, artwork, home, reaction, viewport and Previous procedures were
+rerun and their fresh captures reviewed before updating their digests.
+
+Validation: on 2026-12-28, `node tools/run-tests.mjs` passed all 90 tests on
+Node 26.9.0 after the ledger was rebuilt. The 48-row ledger records 42 tested,
+0 review and 6 open. `node tools/evidence.mjs validate`, `node check.mjs`,
+`node project.mjs check` and `node project.mjs next` passed. The next
+actionable queue item is LINK-01 once separately selected.
+
+Unresolved checks: physical iPhone Safari was not rerun. No live database,
+production deployment, real key distribution, external messages or
+third-party data were used. The browser evidence is headless Chrome with
+fictional in-memory records and does not claim an independent human trial.
 
 ## Launch Batch 1.1 · META-02
 

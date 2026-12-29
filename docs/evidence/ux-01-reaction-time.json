@@ -6,6 +6,6 @@
   "environment": "User-reported phone trials on the hosted fictional sample at /Album_Club/phone/timing/ (Pages revision d387c21725efb9983733b49096811cbdb552af2b).",
   "outcome": "pass",
   "date": "2026-12-23",
-  "evidence": "Trial 1 took 5.86 s, trial 2 took 5.45 s and trial 3 took 8.41 s. All three saved within 30 seconds and remain the only timed phone trials. On 2026-12-28, reviewed the updated offline sample and reran the reaction-form browser checks after Batch 1.1. Search appears only in the unreviewed album form. Reaction entry, save and note count remain one-action flows at both widths. No new human timings are claimed for the changed preview.",
-  "digest": "553a1ab723622ca50f66d8b158f0f803c18eac9d0b872e09eb67a1aed1eb6e2f"
+  "evidence": "Trial 1 took 5.86 s, trial 2 took 5.45 s and trial 3 took 8.41 s. All three saved within 30 seconds and remain the only timed phone trials. On 2026-12-28, reviewed fresh reaction captures and reran the preview and reaction-form browser checks after JOIN-01. Reaction entry, save and note count remain one-action flows at both widths. No new human timings are claimed.",
+  "digest": "cfcbbfd73adca6f5cb395d0cfb1d5903544ab180dd3530dfe4ad131376155bfb"
 }
