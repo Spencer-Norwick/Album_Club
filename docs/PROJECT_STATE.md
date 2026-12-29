@@ -2,21 +2,74 @@
 
 Last updated: 2026-12-29 UTC
 Repository: Album Club
-Branch: codex/hist-01-durable-album-activity
-Last known-good base: 4632bb7 (album-history plan merged)
+Branch: codex/hist-02-album-card-history
+Last known-good base: 4a8fedc (HIST-01 merged)
 
 ## Current Objective
-Implement HIST-01 durable album activity without starting the separate
-HIST-02 timeline or WRAP-01 report. Every committed album write must preserve
-who changed whose contribution, when and with what allowlisted difference.
-Explicit listening-link opens must be separate click events with honest
-delivery and privacy behavior. Owner backups must round-trip the events while
-older v2 snapshots restore as current state with unknown earlier activity.
+Implement HIST-02 visible album-card history on current and earlier picks in
+Bar and Simple without changing the archive validator, Worker write model or
+catalog service. Authorized members need an accessible, newest-first paged
+timeline with local timestamps, explicit actor and affected contributor,
+readable safe differences, private-text redaction, honest click wording and
+fresh permission checks on every page. Preserve reading position and open
+drafts through loading, errors and retry, and clear stale content on access
+loss. Keep HIST-01 in review and do not absorb the separately audited archive
+remediation into this branch.
 
-The Worker, local SQLite adapter, restore command and both views now implement
-this contract. The remaining HIST-01 criteria are manual review records for
-the capture sequence and archive workflow. HIST-02 and WRAP-01 stay queued
-until separately selected.
+## HIST-02 album card history
+
+Objective: expose the durable HIST-01 events on each current or earlier album
+card without changing how they are captured or exported. The UI and read route
+are specified in
+[the history architecture](architecture.md#planned-album-history--hist-01-hist-02-and-wrap-01).
+
+`GET /api/history` requires an authenticated campaign member and a readable
+week, returns six-item-or-smaller pages through the UI's stable `before`
+sequence cursor, defaults to eight with a maximum of 25, and includes
+month-scoped theme events for that card. It rechecks campaign, week and
+revocation permissions for every request, returns names only for actors,
+contributors and selector choices referenced by that page, and never joins
+events or related themes from hidden weeks or another campaign.
+
+`public/history-view.js` renders the collapsed History section used by both
+views. Current Bar cards and the previous-pick dialog, plus current and
+earlier Simple cards, show newest first with local date/time and UTC
+`<time datetime>`, actor, action, affected contributor or pick, and safe
+before/after or added/removed/replaced differences. Private note, reaction,
+favorite-track, caption and credit prose is never in the event payload and the
+UI states that only a private text change or removal is retained. Artwork uses
+fixed references and link changes use safe host or source labels. Explicit
+interaction events say click and never play.
+
+Load older keeps its button focused while more pages remain, appends entries
+without moving the reading position, and moves focus to the oldest new entry
+when the final page completes. A failed request retries in the same place
+with existing entries intact. A 401/403 clears loaded entries and reports that
+access may have changed. Loading updates only the History panel, so an open
+reaction dialog and its draft survive an in-flight page. Empty new histories
+say no changes were recorded; legacy snapshots additionally say earlier
+activity is unknown. The formatter is defensive about click events with or
+without a `change: "clicked"` discriminator and assignment events with an
+explicit, implicit or absent selector change because the read-only archive
+audit found both stored shapes. No archive validator or restore file changed.
+
+Automated coverage is in `tests/history.test.mjs`: the route test proves
+stable cursors under equal timestamps and new writes, private-field filtering,
+month-theme inclusion, hidden-week and revocation denial, and validation
+failures. A formatter test covers every entity family, replacements,
+removals, both legacy shapes and HTML escaping. The browser test exercises Bar
+and Simple at 375 and 1280 px on current and earlier picks with three pages,
+forced loading failure and retry, local timezone formatting, a draft held
+through an in-flight page, focus return, preserved scroll, 44px controls, no
+overflow, empty and legacy states, and live revocation clearing.
+
+Fresh reviewed captures are in `docs/evidence/hist-02/` for current and
+earlier cards in both views at 375 and 1280 px. They use fictional names,
+titles, notes and reactions in an in-memory database. Review was by headless
+Chrome and inspected screenshots, not physical touch hardware, a screen
+reader or an independent human usability trial. The manual evidence record
+retains those limits. The full-suite validation details are below after the
+final run.
 
 ## HIST-01 durable album activity
 
@@ -55,6 +108,10 @@ current tables plus optional release details and tools with no invented
 events, null coverage start and unknown earlier activity, then starts sequence
 one. Older clients that omit request IDs and revisions remain accepted.
 Rollback and coverage-gap guidance is recorded in the architecture and README.
+
+A later read-only archive audit found v3 restore edge cases and a failed-write
+pick-head gap on `4a8fedc`; see Active Problems. Those findings keep HIST-01
+in review and block ARCH-02, and are not changed by this display-only branch.
 
 Automated coverage is in `tests/history.test.mjs` with six focused tests for
 all write paths, LINK-01 attribution, atomicity and conflicts, v3/v2 archive
@@ -759,7 +816,23 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 - No UI files changed, so Preview.html was not regenerated.
 
 ## Active Problems
-Blocked IDs: none
+Blocked IDs: ARCH-02
+
+The read-only archive audit on `4a8fedc` found that a 52-week owner v3 backup
+with 540 events does not restore: 180 click events use the stored
+`change: "clicked"` and `target` shape that the current restore validator
+rejects, and 10 assignment events omit the `change` discriminator that the
+validator expects. Failed writes can also leave a `pick_heads` row behind.
+ARCH-02 remains open and is
+blocked on a separate archive-remediation change; do not weaken its rehearsal
+criteria. Remediation is to make restore validation accept both the existing
+click/assignment event shapes under an explicit allowlist, make pick-head
+changes atomic with the history commit on every write and failure path, add a
+52-week v3 round-trip plus failed-write regression, then repeat the archive
+audit and full ARCH-02 rehearsal. HIST-01 stays in review because its two
+manual criteria are still outstanding. HIST-02 remains display-only and
+handles click events with or without an explicit `change: "clicked"` field and
+assignment events with explicit, implicit or absent selector differences.
 
 META-02 is implemented for Batch 1.1. Physical iPhone Safari testing of the
 two-field album lookup remains outstanding. MusicBrainz can still return

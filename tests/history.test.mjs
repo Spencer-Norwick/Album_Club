@@ -760,3 +760,599 @@ test('HIST-01 link clicks preserve unrelated drafts and disclose incomplete cove
   }
  }
 })
+
+test('HIST-02 history pages keep stable cursors, local-change privacy and week permissions',async()=>{
+ const env=local(),{call,post,club}=api(env)
+ let result=await post('B','pick',{
+  week:2,title:'Signal Garden',artist:'Tidal Octet',link:'https://listen.example/one',
+  note:'Private first note.',requestId:'page-pick-create'
+ })
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ result=await post('A','pick',{
+  week:2,title:'Signal Garden Revised',artist:'Tidal Octet',link:'https://listen.example/two',
+  note:'Private second note.',requestId:'page-pick-correct'
+ })
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ result=await post('A','pick',{
+  week:2,title:'Signal Garden Revised',artist:'Tidal Octet',link:'',note:'',
+  requestId:'page-pick-clear'
+ })
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ result=await post('C','review',{
+  week:2,reaction:'Private first reaction.',track:'A1. Opening Bell',requestId:'page-review-create'
+ })
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ result=await post('C','review',{
+  week:2,reaction:'Private revised reaction.',track:'A2. After the Rain',requestId:'page-review-edit'
+ })
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ result=await post('A','theme',{week:2,theme:'Midwinter',requestId:'page-theme'})
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ result=await post('C','streaming-link',{
+  week:2,provider:'spotify',url:'https://open.spotify.com/album/AbCdEfGhIjKlMnOpQrStUv',
+  requestId:'page-streaming'
+ })
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ result=await post('C','interaction',{week:2,target:'spotify',requestId:'page-click'})
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+
+ result=await post('A','pick',{
+  week:6,title:'Hidden February Record',artist:'Private Artist',link:'https://hidden.example/',
+  note:'Hidden week private note.',requestId:'page-hidden-pick'
+ })
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ result=await post('A','theme',{week:6,theme:'Hidden February theme',requestId:'page-hidden-theme'})
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+
+ const equalTime='2027-01-12T12:34:56.789Z'
+ await env.DB.prepare(`UPDATE album_events SET occurred_at=?
+  WHERE campaign=1 AND (week=2 OR (scope='month' AND week IS NULL AND entity_id='2027-01'))`)
+  .bind(equalTime).run()
+
+ result=await post('A','membership',{listener:1,week:2,action:'remove',history:'joined'})
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ let first=await call('B','history?week=2&limit=3')
+ assert.equal(first.response.status,200,JSON.stringify(first.data))
+ assert.equal(first.data.week,2)
+ assert.equal(first.data.viewerId,'1')
+ assert.equal(first.data.events.length,3)
+ assert.equal(first.data.nextBefore,first.data.events.at(-1).sequence)
+ assert.deepEqual(first.data.events.map(event=>event.sequence),
+  first.data.events.map(event=>event.sequence).toSorted((a,b)=>b-a))
+ assert.ok(first.data.events.every(event=>event.occurredAt===equalTime))
+ assert.deepEqual(first.data.events.map(event=>event.sequence),[8,7,6],
+  'newest-first page includes first click, manual streaming link and month-scoped theme')
+
+ const cursor=first.data.nextBefore
+ result=await post('A','interaction',{week:2,target:'spotify',requestId:'page-click-after-first'})
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ const second=await call('B',`history?week=2&limit=3&before=${cursor}`)
+ assert.equal(second.response.status,200,JSON.stringify(second.data))
+ assert.ok(second.data.events.every(event=>event.sequence<cursor),
+  'new writes above the cursor never shift an older page')
+ assert.ok(second.data.events.every(event=>event.sequence<first.data.events.at(-1).sequence))
+ assert.equal(second.data.nextBefore,second.data.events.at(-1).sequence)
+ const third=await call('B',`history?week=2&limit=3&before=${second.data.nextBefore}`)
+ assert.equal(third.response.status,200,JSON.stringify(third.data))
+ assert.equal(third.data.nextBefore,null)
+
+ const all=[...first.data.events,...second.data.events,...third.data.events]
+ assert.deepEqual(all.map(event=>event.sequence),[8,7,6,5,4,3,2,1])
+ assert.ok(all.every(event=>event.week===2||event.scope==='month'&&event.entityId==='2027-01'))
+ assert.ok(all.some(event=>event.scope==='month'),'the affected month theme is related to the card')
+ assert.ok(all.every(event=>event.occurredAt===equalTime),'equal timestamps page only by sequence')
+ const correction=all.find(event=>event.requestId==='page-pick-correct')
+ assert.deepEqual(correction.actor,{type:'person',id:'0'})
+ assert.equal(correction.contributorId,'1')
+ assert.deepEqual(changesFor(correction,'title')[0],{
+  field:'title',change:'changed',from:'Signal Garden',to:'Signal Garden Revised'
+ })
+ const privacy=all.find(event=>event.requestId==='page-review-edit')
+ assert.deepEqual(changesFor(privacy,'reaction'),[{field:'reaction',change:'changed',visibility:'private'}])
+ assert.deepEqual(changesFor(privacy,'favoriteTrack'),[{field:'favoriteTrack',change:'changed',visibility:'private'}])
+ assert.ok(first.data.identities.some(identity=>identity.id==='0'&&identity.name==='Listener A'))
+ assert.ok(first.data.identities.some(identity=>identity.id==='1'&&identity.name==='Listener B'))
+ const serialized=JSON.stringify([first.data,second.data,third.data])
+ for(const secret of ['Private first note.','Private second note.','Private first reaction.',
+  'Private revised reaction.','Hidden February Record','Private Artist','Hidden week private note.',
+  'Hidden February theme','private-token']){
+  assert.doesNotMatch(serialized,new RegExp(secret.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')))
+ }
+
+ const ownerHidden=await call('A','history?week=6&limit=10')
+ assert.equal(ownerHidden.response.status,200)
+ assert.ok(ownerHidden.data.events.length>=2)
+ assert.equal((await call('B','history?week=6&limit=10')).response.status,403,
+  'a restricted reader cannot request a hidden week or its related theme')
+
+ result=await post('A','membership',{listener:2,week:1,action:'remove',history:'joined'})
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ assert.equal((await call('C','history?week=2&limit=10')).response.status,403,
+  'restricted weeks stay closed on the history route')
+ result=await post('A','membership',{listener:1,week:2,action:'access',history:'revoke'})
+ assert.equal(result.response.status,200,JSON.stringify(result.data))
+ assert.equal((await call('B','history?week=2&limit=10')).response.status,403,
+  'revoked club access closes history immediately')
+ assert.equal((await call('B','club')).response.status,403)
+
+ for(const query of ['history','history?week=abc','history?week=0','history?week=99',
+  'history?week=2&before=0','history?week=2&before=abc','history?week=2&limit=0',
+  'history?week=2&limit=26','history?week=2&limit=abc']){
+  assert.equal((await call('A',query)).response.status,400,query)
+ }
+ const empty=await call('A','history?week=9&limit=10')
+ assert.equal(empty.response.status,200)
+ assert.deepEqual(empty.data.events,[])
+ assert.equal(empty.data.nextBefore,null)
+ assert.equal(empty.data.historyCoverage.unknownBefore,true)
+ assert.equal((await call('A','history?week=2&limit=10',{method:'POST'})).response.status,404)
+})
+
+test('HIST-02 timeline wording covers replacements, public differences and escaped private-safe output',()=>{
+ const context={Intl,Date,Map}
+ runInNewContext(readFileSync('public/history-view.js','utf8'),context)
+ const ui=context.AlbumHistory
+ assert.ok(ui)
+ const names={0:'Alex',1:'Lee',2:'Sam'}
+ const event=(entityType,action,changes,extra={})=>({
+  sequence:7,occurredAt:'2027-01-12T20:15:30.000Z',actor:{type:'person',id:'2'},
+  contributorId:'1',entityType,action,changes,...extra
+ })
+ const replaced=ui.formatHistoryEvent(event('pick','replaced',[
+  {field:'title',change:'changed',from:'Old Signal',to:'New Signal'},
+  {field:'note',change:'removed',visibility:'private'}
+ ],{contributorId:'1'}),names)
+ assert.equal(replaced.summary,'Sam replaced Lee’s pick.')
+ assert.deepEqual(replaced.details,[
+  'Title changed from “Old Signal” to “New Signal”',
+  'Note removed · private text is not kept'
+ ])
+ assert.doesNotMatch(JSON.stringify(replaced),/private prose|secret reaction/)
+
+ const release=ui.formatHistoryEvent(event('release','updated',[
+  {field:'releaseId',change:'changed',from:'11111111-1111-4111-8111-111111111111',to:'22222222-2222-4222-8222-222222222222'},
+  {field:'tracks',change:'replaced',count:4},
+  {field:'streaming.spotify',change:'changed',provider:'spotify',source:'manual',previousSource:'imported'}
+ ]),names)
+ assert.match(release.summary,/updated release details on Lee’s pick/)
+ assert.deepEqual(release.details,[
+  'Release edition changed from 11111111… to 22222222…',
+  'Tracklist replaced · 4 tracks',
+  'Spotify link changed · manual (before: imported)'
+ ])
+
+ const reaction=ui.formatHistoryEvent(event('reaction','updated',[
+  {field:'reaction',change:'changed',visibility:'private'},
+  {field:'favoriteTrack',change:'removed',visibility:'private'}
+ ],{contributorId:'2'}),names)
+ assert.equal(reaction.summary,'Sam edited their own reaction.')
+ assert.deepEqual(reaction.details,[
+  'Reaction changed · private text is not retained',
+  'Favorite track removed · private text is not kept'
+ ])
+
+ assert.deepEqual(ui.formatHistoryEvent(event('artwork','replaced',[
+  {field:'artwork',change:'replaced',ref:'/api/cover/2'}
+ ]),names).details,['Cover replaced'])
+ assert.deepEqual(ui.formatHistoryEvent(event('media','removed',[
+  {field:'media',change:'removed',ref:'44444444-4444-4444-8444-444444444444',week:2}
+ ]),names).details,['Club photo reference removed · Caption and credit are private and not kept'])
+
+ const assigned=ui.formatHistoryEvent(event('assignment','updated',[
+  {field:'selector',change:'changed',from:'1',to:'2'}
+ ],{actor:{type:'person',id:'0'},contributorId:'2'}),names)
+ assert.equal(assigned.summary,'Alex changed the selector from Lee to Sam.')
+ assert.deepEqual(assigned.details,['Selector changed from Lee to Sam'])
+
+ const themed=ui.formatHistoryEvent(event('theme','updated',[
+  {field:'theme',change:'changed',from:'After dark',to:'First light'}
+ ],{contributorId:null,entityId:'2027-01'}),names)
+ assert.equal(themed.summary,'Sam changed the January 2027 theme.')
+ assert.deepEqual(themed.details,['Theme changed from “After dark” to “First light”'])
+
+ const clicked=ui.formatHistoryEvent(event('interaction','clicked',[
+  {field:'link',change:'clicked',target:'album',label:'Album listening link'}
+ ]),names)
+ assert.equal(clicked.summary,'Sam clicked the album listening link on Lee’s pick.')
+ assert.deepEqual(clicked.details,['Recorded as a click, not a play'])
+ const legacyClick=ui.formatHistoryEvent(event('interaction','clicked',[
+  {field:'link',target:'spotify'}
+ ]),names)
+ assert.equal(legacyClick.summary,'Sam clicked the Spotify link on Lee’s pick.')
+ assert.deepEqual(legacyClick.details,['Recorded as a click, not a play'])
+
+ const implicitAssignment=ui.formatHistoryEvent(event('assignment','updated',[
+  {field:'selector',from:'1',to:'2'}
+ ],{actor:{type:'person',id:'0'},contributorId:'2'}),names)
+ assert.equal(implicitAssignment.summary,'Alex changed the selector from Lee to Sam.')
+ assert.deepEqual(implicitAssignment.details,['Selector changed from Lee to Sam'])
+ const absentAssignment=ui.formatHistoryEvent(event('assignment','updated',[],{
+  actor:{type:'person',id:'0'},contributorId:'2'
+ }),names)
+ assert.equal(absentAssignment.summary,'Alex changed the selector for Sam’s turn.')
+ assert.deepEqual(absentAssignment.details,[])
+
+ const html=ui.renderHistoryEvent({
+  sequence:9,occurredAt:'2027-01-12T20:15:30.000Z',actor:{type:'person',id:'0'},contributorId:'1',
+  entityType:'pick',action:'updated',changes:[{field:'title',change:'changed',from:'Safe',to:'<script>alert(1)</script>'}]
+ },{0:'<img src=x onerror=boom>',1:'Lee'})
+ assert.match(html,/datetime="2027-01-12T20:15:30.000Z"/)
+ assert.match(html,/&lt;img src=x onerror=boom&gt;/)
+ assert.match(html,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/)
+ assert.doesNotMatch(html,/<img|<script/)
+
+ assert.match(ui.coverageMessage({coverageStart:null,unknownBefore:true},{eventCount:0}),
+  /No recorded changes.*Earlier activity is unknown/)
+ assert.match(ui.coverageMessage({coverageStart:'2027-01-12T20:15:30.000Z',unknownBefore:true},{eventCount:1}),
+  /Earlier activity before .* is unknown/)
+ assert.equal(ui.coverageMessage({coverageStart:'2027-01-12T20:15:30.000Z',unknownBefore:false},{eventCount:0}),
+  'No recorded changes for this album yet.')
+})
+
+test('HIST-02 current and past album cards expose paged private history with recovery at both widths',
+ {skip:skipWithoutChrome},async t=>{
+ const app=await startAlbumClub()
+ let browser
+ t.after(async()=>{
+  await browser?.close()
+  await app.close()
+ })
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{
+  timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'
+ }).formatToParts(new Date()).map(part=>[part.type,part.value]))
+ const localToday=Date.UTC(Number(parts.year),Number(parts.month)-1,Number(parts.day))
+ const offset=(new Date(localToday).getUTCDay()+6)%7
+ const start=new Date(localToday-offset*86400000-7*86400000).toISOString().slice(0,10)
+ const campaign=await app.call('A','campaigns',{
+  name:'Album History Club',start,weeks:8,members:[1,2]
+ })
+ app.setCampaign(campaign.id)
+ await app.call('A','pick',{week:1,title:'Winter Static',artist:'Lantern Quire'})
+ await app.call('A','pick',{week:1,title:'Winter Static Revised',artist:'Lantern Quire',note:'Private previous note.'})
+ await app.call('B','pick',{
+  week:2,title:'Signal Garden',artist:'Tidal Octet',link:'https://listen.example/one',
+  note:'Private first note.'
+ })
+ await app.call('A','pick',{
+  week:2,title:'Signal Garden Revised',artist:'Tidal Octet',link:'https://listen.example/two',
+  note:'Private second note.'
+ })
+ await app.call('A','pick',{
+  week:2,title:'Signal Garden Revised',artist:'Tidal Octet',link:'',note:''
+ })
+ await app.call('A','pick',{
+  week:2,title:'Signal Garden Revised',artist:'Tidal Octet',link:'https://listen.example/three',note:''
+ })
+ const media=await app.call('A','media',{
+  week:2,id:'44444444-4444-4444-8444-444444444444',
+  caption:'Private caption text.',credit:'Private credit text.'
+ })
+ const removed=await fetch(app.origin+'/api/media/'+media.id,{
+  method:'DELETE',headers:{Authorization:'Bearer A','X-Campaign':String(campaign.id)}
+ })
+ assert.equal(removed.status,200)
+ await app.call('B','review',{week:2,reaction:'Private reaction first.',track:'A1. Opening Bell'})
+ await app.call('B','review',{week:2,reaction:'Private reaction revised.',track:'A2. After the Rain'})
+ await app.call('B','streaming-link',{
+  week:2,provider:'spotify',url:'https://open.spotify.com/album/AbCdEfGhIjKlMnOpQrStUv'
+ })
+ await app.call('C','interaction',{week:2,target:'spotify'})
+ await app.call('A','interaction',{week:2,target:'spotify'})
+ await app.call('B','interaction',{week:2,target:'spotify'})
+ await app.call('A','interaction',{week:2,target:'spotify'})
+ const ownerSnapshot=await app.call('A','club')
+ const newest=ownerSnapshot.events.filter(event=>event.week===2).at(-1)
+ assert.equal(newest.action,'clicked')
+ assert.equal(newest.sequence,15)
+
+ const emptyCampaign=await app.call('A','campaigns',{
+  name:'Quiet Empty Club',start,weeks:8,members:[1,2]
+ })
+ await app.env.DB.prepare(`INSERT INTO records(campaign,week,title,artist,link,note,owner,updated)
+  VALUES(?,?,?,?,?,?,?,?)`).bind(emptyCampaign.id,1,'Paper Moons','Lantern Trio','','','0',
+  new Date().toISOString()).run()
+ const legacyCampaign=await app.call('A','campaigns',{
+  name:'Legacy Static Club',start,weeks:8,members:[1,2]
+ })
+ await app.env.DB.prepare('DELETE FROM album_history_coverage WHERE campaign=?').bind(legacyCampaign.id).run()
+ await app.env.DB.prepare(`INSERT INTO records(campaign,week,title,artist,link,note,owner,updated)
+  VALUES(?,?,?,?,?,?,?,?)`).bind(legacyCampaign.id,1,'Old Paper Moons','Lantern Trio','','','0',
+  new Date().toISOString()).run()
+ app.setCampaign(campaign.id)
+
+ browser=await launchChrome()
+ const {send,evaluate,waitFor}=browser
+ await send('Page.enable')
+ await send('Emulation.setTimezoneOverride',{timezoneId:'America/Los_Angeles'})
+ const expectedTime=value=>new Intl.DateTimeFormat('en-US',{
+  timeZone:'America/Los_Angeles',year:'numeric',month:'short',day:'numeric',
+  hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'
+ }).format(new Date(value))
+ const expectedUtc=value=>new Intl.DateTimeFormat('en-US',{
+  timeZone:'UTC',year:'numeric',month:'short',day:'numeric',
+  hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'
+ }).format(new Date(value))
+ assert.notEqual(expectedTime(newest.occurredAt),expectedUtc(newest.occurredAt))
+
+ const scenarios=[
+  {view:'bar',width:375,height:812},
+  {view:'simple',width:375,height:812},
+  {view:'bar',width:1280,height:800},
+  {view:'simple',width:1280,height:800}
+ ]
+ for(const scenario of scenarios){
+  const label=scenario.view+' '+scenario.width
+  const {identifier}=await send('Page.addScriptToEvaluateOnNewDocument',{
+   source:"localStorage.setItem('clubKey','A')"
+  })
+  await send('Emulation.setDeviceMetricsOverride',{
+   width:scenario.width,height:scenario.height,deviceScaleFactor:1,
+   mobile:scenario.width<500,screenWidth:scenario.width,screenHeight:scenario.height
+  })
+  await send('Page.navigate',{
+   url:app.origin+(scenario.view==='bar'
+    ?'/?club='+campaign.id+'&week=2'
+    :'/simple?club='+campaign.id+'&week=2')
+  })
+  await send('Page.removeScriptToEvaluateOnNewDocument',{identifier})
+  await waitFor("document.body?.innerText.includes('Signal Garden Revised')",label+' current card')
+
+  const beforeOpen=await evaluate(`(()=>{
+   const history=document.querySelector('.album-history[data-history-week="2"]')
+   return {
+    exists:Boolean(history),open:history?.open,items:history?.querySelectorAll('.history-item').length||0,
+    summaryHeight:history?.querySelector('summary')?.getBoundingClientRect().height||0
+   }
+  })()`)
+  assert.equal(beforeOpen.exists,true,label+' current History exists')
+  assert.equal(beforeOpen.open,false,label+' History starts collapsed')
+  assert.equal(beforeOpen.items,0,label+' History does not fetch while collapsed')
+  assert.ok(beforeOpen.summaryHeight>=44,label+' History summary is a 44px target')
+
+  await evaluate(`(()=>{
+   window.__realHistoryFetch=window.fetch.bind(window)
+   window.__historyMode='fail'
+   window.__historyGate=false
+   window.fetch=(input,init)=>{
+    const path=String(input?.url??input)
+    if(path.includes('/api/history')){
+     if(window.__historyMode==='fail'){
+      window.__historyMode=''
+      return Promise.resolve(new Response(JSON.stringify({error:'History unavailable'}),
+       {status:503,headers:{'Content-Type':'application/json'}}))
+     }
+     if(window.__historyGate){
+      return new Promise((resolve,reject)=>{
+       window.__releaseHistory=()=>{
+        window.__historyGate=false
+        Promise.resolve(window.__realHistoryFetch(input,init)).then(resolve,reject)
+       }
+      })
+     }
+    }
+    return window.__realHistoryFetch(input,init)
+   }
+   document.querySelector('.album-history[data-history-week="2"] summary').click()
+  })()`)
+  await waitFor(`(()=>{
+   const history=document.querySelector('.album-history[data-history-week="2"]')
+   const button=history?.querySelector('.history-older')
+   return history?.querySelector('[data-history-status]')?.textContent.includes('could not be loaded') &&
+    button && !button.hidden && button.textContent==='Retry'
+  })()`,label+' initial loading error')
+  const retryFocused=await evaluate(`(()=>{
+   const button=document.querySelector('.album-history[data-history-week="2"] .history-older')
+   return document.activeElement===button
+  })()`)
+  assert.equal(retryFocused,true,label+' Retry receives focus')
+  await evaluate(`(()=>{
+   const button=document.querySelector('.album-history[data-history-week="2"] .history-older')
+   button.focus({preventScroll:true})
+   button.click()
+  })()`)
+  await waitFor("document.querySelectorAll('.album-history[data-history-week=\"2\"] .history-item').length===6",
+   label+' first History page')
+  let result=await evaluate(`(()=>{
+   const history=document.querySelector('.album-history[data-history-week="2"]')
+   const button=history.querySelector('.history-older')
+   const first=history.querySelector('.history-item')
+   const time=first.querySelector('time')
+   return {
+    buttonText:button.textContent,buttonHidden:button.hidden,
+    buttonFocused:document.activeElement===button,
+    buttonHeight:button.getBoundingClientRect().height,
+    sequence:first.dataset.historySequence,datetime:time.getAttribute('datetime'),time:time.textContent,
+    listLabel:history.querySelector('.history-list').getAttribute('aria-label'),
+    busy:history.querySelector('.history-feed').getAttribute('aria-busy')
+   }
+  })()`)
+  assert.equal(result.buttonText,'Load older',label+' older control')
+  assert.equal(result.buttonHidden,false)
+  assert.equal(result.buttonFocused,true,label+' focus remains on Load older')
+  assert.ok(result.buttonHeight>=44,label+' Load older is a 44px target')
+  assert.equal(result.sequence,String(newest.sequence))
+  assert.equal(result.datetime,newest.occurredAt)
+  assert.equal(result.time,expectedTime(newest.occurredAt),label+' shows local time')
+  assert.match(result.listLabel,/newest first/i)
+  assert.equal(result.busy,'false')
+
+  await evaluate(`(()=>{
+   window.__historyGate=true
+   const button=document.querySelector('.album-history[data-history-week="2"] .history-older')
+   button.focus({preventScroll:true})
+   button.click()
+   document.querySelector(${JSON.stringify(scenario.view==='bar'?'#write-review':'#review')}).click()
+  })()`)
+  await waitFor(`(()=>{
+   const form=document.querySelector(${JSON.stringify(scenario.view==='bar'?'#form-card':'dialog')})
+   return Boolean(form?.open && form.querySelector('[name=reaction]'))
+  })()`,label+' reaction draft while older page loads')
+  await evaluate(`document.querySelector('[name=reaction]').value='Unrelated draft reaction.'`)
+  await evaluate('window.__releaseHistory()')
+  await waitFor("document.querySelectorAll('.album-history[data-history-week=\"2\"] .history-item').length===12",
+   label+' second History page')
+  result=await evaluate(`(()=>{
+   const form=document.querySelector(${JSON.stringify(scenario.view==='bar'?'#form-card':'dialog')})
+   const history=document.querySelector('.album-history[data-history-week="2"]')
+   return {
+    formOpen:form.open,
+    draft:form.querySelector('[name=reaction]').value,
+    historyOpen:history.open,
+    buttonFocused:document.activeElement===history.querySelector('.history-older')
+   }
+  })()`)
+  assert.equal(result.formOpen,true,label+' loading history keeps the draft dialog open')
+  assert.equal(result.draft,'Unrelated draft reaction.',label+' draft value survives paging')
+  assert.equal(result.historyOpen,true)
+  assert.equal(result.buttonFocused,false,'focus remains in the draft while the dialog is open')
+  await evaluate(`document.querySelector(${JSON.stringify(scenario.view==='bar'?'#form-cancel':'#cancel')}).click()`)
+  await waitFor(`!document.querySelector(${JSON.stringify(scenario.view==='bar'?'#form-card':'dialog')}).open`,
+   label+' draft dialog closes')
+
+  await evaluate(`(()=>{
+   const button=document.querySelector('.album-history[data-history-week="2"] .history-older')
+   button.scrollIntoView({block:'center'})
+   window.__historyScroll=window.scrollY
+   button.focus({preventScroll:true})
+   button.click()
+  })()`)
+  await waitFor("document.querySelectorAll('.album-history[data-history-week=\"2\"] .history-item').length===13",
+   label+' final History page')
+  result=await evaluate(`(()=>{
+   const history=document.querySelector('.album-history[data-history-week="2"]')
+   const list=history.querySelector('.history-list')
+   const button=history.querySelector('.history-older')
+   const active=document.activeElement
+   const text=history.innerText
+   const bounds=[...history.querySelectorAll('summary,time,.history-summary,.history-change,.history-note')]
+    .every(node=>{const rect=node.getBoundingClientRect();return rect.left>=-1&&rect.right<=innerWidth+1})
+   return {
+    text,buttonHidden:button.hidden,scrollY:window.scrollY,
+    activeTag:active?.tagName,activeIsLast:active===list.lastElementChild,
+    overflow:document.documentElement.scrollWidth>innerWidth+1,bounds,
+    clicks:[...history.querySelectorAll('.history-item')]
+     .filter(item=>item.textContent.includes('clicked the Spotify link')).length
+   }
+  })()`)
+  assert.equal(result.buttonHidden,true,label+' Load older leaves once complete')
+  assert.equal(result.activeTag,'LI',label+' focus returns to the new oldest item')
+  assert.equal(result.activeIsLast,true)
+  assert.ok(Math.abs(result.scrollY-await evaluate('window.__historyScroll'))<=1,
+   label+' paging preserves reading position')
+  assert.equal(result.overflow,false,label+' no horizontal overflow')
+  assert.equal(result.bounds,true,label+' history stays within the viewport')
+  assert.match(result.text,/Listener A corrected Listener B’s pick/)
+  assert.match(result.text,/Title changed from “Signal Garden” to “Signal Garden Revised”/)
+  assert.match(result.text,/Listening link removed/)
+  assert.match(result.text,/Note removed · private text is not kept/)
+  assert.match(result.text,/Club photo reference removed/)
+  assert.match(result.text,/Caption and credit are private/)
+  assert.match(result.text,/Listener B edited their own reaction/)
+  assert.match(result.text,/Reaction changed · private text is not retained/)
+  assert.match(result.text,/Spotify link added · manual/)
+  assert.equal(result.clicks,4,label+' deliberate repeated clicks remain separate timeline items')
+  assert.match(result.text,/Recorded as a click, not a play/)
+  for(const secret of ['Private previous note.','Private first note.','Private second note.',
+   'Private reaction first.','Private reaction revised.','Private caption text.','Private credit text.']){
+   assert.equal(await evaluate(`document.body.innerText.includes(${JSON.stringify(secret)})`),false,
+    label+' hides private prose '+secret)
+  }
+
+  if(scenario.view==='simple'){
+   await evaluate("document.querySelector('#last').click()")
+   await waitFor("document.body?.innerText.includes('Winter Static Revised')",label+' earlier card')
+   await evaluate(`document.querySelector('.album-history[data-history-week="1"] summary').click()`)
+   await waitFor("document.querySelectorAll('.album-history[data-history-week=\"1\"] .history-item').length===2",
+    label+' earlier History')
+   result=await evaluate(`(()=>{
+    const history=document.querySelector('.album-history[data-history-week="1"]')
+    const button=history.querySelector('.history-older')
+    const bounds=[...history.querySelectorAll('summary,time,.history-summary,.history-change')]
+     .every(node=>{const rect=node.getBoundingClientRect();return rect.left>=-1&&rect.right<=innerWidth+1})
+    return {text:history.innerText,buttonHidden:button.hidden,bounds,
+     overflow:document.documentElement.scrollWidth>innerWidth+1}
+   })()`)
+  }else{
+   await evaluate("document.querySelector('#previous-pick').click()")
+   await waitFor("document.querySelector('#previous-record')?.open",label+' earlier dialog')
+   await evaluate(`document.querySelector('#previous-record .album-history[data-history-week="1"] summary').click()`)
+   await waitFor("document.querySelectorAll('#previous-record .album-history[data-history-week=\"1\"] .history-item').length===2",
+    label+' earlier History')
+   result=await evaluate(`(()=>{
+    const history=document.querySelector('#previous-record .album-history[data-history-week="1"]')
+    const button=history.querySelector('.history-older')
+    const bounds=[...history.querySelectorAll('summary,time,.history-summary,.history-change')]
+     .every(node=>{const rect=node.getBoundingClientRect();return rect.left>=-1&&rect.right<=innerWidth+1})
+    return {text:history.innerText,buttonHidden:button.hidden,bounds,
+     overflow:document.querySelector('#previous-record').scrollWidth>
+      document.querySelector('#previous-record').clientWidth+1}
+   })()`)
+  }
+  assert.equal(result.buttonHidden,true,label+' earlier short history is complete')
+  assert.equal(result.bounds,true,label+' earlier History stays within the viewport')
+  assert.equal(result.overflow,false,label+' earlier card has no horizontal overflow')
+  assert.match(result.text,/Listener A corrected their own pick/)
+  assert.match(result.text,/Title changed from “Winter Static” to “Winter Static Revised”/)
+  assert.match(result.text,/Note added · text is private and not kept here/)
+ }
+
+ for(const fixture of [
+  {campaign:emptyCampaign,title:'Paper Moons',pattern:/No recorded changes for this album yet/,unknown:false},
+  {campaign:legacyCampaign,title:'Old Paper Moons',pattern:/Earlier activity is unknown/,unknown:true}
+ ]){
+  const {identifier}=await send('Page.addScriptToEvaluateOnNewDocument',{
+   source:"localStorage.setItem('clubKey','A')"
+  })
+  await send('Emulation.setDeviceMetricsOverride',{
+   width:375,height:812,deviceScaleFactor:1,mobile:true,screenWidth:375,screenHeight:812
+  })
+  await send('Page.navigate',{
+   url:app.origin+'/simple?club='+fixture.campaign.id+'&week=1'
+  })
+  await send('Page.removeScriptToEvaluateOnNewDocument',{identifier})
+  await waitFor(`document.body?.innerText.includes(${JSON.stringify(fixture.title)})`,fixture.title+' empty fixture')
+  await evaluate("document.querySelector('.album-history[data-history-week=\"1\"] summary').click()")
+  await waitFor(`(()=>{
+   const history=document.querySelector('.album-history[data-history-week="1"]')
+   const feed=history?.querySelector('.history-feed')
+   return feed?.getAttribute('aria-busy')==='false' &&
+    history?.querySelector('.history-note')?.textContent.includes('No recorded changes')
+  })()`,fixture.title+' empty History')
+  const empty=await evaluate(`document.querySelector('.album-history[data-history-week="1"]').innerText`)
+  assert.match(empty,fixture.pattern)
+  assert.equal(/Earlier activity is unknown/.test(empty),fixture.unknown)
+  assert.equal(await evaluate("document.querySelectorAll('.album-history[data-history-week=\"1\"] .history-item').length"),0)
+ }
+
+ const {identifier}=await send('Page.addScriptToEvaluateOnNewDocument',{
+  source:"localStorage.setItem('clubKey','B')"
+ })
+ await send('Page.navigate',{url:app.origin+'/simple?club='+campaign.id+'&week=2'})
+ await send('Page.removeScriptToEvaluateOnNewDocument',{identifier})
+ await waitFor("document.body?.innerText.includes('Signal Garden Revised')",'ordinary member current card')
+ await evaluate("document.querySelector('.album-history[data-history-week=\"2\"] summary').click()")
+ await waitFor("document.querySelectorAll('.album-history[data-history-week=\"2\"] .history-item').length===6",
+  'ordinary member first History page')
+ await app.call('A','membership',{listener:1,week:2,action:'remove',history:'joined'})
+ await app.call('A','membership',{listener:1,week:2,action:'access',history:'revoke'})
+ await evaluate("document.querySelector('.album-history[data-history-week=\"2\"] .history-older').click()")
+ await waitFor(`(()=>{
+  const history=document.querySelector('.album-history[data-history-week="2"]')
+  return history?.querySelector('[data-history-status]')?.textContent.includes('Access to this album may have changed')
+ })()`,'revoked History cleared')
+ const revoked=await evaluate(`(()=>{
+  const history=document.querySelector('.album-history[data-history-week="2"]')
+  const list=history.querySelector('.history-list')
+  return {
+   items:list.querySelectorAll('.history-item').length,listHidden:list.hidden,
+   olderHidden:history.querySelector('.history-older').hidden,
+   text:history.innerText,
+   leak:['Signal Garden','Listener A corrected','Spotify link'].some(value=>history.innerText.includes(value))
+  }
+ })()`)
+ assert.equal(revoked.items,0,'revoked access removes previously displayed history items')
+ assert.equal(revoked.listHidden,true)
+ assert.equal(revoked.olderHidden,true)
+ assert.equal(revoked.leak,false)
+ assert.match(revoked.text,/History is unavailable/)
+})

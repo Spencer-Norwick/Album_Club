@@ -1766,12 +1766,45 @@
       ],
       "paths": [
         "docs/architecture.md",
+        "README.md",
+        "worker.mjs",
         "public/app.mjs",
         "public/prototype.mjs",
-        "public/style.css"
+        "public/index.html",
+        "public/prototype.html",
+        "public/history-view.js",
+        "public/style.css",
+        "public/prototype.css",
+        "preview.mjs",
+        "tests/history.test.mjs",
+        "docs/PROJECT_STATE.md"
       ],
-      "implementation": [],
-      "inputs": [],
+      "implementation": [
+        "worker.mjs",
+        "public/app.mjs",
+        "public/prototype.mjs",
+        "public/index.html",
+        "public/prototype.html",
+        "public/history-view.js",
+        "public/style.css",
+        "public/prototype.css",
+        "preview.mjs"
+      ],
+      "inputs": [
+        "docs/architecture.md",
+        "README.md",
+        "schema.sql",
+        "worker.mjs",
+        "public/app.mjs",
+        "public/prototype.mjs",
+        "public/index.html",
+        "public/prototype.html",
+        "public/history-view.js",
+        "public/style.css",
+        "public/prototype.css",
+        "preview.mjs",
+        "tests/history.test.mjs"
+      ],
       "criteria": [
         {
           "key": "HIST-02.timeline",
@@ -1781,7 +1814,7 @@
         }
       ],
       "legacy": {
-        "status": "open"
+        "status": "tested"
       }
     },
     {
