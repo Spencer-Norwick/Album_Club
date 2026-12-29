@@ -33,7 +33,8 @@ Existing Bar, Simple, archive, artwork and preview regressions pass in focused
 runs. Fresh fictional screenshots were reviewed for the changed shared UI and
 the affected manual evidence digests were refreshed with their inputs, keeping
 the original physical-device observations explicitly scoped. On 2026-12-28,
-`node tools/run-tests.mjs` passed all 79 tests on Node 26.9.0. `node
+`node tools/run-tests.mjs` passed all 81 tests on Node 26.9.0 after merging
+current main. `node
 project.mjs build` regenerated the 47-row ledger as 40 tested, 0 review and 7
 open. `node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs
 check` and `node project.mjs next` passed. The next queue item is `LINK-01`.
