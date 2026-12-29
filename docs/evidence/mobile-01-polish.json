@@ -7,5 +7,5 @@
   "outcome": "pass",
   "date": "2026-12-29",
   "evidence": "Reviewed membership, onboarding, album selection, streaming links, reactions and notes at 375 and 1280px. Members starts without an action selected, focus is on the listener, and Enter alone leaves Save disabled. Choosing removal displays the selected listener and club and requires a confirmation check. The focused checks measured 44px provider and listener-choice targets, and Simple shows Listen and React in the first 375x812 screen. Network failure kept the Simple draft and retry available, saves returned focus, and a failed Previous link click reported the gap inside its dialog. Direct key A sign-in rendered four or more persisted History entries in each view. No physical-phone or screen-reader session was available.",
-  "digest": "526eec9102be87d9a708902b3fb062b54aa56ef47393ec8dcc582602883cf563"
+  "digest": "27e8dcce11cda52c1d91ee2fabb894c131c1070cb24b96a1356260e9d4ef97cf"
 }
