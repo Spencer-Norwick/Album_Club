@@ -425,6 +425,17 @@ async function waitForGroups(browser, count = null) {
   await browser.waitFor(`document.querySelectorAll('.album-group').length > 0${count === null ? '' : ` && document.querySelectorAll('.album-group').length === ${count}`}`, 'album groups')
 }
 
+async function resultCopy(browser, groupIndex = 0) {
+  return browser.evaluate(`(() => {
+    const group = document.querySelectorAll('.album-group')[${groupIndex}]
+    if (!group) return ''
+    return [...group.querySelectorAll('.album-result-title, .album-result-artist, .album-result-meta, .album-result-edition')]
+      .map(node => node.textContent.trim())
+      .filter(Boolean)
+      .join(' ')
+  })()`)
+}
+
 async function chooseEdition(browser, groupIndex, editionIndex) {
   await browser.evaluate(`(() => {
     const picker = document.querySelector('[data-edition-select="${groupIndex}"]')
@@ -483,7 +494,7 @@ test('META-01 Bar album search autofills editable metadata and saves automatic a
       const card = await evaluate(`(() => {
         const group = document.querySelector('.album-group')
         return {
-          text: group.innerText.replace(/\\s+/g, ' ').trim(),
+          text: [...group.querySelectorAll('.album-result-title, .album-result-artist, .album-result-meta, .album-result-edition')].map(node => node.textContent.trim()).filter(Boolean).join(' '),
           options: [...group.querySelectorAll('.album-edition-select option')].map(option => option.textContent),
           artist: document.querySelector('#album-artist-field').value,
           title: document.querySelector('#album-title-field').value
@@ -699,14 +710,15 @@ test('META-02 Bar groups editions, displays thumbnails and shares Artist and Alb
       const top = await evaluate(`(() => {
         const group = document.querySelector('.album-group')
         return {
-          text: group.innerText.replace(/\\s+/g, ' ').trim(),
+          text: [...group.querySelectorAll('.album-result-title, .album-result-artist, .album-result-meta, .album-result-edition')].map(node => node.textContent.trim()).filter(Boolean).join(' '),
           options: [...group.querySelectorAll('.album-edition-select option')].map(option => option.textContent),
+          hasOtherEditions: Boolean(group.querySelector('.album-edition-picker')),
           pressed: group.querySelector('.album-result').getAttribute('aria-pressed'),
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
         }
       })()`)
       assert.match(top.text, /^Revolver The Beatles 1966 · Album · 14 tracks/)
-      assert.match(top.text, /Other editions/)
+      assert.equal(top.hasOtherEditions, true)
       assert.equal(top.options.length, 3)
       assert.match(top.options[0], /^1966 · GB · 12" Vinyl · 14 tracks · Parlophone PMC 7009$/)
       assert.equal(top.overflow, 0)
@@ -720,13 +732,13 @@ test('META-02 Bar groups editions, displays thumbnails and shares Artist and Alb
       await fillSearch(browser, { artist: 'Radiohead', title: '' })
       await runSearch(browser)
       await waitForGroups(browser)
-      const radioheadFirst = await evaluate("document.querySelector('.album-group').innerText.replace(/\\s+/g, ' ').trim()")
+      const radioheadFirst = await resultCopy(browser)
       assert.match(radioheadFirst, /Radiohead/)
       assert.doesNotMatch(radioheadFirst, /Vitamin String Quartet/)
       await fillSearch(browser, { artist: '', title: 'Blue' })
       await runSearch(browser)
       await waitForGroups(browser)
-      const titleOnlyFirst = await evaluate("document.querySelector('.album-group').innerText.replace(/\\s+/g, ' ').trim()")
+      const titleOnlyFirst = await resultCopy(browser)
       assert.match(titleOnlyFirst, /^Blue Joni Mitchell 1971/)
       await capture(browser, `meta-quality-bar-title-only-${width}`)
     }
@@ -755,7 +767,7 @@ test('META-02 Simple groups editions and supports either field at both widths',
       await fillSearch(browser, { artist: 'Sibylle Baier', title: 'Colour Green' })
       await runSearch(browser)
       await waitForGroups(browser, 2)
-      const top = await evaluate("document.querySelector('.album-group').innerText.replace(/\\s+/g, ' ').trim()")
+      const top = await resultCopy(browser)
       assert.match(top, /^Colour Green Sibylle Baier 2006 · Album · 14 tracks/)
       const overflow = await evaluate("document.querySelector('dialog[open]').scrollWidth - document.querySelector('dialog[open]').clientWidth")
       assert.equal(overflow, 0)
@@ -766,7 +778,7 @@ test('META-02 Simple groups editions and supports either field at both widths',
       await fillSearch(browser, { artist: 'Miles Davis', title: '' })
       await runSearch(browser)
       await waitForGroups(browser)
-      assert.match(await evaluate("document.querySelector('.album-group').innerText.replace(/\\s+/g, ' ').trim()"), /^Kind of Blue Miles Davis 1959/)
+      assert.match(await resultCopy(browser), /^Kind of Blue Miles Davis 1959/)
       await capture(browser, `meta-quality-simple-${width}`)
     }
   })
@@ -799,7 +811,7 @@ test('META-02 stale searches and manual edits cannot replace newer input, artwor
     await waitFor("!document.querySelector('[data-album-search]')?.hasAttribute('aria-busy') && document.querySelector('#album-search-button')?.textContent === 'Search'", 'newer search settle')
     await waitForGroups(browser, 3)
     await new Promise(resolve => setTimeout(resolve, 100))
-    assert.match(await evaluate("document.querySelector('.album-group').innerText.replace(/\\s+/g, ' ').trim()"), /^Revolver The Beatles/)
+    assert.match(await resultCopy(browser), /^Revolver The Beatles/)
     assert.equal(await evaluate("document.querySelectorAll('.album-group').length"), 3, 'late response did not replace newer results')
     assert.deepEqual(await evaluate("[document.querySelector('#album-artist-field').value, document.querySelector('#album-title-field').value]"), ['The Beatles', 'Revolver'])
     const mbCalls = fixture.calls.filter(call => new URL(call.url).hostname === 'musicbrainz.org').length
@@ -848,6 +860,6 @@ test('META-02 stale searches and manual edits cannot replace newer input, artwor
     await fillSearch(browser, { artist: 'Joni Mitchell', title: 'Blue' })
     await runSearch(browser)
     await waitForGroups(browser, 2)
-    assert.match(await evaluate("document.querySelector('.album-group').innerText.replace(/\\s+/g, ' ').trim()"), /^Blue Joni Mitchell 1971/)
+    assert.match(await resultCopy(browser), /^Blue Joni Mitchell 1971/)
     assert.equal(flaky.calls.filter(call => new URL(call.url).hostname === 'musicbrainz.org').length, 3, 'two busy responses recover on the bounded third attempt')
   })
