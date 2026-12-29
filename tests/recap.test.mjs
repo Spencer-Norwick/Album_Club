@@ -217,6 +217,26 @@ test('WRAP-01 reads the real v3 owner export shape from the Worker',async()=>{
  assert.ok(memberReport.coverage.gaps.some(gap=>gap.code==='restricted-export'))
 })
 
+test('WRAP-01 resolves roster slots and legacy click targets from existing archives',()=>{
+ const snapshot=structuredClone(fullYear)
+ snapshot.members=['Avery Quill','Cedar Vale','Briar Moss']
+ snapshot.identities=[
+  {id:'0',name:'Avery Quill'},
+  {id:'2',name:'Cedar Vale'},
+  {id:'1',name:'Briar Moss'}
+ ]
+ const click=snapshot.events.find(event=>event.entityType==='interaction')
+ click.changes=[{field:'link',target:'spotify',label:'private provider URL'}]
+ const unknown=snapshot.events.find(event=>event.entityType==='interaction'&&event.id!==click.id)
+ unknown.changes=[]
+ const report=buildRecap(snapshot)
+ assert.equal(report.weeks.find(week=>week.owner===1).ownerName,'Cedar Vale')
+ assert.equal(report.events.find(event=>event.id===click.id).target,'spotify')
+ assert.equal(report.events.find(event=>event.id===click.id).label,'Spotify link')
+ assert.equal(report.activity.clicksByTarget.other,1)
+ assert.doesNotMatch(renderRecap(snapshot),/private provider URL/)
+})
+
 test('WRAP-01 renders one self-contained deterministic accessible offline file without private content',()=>{
  const html=renderRecap(fullYear)
  assert.equal(html,renderRecap(fullYear),'identical exports produce byte-identical recaps')

@@ -472,7 +472,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
    }else if(event.category==='click'){
     clicks++
     const key=Object.hasOwn(clicksByTarget,event.target)?event.target:'other'
-    clicksByTarget[key]++
+    clicksByTarget[key]=(clicksByTarget[key]??0)+1
    }
   }
   activity={

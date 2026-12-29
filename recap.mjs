@@ -186,7 +186,7 @@ export function buildModel(snapshot,options={}){
   return {
    week:row.week,date,month:date.slice(0,7),pickId:pickIds.get(row.week)??null,
    title:row.title,artist:row.artist,owner:row.owner,
-   ownerName:identityName(identities,members,row.owner),
+   ownerName:members[row.owner] || (row.owner == null ? '' : `Member ${row.owner}`),
    reactions:counts.reactions,favorites:counts.favorites,
    media:mediaCounts.get(row.week)??0,covers:coverCounts.get(row.week)??0
   }
@@ -195,12 +195,16 @@ export function buildModel(snapshot,options={}){
  const historyAvailable=snapshot.version===3
  const revision=historyAvailable?checked.revision:null
  const events=[]
+ const clickLabels={album:'Album listening link',spotify:'Spotify link',appleMusic:'Apple Music link'}
  if(historyAvailable){
   const visibleMonths=new Set(visible.map(week=>addDays(start,(week-1)*7).slice(0,7)))
   for(const event of snapshot.events){
    if(event.scope==='month'?event.week!==null||!visibleMonths.has(event.entityId):!visibleSet.has(event.week))continue
    const local=localClock(event.occurredAt,timezone,clock)
-   const click=event.changes.find(change=>change&&change.field==='link'&&change.change==='clicked')
+   const click=event.entityType==='interaction'&&event.action==='clicked'
+    ?event.changes.find(change=>change?.field==='link'&&(change.change==='clicked'||change.change===undefined))
+    :null
+   const target=Object.hasOwn(clickLabels,click?.target)?click.target:null
    const releaseChanges=event.changes.filter(change=>change&&typeof change.field==='string'&&change.field.startsWith('streaming.'))
    events.push({
     id:event.id,sequence:event.sequence,occurredAt:event.occurredAt,
@@ -212,7 +216,7 @@ export function buildModel(snapshot,options={}){
     actorId:String(event.actor?.id??''),actorName:identityName(identities,members,event.actor?.id),
     contributorId:event.contributorId===null||event.contributorId===undefined?null:String(event.contributorId),
     contributorName:identityName(identities,members,event.contributorId),
-    target:click?.target??null,label:click?.label??'',
+    target,label:target?clickLabels[target]:'',
     releaseKind:releaseChanges.length?'streaming':event.entityType==='release'?'metadata':''
    })
   }
@@ -364,7 +368,7 @@ export function computeRecap(model,filters={}){
    }else if(event.category==='click'){
     clicks++
     const key=Object.hasOwn(clicksByTarget,event.target)?event.target:'other'
-    clicksByTarget[key]++
+    clicksByTarget[key]=(clicksByTarget[key]??0)+1
    }
   }
   activity={
