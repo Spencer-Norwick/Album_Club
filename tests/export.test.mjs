@@ -77,7 +77,7 @@ test('EXP-02 exports every pick, review and scheduled turn as versioned JSON',as
  const names=['Listener A','Listener B','Listener C']
 
  // The original club always has three members. Week seven is owned by C.
- assert.equal(exported.version,2)
+ assert.equal(exported.version,3)
  assert.equal(exported.id,1)
  assert.equal(exported.name,'Album Club 2027')
  assert.equal(exported.start,'2027-01-04')

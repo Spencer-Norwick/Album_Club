@@ -1776,6 +1776,22 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
   flex-wrap: wrap;
   gap: 5px 8px;
 }
+.history-click-note {
+  margin: 6px 0 0;
+  color: #c4dadb;
+  font: 500 11.5px/1.4 var(--sans);
+}
+.streaming-links .history-click-note {
+  flex-basis: 100%;
+  margin: 0;
+}
+.history-click-status {
+  display: block;
+  min-height: 1.2em;
+  margin-top: 5px;
+  color: #ffcb7c;
+  font: 600 11.5px/1.4 var(--sans);
+}
 .bar .streaming-link,
 .form-dialog .streaming-link {
   display: inline-flex;

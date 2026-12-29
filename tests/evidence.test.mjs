@@ -76,10 +76,10 @@ test('MAP-02 migrate the ledger and preserve fields, statuses and filters', ()=>
   assert.equal(serialize(rows), csv)
   assert.equal(render(rows), readFileSync('docs/progress.md', 'utf8'))
   assert.deepEqual(parse(csv), rows)
-  assert.deepEqual(rows.filter(row=>matches(row, ['must','review'])).map(row=>row.id), [])
+ assert.deepEqual(rows.filter(row=>matches(row, ['must','review'])).map(row=>row.id), ['HIST-01'])
   assert.equal(rows.find(row=>row.id==='LINK-01').status, 'tested')
-  assert.deepEqual(rows.filter(row=>matches(row, ['must','open'])).map(row=>row.id),
-    ['HIST-01','HIST-02','MOBILE-01','ARCH-02'])
+ assert.deepEqual(rows.filter(row=>matches(row, ['must','open'])).map(row=>row.id),
+   ['HIST-02','MOBILE-01','ARCH-02'])
   assert.deepEqual(rows.filter(row=>matches(row, ['should','open'])).map(row=>row.id), ['WRAP-01'])
   assert.deepEqual(rows.filter(row=>matches(row, ['could','open'])).map(row=>row.id), ['MSG-01','BOOK-01'])
   const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

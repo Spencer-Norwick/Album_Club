@@ -1,11 +1,12 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "ef03cc7ca8825974fb3f3af5f109a893f4c6d88d",
+  "revision": "ef91c1d262240d9925fef7d56334a11e99516336",
   "procedure": "Reviewed the fictional prototype captures for empty and waiting weeks, Blue Hour before and after saving, long titles, expanded notes and the end of Club notes. Included the 375×667 saved record.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
   "date": "2026-12-29",
   "evidence": "Reviewed fresh Bar captures after LINK-01 and the final desktop width adjustment. Saved Blue Hour kept Listen, Write or Edit reaction and Club notes reachable, with the streaming group and explicit add-missing-link actions below them. The counter and paired figures stayed above the phone dialogue and clear of the desktop record, including the long-content 1280 px record with room for a classic scrollbar. Long notes wrapped, Back to bar remained visible at the last track, and tracklists and streaming links stayed inside the record frame without horizontal overflow.",
-  "digest": "1a9383bc1bf08c46ea532ae50689d5c1bb9d9f66cb1f85b767e447b0fc492e9e"
+  "hist01Review": "2026-12-29: Reviewed fresh Bar captures at 375 and 1280 px for saved Blue Hour, long title, long notes end and Club notes. The shared-click disclosure sat below Listen, wrapped inside the frame and did not cover the bartender, cat, sleeve, theme or actions. Headless Chrome only; physical Safari and independent human review remain separate.",
+  "digest": "359d2bc941e56746365a3842a407967876e1e41711b3ee01c233e57c9063aa02"
 }

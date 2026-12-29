@@ -1,11 +1,12 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "ef03cc7ca8825974fb3f3af5f109a893f4c6d88d",
+  "revision": "ef91c1d262240d9925fef7d56334a11e99516336",
   "procedure": "Reviewed bar-motion captures of full and reduced entry, OS-reduced dialogue, preference failure, reduced bar and missing scene artwork. Repeated motion toggle and simulated visibility return checks.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
   "date": "2026-12-29",
   "evidence": "Reviewed fresh motion and fallback captures after LINK-01 and the final Bar width cap. Under reduced motion the banner settled, rain hid and the cleaning bartender, resting cat and right sleeve stayed on the counter. The dark fallback kept Enter, Motion, Menu and Add album available. A failed preference write left the switch usable, and the repeated tests confirmed restoring motion restarted separate schedules. New streaming and tracklist panels inherited the existing reduced-motion rules.",
-  "digest": "15567c7d07e63f3c66cd0aec75e930c832458433203c21a75cdbb9a54f57b79c"
+  "hist01Review": "2026-12-29: Reviewed fresh 375 and 1280 px captures for normal and reduced exterior, reduced empty bar, failed preference write and exterior/interior asset fallbacks. Controls remained reachable and the HIST-01 disclosure did not alter motion or fallback presentation. Headless Chrome only; no physical device or human review.",
+  "digest": "872c663a87e2dedecd3d0ddb34e4387ae260adcbac40f609b7ded6fdfa31ff77"
 }

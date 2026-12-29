@@ -46,11 +46,13 @@
   }
 
   function streamingLinksMarkup(details, {canAddLinks = false} = {}) {
+    let hasLink = false
     const link = (provider, label) => {
       const item = details?.streaming?.[provider]
       const url = typeof item === 'string' ? item : item?.url || ''
       if (url) {
-        return `<a class="streaming-link" data-streaming-provider="${provider}" href="${esc(url)}" target="_blank" rel="noreferrer">${label} ↗</a>`
+        hasLink = true
+        return `<a class="streaming-link" data-streaming-provider="${provider}" data-history-link="${provider}" data-history-week="${esc(details?.week ?? '')}" href="${esc(url)}" target="_blank" rel="noreferrer">${label} ↗</a>`
       }
       const reason = details?.status === 'ready'
         ? 'not linked on MusicBrainz'
@@ -62,9 +64,11 @@
         : ''
       return `<span class="streaming-missing" data-streaming-provider="${provider}">${label} · ${reason}</span>${action}`
     }
+    const providers = link('spotify', 'Spotify') + link('appleMusic', 'Apple Music')
     return `<div class="streaming-links" role="group" aria-label="Streaming links">
       <strong>Streaming</strong>
-      <div class="streaming-provider-list">${link('spotify', 'Spotify')}${link('appleMusic', 'Apple Music')}</div>
+      ${hasLink ? '<p class="history-click-note">Opening a listening link records a shared click for this album. It is not a play count.</p>' : ''}
+      <div class="streaming-provider-list">${providers}</div>
     </div>`
   }
 

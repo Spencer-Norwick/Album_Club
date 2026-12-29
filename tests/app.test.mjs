@@ -115,7 +115,7 @@ test('OPS-02 restores all v2 tables atomically into an empty database',async t=>
   themes:[{month:'2027-02',theme:'Blue'}],
   covers:[7],artwork:{7:'data:image/jpeg;base64,'+jpeg.toString('base64')}
  }
- assert.throws(()=>restore(db,{...snapshot,version:3}),/version/i)
+ assert.throws(()=>restore(db,{...snapshot,version:4}),/version/i)
  assert.throws(()=>restore(db,{...snapshot,artwork:{}}),/cover/i)
  for(const tools of [null,'wrapped',[null],['unknown'],['wrapped','wrapped']]){
   assert.throws(()=>restore(db,{...snapshot,tools}),/Invalid campaign tools/)

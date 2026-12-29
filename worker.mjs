@@ -3,8 +3,10 @@ import {authenticate,cabinet,changeKey,digest,newKey} from './cabinet.mjs'
 import {rosterFor,joined,readable,changeMembership} from './membership.mjs'
 import {AlbumCatalogError,albumCatalog,normalizeStreamingUrl} from './album-catalog.mjs'
 import {date} from './public/data.mjs'
+import {HISTORY_SCHEMA_VERSION,eventView,linkChange,publicChange,requestHash,sha256} from './history.mjs'
 const mediaIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const nameKey=value=>String(value??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
+const interactionLabels={album:'Album listening link',spotify:'Spotify link',appleMusic:'Apple Music link'}
 function storedTracks(value){
  try{const tracks=JSON.parse(value);return Array.isArray(tracks)?tracks:[]}catch{return []}
 }
@@ -25,6 +27,112 @@ export function squareJpeg(b){
 }
 function json(data,status=200){
  return Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}})
+}
+function bytesOf(value){
+ if(value instanceof Uint8Array)return value
+ if(value instanceof ArrayBuffer)return new Uint8Array(value)
+ if(Array.isArray(value))return Uint8Array.from(value)
+ return new Uint8Array(0)
+}
+function sameBytes(left,right){
+ if(left.length!==right.length)return false
+ for(let i=0;i<left.length;i++)if(left[i]!==right[i])return false
+ return true
+}
+function requestIdFrom(req,body){
+ const value=body&&Object.hasOwn(body,'requestId')?body.requestId:
+  req.headers.get('X-Request-Id')??req.headers.get('Idempotency-Key')
+ if(value===undefined||value===null||value==='')return crypto.randomUUID()
+ return typeof value==='string'&&value.trim()&&value.length<=128?value:null
+}
+function expectedRevision(req,body){
+ const raw=body&&Object.hasOwn(body,'revision')?body.revision:req.headers.get('If-Match')
+ if(raw===undefined||raw===null||raw==='')return null
+ const value=typeof raw==='string'?Number(raw.replace(/^W\//,'').replace(/^"|"$/g,'')):raw
+ return Number.isInteger(value)&&value>=0?value:NaN
+}
+async function priorEvent(db,campaign,requestId,hash){
+ const row=await db.prepare('SELECT request_hash FROM album_events WHERE campaign=? AND request_id=?').bind(campaign,requestId).first()
+ if(!row)return null
+ return row.request_hash===hash?'match':'mismatch'
+}
+async function currentRevision(db,campaign){
+ return (await db.prepare('SELECT revision FROM campaign_revisions WHERE campaign=?').bind(campaign).first())?.revision??0
+}
+function claimStatement(db,campaign,next,requestId){
+ return db.prepare('INSERT INTO campaign_revisions(campaign,revision,request_id) VALUES(?,?,?) ON CONFLICT(campaign) DO UPDATE SET revision=excluded.revision,request_id=excluded.request_id WHERE campaign_revisions.revision=?')
+  .bind(campaign,next,requestId,next-1)
+}
+const claimExists=()=> 'EXISTS(SELECT 1 FROM campaign_revisions WHERE campaign=? AND revision=? AND request_id=?)'
+function coverageStatements(db,campaign,time){
+ return [
+  db.prepare('INSERT INTO album_history_coverage(campaign,coverage_start,unknown_before) SELECT ?,?,1 WHERE NOT EXISTS(SELECT 1 FROM album_history_coverage WHERE campaign=?)')
+   .bind(campaign,time,campaign),
+  db.prepare('UPDATE album_history_coverage SET coverage_start=COALESCE(coverage_start,?) WHERE campaign=?').bind(time,campaign)
+ ]
+}
+function eventStatement(db,{
+ campaign,scope,week=null,pickId=null,replacesPickId=null,occurredAt,actorId,contributorId=null,
+ entityType,entityId,action,requestId,hash,changes,expectedRevision:next=null,condition='',conditionArgs=[]
+ }){
+ const guard=next===null?'':`AND ${claimExists()}`
+ const guardArgs=next===null?[]:[campaign,next,requestId]
+ return db.prepare(`INSERT INTO album_events (
+  id,schema_version,campaign,scope,week,pick_id,replaces_pick_id,sequence,occurred_at,
+  actor_type,actor_id,contributor_id,entity_type,entity_id,action,request_id,request_hash,changes
+ ) SELECT ?,?,?,?,?,?,?,COALESCE((SELECT MAX(sequence) FROM album_events WHERE campaign=?),0)+1,?,
+  ?,?,?,?,?,?,?,?,?
+  WHERE 1=1 ${guard} ${condition}`).bind(
+   crypto.randomUUID(),HISTORY_SCHEMA_VERSION,campaign,scope,week,pickId,replacesPickId,campaign,occurredAt,
+   actorId===null?'system':'person',actorId===null?'system':actorId,contributorId,entityType,entityId,action,
+   requestId,hash,JSON.stringify(changes),...guardArgs,...conditionArgs
+  )
+}
+function commitStatement(db,requestId,campaign){
+ return db.prepare('INSERT INTO history_commits(request_id,campaign,ok) SELECT ?,?,CASE WHEN EXISTS(SELECT 1 FROM album_events WHERE campaign=? AND request_id=?) THEN 1 ELSE 0 END')
+  .bind(requestId,campaign,campaign,requestId)
+}
+async function commitBatch(db,statements){
+ try{
+  await db.batch(statements)
+  return {ok:true}
+ }catch(error){
+  const message=String(error?.message??error)
+  if(/history_commit_ok|history_commits/i.test(message))return {stale:true}
+  if(/forced history failure|album_events/i.test(message))return {historyFailed:true}
+  throw error
+ }
+}
+async function ensurePickHead(db,campaign,week,pickId){
+ await db.prepare('INSERT OR IGNORE INTO pick_heads(campaign,week,pick_id) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=?)')
+  .bind(campaign,week,pickId,campaign,week).run()
+ return (await db.prepare('SELECT pick_id FROM pick_heads WHERE campaign=? AND week=?').bind(campaign,week).first()).pick_id
+}
+function changedDetail(oldRow,next){
+ if(!oldRow)return Boolean(next)
+ if(!next)return true
+ return ['release_id','status','tracks','spotify_url','spotify_source','apple_music_url','apple_music_source']
+  .some(key=>oldRow[key]!==next[key])
+}
+function detailChanges(oldRow,next){
+ if(!next)return []
+ const changes=[]
+ if(!oldRow||oldRow.release_id!==next.release_id)changes.push(publicChange('releaseId',oldRow?.release_id,next.release_id))
+ if(!oldRow||oldRow.status!==next.status)changes.push(publicChange('releaseStatus',oldRow?.status,next.status))
+ if(!oldRow||oldRow.tracks!==next.tracks){
+  const change=oldRow?.tracks&&oldRow.tracks!=='[]'?(next.tracks&&next.tracks!=='[]'?'replaced':'removed'):(next.tracks&&next.tracks!=='[]'?'added':null)
+  if(change)changes.push({field:'tracks',change,count:storedTracks(next.tracks).length})
+ }
+ for(const provider of ['spotify','appleMusic']){
+  const prefix=provider==='spotify'?'spotify':'apple_music'
+  const oldUrl=oldRow?.[prefix+'_url']??'',oldSource=oldRow?.[prefix+'_source']??''
+  const newUrl=next[prefix+'_url']??'',newSource=next[prefix+'_source']??''
+  if(oldUrl===newUrl&&oldSource===newSource)continue
+  const change=!oldUrl&&newUrl?'added':oldUrl&&!newUrl?'removed':'changed'
+  const sourceLabel=value=>value==='manual'?'manual':value?'imported':'cleared'
+  changes.push({field:'streaming.'+provider,change,provider,source:sourceLabel(newSource),previousSource:sourceLabel(oldSource)})
+ }
+ return changes.filter(Boolean)
 }
 // Keep v2 member indexes stable even when the secret is reordered.
 function originalRoster(secret){
@@ -108,7 +216,13 @@ export default {
    const ids=new Set((await directory()).map(m=>m.id))
    if(!Array.isArray(members)||!members.length||new Set(members).size!==members.length||members.some(id=>id===0||!ids.has(id)))
     return json({error:'Choose at least one other listener'},400)
-   return json(await db.prepare('INSERT INTO campaigns(name,start,weeks,roster) VALUES(?,?,?,?) RETURNING id').bind(name,start,weeks,JSON.stringify([0,...members])).first())
+   const created=await db.prepare('INSERT INTO campaigns(name,start,weeks,roster) VALUES(?,?,?,?) RETURNING id').bind(name,start,weeks,JSON.stringify([0,...members])).first()
+   const time=new Date().toISOString()
+   await db.batch([
+    db.prepare('INSERT INTO album_history_coverage(campaign,coverage_start,unknown_before) VALUES(?,?,0)').bind(created.id,time),
+    db.prepare('INSERT INTO campaign_revisions(campaign,revision,request_id) VALUES(?,0,NULL)').bind(created.id)
+   ])
+   return json(created)
   }
   const id=Number(req.headers.get('X-Campaign')??1)
   if(!Number.isSafeInteger(id))return denied()
@@ -167,7 +281,7 @@ export default {
   }
   if(path==='/api/club' && req.method==='GET'){
    const names=new Map((await directory()).map(m=>[m.id,m.name]))
-   const [p,r,a,t,c,m,tools,d]=await db.batch([
+   const [p,r,a,t,c,m,tools,d,h,rev,heads,eventRows]=await db.batch([
     'SELECT week,title,artist,link,note,owner,updated FROM records WHERE campaign=? ORDER BY week',
     'SELECT week,member,reaction,track,updated FROM reactions WHERE campaign=? ORDER BY week',
     'SELECT week,member FROM selectors WHERE campaign=?',
@@ -175,14 +289,28 @@ export default {
     'SELECT week FROM artwork WHERE campaign=?',
     'SELECT id,week,caption,credit FROM media WHERE campaign=? ORDER BY week,id',
     'SELECT tool FROM campaign_tools WHERE campaign=? ORDER BY tool',
-    'SELECT week,release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source,updated FROM release_details WHERE campaign=? ORDER BY week'
+    'SELECT week,release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source,updated FROM release_details WHERE campaign=? ORDER BY week',
+    'SELECT coverage_start,unknown_before FROM album_history_coverage WHERE campaign=?',
+    'SELECT revision FROM campaign_revisions WHERE campaign=?',
+    'SELECT week,pick_id FROM pick_heads WHERE campaign=? ORDER BY week',
+    'SELECT * FROM album_events WHERE campaign=? ORDER BY sequence'
    ].map(sql=>db.prepare(sql).bind(id)))
    const visible=row=>visibleWeeks.includes(row.week)
    const months=new Set(visibleWeeks.map(w=>date(w,campaign).slice(0,7)))
    const participants=Object.fromEntries(visibleWeeks.map(w=>[w,lineup(w)]))
    const picks=p.results.filter(visible),reviews=r.results.filter(visible)
    const known=new Set([...Object.values(participants).flat(),...picks.map(p=>p.owner),...reviews.map(r=>r.member)])
-   return json({version:2,...summary,visibleWeeks,participants,editableWeeks:visibleWeeks.filter(canWrite),
+   const eventVisible=row=>row.week===null?(admin||row.scope==='month'&&months.has(row.entity_id)):row.week!==null&&visibleWeeks.includes(row.week)
+   const events=eventRows.results.filter(eventVisible).map(eventView)
+   const referenced=new Set(events.flatMap(event=>[
+    ...(event.actor.type==='person'?[event.actor.id]:[]),...(event.contributorId?[event.contributorId]:[])
+   ]))
+   const identities=entries.filter(m=>admin||referenced.has(String(m.id))).map(m=>({id:String(m.id),name:names.get(m.id)||''}))
+   const coverage=h.results[0]
+   return json({version:3,...summary,revision:rev.results[0]?.revision??0,
+    historyCoverage:{coverageStart:coverage?.coverage_start??null,unknownBefore:coverage?Boolean(coverage.unknown_before):true},
+    identities,pickIds:heads.results.filter(row=>admin||visibleWeeks.includes(row.week)).map(row=>({week:row.week,id:row.pick_id})),
+    events,visibleWeeks,participants,editableWeeks:visibleWeeks.filter(canWrite),
     membership:admin?entries:undefined,assignments:a.results.filter(x=>visible(x)&&participants[x.week].includes(x.member)),
     themes:t.results.filter(x=>months.has(x.month)),covers:c.results.filter(visible).map(x=>x.week),
     media:m.results.filter(visible),
@@ -191,6 +319,23 @@ export default {
     me,members:entries.map((m,i)=>known.has(i)?names.get(m.id):''),picks,reviews})
   }
   const ownerSql='COALESCE((SELECT member FROM selectors WHERE campaign=? AND week=? AND member IN (SELECT value FROM json_each(?))),?)'
+  const actorId=String(viewer.id)
+  const stableId=index=>String(entries[index]?.id??index)
+  const stale=()=>json({error:'Album changed since you opened it. Refresh and try again.'},409)
+  const historyFailed=()=>json({error:'History could not be recorded. No changes were saved.'},500)
+  const batchFailure=result=>result.stale?stale():result.historyFailed?historyFailed():null
+  async function writeKey(req,body,hash){
+   const requestId=requestIdFrom(req,body)
+   if(!requestId)return {response:json({error:'Use a valid request ID.'},400)}
+   const prior=await priorEvent(db,id,requestId,hash)
+   if(prior==='mismatch')return {response:json({error:'That request ID was already used for a different change.'},409)}
+   if(prior==='match')return {requestId,idempotent:true}
+   const expected=expectedRevision(req,body)
+   if(Number.isNaN(expected))return {response:json({error:'Use a valid album revision.'},400)}
+   const revision=await currentRevision(db,id)
+   if(expected!==null&&expected!==revision)return {response:stale()}
+   return {requestId,revision}
+  }
   const cover=path.match(/^\/api\/cover\/(\d{1,2})$/)
   if(cover){
    const w=Number(cover[1])
@@ -198,16 +343,39 @@ export default {
    if(req.method==='GET'){
     const row=await db.prepare('SELECT jpeg FROM artwork WHERE campaign=? AND week=?').bind(id,w).first()
     if(!row)return json({error:'Missing cover'},404)
-    // D1 BLOBs can be number arrays. Response would stringify them as CSV.
     const bytes=Array.isArray(row.jpeg)?new Uint8Array(row.jpeg):row.jpeg
     return new Response(bytes,{headers:{'Content-Type':'image/jpeg','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
    }
    if(!canWrite(w))return denied()
    if(req.method!=='PUT'||Number(req.headers.get('content-length'))>409600)return json({error:'Cover too large'},413)
-   const jpeg=await req.arrayBuffer()
-   if(!squareJpeg(new Uint8Array(jpeg)))return json({error:'Expected 800px square JPEG'},400)
-   const result=await db.prepare('INSERT OR REPLACE INTO artwork SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=?) AND EXISTS(SELECT 1 FROM campaigns WHERE id=? AND roster=?) AND (?=0 OR ?='+ownerSql+')').bind(id,w,jpeg,id,w,id,roster,me,me,id,w,JSON.stringify(lineup(w)),rotation(w)).run()
-   return result.meta.changes?json({saved:true}):json({error:'Pick missing or assignment changed'},403)
+   const selected=await db.prepare('SELECT '+ownerSql+' AS owner').bind(id,w,JSON.stringify(lineup(w)),rotation(w)).first()
+   if(me!==0&&selected.owner!==me)return denied()
+   const jpeg=await req.arrayBuffer(),bytes=new Uint8Array(jpeg)
+   if(!squareJpeg(bytes))return json({error:'Expected 800px square JPEG'},400)
+   const hash=await requestHash(['cover',id,actorId,w,await sha256(bytes)])
+   const write=await writeKey(req,null,hash)
+   if(write.response)return write.response
+   if(write.idempotent)return json({saved:true,idempotent:true})
+   const pick=await db.prepare('SELECT owner FROM records WHERE campaign=? AND week=?').bind(id,w).first()
+   if(!pick)return json({error:'Pick missing or assignment changed'},403)
+   const old=await db.prepare('SELECT jpeg FROM artwork WHERE campaign=? AND week=?').bind(id,w).first()
+   if(old&&sameBytes(bytesOf(old.jpeg),bytes))return json({saved:true,unchanged:true})
+   const requestId=write.requestId,next=write.revision+1,time=new Date().toISOString()
+   const eventChanges=[{field:'artwork',change:old?'replaced':'added',ref:'/api/cover/'+w}]
+   const result=await commitBatch(db,[
+    claimStatement(db,id,next,requestId),
+    ...coverageStatements(db,id,time),
+    db.prepare(`INSERT INTO artwork(campaign,week,jpeg) SELECT ?,?,? WHERE ${claimExists()} AND EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=?) ON CONFLICT(campaign,week) DO UPDATE SET jpeg=excluded.jpeg`)
+     .bind(id,w,jpeg,id,next,requestId,id,w),
+    eventStatement(db,{
+     campaign:id,scope:'pick',week:w,occurredAt:time,actorId,contributorId:stableId(pick.owner),
+     entityType:'artwork',entityId:await ensurePickHead(db,id,w,crypto.randomUUID()),action:old?'replaced':'created',
+     requestId,hash,changes:eventChanges,expectedRevision:next,
+     condition:'AND EXISTS(SELECT 1 FROM artwork WHERE campaign=? AND week=?)',conditionArgs:[id,w]
+    }),
+    commitStatement(db,requestId,id)
+   ])
+   return batchFailure(result)??json({saved:true})
   }
   if(path==='/api/media'){
    if(req.method!=='POST')return json({error:'Unknown action'},404)
@@ -221,11 +389,31 @@ export default {
    const rawId=body.id??crypto.randomUUID()
    if(typeof rawId!=='string'||!mediaIdPattern.test(rawId))return json({error:'Check the week and required fields'},400)
    const mediaId=rawId.toLowerCase()
-   const pick=await db.prepare('SELECT 1 FROM records WHERE campaign=? AND week=?').bind(id,w).first()
+   const hash=await requestHash(['media-add',id,actorId,w,mediaId,caption,credit])
+   const write=await writeKey(req,body,hash)
+   if(write.response)return write.response
+   if(write.idempotent)return json({id:mediaId,week:w,caption,credit,idempotent:true})
+   const pick=await db.prepare('SELECT owner FROM records WHERE campaign=? AND week=?').bind(id,w).first()
    if(!pick)return json({error:'Pick missing for that week'},409)
-   const result=await db.prepare('INSERT OR IGNORE INTO media (campaign,id,week,caption,credit) VALUES (?,?,?,?,?)')
-    .bind(id,mediaId,w,caption,credit).run()
-   return result.meta.changes?json({id:mediaId,week:w,caption,credit}):json({error:'Media ID already exists in this club'},409)
+   if(await db.prepare('SELECT 1 FROM media WHERE campaign=? AND id=?').bind(id,mediaId).first())
+    return json({error:'Media ID already exists in this club'},409)
+   const pickId=await ensurePickHead(db,id,w,crypto.randomUUID())
+   const requestId=write.requestId,next=write.revision+1,time=new Date().toISOString()
+   const result=await commitBatch(db,[
+    claimStatement(db,id,next,requestId),
+    ...coverageStatements(db,id,time),
+    db.prepare(`INSERT INTO media(campaign,id,week,caption,credit) SELECT ?,?,?,?,? WHERE ${claimExists()}`)
+     .bind(id,mediaId,w,caption,credit,id,next,requestId),
+    eventStatement(db,{
+     campaign:id,scope:'pick',week:w,pickId,occurredAt:time,actorId,contributorId:stableId(pick.owner),
+     entityType:'media',entityId:mediaId,action:'created',requestId,hash,
+     changes:[{field:'media',change:'added',ref:mediaId,week:w}],expectedRevision:next,
+     condition:'AND EXISTS(SELECT 1 FROM media WHERE campaign=? AND id=?)',conditionArgs:[id,mediaId]
+    }),
+    commitStatement(db,requestId,id)
+   ])
+   const failure=batchFailure(result)
+   return failure??json({id:mediaId,week:w,caption,credit})
   }
   const mediaRef=path.match(/^\/api\/media\/([0-9a-fA-F-]{36})$/)
   if(mediaRef){
@@ -233,8 +421,27 @@ export default {
    if(!admin)return denied()
    const mediaId=mediaRef[1].toLowerCase()
    if(!mediaIdPattern.test(mediaId))return json({error:'Media reference not found'},404)
-   const result=await db.prepare('DELETE FROM media WHERE campaign=? AND id=?').bind(id,mediaId).run()
-   return result.meta.changes?json({removed:true}):json({error:'Media reference not found'},404)
+   const hash=await requestHash(['media-remove',id,actorId,mediaId])
+   const write=await writeKey(req,null,hash)
+   if(write.response)return write.response
+   if(write.idempotent)return json({removed:true,idempotent:true})
+   const ref=await db.prepare('SELECT m.week,r.owner FROM media m JOIN records r ON r.campaign=m.campaign AND r.week=m.week WHERE m.campaign=? AND m.id=?').bind(id,mediaId).first()
+   if(!ref)return json({error:'Media reference not found'},404)
+   const pickId=await ensurePickHead(db,id,ref.week,crypto.randomUUID())
+   const requestId=write.requestId,next=write.revision+1,time=new Date().toISOString()
+   const result=await commitBatch(db,[
+    claimStatement(db,id,next,requestId),
+    ...coverageStatements(db,id,time),
+    db.prepare(`DELETE FROM media WHERE campaign=? AND id=? AND ${claimExists()}`).bind(id,mediaId,id,next,requestId),
+    eventStatement(db,{
+     campaign:id,scope:'pick',week:ref.week,pickId,occurredAt:time,actorId,contributorId:stableId(ref.owner),
+     entityType:'media',entityId:mediaId,action:'removed',requestId,hash,
+     changes:[{field:'media',change:'removed',ref:mediaId,week:ref.week}],expectedRevision:next,
+     condition:'AND NOT EXISTS(SELECT 1 FROM media WHERE campaign=? AND id=?)',conditionArgs:[id,mediaId]
+    }),
+    commitStatement(db,requestId,id)
+   ])
+   return batchFailure(result)??json({removed:true})
   }
   if(path==='/api/streaming-link'){
    if(req.method!=='POST')return json({error:'Unknown action'},404)
@@ -246,20 +453,73 @@ export default {
    try{url=normalizeStreamingUrl(body.url??'','spotify'===provider?'spotify':'appleMusic')}
    catch(error){return json({error:error.message},400)}
    if(!url)return json({error:'Enter a complete album link.'},400)
-   const pick=await db.prepare('SELECT 1 FROM records WHERE campaign=? AND week=?').bind(id,w).first()
+   const pick=await db.prepare('SELECT owner FROM records WHERE campaign=? AND week=?').bind(id,w).first()
    if(!pick)return json({error:'Choose an album for that week first.'},409)
-   const column=provider==='spotify'?'spotify_url':'apple_music_url'
-   const sourceColumn=provider==='spotify'?'spotify_source':'apple_music_source'
-   const sql=provider==='spotify'
-    ?"INSERT INTO release_details (campaign,week,release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source,updated) VALUES (?,?,'','manual','[]',?,'manual','','',?) ON CONFLICT(campaign,week) DO UPDATE SET spotify_url=CASE WHEN release_details.spotify_url='' THEN excluded.spotify_url ELSE release_details.spotify_url END,spotify_source=CASE WHEN release_details.spotify_url='' THEN 'manual' ELSE release_details.spotify_source END,updated=CASE WHEN release_details.spotify_url='' THEN excluded.updated ELSE release_details.updated END"
-    :"INSERT INTO release_details (campaign,week,release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source,updated) VALUES (?,?,'','manual','[]','','',?,'manual',?) ON CONFLICT(campaign,week) DO UPDATE SET apple_music_url=CASE WHEN release_details.apple_music_url='' THEN excluded.apple_music_url ELSE release_details.apple_music_url END,apple_music_source=CASE WHEN release_details.apple_music_url='' THEN 'manual' ELSE release_details.apple_music_source END,updated=CASE WHEN release_details.apple_music_url='' THEN excluded.updated ELSE release_details.updated END"
-   await db.prepare(sql).bind(id,w,url,new Date().toISOString()).run()
-   const stored=await db.prepare('SELECT '+column+' AS url,'+sourceColumn+' AS source FROM release_details WHERE campaign=? AND week=?').bind(id,w).first()
-   if(!stored||stored.url!==url||stored.source!=='manual'){
-    const label=provider==='spotify'?'Spotify':'Apple Music'
-    return json({error:label+' already has a link for this album. Only its selector or the owner can replace it while album details are editable.'},409)
+   const hash=await requestHash(['streaming-link',id,actorId,w,provider,url])
+   const write=await writeKey(req,body,hash)
+   if(write.response)return write.response
+   if(write.idempotent)return json({saved:true,week:w,provider,url,idempotent:true})
+   const existing=await db.prepare('SELECT release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source FROM release_details WHERE campaign=? AND week=?').bind(id,w).first()
+   const prefix=provider==='spotify'?'spotify':'apple_music'
+   if(existing?.[prefix+'_url'])return json({error:(provider==='spotify'?'Spotify':'Apple Music')+' already has a link for this album.'},409)
+   const nextDetail=existing?{...existing}:{release_id:'',status:'manual',tracks:'[]',spotify_url:'',spotify_source:'',apple_music_url:'',apple_music_source:''}
+   nextDetail[prefix+'_url']=url;nextDetail[prefix+'_source']='manual'
+   const pickId=await ensurePickHead(db,id,w,crypto.randomUUID())
+   const requestId=write.requestId,next=write.revision+1,time=new Date().toISOString()
+   const result=await commitBatch(db,[
+    claimStatement(db,id,next,requestId),
+    ...coverageStatements(db,id,time),
+    db.prepare(`INSERT INTO release_details(campaign,week,release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source,updated)
+      SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${claimExists()}
+      ON CONFLICT(campaign,week) DO UPDATE SET release_id=excluded.release_id,status=excluded.status,tracks=excluded.tracks,spotify_url=excluded.spotify_url,spotify_source=excluded.spotify_source,apple_music_url=excluded.apple_music_url,apple_music_source=excluded.apple_music_source,updated=excluded.updated`)
+     .bind(id,w,nextDetail.release_id,nextDetail.status,nextDetail.tracks,nextDetail.spotify_url,nextDetail.spotify_source,nextDetail.apple_music_url,nextDetail.apple_music_source,time,id,next,requestId),
+    eventStatement(db,{
+     campaign:id,scope:'pick',week:w,pickId,occurredAt:time,actorId,contributorId:stableId(pick.owner),
+     entityType:'release',entityId:pickId,action:'updated',requestId,hash,
+     changes:[{field:'streaming.'+provider,change:'added',provider,source:'manual',previousSource:'cleared'}],expectedRevision:next,
+     condition:'AND EXISTS(SELECT 1 FROM release_details WHERE campaign=? AND week=? AND '+prefix+'_url=? AND '+prefix+'_source=\'manual\')',
+     conditionArgs:[id,w,url]
+    }),
+    commitStatement(db,requestId,id)
+   ])
+   return batchFailure(result)??json({saved:true,week:w,provider,url})
+  }
+  if(path==='/api/interaction'){
+   if(req.method!=='POST')return json({error:'Unknown action'},404)
+   const body=await req.json().catch(()=>null)
+   const w=body?.week,target=body?.target
+   if(!Number.isInteger(w)||w<1||w>campaign.weeks||!Object.hasOwn(interactionLabels,target))
+    return json({error:'Choose a listening link to record.'},400)
+   if(!visibleWeeks.includes(w))return denied()
+   const hash=await requestHash(['interaction',id,actorId,w,target])
+   const write=await writeKey(req,body,hash)
+   if(write.response)return write.response
+   if(write.idempotent)return json({saved:true,idempotent:true})
+   const pick=await db.prepare('SELECT owner,link FROM records WHERE campaign=? AND week=?').bind(id,w).first()
+   if(!pick)return json({error:'That listening link is no longer available.'},409)
+   const providerColumn=target==='spotify'?'spotify_url':target==='appleMusic'?'apple_music_url':null
+   if(target==='album'){
+    if(!pick.link)return json({error:'That listening link is no longer available.'},409)
+   }else{
+    const details=await db.prepare('SELECT '+providerColumn+' AS url FROM release_details WHERE campaign=? AND week=?').bind(id,w).first()
+    if(!details?.url)return json({error:'That listening link is no longer available.'},409)
    }
-   return json({saved:true,week:w,provider,url})
+   const pickId=await ensurePickHead(db,id,w,crypto.randomUUID())
+   const requestId=write.requestId,time=new Date().toISOString()
+   const condition=target==='album'
+    ?'AND EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=? AND link<>\'\')'
+    :'AND EXISTS(SELECT 1 FROM release_details WHERE campaign=? AND week=? AND '+providerColumn+'<>\'\')'
+   const result=await commitBatch(db,[
+    ...coverageStatements(db,id,time),
+    eventStatement(db,{
+     campaign:id,scope:'pick',week:w,pickId,occurredAt:time,actorId,contributorId:stableId(pick.owner),
+     entityType:'interaction',entityId:pickId+':'+target,action:'clicked',requestId,hash,
+     changes:[{field:'link',change:'clicked',target,label:interactionLabels[target]}],
+     condition,conditionArgs:[id,w]
+    }),
+    commitStatement(db,requestId,id)
+   ])
+   return batchFailure(result)??json({saved:true})
   }
   if(req.method!=='POST'||!['/api/pick','/api/review','/api/assign','/api/theme'].includes(path))return json({error:'Unknown action'},404)
   const body=await req.json().catch(()=>null)
@@ -268,40 +528,80 @@ export default {
   if(!Number.isInteger(w)||w<1||w>campaign.weeks)return bad()
   if(!canWrite(w))return denied()
   const field=k=>typeof body[k]==='string'?body[k].trim():''
-  const time=new Date().toISOString()
-  if(path==='/api/assign'||path==='/api/theme'){
+  if(path==='/api/assign'){
    if(me!==0)return json({error:'Owner only'},403)
-   if(path==='/api/assign'){
-    if(!Number.isInteger(body.member)||!lineup(w).includes(body.member))return bad()
-    await db.prepare('INSERT OR REPLACE INTO selectors VALUES(?,?,?)').bind(id,w,body.member).run()
-   }else{
-    if(typeof body.theme!=='string'||field('theme').length>64)return bad()
-    await db.prepare('INSERT OR REPLACE INTO monthly VALUES(?,?,?)').bind(id,date(w,campaign).slice(0,7),field('theme')).run()
-   }
-   return json({saved:true})
+   if(!Number.isInteger(body.member)||!lineup(w).includes(body.member))return bad()
+   const selected=await db.prepare('SELECT member FROM selectors WHERE campaign=? AND week=?').bind(id,w).first()
+   const current=selected&&lineup(w).includes(selected.member)?selected.member:rotation(w)
+   if(current===body.member)return json({saved:true,unchanged:true})
+   const hash=await requestHash(['assign',id,actorId,w,body.member])
+   const write=await writeKey(req,body,hash)
+   if(write.response)return write.response
+   if(write.idempotent)return json({saved:true,idempotent:true})
+   const head=await db.prepare('SELECT pick_id FROM pick_heads WHERE campaign=? AND week=?').bind(id,w).first()
+   const requestId=write.requestId,next=write.revision+1,time=new Date().toISOString()
+   const result=await commitBatch(db,[
+    claimStatement(db,id,next,requestId),
+    ...coverageStatements(db,id,time),
+    db.prepare(`INSERT INTO selectors(campaign,week,member) SELECT ?,?,? WHERE ${claimExists()} ON CONFLICT(campaign,week) DO UPDATE SET member=excluded.member`)
+     .bind(id,w,body.member,id,next,requestId),
+    eventStatement(db,{
+     campaign:id,scope:'week',week:w,pickId:head?.pick_id??null,occurredAt:time,actorId,contributorId:stableId(body.member),
+     entityType:'assignment',entityId:String(w),action:'updated',requestId,hash,
+     changes:[{field:'selector',from:stableId(current),to:stableId(body.member)}],expectedRevision:next,
+     condition:'AND EXISTS(SELECT 1 FROM selectors WHERE campaign=? AND week=? AND member=?)',conditionArgs:[id,w,body.member]
+    }),
+    commitStatement(db,requestId,id)
+   ])
+   return batchFailure(result)??json({saved:true})
+  }
+  if(path==='/api/theme'){
+   if(me!==0)return json({error:'Owner only'},403)
+   if(typeof body.theme!=='string'||field('theme').length>64)return bad()
+   const month=date(w,campaign).slice(0,7),theme=field('theme')
+   const existing=await db.prepare('SELECT theme FROM monthly WHERE campaign=? AND month=?').bind(id,month).first()
+   const old=existing?.theme??''
+   if(old===theme)return json({saved:true,unchanged:true})
+   const hash=await requestHash(['theme',id,actorId,w,month,theme])
+   const write=await writeKey(req,body,hash)
+   if(write.response)return write.response
+   if(write.idempotent)return json({saved:true,idempotent:true})
+   const requestId=write.requestId,next=write.revision+1,time=new Date().toISOString()
+   const kind=!old?'added':!theme?'removed':'changed'
+   const action=!old?'created':!theme?'removed':'updated'
+   const mutation=theme
+    ?db.prepare(`INSERT INTO monthly(campaign,month,theme) SELECT ?,?,? WHERE ${claimExists()} ON CONFLICT(campaign,month) DO UPDATE SET theme=excluded.theme`)
+     .bind(id,month,theme,id,next,requestId)
+    :db.prepare(`DELETE FROM monthly WHERE campaign=? AND month=? AND ${claimExists()}`).bind(id,month,id,next,requestId)
+   const result=await commitBatch(db,[
+    claimStatement(db,id,next,requestId),
+    ...coverageStatements(db,id,time),
+    mutation,
+    eventStatement(db,{
+     campaign:id,scope:'month',week:null,occurredAt:time,actorId,contributorId:null,
+     entityType:'theme',entityId:month,action,requestId,hash,
+     changes:[{field:'theme',change:kind,from:old||null,to:theme||null}],expectedRevision:next,
+     condition:theme
+      ?'AND EXISTS(SELECT 1 FROM monthly WHERE campaign=? AND month=? AND theme=?)'
+      :'AND NOT EXISTS(SELECT 1 FROM monthly WHERE campaign=? AND month=?)',
+     conditionArgs:theme?[id,month,theme]:[id,month]
+    }),
+    commitStatement(db,requestId,id)
+   ])
+   return batchFailure(result)??json({saved:true})
   }
   if(path==='/api/pick'){
-   const {owner}=await db.prepare('SELECT '+ownerSql+' AS owner').bind(id,w,JSON.stringify(lineup(w)),rotation(w)).first()
-   if(me!==0&&owner!==me)return json({error:'Only the selector can pick'},403)
-   const title=field('title'), artist=field('artist'), link=field('link'), note=field('note')
+   const assigned=await db.prepare('SELECT '+ownerSql+' AS owner').bind(id,w,JSON.stringify(lineup(w)),rotation(w)).first()
+   const assignedOwner=assigned.owner
+   if(me!==0&&assignedOwner!==me)return json({error:'Only the selector can pick'},403)
+   const title=field('title'),artist=field('artist'),link=field('link'),note=field('note')
    if(!title||!artist||title.length>180||artist.length>180||note.length>2000||link.length>1000||
     (link&&(!URL.canParse(link)||new URL(link).protocol!=='https:')))return bad()
-   const releaseProvided=Object.hasOwn(body,'releaseId')
-   let requestedReleaseId='',releaseDetails=null,releaseUnavailable=false
-   if(releaseProvided){
-    requestedReleaseId=field('releaseId')
-    if(requestedReleaseId&&!mediaIdPattern.test(requestedReleaseId))
-     return json({error:'Choose a valid MusicBrainz release ID.'},400)
-    requestedReleaseId=requestedReleaseId.toLowerCase()
-    if(requestedReleaseId){
-     try{releaseDetails=await catalog.release(requestedReleaseId)}
-     catch(error){
-      if(error instanceof AlbumCatalogError&&error.code==='validation')return json({error:error.message},400)
-      releaseUnavailable=true
-     }
-    }
-   }
-   const hasManualSpotify=Object.hasOwn(body,'manualSpotify'),hasManualApple=Object.hasOwn(body,'manualAppleMusic')
+   const releaseProvided=Object.hasOwn(body,'releaseId'),hasManualSpotify=Object.hasOwn(body,'manualSpotify'),hasManualApple=Object.hasOwn(body,'manualAppleMusic')
+   let requestedReleaseId=field('releaseId')
+   if(releaseProvided&&requestedReleaseId&&!mediaIdPattern.test(requestedReleaseId))
+    return json({error:'Choose a valid MusicBrainz release ID.'},400)
+   requestedReleaseId=requestedReleaseId.toLowerCase()
    let manualSpotify='',manualAppleMusic=''
    try{
     if(hasManualSpotify)manualSpotify=normalizeStreamingUrl(body.manualSpotify??'','spotify')
@@ -310,38 +610,40 @@ export default {
     if(error instanceof AlbumCatalogError)return json({error:error.message},400)
     throw error
    }
-   const recordSql='INSERT INTO records SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM campaigns WHERE id=? AND roster=?) AND '+ownerSql+'=? ON CONFLICT(campaign,week) DO UPDATE SET title=excluded.title,artist=excluded.artist,link=excluded.link,note=excluded.note,updated=excluded.updated WHERE NOT EXISTS(SELECT 1 FROM reactions WHERE campaign=? AND week=excluded.week)'
-   const result=await db.prepare(recordSql).bind(id,w,title,artist,link,note,owner,time,id,roster,id,w,JSON.stringify(lineup(w)),rotation(w),owner,id).run()
-   if(!result.meta.changes)return json({error:'Pick missing or already reviewed. Refresh the page.'},409)
-   const existing=await db.prepare('SELECT release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source FROM release_details WHERE campaign=? AND week=?').bind(id,w).first()
-   let detail=existing?{release_id:existing.release_id,status:existing.status,tracks:existing.tracks,spotify_url:existing.spotify_url,spotify_source:existing.spotify_source,apple_music_url:existing.apple_music_url,apple_music_source:existing.apple_music_source}:null
+   const hash=await requestHash(['pick',id,actorId,w,title,artist,link,note,releaseProvided,requestedReleaseId,
+    hasManualSpotify,manualSpotify,hasManualApple,manualAppleMusic,body.replace===true])
+   const write=await writeKey(req,body,hash)
+   if(write.response)return write.response
+   if(write.idempotent)return json({saved:true,idempotent:true})
+   const existing=await db.prepare('SELECT title,artist,link,note,owner,updated FROM records WHERE campaign=? AND week=?').bind(id,w).first()
+   const existingDetail=await db.prepare('SELECT release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source FROM release_details WHERE campaign=? AND week=?').bind(id,w).first()
+   const existingHead=await db.prepare('SELECT pick_id FROM pick_heads WHERE campaign=? AND week=?').bind(id,w).first()
+   const replacing=Boolean(existing)&&body.replace===true
+   const reviewed=Boolean(existing)&&Boolean(await db.prepare('SELECT 1 FROM reactions WHERE campaign=? AND week=? LIMIT 1').bind(id,w).first())
+   if(reviewed)
+    return json({error:'Pick missing or already reviewed. Refresh the page.'},409)
+   let releaseDetails=null,releaseUnavailable=false
+   if(releaseProvided&&requestedReleaseId){
+    try{releaseDetails=await catalog.release(requestedReleaseId)}
+    catch(error){
+     if(error instanceof AlbumCatalogError&&error.code==='validation')return json({error:error.message},400)
+     releaseUnavailable=true
+    }
+   }
+   let detail=existingDetail?{...existingDetail}:null
    const detailTarget=()=>detail??={release_id:'',status:'manual',tracks:'[]',spotify_url:'',spotify_source:'',apple_music_url:'',apple_music_source:''}
    if(releaseProvided){
     if(!requestedReleaseId){
-     detail=detailTarget()
-     detail.release_id=''
-     detail.status='manual'
-     detail.tracks='[]'
+     detail=detailTarget();detail.release_id='';detail.status='manual';detail.tracks='[]'
      if(detail.spotify_source!=='manual'){detail.spotify_url='';detail.spotify_source=''}
      if(detail.apple_music_source!=='manual'){detail.apple_music_url='';detail.apple_music_source=''}
     }else if(releaseDetails){
-     detail=detailTarget()
-     detail.release_id=requestedReleaseId
-     detail.status='ready'
+     detail=detailTarget();detail.release_id=requestedReleaseId;detail.status='ready'
      detail.tracks=JSON.stringify(Array.isArray(releaseDetails.tracks)?releaseDetails.tracks:[])
-     if(detail.spotify_source!=='manual'){
-      detail.spotify_url=releaseDetails.streaming?.spotify??''
-      detail.spotify_source=detail.spotify_url?'musicbrainz':''
-     }
-     if(detail.apple_music_source!=='manual'){
-      detail.apple_music_url=releaseDetails.streaming?.appleMusic??''
-      detail.apple_music_source=detail.apple_music_url?'musicbrainz':''
-     }
-    }else if(!existing||existing.release_id!==requestedReleaseId){
-     detail=detailTarget()
-     detail.release_id=requestedReleaseId
-     detail.status='unavailable'
-     detail.tracks='[]'
+     if(detail.spotify_source!=='manual'){detail.spotify_url=releaseDetails.streaming?.spotify??'';detail.spotify_source=detail.spotify_url?'musicbrainz':''}
+     if(detail.apple_music_source!=='manual'){detail.apple_music_url=releaseDetails.streaming?.appleMusic??'';detail.apple_music_source=detail.apple_music_url?'musicbrainz':''}
+    }else if(!existingDetail||existingDetail.release_id!==requestedReleaseId){
+     detail=detailTarget();detail.release_id=requestedReleaseId;detail.status='unavailable';detail.tracks='[]'
      if(detail.spotify_source!=='manual'){detail.spotify_url='';detail.spotify_source=''}
      if(detail.apple_music_source!=='manual'){detail.apple_music_url='';detail.apple_music_source=''}
     }
@@ -362,16 +664,78 @@ export default {
      detail.apple_music_url=automatic;detail.apple_music_source=automatic?'musicbrainz':''
     }
    }
-   if(detail){
-    const upsert='INSERT INTO release_details (campaign,week,release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source,updated) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(campaign,week) DO UPDATE SET release_id=excluded.release_id,status=excluded.status,tracks=excluded.tracks,spotify_url=excluded.spotify_url,spotify_source=excluded.spotify_source,apple_music_url=excluded.apple_music_url,apple_music_source=excluded.apple_music_source,updated=excluded.updated'
-    await db.prepare(upsert).bind(id,w,detail.release_id,detail.status,detail.tracks,detail.spotify_url,detail.spotify_source,detail.apple_music_url,detail.apple_music_source,time).run()
+   const recordChanged=!existing||existing.title!==title||existing.artist!==artist||existing.link!==link||existing.note!==note
+   const releaseChanged=changedDetail(existingDetail,detail)
+   if(!recordChanged&&!releaseChanged&&!replacing)
+    return json({saved:true,unchanged:true,metadataStatus:detail?.status??'none'})
+   let pickId=!existing?crypto.randomUUID():null,replacesPickId=null
+   if(existing){
+    const oldHead=existingHead?.pick_id??await ensurePickHead(db,id,w,crypto.randomUUID())
+    if(replacing){replacesPickId=oldHead;pickId=crypto.randomUUID()}
+    else pickId=oldHead
    }
-   return json({saved:true,metadataStatus:detail?.status??'none',metadataUnavailable:releaseUnavailable&&!releaseDetails})
-  }else{
-   const reaction=field('reaction'),track=field('track')
-   if(!reaction||reaction.length>4000||track.length>180)return bad()
-   const result=await db.prepare('INSERT INTO reactions SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=?) AND EXISTS(SELECT 1 FROM campaigns WHERE id=? AND roster=?) ON CONFLICT(campaign,week,member) DO UPDATE SET reaction=excluded.reaction,track=excluded.track,updated=excluded.updated').bind(id,w,me,reaction,track,time,id,w,id,roster).run()
-   return result.meta.changes?json({saved:true}):json({error:'Pick missing or already reviewed. Refresh the page.'},409)
+   const eventChanges=[]
+   if(!existing||recordChanged||replacing){
+    const boundary=existing??{}
+    for(const fieldName of ['title','artist'])eventChanges.push(publicChange(fieldName,boundary[fieldName],field(fieldName)))
+    eventChanges.push(linkChange(boundary.link,link))
+    eventChanges.push(publicChange('note',boundary.note,note))
+   }
+   if(releaseChanged)eventChanges.push(...detailChanges(existingDetail,detail))
+   const cleanChanges=eventChanges.filter(Boolean)
+   const requestId=write.requestId,next=write.revision+1,time=new Date().toISOString()
+   const recordOwner=existing?existing.owner:assignedOwner
+   const action=!existing?'created':replacing?'replaced':'updated'
+   const statements=[claimStatement(db,id,next,requestId),...coverageStatements(db,id,time)]
+   statements.push(db.prepare(`INSERT INTO records(campaign,week,title,artist,link,note,owner,updated)
+    SELECT ?,?,?,?,?,?,?,? WHERE ${claimExists()} AND EXISTS(SELECT 1 FROM campaigns WHERE id=? AND roster=?)
+    ON CONFLICT(campaign,week) DO UPDATE SET title=excluded.title,artist=excluded.artist,link=excluded.link,note=excluded.note,updated=excluded.updated
+    WHERE NOT EXISTS(SELECT 1 FROM reactions WHERE campaign=? AND week=excluded.week)`)
+    .bind(id,w,title,artist,link,note,recordOwner,time,id,next,requestId,id,roster,id))
+   if(releaseChanged)statements.push(db.prepare(`INSERT INTO release_details(campaign,week,release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source,updated)
+    SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${claimExists()}
+    ON CONFLICT(campaign,week) DO UPDATE SET release_id=excluded.release_id,status=excluded.status,tracks=excluded.tracks,spotify_url=excluded.spotify_url,spotify_source=excluded.spotify_source,apple_music_url=excluded.apple_music_url,apple_music_source=excluded.apple_music_source,updated=excluded.updated`)
+    .bind(id,w,detail.release_id,detail.status,detail.tracks,detail.spotify_url,detail.spotify_source,detail.apple_music_url,detail.apple_music_source,time,id,next,requestId))
+   if(!existing)statements.push(db.prepare(`INSERT INTO pick_heads(campaign,week,pick_id) SELECT ?,?,? WHERE ${claimExists()}`).bind(id,w,pickId,id,next,requestId))
+   else if(replacing)statements.push(db.prepare(`UPDATE pick_heads SET pick_id=? WHERE campaign=? AND week=? AND pick_id=? AND ${claimExists()}`).bind(pickId,id,w,replacesPickId,id,next,requestId))
+   statements.push(eventStatement(db,{
+    campaign:id,scope:'pick',week:w,pickId,replacesPickId,occurredAt:time,actorId,
+    contributorId:stableId(recordOwner),entityType:'pick',entityId:pickId,action,requestId,hash,changes:cleanChanges,
+    expectedRevision:next,condition:'AND EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=? AND updated=?)',conditionArgs:[id,w,time]
+   }))
+   statements.push(commitStatement(db,requestId,id))
+   const result=await commitBatch(db,statements)
+   return batchFailure(result)??json({saved:true,metadataStatus:detail?.status??'none',metadataUnavailable:releaseUnavailable&&!releaseDetails})
   }
+  const reaction=field('reaction'),track=field('track')
+  if(!reaction||reaction.length>4000||track.length>180)return bad()
+  const existing=await db.prepare('SELECT reaction,track,updated FROM reactions WHERE campaign=? AND week=? AND member=?').bind(id,w,me).first()
+  const hash=await requestHash(['review',id,actorId,w,reaction,track])
+  const write=await writeKey(req,body,hash)
+  if(write.response)return write.response
+  if(write.idempotent)return json({saved:true,idempotent:true})
+  if(!existing&&!(await db.prepare('SELECT 1 FROM records WHERE campaign=? AND week=?').bind(id,w).first()))
+   return json({error:'Pick missing or already reviewed. Refresh the page.'},409)
+  const changes=[publicChange('reaction',existing?.reaction,reaction),publicChange('favoriteTrack',existing?.track,track)].filter(Boolean)
+  if(!changes.length)return json({saved:true,unchanged:true})
+  const pickId=await ensurePickHead(db,id,w,crypto.randomUUID())
+  const requestId=write.requestId,next=write.revision+1,time=new Date().toISOString()
+  const result=await commitBatch(db,[
+   claimStatement(db,id,next,requestId),
+   ...coverageStatements(db,id,time),
+   db.prepare(`INSERT INTO reactions(campaign,week,member,reaction,track,updated)
+    SELECT ?,?,?,?,?,? WHERE ${claimExists()} AND EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=?)
+    AND EXISTS(SELECT 1 FROM campaigns WHERE id=? AND roster=?)
+    ON CONFLICT(campaign,week,member) DO UPDATE SET reaction=excluded.reaction,track=excluded.track,updated=excluded.updated`)
+    .bind(id,w,me,reaction,track,time,id,next,requestId,id,w,id,roster),
+   eventStatement(db,{
+    campaign:id,scope:'pick',week:w,pickId,occurredAt:time,actorId,contributorId:actorId,
+    entityType:'reaction',entityId:pickId+':'+actorId,action:existing?'updated':'created',requestId,hash,changes,
+    expectedRevision:next,condition:'AND EXISTS(SELECT 1 FROM reactions WHERE campaign=? AND week=? AND member=? AND updated=?)',
+    conditionArgs:[id,w,me,time]
+   }),
+   commitStatement(db,requestId,id)
+  ])
+  return batchFailure(result)??json({saved:true})
  }
 }

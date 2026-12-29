@@ -1,11 +1,12 @@
 {
   "requirement": "UX-01",
   "criterion": "UX-01.reaction-time",
-  "revision": "9eb46d5c5a002f8e502b2e50d87cfce55bf939eb",
+  "revision": "ef91c1d262240d9925fef7d56334a11e99516336",
   "procedure": "Open each fresh Blue Hour trial, tap + React, type a short reaction and save. The timer runs from navigation to the saved note appearing. No row selection or rating is required.",
   "environment": "User-reported phone trials on the hosted fictional sample at /Album_Club/phone/timing/ (Pages revision d387c21725efb9983733b49096811cbdb552af2b).",
   "outcome": "pass",
   "date": "2026-12-23",
   "evidence": "Trial 1 took 5.86 s, trial 2 took 5.45 s and trial 3 took 8.41 s. All three saved within 30 seconds and remain the only timed phone trials. On 2026-12-29, reviewed fresh reaction captures and reran the reaction-form browser checks after LINK-01. The optional favorite picker and free-text field sit below Your reaction, save in one action, and keep the note count working at both widths. No new human timings are claimed.",
-  "digest": "29a0acddc234d85eb52867dec25b454f43701f2f8a4543ffc5de324cbbeb2422"
+  "hist01Review": "2026-12-29: Reviewed fresh 375 and 1280 px reaction, favorite and failed-retry dialog captures after HIST-01. Fields, picker, error text and Save/Cancel controls remained unobstructed; the disclosure sits outside the dialog and did not change the reaction flow. This refreshes visual evidence only and adds no human timing trial.",
+  "digest": "44a0cb1002f8f57fefb1c742ac8d4d00296f00b47be91029ed42e902cfcd44e2"
 }

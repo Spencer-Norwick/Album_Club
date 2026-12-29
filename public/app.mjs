@@ -1,4 +1,4 @@
-import {current,date,csv,rows,selector,themeFor,weeksFor,lineupFor,clubPhase,requestedClubId,chooseClub,visibleWeek} from './data.mjs'
+import {current,date,csv,rows,selector,themeFor,weeksFor,lineupFor,clubPhase,requestedClubId,chooseClub,visibleWeek,historyClickNote,newRequestId,reportHistoryClick} from './data.mjs'
 const $=s=>document.querySelector(s)
 const {albumSearchMarkup,installAlbumSearch}=globalThis.AlbumSearch||{}
 const releaseUi=globalThis.AlbumRelease||{}
@@ -309,7 +309,12 @@ function renderClubs(){
  }
 }
 async function api(action='club',body){
- const res=await fetch('/api/'+action,{method:body?'POST':'GET',headers:headers(),body:JSON.stringify(body)})
+ const payload=body?{
+  ...body,
+  requestId:body.requestId??newRequestId(),
+  ...(body.revision===undefined&&Number.isInteger(club?.revision)?{revision:club.revision}:{})
+ }:undefined
+ const res=await fetch('/api/'+action,{method:payload?'POST':'GET',headers:headers(),body:JSON.stringify(payload)})
  if(res.status===401&&localStorage.clubKey===key){
   localStorage.removeItem('clubKey')
   location.reload()
@@ -320,6 +325,7 @@ async function api(action='club',body){
 }
 const brassKey='<svg class="brass" aria-hidden="true" viewBox="0 0 100 40"><path fill-rule="evenodd" d="M38 15A19 19 0 1 0 38 25H69V34H77V25H84V37H94V25H99V15ZM11 20a6 6 0 1 1 12 0a6 6 0 1 1-12 0"/></svg>'
 function edit(title,fields,save,values={},extra=''){
+ const attempt={requestId:newRequestId(),coverRequestId:newRequestId(),revision:Number.isInteger(club?.revision)?club.revision:undefined}
  $('form .solid').disabled=false
  $('form .solid').textContent='Save'
  $('dialog h2').textContent=title
@@ -333,7 +339,7 @@ function edit(title,fields,save,values={},extra=''){
  form.onsubmit=async e=>{
   e.preventDefault()
   $('form .solid').disabled=true
-  try{const redraw=await save(Object.fromEntries(new FormData(form)));dialog.close();if(redraw!==false)show()}
+  try{const redraw=await save(Object.fromEntries(new FormData(form)),attempt);dialog.close();if(redraw!==false)show()}
   catch(e){$('[role=alert]').textContent=e.message}
   finally{$('form .solid').disabled=false}
  }
@@ -385,8 +391,10 @@ async function coverBlob(week){
  if(!res.ok)throw Error('Could not load cover')
  return res.blob()
 }
-async function upload(week,blob){
- const res=await fetch('/api/cover/'+week,{method:'PUT',headers:headers(),body:blob})
+async function upload(week,blob,requestId=newRequestId(),revision){
+ const requestHeaders={...headers(),'X-Request-Id':requestId}
+ if(Number.isInteger(revision))requestHeaders['If-Match']=String(revision)
+ const res=await fetch('/api/cover/'+week,{method:'PUT',headers:requestHeaders,body:blob})
  if(!res.ok)throw Error('Cover upload failed. Please retry.')
 }
 async function albumArt(releaseId){
@@ -423,10 +431,10 @@ async function fit(file){
 }
 function addStreamingLink(provider){
  const label=provider==='spotify'?'Spotify':'Apple Music'
- edit('Add '+label+' link',[['url',label+' album link','url',true]],async data=>{
+ edit('Add '+label+' link',[['url',label+' album link','url',true]],async (data,attempt)=>{
   const url=String(data.url||'').trim()
   if(!url)throw Error('Enter a complete album link.')
-  await api('streaming-link',{week:w,provider,url})
+  await api('streaming-link',{week:w,provider,url,requestId:attempt.requestId,revision:attempt.revision})
   club=await api()
   $('#clubStatus').textContent=label+' link added.'
  })
@@ -478,16 +486,26 @@ function show(){
  ${club?`<button id="assign" ${admin?'':'disabled'}>Selected by <b>${esc(club.members[owner])}</b> ${admin?'⌄':''}</button>`:'<button class="solid" id="enter">Enter club ↗</button>'}
  ${pick?.note?'<p>'+esc(pick.note)+'</p>':''}
  <div class="actions">
- ${pick?.link?'<a class="solid" rel="noreferrer" target="_blank" href="'+esc(pick.link)+'">▶ Listen</a>':''}
+ ${pick?.link?'<a class="solid" data-history-link="album" data-history-week="'+w+'" rel="noreferrer" target="_blank" href="'+esc(pick.link)+'">▶ Listen</a>':''}
  ${manage?'<button id="pick" class="'+(pick?'':'solid')+'">'+(pick?(reviews.length?'Change art':'Edit album'):'+ Add album')+'</button>':''}
  ${pick&&editable?'<button id="review">'+(mine?'Edit reaction':'+ React')+'</button>':''}</div>
+ ${pick?.link?'<p class="history-click-note">'+historyClickNote+'</p>':''}
  ${pick&&releaseUi.releaseExtrasMarkup?releaseUi.releaseExtrasMarkup(releaseDetails,{canAddLinks:!!editable}):''}
+ <span class="history-click-status" data-history-click-status role="status" aria-live="polite"></span>
  ${reviews.length?'<details><summary>Club notes ('+reviews.length+')</summary>'+reviews.map(r=>'<aside><b>'+esc(club.members[r.member])+'</b><p>'+esc(r.reaction)+'</p>'+esc(r.track)+'</aside>').join('')+'</details>':''}
  </section></article>
  ${club?`<div class="tiles"><button id="theme" ${admin?'':'disabled'}><small>${month} theme ${admin?' ↗':''}</small><strong>${esc(themeFor(club,w)||'Free choice')}</strong></button>
  ${last&&w===current(new Date(),club)?`<button id="last">${sleeve(w-1)}<span><small>Last week ↗</small><strong>${esc(last.title)}</strong>${esc(last.artist)}</span></button>`:''}</div>`:''}`
  if(!club){$('#enter').onclick=login;return}
  for(const button of document.querySelectorAll('[data-add-streaming-link]'))button.onclick=()=>addStreamingLink(button.dataset.addStreamingLink)
+ for(const link of document.querySelectorAll('[data-history-link]')){
+  link.addEventListener('click',()=>reportHistoryClick({
+   week:Number(link.dataset.historyWeek||w),target:link.dataset.historyLink,key,campaign:campaignId
+  },{
+   onRecorded:()=>{$('[data-history-click-status]').textContent='Listening link click added to shared History.'},
+   onIncomplete:()=>{$('[data-history-click-status]').textContent='Listening link opened, but this click was not added to History. Activity coverage is incomplete.'}
+  }))
+ }
  for(const img of document.querySelectorAll('[data-week]')){
   const n=Number(img.dataset.week)
   if(club.covers.includes(n))coverBlob(n).then(blob=>{
@@ -496,21 +514,25 @@ function show(){
    img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url
   }).catch(()=>{img.alt='Cover unavailable'})
  }
- const save=action=>async data=>{const result=await api(action,{week:w,...data});club=await api();return result}
+ const save=action=>async(data,attempt={})=>{
+  const result=await api(action,{week:w,...data,requestId:attempt.requestId,revision:attempt.revision})
+  club=await api()
+  return result
+ }
  if($('#last'))$('#last').onclick=()=>{w--;show();scrollTo(0,0)}
  if(admin){
-  $('#assign').onclick=()=>edit('Choose selector',[['member','Week '+num(w),'select']],data=>save('assign')({member:Number(data.member)}),{member:owner})
-  $('#theme').onclick=()=>edit(month+' theme',[['theme','Leave blank for free choice']],save('theme'),{theme:themeFor(club,w)})
+  $('#assign').onclick=()=>edit('Choose selector',[['member','Week '+num(w),'select']],(data,attempt)=>save('assign')({member:Number(data.member)},attempt),{member:owner})
+  $('#theme').onclick=()=>edit(month+' theme',[['theme','Leave blank for free choice']],(data,attempt)=>save('theme')(data,attempt),{theme:themeFor(club,w)})
  }
  if(manage)$('#pick').onclick=()=>{
   let lookup=null
   const existingDetails=releaseDetails
   edit('Week '+num(w),[
   ...reviews.length?[]:[['link','Listening link · optional','url'],['note','Why this one? · optional','area']],
-  ['art','Cover · square center crop, 800 px','file',!!reviews.length]],async ({art,manualSpotify='',manualAppleMusic='',...data})=>{
+  ['art','Cover · square center crop, 800 px','file',!!reviews.length]],async ({art,manualSpotify='',manualAppleMusic='',...data},attempt)=>{
   const manual=await fit(art)
   let result=null
-  if(!reviews.length)result=await save('pick')({...data,releaseId:lookup?.releaseId?.()??'',manualSpotify,manualAppleMusic})
+  if(!reviews.length)result=await save('pick')({...data,releaseId:lookup?.releaseId?.()??'',manualSpotify,manualAppleMusic},attempt)
   let cover=manual
   if(!reviews.length&&!cover&&!art?.size&&lookup?.selected()){
    try{
@@ -518,7 +540,7 @@ function show(){
     if(original)cover=await fit(original)
    }catch{}
   }
-  if(cover){await upload(w,cover);club=await api()}
+  if(cover){await upload(w,cover,attempt.coverRequestId,club?.revision);club=await api()}
   if(!reviews.length)$('#clubStatus').textContent=result?.metadataStatus==='unavailable'
    ?'Album saved. MusicBrainz tracklist and streaming links were unavailable; edit the album to retry or type a favorite track.'
    :cover?'Album and cover saved.':'Album saved.'

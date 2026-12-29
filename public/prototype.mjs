@@ -1,5 +1,5 @@
 import {arrangeScene} from './gestures.mjs'
-import {current, date, selector, themeFor, requestedClubId, chooseClub, visibleWeek, weeksFor} from './data.mjs'
+import {current, date, selector, themeFor, requestedClubId, chooseClub, visibleWeek, weeksFor, historyClickNote, newRequestId, reportHistoryClick} from './data.mjs'
 
 const $ = selectorText => document.querySelector(selectorText)
 const {albumSearchMarkup, installAlbumSearch} = globalThis.AlbumSearch || {}
@@ -80,8 +80,10 @@ function previousVisibleWeek(club, week) {
   return prior < week ? prior : null
 }
 
-async function request(path, {method = 'GET', body, key = state.key, campaign = state.campaignId ?? 1} = {}) {
+async function request(path, {method = 'GET', body, key = state.key, campaign = state.campaignId ?? 1, requestId, revision} = {}) {
   const headers = {Authorization: 'Bearer ' + key, 'X-Campaign': String(campaign)}
+  if (requestId) headers['X-Request-Id'] = requestId
+  if (Number.isInteger(revision)) headers['If-Match'] = String(revision)
   let payload
   if (body instanceof Blob || body instanceof ArrayBuffer) {
     payload = body
@@ -507,7 +509,7 @@ function renderBar() {
        </div>
        ${selectorNote}
        ${pick.link || canReact ? `<div class="record-actions">
-         ${pick.link ? `<a id="listen" href="${esc(pick.link)}" target="_blank" rel="noreferrer">Listen ↗</a>` : ''}
+         ${pick.link ? `<a id="listen" data-history-link="album" data-history-week="${week}" href="${esc(pick.link)}" target="_blank" rel="noreferrer">Listen ↗</a>` : ''}
          ${canReact ? `<button id="${mine ? 'edit-review' : 'write-review'}">${mine ? 'Edit reaction' : 'Write a reaction'}</button>` : ''}
        </div>` : ''}
        <div class="record-links">
@@ -515,6 +517,8 @@ function renderBar() {
          ${canEditAlbum ? '<button id="edit-album">Edit album</button>' : ''}
          ${canChangeCover ? '<button id="change-cover">Change cover</button>' : ''}
        </div>
+       ${pick.link ? `<p class="history-click-note">${historyClickNote}</p>` : ''}
+       <span class="history-click-status" data-history-click-status role="status" aria-live="polite"></span>
        ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(releaseDetails, {canAddLinks: canReact}) : ''}`
     : `<h1 id="album-title" tabindex="-1">No record on the turntable yet</h1>
        ${themeLine}
@@ -551,8 +555,9 @@ function renderBar() {
         </div>
         ${earlierSelectorNote}
         ${earlier.pick.link ? `<div class="record-actions previous-actions">
-          <a id="previous-listen" href="${esc(earlier.pick.link)}" target="_blank" rel="noreferrer" aria-label="Listen to ${esc(earlier.pick.title)} ↗">Listen ↗</a>
+          <a id="previous-listen" data-history-link="album" data-history-week="${earlier.pick.week}" href="${esc(earlier.pick.link)}" target="_blank" rel="noreferrer" aria-label="Listen to ${esc(earlier.pick.title)} ↗">Listen ↗</a>
         </div>` : ''}
+        ${earlier.pick.link ? `<p class="history-click-note">${historyClickNote}</p>` : ''}
         <div class="record-links">
           <a id="previous-simple" data-switch data-week="${earlier.pick.week}" href="/?view=simple&amp;club=${club.id}&amp;week=${earlier.pick.week}">Open Week ${num(earlier.pick.week)} in Simple ↗</a>
         </div>
@@ -694,6 +699,24 @@ function renderBar() {
   if ($('#change-cover')) $('#change-cover').onclick = () => openCoverForm()
   for (const button of document.querySelectorAll('[data-add-streaming-link]')) {
     button.onclick = () => openStreamingLinkForm(button.dataset.addStreamingLink)
+  }
+  for (const link of app.querySelectorAll('[data-history-link]')) {
+    link.addEventListener('click', () => {
+      const status = document.querySelector('[data-history-click-status]')
+      const announceClick = message => {
+        if (status) status.textContent = message
+        announce(message)
+      }
+      reportHistoryClick({
+        week: Number(link.dataset.historyWeek || week),
+        target: link.dataset.historyLink,
+        key: state.key,
+        campaign: club.id
+      }, {
+        onRecorded: () => announceClick('Listening link click added to shared History.'),
+        onIncomplete: () => announceClick('Listening link opened, but this click was not added to History. Activity coverage is incomplete.')
+      })
+    })
   }
 }
 
@@ -916,6 +939,9 @@ function openAlbumForm(pick) {
   const editing = Boolean(pick)
   let lookup = null
   const details = state.club.releaseDetails?.find(item => item.week === state.week)
+  const requestId = newRequestId()
+  const coverRequestId = newRequestId()
+  const revision = state.club.revision
   openForm({
     eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
     title: editing ? 'Edit album' : 'Put a record on',
@@ -948,7 +974,8 @@ function openAlbumForm(pick) {
         week: state.week, title, artist, link: href, note,
         releaseId: lookup?.releaseId?.() ?? '',
         manualSpotify: String(values.manualSpotify || '').trim(),
-        manualAppleMusic: String(values.manualAppleMusic || '').trim()
+        manualAppleMusic: String(values.manualAppleMusic || '').trim(),
+        requestId, revision
       }, campaign: state.campaignId})
       let cover = image
       let artworkUnavailable = false
@@ -961,7 +988,13 @@ function openAlbumForm(pick) {
           artworkUnavailable = true
         }
       }
-      if (cover) await request('cover/' + state.week, {method: 'PUT', body: cover, campaign: state.campaignId})
+      if (cover) {
+        const savedClub = await request('club', {campaign: state.campaignId})
+        await request('cover/' + state.week, {
+          method: 'PUT', body: cover, campaign: state.campaignId,
+          requestId: coverRequestId, revision: savedClub.revision
+        })
+      }
       const metadataUnavailable = response?.metadataStatus === 'unavailable'
       await refreshClub(cover
         ? 'Album and cover saved.'
@@ -1008,6 +1041,8 @@ function openAlbumForm(pick) {
 
 function openStreamingLinkForm(provider) {
   const label = provider === 'spotify' ? 'Spotify' : 'Apple Music'
+  const requestId = newRequestId()
+  const revision = state.club.revision
   openForm({
     eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
     title: 'Add ' + label + ' link',
@@ -1024,7 +1059,7 @@ function openStreamingLinkForm(provider) {
       if (!url) throw new Error('Enter a complete album link.')
       await request('streaming-link', {
         method: 'POST',
-        body: {week: state.week, provider, url},
+        body: {week: state.week, provider, url, requestId, revision},
         campaign: state.campaignId
       })
       await refreshClub(label + ' link added.')
@@ -1034,6 +1069,8 @@ function openStreamingLinkForm(provider) {
 }
 
 function openCoverForm() {
+  const requestId = newRequestId()
+  const revision = state.club.revision
   openForm({
     eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
     title: 'Change cover',
@@ -1047,7 +1084,7 @@ function openCoverForm() {
     async onSubmit(values) {
       if (!values.art?.size) throw new Error('Choose a cover image first.')
       const image = await fitImage(values.art)
-      await request('cover/' + state.week, {method: 'PUT', body: image, campaign: state.campaignId})
+      await request('cover/' + state.week, {method: 'PUT', body: image, campaign: state.campaignId, requestId, revision})
       await refreshClub('Cover updated.')
       return true
     }
@@ -1057,6 +1094,8 @@ function openCoverForm() {
 function openReviewForm(review) {
   const editing = Boolean(review)
   const details = state.club.releaseDetails?.find(item => item.week === state.week)
+  const requestId = newRequestId()
+  const revision = state.club.revision
   openForm({
     eyebrow: state.club.picks.find(entry => entry.week === state.week)?.title
       ? 'On ' + state.club.picks.find(entry => entry.week === state.week).title
@@ -1078,7 +1117,7 @@ function openReviewForm(review) {
       if (!reaction) throw new Error('Write a reaction first.')
       checkLength(reaction, 4000, 'Reaction')
       checkLength(track, 180, 'Favorite track')
-      await request('review', {method: 'POST', body: {week: state.week, reaction, track}, campaign: state.campaignId})
+      await request('review', {method: 'POST', body: {week: state.week, reaction, track, requestId, revision}, campaign: state.campaignId})
       await refreshClub(editing ? 'Reaction updated.' : 'Reaction saved.')
       return true
     }

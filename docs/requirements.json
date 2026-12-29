@@ -1557,10 +1557,28 @@
         "worker.mjs",
         "local.mjs",
         "restore.mjs",
+        "history.mjs",
+        "public/data.mjs",
         "public/release-display.js",
-        "public/data.mjs"
+        "public/app.mjs",
+        "public/prototype.mjs",
+        "public/style.css",
+        "public/prototype.css",
+        "tests/history.test.mjs"
       ],
-      "implementation": [],
+      "implementation": [
+        "history.mjs",
+        "schema.sql",
+        "worker.mjs",
+        "local.mjs",
+        "restore.mjs",
+        "public/data.mjs",
+        "public/release-display.js",
+        "public/app.mjs",
+        "public/prototype.mjs",
+        "public/style.css",
+        "public/prototype.css"
+      ],
       "inputs": [],
       "criteria": [
         {
@@ -1574,10 +1592,44 @@
           "method": "manual",
           "expect": "History stays within current club and week access, survives a complete backup and remains explicitly incomplete for older snapshots.",
           "procedure": "Compare member and owner exports across overlapping clubs, restricted weeks, revocation and key reissue. Restore into empty SQLite, compare event IDs, sequence, times and changes, then append once. Reject invalid references and verify legacy v2 creates no fictional actions."
+        },
+        {
+          "key": "HIST-01.writes",
+          "method": "automated",
+          "expect": "Every album write path appends one ordered event with a stable actor, separate credited contributor, safe differences, redacted private text, and separate LINK-01 edition, tracklist, favorite and provider-source changes.",
+          "tests": [
+            {"file": "tests/history.test.mjs", "name": "HIST-01 captures ordered album writes with stable actors, contributors and safe differences"},
+            {"file": "tests/history.test.mjs", "name": "HIST-01 captures LINK-01 metadata and preserves identities through rotation and replacement"}
+          ]
+        },
+        {
+          "key": "HIST-01.atomicity",
+          "method": "automated",
+          "expect": "Concurrent writers, stale revisions, repeated request IDs, unchanged or denied writes and forced event failure cannot save a projection without its single matching event or append a false event.",
+          "tests": [
+            {"file": "tests/history.test.mjs", "name": "HIST-01 keeps mutations atomic under conflicts, retries and capture failure"}
+          ]
+        },
+        {
+          "key": "HIST-01.archive-roundtrip",
+          "method": "automated",
+          "expect": "Owner and member exports filter history and identities by readable week and campaign, v3 restores event IDs, order, times, changes, pick IDs and revision atomically, invalid history rejects, and v2 restores with explicit unknown coverage before continuing at sequence one.",
+          "tests": [
+            {"file": "tests/history.test.mjs", "name": "HIST-01 filters, archives and restores history while marking legacy activity unknown"}
+          ]
+        },
+        {
+          "key": "HIST-01.interactions",
+          "method": "automated",
+          "expect": "Only explicit album and provider link clicks create click events with synchronous non-blocking keepalive delivery, retry deduplication, deliberate repeats, advance disclosure and incomplete-coverage feedback while unrelated drafts stay open and editable at both widths.",
+          "tests": [
+            {"file": "tests/history.test.mjs", "name": "HIST-01 records explicit link clicks without blocking navigation or passive collection"},
+            {"file": "tests/history.test.mjs", "name": "HIST-01 link clicks preserve unrelated drafts and disclose incomplete coverage at both widths"}
+          ]
         }
       ],
       "legacy": {
-        "status": "open"
+        "status": "review"
       }
     },
     {
