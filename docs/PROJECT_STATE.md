@@ -2,8 +2,50 @@
 
 Last updated: 2026-12-29 UTC
 Repository: Album Club
-Branch: codex/hist-01-archive-integrity
-Last known-good base: c5ffbf7 (META-02 merged)
+Branch: codex/iphone-ux
+Last known-good base: 1f37215 (origin/main)
+
+## Current Objective
+
+Close three related iPhone UX regressions without touching the parallel search
+provider files: preserve a permitted club and week across Bar, Simple, saves
+and reloads; add accessible Bar Previous/Next week browsing across empty,
+upcoming and gapped weeks; keep rotated square album art smooth; and align
+Spotify and Apple Music statuses and actions for every linked/missing state.
+
+`VIS-21` adds `adjacentVisibleWeek` in `public/data.mjs`, permission-checked week
+restoration in Bar, URL-preserving selection in Simple, and Bar week controls
+that show target week numbers, announce moves, retain direction focus and
+preserve open drafts. The existing Previous pick dialog and focus return remain
+separate. `ART-03` explicitly applies automatic image rendering, square corners
+and a composited hidden-backface transform to tilted Simple artwork and Bar
+covers. `UX-04` renders each streaming provider as a two-column status/action
+row in both views; linked providers show Open and missing providers show a
+compact Add link with a provider-specific accessible name.
+
+Acceptance coverage is in `tests/iphone-ux.test.mjs`: all four top-level tests
+exercise 375, 414 and 1280 px with fictional in-memory data, including Week 2
+save/switch/reload, Archive selection, Simple/Bar round trips, gapped and
+upcoming weeks, focus at boundaries, draft safety, inherited pixel rendering,
+and all four streaming linked/missing combinations in both views. Existing
+`VIS-15` assertions were updated to the requested selected-week behavior.
+Twenty-one fresh headless Chrome captures were reviewed from the temporary
+`/tmp/album-iphone-review` run; no private data, production database or
+committed artwork was used. Physical iPhone Safari and independent human
+usability review remain outstanding.
+
+The full suite ran 145 tests on Node 26.9.0; 144 passed and the sole failure was
+the ledger-count assertion in MAP-02 after adding three requirements, corrected
+to 53. Final full-suite, evidence and generated-ledger validation are recorded
+in the PR handoff. An isolated combined demo of this UI checkpoint plus search
+commit `e159e21` is running at the private LAN address on port 4327 with
+fictional club `Fictional Lantern Room · iPhone Demo`, key `A`, populated weeks
+1 and 3, and an empty current week 2. Existing demo ports 4321–4326 were not
+touched.
+
+Next action: rerun the full suite after the MAP-02 fixture correction, refresh
+stale shared-input evidence records after reviewing the fresh captures, then
+push and merge after the search branch lands.
 
 ## Current Objective
 Repair the audited HIST-01 archive restore, rollback and identity-integrity

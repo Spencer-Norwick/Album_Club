@@ -1927,6 +1927,152 @@
         }
       ],
       "legacy": {"status": "open"}
+    },
+    {
+      "id": "VIS-21",
+      "title": "Week continuity and Bar week navigation",
+      "requirement": "Preserve the selected permitted club and week across Bar and Simple switches, saves and reloads, and let Bar members browse adjacent accessible weeks including empty or upcoming slots",
+      "verification": "Exercise Week 2 continuity, reloads, saves, hidden gaps, upcoming weeks, focus, unsaved edits and the existing Previous pick dialog at 375, 414 and 1280 px",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 51,
+      "dependencies": [],
+      "decisions": [
+        "Explicit numeric club and week hints select state only when the signed-in member may read that club and week. Missing, mismatched or hidden hints fall back to the current visible week.",
+        "Bar week buttons traverse weeksFor in order, including empty and upcoming slots. They never enter a hidden week. The existing Previous pick dialog remains a separate local preview of the nearest earlier visible pick."
+      ],
+      "paths": [
+        "public/data.mjs",
+        "public/prototype.mjs",
+        "public/app.mjs",
+        "tests/iphone-ux.test.mjs",
+        "docs/architecture.md",
+        "docs/bar-interface.md",
+        "README.md",
+        "docs/PROJECT_STATE.md"
+      ],
+      "implementation": [
+        "public/data.mjs",
+        "public/prototype.mjs",
+        "public/app.mjs"
+      ],
+      "inputs": [
+        "tests/iphone-ux.test.mjs",
+        "public/modes.mjs"
+      ],
+      "criteria": [
+        {
+          "key": "VIS-21.continuity",
+          "method": "both",
+          "expect": "At 375, 414 and 1280 px, a permitted selected club and week survive Bar and Simple switches, saves and reloads. Bar previous and next controls reach adjacent empty and upcoming accessible weeks, skip hidden weeks, keep useful focus, preserve open drafts and retain the Previous pick dialog and focus return.",
+          "tests": [
+            {
+              "file": "tests/iphone-ux.test.mjs",
+              "name": "VIS-21 selected week and club survive view switches, saves and reloads at 375, 414 and 1280 px"
+            },
+            {
+              "file": "tests/iphone-ux.test.mjs",
+              "name": "VIS-21 Bar previous and next controls reach visible empty and upcoming weeks with focus and draft safety"
+            }
+          ],
+          "procedure": "In Bar and Simple at 375, 414 and 1280 px with fictional data, select a permitted non-current week, save a reaction in each view, open and cancel a draft, switch views, reload, and use the Bar week buttons through empty, upcoming and gapped weeks. Verify focus, hidden-week denial and the existing Previous pick dialog."
+        }
+      ],
+      "legacy": {"status": "open"}
+    },
+    {
+      "id": "ART-03",
+      "title": "Smooth tilted album artwork",
+      "requirement": "Keep album artwork square and tilted while rendering its edges smoothly without pixelated image CSS",
+      "verification": "Inspect Simple and Bar artwork at 375, 414 and 1280 px and assert automatic image rendering, square corners and preserved tilt",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 52,
+      "dependencies": [],
+      "decisions": [
+        "Album artwork explicitly opts out of inherited pixel rendering and keeps square corners, its existing tilt and a composited smoothing layer. Pixel treatment stays limited to the bar scene and interface."
+      ],
+      "paths": [
+        "public/style.css",
+        "public/prototype.css",
+        "tests/iphone-ux.test.mjs",
+        "docs/PROJECT_STATE.md"
+      ],
+      "implementation": [
+        "public/style.css",
+        "public/prototype.css"
+      ],
+      "inputs": [
+        "tests/iphone-ux.test.mjs",
+        "public/club.jpg"
+      ],
+      "criteria": [
+        {
+          "key": "ART-03.rendering",
+          "method": "both",
+          "expect": "At 375, 414 and 1280 px, Simple main and previous-week artwork and Bar main and previous covers keep automatic image rendering even under a pixelated ancestor, zero border radius, their square crop and the intended tilt.",
+          "tests": [
+            {
+              "file": "tests/iphone-ux.test.mjs",
+              "name": "ART-03 tilted album artwork keeps square corners and automatic image rendering at 375, 414 and 1280 px"
+            }
+          ],
+          "procedure": "Inspect Simple and Bar album artwork at 375, 414 and 1280 px with fictional covers. Confirm the main sleeve remains tilted about three degrees with square corners, smooth edges and no pixelated image-rendering on the art, including the earlier-week sleeve and Previous pick."
+        }
+      ],
+      "legacy": {"status": "open"}
+    },
+    {
+      "id": "UX-04",
+      "title": "Aligned streaming provider states",
+      "requirement": "Align Spotify and Apple Music statuses and actions consistently in Bar and Simple for mixed, missing and linked provider states at phone and desktop widths",
+      "verification": "Inspect every filled and missing provider combination in both views at 375, 414 and 1280 px for alignment, touch targets and overflow",
+      "capability": "Phone experience",
+      "component": "ui",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 53,
+      "dependencies": [],
+      "decisions": [
+        "Each provider owns one status column and one right-aligned action column in a shared grid. Linked providers show a compact Open action and missing providers show Add link with a provider-specific accessible name."
+      ],
+      "paths": [
+        "public/release-display.js",
+        "public/style.css",
+        "public/prototype.css",
+        "tests/iphone-ux.test.mjs",
+        "docs/PROJECT_STATE.md"
+      ],
+      "implementation": [
+        "public/release-display.js",
+        "public/style.css",
+        "public/prototype.css"
+      ],
+      "inputs": [
+        "tests/iphone-ux.test.mjs"
+      ],
+      "criteria": [
+        {
+          "key": "UX-04.alignment",
+          "method": "both",
+          "expect": "At 375, 414 and 1280 px in Bar and Simple, both missing, Spotify-only, Apple-only and both-linked states keep provider statuses on a shared left edge and equally sized right-aligned actions on one centered line, with 44px targets and no overflow.",
+          "tests": [
+            {
+              "file": "tests/iphone-ux.test.mjs",
+              "name": "UX-04 streaming provider statuses and actions align for every state in both views at 375, 414 and 1280 px"
+            }
+          ],
+          "procedure": "Inspect Bar and Simple streaming panels at 375, 414 and 1280 px for both missing, Spotify only, Apple Music only and both linked states. Confirm Spotify and Apple Music status labels align, actions share the same right-aligned size and row center, buttons wrap nowhere under labels, and no horizontal overflow appears."
+        }
+      ],
+      "legacy": {"status": "open"}
     }
   ]
 }

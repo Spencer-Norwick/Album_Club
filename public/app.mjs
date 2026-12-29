@@ -7,6 +7,13 @@ const main=$('main'),dialog=$('dialog'),form=$('form')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const nameKey=value=>String(value??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
 const num=w=>String(w).padStart(2,'0')
+function rememberSimpleLocation(){
+ if(typeof campaignId==='undefined'||!club||!Number.isSafeInteger(campaignId)||!Number.isSafeInteger(w)||!globalThis.history?.replaceState)return
+ const url=new URL(location.href)
+ url.searchParams.set('club',String(campaignId))
+ url.searchParams.set('week',String(w))
+ history.replaceState(null,'',url.pathname+url.search)
+}
 let key=localStorage.clubKey||'',club,w=current()
 let listing,campaignId
 if(typeof window!=='undefined')import('./modes.mjs').then(({installSwitch})=>{
@@ -20,6 +27,7 @@ async function enter(){
  const requested=Number(new URL(location.href).searchParams.get('week'))
  w=club&&campaignId===requestedClubId(location.href)&&weeksFor(club).includes(requested)
   ?requested:current(new Date(),club)
+ rememberSimpleLocation()
  renderClubs()
 }
 function manageMembers(){
@@ -536,6 +544,7 @@ function show(){
    return
   }
   if(!allowed.includes(w))w=visibleWeek(club,w)
+  if(Number.isSafeInteger(w))rememberSimpleLocation()
  }
  $('#account').textContent=club?club.members[club.me]+' / Exit':'Member key'
  $('#now').ariaCurrent=String(w===current(new Date(),club))
@@ -593,7 +602,7 @@ function show(){
   club=await api()
   return result
  }
- if($('#last'))$('#last').onclick=()=>{w--;$('#clubStatus').textContent='';show();scrollTo(0,0)}
+ if($('#last'))$('#last').onclick=()=>{w--;rememberSimpleLocation();$('#clubStatus').textContent='';show();scrollTo(0,0)}
  if(admin){
   $('#assign').onclick=()=>edit('Choose selector',[['member','Week '+num(w),'select']],(data,attempt)=>save('assign')({member:Number(data.member)},attempt),{member:owner},'',{afterSuccess:'#assign'})
   $('#theme').onclick=()=>edit(month+' theme',[['theme','Leave blank for free choice']],(data,attempt)=>save('theme')(data,attempt),{theme:themeFor(club,w)},'',{afterSuccess:'#theme'})
@@ -702,7 +711,7 @@ function archive(){
  if(!(month+' '+label+' '+name+' '+date(i,club)).toLowerCase().includes(filter.value.toLowerCase()))continue
  const b=document.createElement('button');b.className='entry'
  b.innerHTML='<span>'+date(i,club).slice(5)+'</span><span>'+esc(label)+'</span><small>'+esc(name)+'</small>'
- b.onclick=()=>{w=i;show();scrollTo(0,0)};list.append(b)
+ b.onclick=()=>{w=i;rememberSimpleLocation();show();scrollTo(0,0)};list.append(b)
  }
  if(!list.children.length)list.textContent='No matches'
  }
@@ -713,6 +722,6 @@ async function load(view){
  try{if(!club)await enter();else club=await api();club?view():show()}catch(e){main.textContent=e.message+' — try again.'}
 }
 $('#account').onclick=()=>{if(!key)return login();localStorage.removeItem('clubKey');location.reload()}
-$('#now').onclick=()=>{$('#clubStatus').textContent='';w=current(new Date(),club);load(show)}
+$('#now').onclick=()=>{$('#clubStatus').textContent='';w=current(new Date(),club);rememberSimpleLocation();load(show)}
 $('#archive').onclick=()=>load(archive)
 if(key)load(show);else show()

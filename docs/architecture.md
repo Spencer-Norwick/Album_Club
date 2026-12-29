@@ -151,11 +151,13 @@ snapshots without the list restore with no tool flags.
 - Each page uses the existing `clubKey` and fetches fresh membership and
   visibility. Only numeric `club` and `week` hints accompany the mode.
   A missing or unauthorized club uses VIS-13 and ignores its week hint.
-  Simple restores the week only when visible in the same club. Bar opens
-  the current visible record and Menu offers a separate return to a different
-  visible week in Simple. Full controls opens the week on the counter at
-  `/simple`. Inside Previous the link opens that earlier
-  visible week in Simple without changing the Bar edit target.
+  Bar and Simple restore the requested week only when it is visible in the
+  same club. Switching either direction carries the selected club and week,
+  and an explicit save, Archive selection, Bar week move or reload preserves
+  that selection. Full controls opens the selected week on the counter at
+  `/simple`. Inside Previous the link opens that earlier visible week in
+  Simple without changing the Bar edit target. An explicit club change starts
+  at that club's current visible week.
   A club with no visible weeks cannot enter Bar. Simple remains reachable
   with the valid session. Revoked keys must sign in again.
 - Archive results, management screens, dialogs, focus and scroll position
@@ -170,7 +172,58 @@ snapshots without the list restore with no tool flags.
 
 ## Shared club and week selection · VIS-13
 
-`public/data.mjs` owns the pure decisions shared by the full app and the listening bar: local-day club phase (`Upcoming`, `Active`, `Past`), numeric `?club=` request parsing, requested → active → first club fallback, and visible-week selection (the current or greatest earlier visible week, otherwise the first visible week). Zero visible weeks returns no week rather than week 1. `public/app.mjs` keeps its phase-labeled club picker and renders an inline no-visible-weeks notice; `public/prototype.mjs` keeps its own dialogue/error presentation and refuses to enter the bar when no week is visible. `preview.mjs` still inlines `data.mjs` and `app.mjs` after stripping exports and imports into the standalone demo.
+`public/data.mjs` owns the pure decisions shared by the full app and the listening bar: local-day club phase (`Upcoming`, `Active`, `Past`), numeric `?club=` request parsing, requested → active → first club fallback, visible-week selection (the current or greatest earlier visible week, otherwise the first visible week), and adjacent accessible-week lookup. Zero visible weeks returns no week rather than week 1, and adjacent lookup never returns a hidden week. `public/app.mjs` keeps its phase-labeled club picker and renders an inline no-visible-weeks notice; `public/prototype.mjs` keeps its own dialogue/error presentation and refuses to enter the bar when no week is visible. `preview.mjs` still inlines `data.mjs` and `app.mjs` after stripping exports and imports into the standalone demo.
+
+## Week continuity and Bar navigation · VIS-21
+
+`public/data.mjs` exposes `adjacentVisibleWeek(club, week, direction)` over a
+sorted copy of `weeksFor(club)`. It returns the next or previous permitted week
+or `null` at a boundary, so an empty or upcoming slot remains reachable while a
+hidden week in a membership gap is skipped.
+
+Bar renders a labeled **Previous** and **Next** control below the record links
+for every selected week, including an empty week. Each control shows its target
+week number and an accessible label with the target date, or reports that no
+earlier or later accessible week exists. Moving weeks updates `state.week`,
+replaces the numeric `club` and `week` query hints, announces the new week and
+focuses the same direction control. At a boundary the focus moves to the album
+heading instead. Empty weeks still show the selector's next-step copy and any
+Add album permission. Moving weeks never requests or renders a hidden week's
+pick, notes or cover.
+
+The existing **Previous ↗** trigger and modal stay independent: they still
+preview the nearest earlier visible week that has a pick, leave the main week
+unchanged and return focus to the trigger. The Bar week buttons live outside
+that modal and preserve an open form draft instead of re-rendering. Saving in
+Bar refreshes club data without resetting the selected week when it remains
+visible. Simple remembers explicit Archive entry, Last week and This week
+selections in its query. An explicit club picker change still lands on the new
+club's current week.
+
+## Tilted artwork rendering · ART-03
+
+Simple's main print and Last week sleeve keep their existing −3° and 4° tilts,
+square `border-radius: 0`, and `object-fit: cover` crop. The artwork elements
+explicitly set `image-rendering: auto` so a pixel-art ancestor cannot make a
+cover inherit `image-rendering: pixelated`, and use hidden backfaces with a
+translated transform layer for smoother rotated edges. Bar's main and Previous
+pick covers use the same automatic rendering and square-corner rule. Pixel
+rendering on the scene and dialogue decoration is unchanged.
+
+## Streaming provider alignment · UX-04
+
+`public/release-display.js` renders Spotify and Apple Music as two shared
+provider rows with a status cell and an optional action cell. Linked providers
+show `Open ↗` in the action cell. A missing provider shows its label and reason
+in the status cell; writers see a compact `Add link` action whose accessible
+name remains `Add Spotify link` or `Add Apple Music link`.
+
+Both `public/style.css` and `public/prototype.css` lay out the rows on the same
+two-column grid: flexible statuses share the left edge and every action is an
+84 px, right-aligned, 44 px target in the second column. Mixed linked and
+missing states therefore keep their labels and controls on one centered line
+without a button wrapping under its label, and the panel stays within the
+viewport at 375, 414 and 1280 px.
 
 ## Release target · December 28, 2026
 

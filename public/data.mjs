@@ -14,6 +14,12 @@ export function visibleWeek(c,w=current(new Date(),c)){
  const target=Math.max(1,Math.min(c.weeks??52,w))
  return allowed.includes(target)?target:allowed.filter(entry=>entry<=target).at(-1)??allowed[0]
 }
+export function adjacentVisibleWeek(c,w,direction){
+ const allowed=[...weeksFor(c)].sort((a,b)=>a-b)
+ const index=allowed.indexOf(w)
+ if(index<0||!direction)return null
+ return allowed[index+(direction>0?1:-1)]??null
+}
 export const lineupFor=(c,w)=>c.participants?.[w]??c.members.map((_,i)=>i)
 export function rows(c){
  return weeksFor(c).map(w=>lineupFor(c,w).map(m=>{

@@ -75,8 +75,11 @@ their current pages.
 
 Simple includes Manage, member keys, owner recovery, Archive and exports.
 In the Previous dialog, **Open Week in Simple** takes you to that record.
-Switching back to Bar opens the current record with a return link in Menu.
-Save your edits before switching or choose Cancel to stay in the form.
+Switching either direction keeps the selected club and permitted week,
+including after a save or reload. Bar's **Previous** and **Next** controls
+browse accessible empty or upcoming weeks without revealing hidden ones; the
+existing **Previous ↗** tab still opens its local previous-pick dialog. Save
+your edits before switching or choose Cancel to stay in the form.
 
 ## Wrapped showcase
 

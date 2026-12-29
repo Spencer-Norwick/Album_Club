@@ -77,12 +77,14 @@ line height for reactions. Keep prose in sentence case.
 - After the core record actions, show separate Spotify and Apple Music
   destinations when available and explicit missing states otherwise. A link
   opens in a new tab only when the Worker supplied a validated album URL.
-  Missing provider text is not a dead link. Any member who can write that week
-  sees **Add Spotify link** or **Add Apple Music link** beside a missing state,
-  including after reactions; this action fills only the empty provider slot
-  and leaves the record and notes intact. Ordinary members still see no album
-  editing controls. Selectors and owners keep **Edit album** until the first
-  reaction, including manual provider overrides there.
+  Missing provider text is not a dead link. Each provider row keeps its status
+  on the left and its action on the right in both views: linked providers show
+  **Open ↗**, and writers see **Add link** with an accessible **Add Spotify
+  link** or **Add Apple Music link** name, including after reactions. This
+  action fills only the empty provider slot and leaves the record and notes
+  intact. Ordinary members still see no album editing controls. Selectors and
+  owners keep **Edit album** until the first reaction, including manual
+  provider overrides there.
 - Club notes shows the count. Use native modal dialogs for notes and Menu.
   Keep Back to bar in view, support Escape and return focus to the opener.
   Menu holds the account, full club name, switcher, Full controls and Exit.
@@ -176,8 +178,27 @@ line height for reactions. Keep prose in sentence case.
   missing from `club.covers`, and discard late responses after close, rerender,
   or a club switch. Missing covers and listening links need no placeholder
   action.
+- Keep the artwork square, tilted and free of pixelated image rendering. The
+  main and previous covers explicitly use automatic image rendering so the
+  pixel-art scene treatment does not make their edges jagged.
 - Other Bar modes can inspect the main displayed week through
   `#app[data-viewed-week]` or `article.bar-frame[data-week]`. While the previous
   record is present, `#previous-record[data-week]` identifies its week and the
   dialog’s native `open` state reports whether it is being viewed; the main
   attributes stay on the authorized current week.
+
+## Week navigation · VIS-21
+
+- Under the core record links, show **Previous** and **Next** controls for
+  adjacent weeks in `visibleWeeks`, including empty and upcoming slots. Each
+  target shows its week number and its accessible name includes the date.
+  Disable the missing direction at a boundary and label it **No earlier
+  accessible week** or **No later accessible week**.
+- Moving weeks updates the main displayed week, selected week query and live
+  announcement. Focus remains on the same direction control for repeated
+  moves, or moves to the album heading when that direction reaches a boundary.
+  Hidden weeks in membership gaps are skipped and never rendered or requested.
+- These controls complement rather than replace the **Previous ↗** pick dialog.
+  Opening that dialog still leaves the selected week and URL unchanged and
+  returns focus to its trigger. An open editor keeps its draft: changing weeks
+  does not re-render or discard it.
