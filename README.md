@@ -132,7 +132,7 @@ Tap **Alex / Demo** to reload and reset edits, even when Safari controls are hid
 
 ## Staging only
 
-Use a free Worker and empty free D1 database. Default and branch preview Workers share album-club-dev. Use fictional records only. The production environment has a separate binding. Apply schema.sql to album-club-dev for staging. Configure CLUB as a Worker secret containing a JSON array of three objects with id, name and key fields. Use unique private random keys of at least 32 bytes. Never use local demo keys. Before upgrading, add numeric IDs 0, 1 and 2 in the original database roster order. ID 0 administers the club. Keep IDs with their people through reordering and key rotation. Missing or invalid IDs cause HTTP 503. Pause writes and reapply schema.sql before switching Workers. Do not roll back to Workers that ignore key_state. Deploy only public/ as static assets alongside worker.mjs. Verify unauthorized reads fail, each selector can pick and exports match a fresh read. Review release gates before real use.
+Use a free Worker and empty free D1 database. Default and branch preview Workers share album-club-dev. Use fictional records only. The production environment has a separate binding. Apply schema.sql to album-club-dev for staging. Configure CLUB as a Worker secret containing a JSON array of three objects with id, name and key fields. Use unique private random keys of at least 32 bytes. Never use local demo keys. Before upgrading, add numeric IDs 0, 1 and 2 in the original database roster order. ID 0 administers the club. Keep IDs with their people through reordering and key rotation. Missing or invalid IDs cause HTTP 503. Before applying schema.sql to an existing database, pause writes and download an owner JSON backup from the Worker already deployed there. That pre-migration backup stays version 2 and restores without invented history. Apply schema.sql before switching Workers. Its legacy import runs once, recorded in schema_migrations, so later reapplication does not restore cleared campaign rows. Do not roll back to Workers that ignore key_state. Deploy only public/ as static assets alongside worker.mjs. Verify unauthorized reads fail, each selector can pick and exports match a fresh read. Review release gates before real use.
 
 ## Sleeve revision
 
@@ -144,7 +144,7 @@ Use **Archive → Export JSON** as the owner for a restorable backup. Keep the d
 
 The restore copies picks, reviews, selector overrides, themes, JPEG covers, imported tracklists and streaming links, the selected club's Wrapped Demo setting, and version 3 history events, pick IDs, identity mappings, revision and coverage. It validates event versions, references, order and uniqueness before committing and advances the next sequence without replaying prior writes. Older version 2 exports still restore with no history events, a null coverage start and unknown earlier activity. Older version 2 exports without a tools field restore with no tools enabled, and exports without `releaseDetails` restore with no imported track metadata. Keep the JSON to match each member to their permanent ID (their zero-based position in the exported members array). The schedule uses those IDs and the overrides. Member keys are configured separately. CSV and the standalone Preview's incomplete sample records are unsuitable for recovery. This command only writes local SQLite.
 
-Before upgrading an existing club, pause writes and take an owner JSON backup with the new Worker. If an emergency rollback uses an older Worker, its writes will not appear in history. Keep the v3 backup and mark coverage incomplete with the maintenance SQL in [the rollout notes](docs/architecture.md#archive-and-reporting) before relying on later exports.
+Before upgrading an existing club, pause writes and take an owner JSON backup with the Worker already deployed. That pre-migration backup is version 2 and restores with unknown earlier history. Apply schema.sql once, switch to the new Worker, and take a new owner backup if rollback may be needed. If an emergency rollback uses an older Worker, its writes will not appear in history. Keep the pre-rollback v3 backup and mark coverage incomplete with the maintenance SQL in [the rollout notes](docs/architecture.md#archive-and-reporting) before relying on later exports.
 
 ## Private photo references
 
@@ -158,6 +158,10 @@ The command prints the stable UUID used for the reference and stores the origina
 
 ## Clubs and member keys
 
+Under **Manage → Members**, choose a listener and then an action. Removing
+a listener requires checking the confirmation that names the listener and
+club before saving. The key access choice controls retained history.
+
 Run `node local.mjs` and sign in with A. Tap the club name to switch clubs. As owner, tap **Manage** to open the five owner actions.
 
 **Issue key** creates a new listener with no club access yet. Tap the gold card with the listener’s name and wait for **Copied to clipboard**. If copying fails, copy the selected text manually. Save or share the key privately before tapping **Dismiss**. On sign-in, use **Paste key** or paste manually. The key stays on that device until **Exit**. Add the new listener through **Manage → Members**, or include them when creating a **New club**.
@@ -166,7 +170,7 @@ The issue dialog warns when a name already belongs to a listener and points to *
 
 Reuse the listener in **New club** for every campaign they join. Choose a name or theme, first Monday, duration of 1–52 weeks and at least one other listener. The owner always participates. Use **Members** to change a lineup. **My clubs** lists only joined campaigns, including past and upcoming ones. Former members have read-only access to any history you keep available. Archive exports cover the selected campaign only. Preview.html remains a single fictional sleeve demo.
 
-The original three CLUB entries start as members of campaign 1. Reapplying schema.sql imports legacy records into that campaign. Back up first and pause writes during migration. The old tables do not receive subsequent edits. New listener keys are shown once and only their digests are stored in D1. Use Key Cabinet to replace a lost key. A local restore of another campaign creates disabled listener credentials and reserves slot zero for the owner. Never point an unrelated roster at restored data.
+The original three CLUB entries start as members of campaign 1. Applying schema.sql to an older database imports legacy records into that campaign once. Back up with the existing Worker first and pause writes during migration. The old tables do not receive subsequent edits, and later schema runs do not reimport cleared campaign rows. New listener keys are shown once and only their digests are stored in D1. Use Key Cabinet to replace a lost key. A local restore of another campaign creates disabled listener credentials and reserves slot zero for the owner. Never point an unrelated roster at restored data.
 
 ### Changing membership
 

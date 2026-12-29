@@ -1531,14 +1531,18 @@
             {"file": "tests/search-quality.test.mjs", "name": "META-02 catalog retries transient provider failures with bounded backoff and caches settled searches"},
             {"file": "tests/album-search.test.mjs", "name": "META-02 stale searches and manual edits cannot replace newer input, artwork or selections"},
             {"file": "tests/search-quality.test.mjs", "name": "META-02 catalog bounds degraded single-field fallbacks and their cache lifetime"},
-            {"file": "tests/search-quality.test.mjs", "name": "META-02 catalog spaces contending starts and shares Retry-After cooldown across searches"}
+            {"file": "tests/search-quality.test.mjs", "name": "META-02 catalog spaces contending starts and shares Retry-After cooldown across searches"},
+            {"file": "tests/metadata-preservation.test.mjs", "name": "META-02 metadata helper preserves same-edition data and rejects mismatched or unsupported IDs"},
+            {"file": "tests/metadata-preservation.test.mjs", "name": "META-02 catalog release rejects mismatched release and recording IDs before caching"},
+            {"file": "tests/metadata-preservation.test.mjs", "name": "META-02 pick saves preserve same-edition metadata and reject bad provider responses"},
+            {"file": "tests/metadata-preservation.test.mjs", "name": "META-02 failed search on an existing album preserves the saved edition and manual links"}
           ]
         }
       ],
       "criterionChanges": {
         "META-02.queries": "Cold live searches showed title-only Revolver omitted The Beatles because MusicBrainz's broad top-25 result and top-25 official-album result were both crowded by tied same-title rows. Added a single 100-row canonical official-album supplement and pressing-count tie-break for title-only relevance, merged-result coverage and an empty combined-query fallback while keeping the primary exact query at 25 rows and preserving its API guarantees.",
         "META-02.ranking": "Live Miles Davis results placed a 1959 three-track reel in the same group as standard five-track pressings. Added modal standard-track-count and common-format preference while retaining every unusual and collector edition.",
-        "META-02.resilience": "Sustained cold-search 503 waves exhausted three total attempts and contending requests waited behind another request's full retry cycle. Raised the bound to four retries inside a 15-second total budget, capped backoff at 1.8 seconds, shared Retry-After cooldowns across starts, and added graceful retention when one query fails. A combined-demo retest showed a broad-only 25-release result could hide The Beatles and remain cached for ten minutes after a transient supplement failure. Single-field searches now run the high-signal official-album query first and cache any partial fallback for only 30 seconds."
+        "META-02.resilience": "Sustained cold-search 503 waves exhausted three total attempts and contending requests waited behind another request's full retry cycle. Raised the bound to four retries inside a 15-second total budget, capped backoff at 1.8 seconds, shared Retry-After cooldowns across starts, and added graceful retention when one query fails. A combined-demo retest showed a broad-only 25-release result could hide The Beatles and remain cached for ten minutes after a transient supplement failure. Single-field searches now run the high-signal official-album query first and cache any partial fallback for only 30 seconds. Added regressions for preserving saved edition metadata and rejecting conflicting provider IDs."
       },
       "legacy": {"status": "open"}
     },
@@ -1618,7 +1622,15 @@
           "method": "automated",
           "expect": "Concurrent writers, stale revisions, repeated request IDs, unchanged or denied writes and forced event failure cannot save a projection without its single matching event or append a false event.",
           "tests": [
-            {"file": "tests/history.test.mjs", "name": "HIST-01 keeps mutations atomic under conflicts, retries and capture failure"}
+            {"file": "tests/history.test.mjs", "name": "HIST-01 keeps mutations atomic under conflicts, retries and capture failure"},
+            {"file": "tests/history.test.mjs", "name": "HIST-01 keeps pick heads and request checks transactional across write paths and campaigns"},
+            {"file": "tests/history-races.test.mjs", "name": "HIST-01 cover upload cannot commit after selector reassignment during upload"},
+            {"file": "tests/history-races.test.mjs", "name": "HIST-01 streaming link cannot commit after the writer loses roster access"},
+            {"file": "tests/history-races.test.mjs", "name": "HIST-01 legacy reaction creation cannot duplicate created after a concurrent first reaction"},
+            {"file": "tests/history-races.test.mjs", "name": "HIST-01 legacy reaction edit cannot lose a concurrent favorite choice"},
+            {"file": "tests/history-races.test.mjs", "name": "HIST-01 legacy assignment reads revision before its predecessor selector"},
+            {"file": "tests/history-races.test.mjs", "name": "HIST-01 legacy theme reads revision before its predecessor month"},
+            {"file": "tests/history-races.test.mjs", "name": "HIST-01 retries keep one stable generated media ID and reject changed reuse"}
           ]
         },
         {
@@ -1626,7 +1638,11 @@
           "method": "automated",
           "expect": "Owner and member exports filter history and identities by readable week and campaign, v3 restores event IDs, order, times, changes, pick IDs and revision atomically, invalid history rejects, and v2 restores with explicit unknown coverage before continuing at sequence one.",
           "tests": [
-            {"file": "tests/history.test.mjs", "name": "HIST-01 filters, archives and restores history while marking legacy activity unknown"}
+            {"file": "tests/history.test.mjs", "name": "HIST-01 filters, archives and restores history while marking legacy activity unknown"},
+            {"file": "tests/history.test.mjs", "name": "HIST-01 remaps reordered club identities in selector changes and reaction references"},
+            {"file": "tests/history.test.mjs", "name": "HIST-01 legacy imports run once and cannot resurrect cleared campaign themes"},
+            {"file": "tests/history.test.mjs", "name": "HIST-01 round-trips the audited 52-week owner archive and preserves history, permissions and legacy continuation"},
+            {"file": "tests/history.test.mjs", "name": "HIST-01 member export names both sides of visible selector changes"}
           ]
         },
         {
@@ -1639,6 +1655,10 @@
           ]
         }
       ],
+      "criterionChanges": {
+        "HIST-01.atomicity": "Expanded regression coverage for per-path pick-head rollback, campaign-scoped transient commit checks and concurrent request-ID hash matching and roster and selector changes during concurrent requests.",
+        "HIST-01.archive-roundtrip": "Expanded regression coverage for unmodified 52-week v3 CLI restore, reordered identity remapping, known legacy shapes, strict revision/week/identity rejection and one-time legacy import, and check identity references in filtered member archives."
+      },
       "legacy": {
         "status": "review"
       }
@@ -1841,15 +1861,27 @@
       "order": 49,
       "dependencies": [],
       "decisions": ["Prioritize observed launch friction and regressions over speculative redesign."],
-      "paths": ["docs/requirements.json", "docs/PROJECT_STATE.md"],
-      "implementation": [],
-      "inputs": [],
+      "paths": ["public/app.mjs", "public/prototype.mjs", "public/style.css", "public/prototype.css", "tests/mobile.test.mjs"],
+      "implementation": ["public/app.mjs", "public/prototype.mjs", "public/style.css", "public/prototype.css"],
+      "inputs": ["public/history-view.js", "public/album-search.js", "public/release-display.js", "preview.mjs"],
       "criteria": [
         {
           "key": "MOBILE-01.polish",
           "method": "manual",
           "expect": "The launch flows remain readable and operable at 375 and 1280 px with no horizontal overflow, 44px touch targets, useful focus behavior and recoverable errors.",
           "procedure": "Exercise onboarding, album selection, reactions, notes and owner management at 375 and 1280 px in Chrome and on a physical phone where available. Fix only observed launch issues and record each result."
+        },
+        {
+          "key": "MOBILE-01.regression",
+          "method": "automated",
+          "expect": "Member removal requires an explicit choice and confirmation, listening and owner controls stay reachable, and failed saves or clicks preserve useful recovery feedback.",
+          "tests": [
+            {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 member removal needs an explicit action, confirmation and deliberate submit"},
+            {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 provider controls and New club listener choices meet 44px targets at both widths"},
+            {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 Simple keeps Listen and React within the first 375x812 screen"},
+            {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 successful saves restore focus and Simple errors keep drafts recoverable"},
+            {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 Previous listening failure feedback stays visible inside its dialog"}
+          ]
         }
       ],
       "legacy": {"status": "open"}
@@ -1867,9 +1899,9 @@
       "order": 50,
       "dependencies": [],
       "decisions": ["Rehearse locally or in an isolated staging/demo database. Production mutations and deployment require separate direction."],
-      "paths": ["docs/requirements.json", "docs/PROJECT_STATE.md"],
-      "implementation": [],
-      "inputs": [],
+      "paths": ["worker.mjs", "restore.mjs", "schema.sql", "public/app.mjs", "tests/history.test.mjs"],
+      "implementation": ["worker.mjs", "restore.mjs", "schema.sql", "public/app.mjs"],
+      "inputs": ["public/data.mjs", "public/history-view.js", "local.mjs"],
       "criteria": [
         {
           "key": "ARCH-02.rehearsal",

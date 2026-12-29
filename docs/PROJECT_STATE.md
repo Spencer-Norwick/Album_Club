@@ -2,17 +2,71 @@
 
 Last updated: 2026-12-29 UTC
 Repository: Album Club
-Branch: codex/meta-02-degraded-cache
-Last known-good base: 006f00b (HIST-02 merged)
+Branch: codex/hist-01-archive-integrity
+Last known-good base: c5ffbf7 (META-02 merged)
 
 ## Current Objective
-Close the remaining META-02 combined-demo acceptance gap without changing the
-Worker, UI, schema, saved records, production data or paid-provider policy.
-Single-field searches must prioritize the high-signal official-album query so
-one busy enrichment cannot replace a useful result with a noisy broad-only
-page. Any partially degraded fallback must leave cache quickly so recovery is
-not hidden for ten minutes. HIST-02 is already merged at the base revision and
-the running fictional demo on port 4323 remains untouched.
+Repair the audited HIST-01 archive restore, rollback and identity-integrity
+defects without changing the UI, live databases, production deployment,
+paid-provider policy or running demos. Preserve the 52-week owner archive,
+legacy v2 compatibility, current club and week permissions, and honest manual
+review requirements before selecting the next launch item.
+
+## HIST-01 archive integrity remediation
+
+Objective: make an unmodified owner v3 export recoverable, keep history and
+pick-head capture transactional, enforce revision and reference integrity, and
+prevent legacy mirror rows from being resurrected after a one-time migration.
+
+`history.mjs` now validates the genuine click shape with `change: "clicked"`
+and an allowlisted `target`, accepts known legacy click and selector shapes
+without rewriting them, rejects unexpected private-change keys such as label
+prose, and enforces event-specific change shapes. Future assignment writes
+include `change: "changed"`. `restore.mjs` verifies the mutation revision count,
+maps selector identities and reaction entity suffixes to restored stable IDs,
+checks identity names and order, binds pick and replacement references to their
+week, rejects null reaction and other missing pick references, and rejects
+invalid selector or reaction identity references before writing.
+
+Every pick-head backfill now participates in the same D1-compatible batch as
+the projection and history event. Each mutation uses a fresh per-batch claim
+token, the commit check requires the matching campaign, request ID and request
+hash, and its campaign-scoped `history_commits` token is removed inside the
+same batch. Failed history insertion leaves neither a projection change nor an
+eventless pick head. Reusing one client request ID in another campaign no
+longer collides, while concurrent differing input for one request ID returns
+409 rather than 200.
+
+`schema.sql` records the one-time legacy import in `schema_migrations` before
+creating the current tables and guards every mirror insert. Reapplying the
+schema to a restored campaign 1 database cannot resurrect a cleared theme or
+other deleted row. README and architecture rollout notes now direct operators
+to pause writes and take the pre-migration owner backup with the Worker already
+deployed, before schema application, and to take a v3 backup only after the
+upgrade for rollback use.
+
+Automated coverage now includes the audited unmodified 52-week export with
+540 events through the real restore CLI and restored Worker equality for
+history, identities, CSV and paged reads; member restrictions and member-export
+rejection; reissued-key continuation at sequence 541 and revision 361; legacy
+v2 restore and first sequence-one append; legacy click and selector shapes;
+malformed click, selector, revision, identity, campaign and week references;
+rollback on cover, review, click, streaming, media and pick paths; cross-club
+request reuse; concurrent stale replay hashing; reordered `[0,2,1]` identity
+remapping; and one-time legacy imports. The full suite passed 115 tests on
+Node 26.9.0 at code commit
+`6beecde831427845f2b6a57c2aaa9eadc42bc6e7`. `node tools/evidence.mjs validate`,
+`node project.mjs build`, `node project.mjs check` and `node project.mjs next`
+passed after refreshing the four affected manual records. Fresh ART-02,
+JOIN-01 and LINK-01 captures were reviewed and the committed HIST-02 captures
+were rechecked after rerunning its flow; headless Chrome limitations remain.
+
+HIST-01 stays in review because its two manual criteria still require fresh
+reviewed records at the merged revision. ARCH-02 remains open for the complete
+manual launch rehearsal and an actual isolated D1 storage/read/write
+measurement; no live database or staging result was claimed. No UI or schema
+presentation changed, so Preview.html was not regenerated and running demos
+4321–4324 were left untouched.
 
 ## HIST-02 album card history
 
@@ -896,31 +950,61 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 - `node --test tests/export.test.mjs` passed the EXP-02 three-member fixture comparison.
 - No UI files changed, so Preview.html was not regenerated.
 
+## MOBILE-01 launch polish
+
+Objective is to make the phone flows easier to use and require a deliberate
+confirmation for removing a listener. The Members dialog opens on the listener
+selector with Save disabled. Selecting Remove shows the listener and club and
+requires confirmation before submission.
+
+Reviewed fictional onboarding, album search, listening and favorite-track
+layouts, notes, History and member management at 375 and 1280 px in Chrome.
+The five mobile regressions exercised Enter safety, 44 px controls, the
+375 px Simple first screen, save focus and draft recovery, and click-failure
+feedback in Previous. Refreshed thirteen affected evidence records and
+regenerated the standalone Preview. All 120 tests passed on Node 26.9.0.
+Evidence validation, project gates and the updated ledger assertions passed.
+Physical phone and screen-reader
+review remain outstanding.
+
+## Album write integrity
+
+Cover saves verify the current selector and roster at commit time. Missing
+streaming-link writes similarly verify roster access, and legacy reaction,
+assignment and theme saves read the revision before the prior value. Media
+creation returns the same generated reference on an identical request retry.
+
+Same-edition saves retain a longer saved tracklist and known provider links
+when MusicBrainz returns partial data. Mismatched release or unsupported
+recording identifiers cannot overwrite the saved metadata. Manual provider
+links remain authoritative across edition changes. Restricted Archive JSON
+includes both people named by a visible selector change and excludes identities
+referenced only by hidden events.
+
+Focused regressions cover these changes, including a failed search in the
+existing-album form and restricted member export. Evidence was refreshed after
+fictional Chrome review. All 132 tests passed on Node 26.9.0.
+Physical phones, live providers and D1 remain
+outside this verification.
+
+## HIST-01 and ARCH-02 launch rehearsal
+
+The independent fictional capture and archive session passed 65 checks.
+Reviewed the browser timelines and downloads at both widths, including
+intentional link clicks, a simulated click failure, the exact selector
+identities in restricted exports, denied cross-club access, key reissue,
+malformed backups, legacy restore and one successful append after recovery.
+
+A separate launch walkthrough rotated three fictional selectors beginning
+Jan 4, 2027, denied an out-of-turn save, recovered the owner into a new browser
+session and exported JSON and CSV. The restore matched the 8,381-byte CSV,
+saved schedule, artwork bytes, media reference, reviews and event history.
+The full-season regression restored 540 events and 44 covers. The ledger now
+records the two HIST-01 manual checks and ARCH-02 local acceptance. Physical
+devices, live providers and isolated D1 budget measurement remain separate.
+
 ## Active Problems
-Blocked IDs: ARCH-02
-
-The read-only archive audit on `4a8fedc` found that a 52-week owner v3 backup
-with 540 events does not restore: 180 click events use the stored
-`change: "clicked"` and `target` shape that the current restore validator
-rejects, and 10 assignment events omit the `change` discriminator that the
-validator expects. Failed writes can also leave a `pick_heads` row behind.
-ARCH-02 remains open and is
-blocked on a separate archive-remediation change; do not weaken its rehearsal
-criteria. Remediation is to make restore validation accept both the existing
-click/assignment event shapes under an explicit allowlist, make pick-head
-changes atomic with the history commit on every write and failure path, add a
-52-week v3 round-trip plus failed-write regression, then repeat the archive
-audit and full ARCH-02 rehearsal. HIST-01 stays in review because its two
-manual criteria are still outstanding. HIST-02 remains display-only and
-handles click events with or without an explicit `change: "clicked"` field and
-assignment events with explicit, implicit or absent selector differences.
-
-MOBILE-01 remains open and has a separate read-only audit finding: pressing
-Enter again in Simple **Manage → Members** submits the default form action and
-removes the first listener. HIST-02 does not change membership forms or
-permissions. The mobile workstream should make the destructive action explicit
-and default-safe, preserve keyboard focus, add a 375 and 1280 px regression,
-then rerun the mobile usability review before recording MOBILE-01 evidence.
+Blocked IDs: none
 
 META-02 has a bounded follow-up in review for the combined-demo failure.
 Single-field searches now run the high-signal official-album query first, keep
@@ -1005,9 +1089,5 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Review and merge the bounded META-02 single-field fallback follow-up, then
-verify the merged code on a separate fictional demo instance without touching
-port 4323 or its SQLite data. Next select MOBILE-01 for the audited Simple
-Manage → Members Enter-key default-action removal and the remaining 375/1280
-polish. Keep ARCH-02 blocked on the separate archive remediation described
-under Active Problems.
+Integrate the offline recap against the verified Archive format. Before a
+live rollout, separately measure D1 costs using fictional staging data.

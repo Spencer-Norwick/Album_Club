@@ -238,8 +238,12 @@ returns 409.
 
 `campaign_revisions` makes each album action a compare-and-set. The Worker
 claims the next revision inside one `db.batch()` with the base-row changes, the
-history event and a `history_commits` check. A stale claim inserts no event, and
-that final check deliberately aborts and rolls back the whole batch. Failed
+history event and a `history_commits` check. Each write uses a fresh claim token
+so two concurrent batches cannot mistake the other's revision for their own.
+Missing `pick_heads` rows are also inserted inside that batch, and the commit
+check requires the campaign, request ID and matching request hash before its
+campaign-scoped temporary marker is removed. A stale claim inserts no event,
+and a failed check deliberately aborts and rolls back the whole batch. Failed
 event insertion also rolls the projection back. The local SQLite adapter wraps
 `batch()` in `BEGIN IMMEDIATE` and `COMMIT` so its behavior matches D1
 transaction semantics. A repeated request ID with the same normalized payload
@@ -360,16 +364,21 @@ The implemented v3 snapshot adds `revision`, `historyCoverage`, `identities`,
 events to readable weeks and month-scoped themes linked to a readable month,
 and includes identities only for people referenced by those events. Owner
 exports retain the complete campaign history. Restore maps exported identity
-keys onto the restored stable person IDs, preserves event IDs, sequence, UTC
-times and changes, restores current pick heads and sets the next revision from
-the backup. A v2 snapshot still restores every current table and optional
+keys onto the restored stable person IDs, including selector change
+references and reaction entity IDs, preserves event IDs, sequence, UTC times
+and changes, restores current pick heads and sets the next revision from the
+backup. A v2 snapshot still restores every current table and optional
 `releaseDetails` and `tools`, creates no events, leaves `coverageStart` null
 and sets `unknownBefore` true. The first later write starts sequence 1 without
 backfilling old activity. Restored v3 snapshots keep existing history and the
 first later write appends once at the next sequence.
 
-For a safe rollout, pause writes, take an owner v3 backup with the new Worker,
-apply the additive `schema.sql`, then resume traffic. Cached older clients
+For a safe rollout, pause writes and take an owner JSON backup from the Worker
+already deployed before applying `schema.sql`. That pre-migration backup stays
+version 2 and restores without invented history. Apply the additive
+`schema.sql`, whose guarded legacy import runs once and records completion in
+`schema_migrations`, then switch Workers and resume traffic. Take an owner v3
+backup after the switch if rollback may be needed. Cached older clients
 continue saving because request IDs and expected revisions are optional, but
 their clicks are not collected until they reload the refreshed assets. If an
 older Worker must be used temporarily, its writes do not enter these tables.
@@ -378,8 +387,8 @@ describing coverage as complete, and restore or reconcile the gap before
 claiming continuity. For an emergency rollback, first run
 `UPDATE album_history_coverage SET coverage_start=NULL, unknown_before=1 WHERE campaign=?`
 after taking the v3 backup. That makes later exports explicitly incomplete.
-Restoring a v2 backup is the supported path that
-explicitly declares earlier activity unknown.
+Restoring a v2 backup is the supported path that explicitly declares earlier
+activity unknown.
 
 Use the same events for monthly and year-end reports. Group by club, pick
 and time range with explicit timezone boundaries. Count distinct contributions,
