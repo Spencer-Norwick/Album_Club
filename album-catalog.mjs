@@ -157,12 +157,20 @@ function normalizeTrack(raw, discNumber, index) {
     : Number.isFinite(raw.number)
       ? String(raw.number)
       : String(position)
+  let recordingId = ''
+  const rawRecordingId = raw.recording?.id
+  if (rawRecordingId !== undefined && rawRecordingId !== null && rawRecordingId !== '') {
+    if (typeof rawRecordingId !== 'string' || !ENTITY_ID.test(rawRecordingId)) {
+      throw new AlbumCatalogError('MusicBrainz returned an unsupported recording ID.', 'upstream')
+    }
+    recordingId = rawRecordingId.toLowerCase()
+  }
   return {
     discNumber,
     position,
     number,
     title,
-    recordingId: ENTITY_ID.test(raw.recording?.id ?? '') ? raw.recording.id.toLowerCase() : '',
+    recordingId,
     lengthMs: Number.isInteger(raw.length) && raw.length >= 0 ? raw.length : null
   }
 }
@@ -178,9 +186,17 @@ function providerLinks(relations) {
   return links
 }
 
-export function normalizeReleaseDetails(payload) {
+export function normalizeReleaseDetails(payload, expectedReleaseId = '') {
   if (!payload || typeof payload !== 'object' || !ENTITY_ID.test(payload.id ?? '')) {
     throw new AlbumCatalogError('MusicBrainz returned an unexpected release.', 'upstream')
+  }
+  if (expectedReleaseId) {
+    if (!ENTITY_ID.test(expectedReleaseId)) {
+      throw new AlbumCatalogError('Choose a valid MusicBrainz release ID.', 'validation')
+    }
+    if (payload.id.toLowerCase() !== expectedReleaseId.toLowerCase()) {
+      throw new AlbumCatalogError('MusicBrainz returned a different release.', 'upstream')
+    }
   }
   const title = typeof payload.title === 'string' ? payload.title.trim() : ''
   if (!title) throw new AlbumCatalogError('MusicBrainz returned an unexpected release.', 'upstream')
@@ -211,6 +227,105 @@ export function normalizeReleaseDetails(payload) {
     date: typeof payload.date === 'string' ? payload.date.trim() : '',
     tracks,
     streaming: providerLinks(payload.relations)
+  }
+}
+
+function persistedTrack(track) {
+  if (!track || typeof track !== 'object' ||
+      !Number.isInteger(track.discNumber) || track.discNumber < 1 ||
+      !Number.isInteger(track.position) || track.position < 1 ||
+      typeof track.number !== 'string' || !track.number.trim() ||
+      typeof track.title !== 'string' || !track.title.trim() ||
+      (track.lengthMs !== null && track.lengthMs !== undefined &&
+        (!Number.isInteger(track.lengthMs) || track.lengthMs < 0))) {
+    throw new AlbumCatalogError('MusicBrainz returned an unexpected track.', 'upstream')
+  }
+  let recordingId = ''
+  if (track.recordingId !== undefined && track.recordingId !== null && track.recordingId !== '') {
+    if (typeof track.recordingId !== 'string' || !ENTITY_ID.test(track.recordingId)) {
+      throw new AlbumCatalogError('MusicBrainz returned an unsupported recording ID.', 'upstream')
+    }
+    recordingId = track.recordingId.toLowerCase()
+  }
+  return {
+    discNumber: track.discNumber,
+    position: track.position,
+    number: track.number.trim(),
+    title: track.title.trim(),
+    recordingId,
+    lengthMs: track.lengthMs ?? null
+  }
+}
+
+function persistedTracks(value) {
+  if (value === undefined || value === null || value === '') return []
+  let tracks
+  try {
+    tracks = typeof value === 'string' ? JSON.parse(value) : value
+  } catch {
+    throw new AlbumCatalogError('MusicBrainz returned an unexpected tracklist.', 'upstream')
+  }
+  if (!Array.isArray(tracks)) {
+    throw new AlbumCatalogError('MusicBrainz returned an unexpected tracklist.', 'upstream')
+  }
+  return tracks.map(persistedTrack)
+}
+
+function automaticProviderLinks(streaming) {
+  if (!streaming || typeof streaming !== 'object' || Array.isArray(streaming)) {
+    return { spotify: '', appleMusic: '' }
+  }
+  const link = (provider, key) => {
+    const value = streaming[key]
+    const raw = typeof value === 'string' ? value : typeof value?.url === 'string' ? value.url : ''
+    return parseStreamingUrl(raw, provider)
+  }
+  return {
+    spotify: link('spotify', 'spotify'),
+    appleMusic: link('appleMusic', 'appleMusic')
+  }
+}
+
+export function mergeReleaseMetadata(existing, incoming, expectedReleaseId) {
+  const releaseId = typeof expectedReleaseId === 'string' ? expectedReleaseId.trim().toLowerCase() : ''
+  if (!ENTITY_ID.test(releaseId)) {
+    throw new AlbumCatalogError('Choose a valid MusicBrainz release ID.', 'validation')
+  }
+  if (!incoming || typeof incoming !== 'object' ||
+      typeof incoming.id !== 'string' || incoming.id.toLowerCase() !== releaseId) {
+    throw new AlbumCatalogError('MusicBrainz returned a different release.', 'upstream')
+  }
+  if (incoming.tracks !== undefined && incoming.tracks !== null && !Array.isArray(incoming.tracks)) {
+    throw new AlbumCatalogError('MusicBrainz returned an unexpected tracklist.', 'upstream')
+  }
+  const incomingTracks = persistedTracks(incoming.tracks ?? [])
+  const automatic = automaticProviderLinks(incoming.streaming)
+  const sameEdition = Boolean(existing && typeof existing.release_id === 'string' &&
+    existing.release_id.toLowerCase() === releaseId)
+  const existingTracks = sameEdition ? persistedTracks(existing.tracks) : []
+  const tracks = incomingTracks.length >= existingTracks.length ? incomingTracks : existingTracks
+  const mergedLink = (provider, incomingUrl) => {
+    const prefix = provider === 'spotify' ? 'spotify' : 'apple_music'
+    const existingUrl = sameEdition && typeof existing[prefix + '_url'] === 'string' ? existing[prefix + '_url'] : ''
+    const existingSource = sameEdition && typeof existing[prefix + '_source'] === 'string' ? existing[prefix + '_source'] : ''
+    if (existingSource === 'manual' && existingUrl) return { url: existingUrl, source: 'manual' }
+    if (incomingUrl) return { url: incomingUrl, source: 'musicbrainz' }
+    if (existingUrl) return { url: existingUrl, source: existingSource }
+    return { url: '', source: '' }
+  }
+  const spotify = mergedLink('spotify', automatic.spotify)
+  const appleMusic = mergedLink('apple_music', automatic.appleMusic)
+  return {
+    row: {
+      release_id: releaseId,
+      status: 'ready',
+      tracks: JSON.stringify(tracks),
+      spotify_url: spotify.url,
+      spotify_source: spotify.source,
+      apple_music_url: appleMusic.url,
+      apple_music_source: appleMusic.source
+    },
+    automatic
   }
 }
 
@@ -639,7 +754,7 @@ export function createAlbumCatalog({
         const target = new URL(MUSICBRAINZ_RELEASE_ENDPOINT + releaseId)
         target.searchParams.set('inc', 'recordings+artist-credits+labels+url-rels+release-groups')
         target.searchParams.set('fmt', 'json')
-        const details = normalizeReleaseDetails(await fetchMusicBrainzJson(target, { deadline }))
+        const details = normalizeReleaseDetails(await fetchMusicBrainzJson(target, { deadline }), releaseId)
         if (details.releaseGroupId && (!details.streaming.spotify || !details.streaming.appleMusic)) {
           try {
             const groupTarget = new URL(MUSICBRAINZ_RELEASE_GROUP_ENDPOINT + details.releaseGroupId)
