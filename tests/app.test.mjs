@@ -117,6 +117,9 @@ test('OPS-02 restores all v2 tables atomically into an empty database',async t=>
  }
  assert.throws(()=>restore(db,{...snapshot,version:3}),/version/i)
  assert.throws(()=>restore(db,{...snapshot,artwork:{}}),/cover/i)
+ for(const tools of [null,'wrapped',[null],['unknown'],['wrapped','wrapped']]){
+  assert.throws(()=>restore(db,{...snapshot,tools}),/Invalid campaign tools/)
+ }
  const orphan={...snapshot.reviews[0],week:9}
  assert.throws(()=>restore(db,{...snapshot,reviews:[...snapshot.reviews,orphan]}),/foreign key/i)
  restore(db,JSON.parse(JSON.stringify(snapshot)))
@@ -127,6 +130,21 @@ test('OPS-02 restores all v2 tables atomically into an empty database',async t=>
   assert.deepEqual(actual,expected)
  }
  assert.deepEqual(db.prepare('SELECT week,jpeg FROM covers').all().map(r=>[r.week,Buffer.from(r.jpeg)]),[[7,jpeg]])
+ assert.deepEqual(db.prepare('SELECT * FROM campaign_tools').all(),[])
+})
+
+test('OPS-02 rejects a restore target that already has a campaign tool',async t=>{
+ const {restore}=await import('../restore.mjs')
+ const db=new DatabaseSync(':memory:')
+ t.after(()=>db.close())
+ db.exec(readFileSync('schema.sql','utf8'))
+ db.prepare('INSERT INTO campaign_tools VALUES(?,?)').run(1,'wrapped')
+ const snapshot={
+  version:2,members:['Listener A','Listener B','Listener C'],
+  picks:[],reviews:[],assignments:[],themes:[],covers:[],artwork:{},tools:[]
+ }
+ assert.throws(()=>restore(db,snapshot),/Target club tables must be empty/)
+ assert.deepEqual(db.prepare('SELECT tool FROM campaign_tools WHERE campaign=1').all().map(row=>row.tool),['wrapped'])
 })
 
 test('CLUB-01 one key opens only joined campaigns, including history',async()=>{
@@ -222,8 +240,9 @@ test('AUTH-02 cabinet manages original and issued keys without changing permissi
  }),db)
  const issued=await (await request('A','keys',{name:'River'})).json()
  const room=await (await request('A','campaigns',{name:'Night',start:'2027-04-05',weeks:8,members:[1,issued.id]})).json()
- await request('A','membership',{listener:issued.id,action:'add',week:5,history:'joined'})
- await request('A','pick',{...album,week:5})
+ assert.equal((await request('A','membership',{listener:issued.id,action:'add',week:5,history:'joined'})).status,200)
+ assert.equal((await request('A','pick',{...album,week:5})).status,200)
+ assert.equal((await request('A','pick',{...album,title:'Night Lines'},room.id)).status,200)
  assert.equal((await request('B','keys')).status,403)
  assert.equal((await request('B','keys/change',{id:1,action:'revoke',version:0})).status,403)
  assert.equal((await request('A','keys/change',{id:0,action:'suspend',version:0})).status,403)
@@ -231,9 +250,24 @@ test('AUTH-02 cabinet manages original and issued keys without changing permissi
  for(const {id,key} of [{id:1,key:'B'},issued]){
   const change=(action,version)=>request('A','keys/change',{id,action,version})
   const row=async()=> (await cabinet()).find(m=>m.id===id)
-  assert.equal((await row()).clubs.length,2)
+  const {clubs,name}=await row()
+  assert.deepEqual(clubs.map(c=>c.id),[room.id,1])
   assert.equal((await request(key,'review',{week:5,reaction:'Warm'})).status,200)
-  const before=await (await request(key)).json()
+  assert.equal((await request(key,'review',{week:1,reaction:'Quiet',track:'Last Train'},room.id)).status,200)
+  const clubView=async (token,campaign)=>{
+   const response=await request(token,'club',undefined,campaign)
+   assert.equal(response.status,200)
+   return response.json()
+  }
+  const before=await clubView(key,1)
+  const roomBefore=await clubView(key,room.id)
+  assert.equal(before.reviews.find(r=>r.member===before.me)?.reaction,'Warm')
+  assert.equal(before.members[before.me],name)
+  const roomReaction=roomBefore.reviews.find(r=>r.member===roomBefore.me)
+  assert.ok(roomReaction)
+  assert.equal(roomReaction.reaction,'Quiet')
+  assert.equal(roomReaction.track,'Last Train')
+  assert.equal(roomBefore.members[roomReaction.member],name)
   assert.equal((await change('suspend',0)).status,200)
   assert.equal((await row()).status,'suspended')
   for(const path of ['club','campaigns','cover/5'])assert.equal((await request(key,path)).status,401)
@@ -244,15 +278,19 @@ test('AUTH-02 cabinet manages original and issued keys without changing permissi
   assert.ok(next.key&&next.key!==key)
   assert.equal((await change('reissue',2)).status,409)
   assert.equal((await request(key)).status,401)
-  assert.deepEqual(await (await request(next.key)).json(),before)
+  assert.equal((await request(key,'club',undefined,room.id)).status,401)
+  assert.deepEqual(await clubView(next.key,1),before)
+  assert.deepEqual(await clubView(next.key,room.id),roomBefore)
+  assert.deepEqual((await row()).clubs,clubs)
   assert.equal((await change('revoke',3)).status,200)
   assert.equal((await request(next.key)).status,401)
   assert.equal((await change('resume',4)).status,409)
   const replacement=await (await change('reissue',4)).json()
   assert.equal((await request(next.key)).status,401)
+  assert.equal((await request(next.key,'club',undefined,room.id)).status,401)
   assert.equal((await request(key)).status,401)
-  assert.deepEqual(await (await request(replacement.key)).json(),before)
-  assert.equal((await request(replacement.key,'club',undefined,room.id)).status,200)
+  assert.deepEqual(await clubView(replacement.key,1),before)
+  assert.deepEqual(await clubView(replacement.key,room.id),roomBefore)
   assert.equal((await change('suspend',5)).status,200)
   assert.equal((await request(replacement.key)).status,401)
   assert.equal((await change('resume',6)).status,200)

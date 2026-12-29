@@ -1,18 +1,30 @@
 # Project State
 
-Last updated: 2026-12-24
+Last updated: 2026-12-28
 Repository: Album Club
-Branch: codex/quiet-bar
-Last known-good commit: c4257cc (scene code reviewed at both widths)
+Branch: codex/launch-archive-recovery
+Last known-good base: 08e6f16
 
 ## Current Objective
-VIS-20 · Prepare the listening bar for the alpha demo at
-`https://albumclub.norwick-spencer.workers.dev`. Separate the cat and bartender
-actions by varying each actor’s start interval between 10 and 15 seconds.
-Keep the characters and sleeve grounded, the door stationary and the rain
-inside the exterior and pane masks.
+AUTH-02 and OPS-02 · Verify listener key replacement across two clubs and
+preserve each club's data and Wrapped setting through a local Archive restore.
 
 ## Verified State
+AUTH-02 · The cabinet regression uses both configured and issued listeners.
+It saves reactions in two clubs, confirms the retired keys fail in both and
+compares both complete club views with their pre-reissue state. It also checks
+the cabinet's membership list.
+
+OPS-02 · The Archive test exports two fictional clubs with overlapping dates
+and rosters, then restores each into a separate in-memory SQLite database.
+The records, attributed reactions, cover bytes and Wrapped setting stay in
+their source campaign. Restore rejects invalid tool lists and targets already
+holding flags. Older version 2 backups without the field still restore.
+The integration uses the real Worker and Archive handler with a simulated DOM.
+The restore CLI also preserved the flag in a temporary SQLite file that
+passed SQLite's integrity check.
+Physical Safari and live recovery were outside this verification.
+
 VIS-18 · On 2026-12-23 the production Worker, `local.mjs`, and the browser test
 harness map `/` to `public/prototype.html` (the listening bar) and `/simple`
 to `public/index.html` (Simple). `/?view=simple` redirects to `/simple` while

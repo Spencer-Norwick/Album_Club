@@ -20,7 +20,7 @@ function coverBytes(url){
 
 export function restore(db,snapshot){
  if(snapshot?.version!==2)throw Error('Expected snapshot version 2')
- const {members,covers,artwork,media=[],id=1,weeks=52,start='2027-01-04',name='Album Club 2027'}=snapshot
+ const {members,covers,artwork,media=[],tools=[],id=1,weeks=52,start='2027-01-04',name='Album Club 2027'}=snapshot
  if(!Number.isSafeInteger(id)||id<1||typeof name!=='string'||typeof start!=='string'||new Date(start).getUTCDay()!==1||
     new Date(start).toISOString().slice(0,10)!==start||!Number.isInteger(weeks)||weeks<1||weeks>52||
     (id===1&&(weeks!==52||start!=='2027-01-04')))throw Error('Invalid campaign')
@@ -28,6 +28,8 @@ export function restore(db,snapshot){
   throw Error('Expected members in original roster order')
  if(!Array.isArray(covers)||!artwork||typeof artwork!=='object'||Array.isArray(artwork)||
     Object.keys(artwork).length!==covers.length)throw Error('Incomplete cover index')
+ if(!Array.isArray(tools)||tools.some(tool=>tool!=='wrapped')||new Set(tools).size!==tools.length)
+  throw Error('Invalid campaign tools')
  const validWeek=w=>Number.isInteger(w)&&w>=1&&w<=weeks
  if(!Array.isArray(media))throw Error('Invalid media references')
  const mediaIds=new Set()
@@ -57,7 +59,7 @@ export function restore(db,snapshot){
  db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE')
  try{
   db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
-  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','media','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
+  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','media','campaign_tools','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
    if(db.prepare('SELECT 1 FROM '+table+' LIMIT 1').get())throw Error('Target club tables must be empty')
   }
   for(const [table,fields] of Object.entries(columns)){
@@ -94,6 +96,8 @@ export function restore(db,snapshot){
   const roster=JSON.stringify(policies?policies.map(({active,history,periods},i)=>({id:ids[i],active,history,periods})):ids)
   if(id===1)db.prepare('UPDATE campaigns SET roster=? WHERE id=1').run(roster)
   else db.prepare('INSERT INTO campaigns VALUES(?,?,?,?,?)').run(id,name,start,weeks,roster)
+  const insertTool=db.prepare('INSERT INTO campaign_tools (campaign,tool) VALUES (?,?)')
+  for(const tool of tools)insertTool.run(id,tool)
   for(const [source,target] of Object.entries({picks:'records',reviews:'reactions',assignments:'selectors',themes:'monthly',covers:'artwork'})){
    db.prepare('INSERT INTO '+target+' SELECT ?,* FROM '+source).run(id)
   }

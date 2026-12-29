@@ -89,7 +89,7 @@ Use member ID 0 to change assignment and theme. Click the selector name or theme
 
 Use **Archive → Export JSON** as the owner for a restorable backup. Keep the download private. With Node 24.2+ and a trusted version 2 export, run `node restore.mjs exports/snapshot.json restored.sqlite` using your download path. Choose a new file or an empty Album Club database. The command refuses populated club tables and rolls back failed imports.
 
-The restore copies picks, reviews, selector overrides, themes and JPEG covers. Keep the JSON to match each member to their permanent ID (their zero-based position in the exported members array). The schedule uses those IDs and the overrides. Member keys are configured separately. CSV and the standalone Preview's incomplete sample records are unsuitable for recovery. This command only writes local SQLite.
+The restore copies picks, reviews, selector overrides, themes, JPEG covers and the selected club's Wrapped Demo setting. Older version 2 exports without a tools field restore with no tools enabled. Keep the JSON to match each member to their permanent ID (their zero-based position in the exported members array). The schedule uses those IDs and the overrides. Member keys are configured separately. CSV and the standalone Preview's incomplete sample records are unsuitable for recovery. This command only writes local SQLite.
 
 ## Private photo references
 
