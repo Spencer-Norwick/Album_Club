@@ -1,12 +1,13 @@
 {
   "requirement": "VIS-20",
   "criterion": "VIS-20.scene",
-  "revision": "ef91c1d262240d9925fef7d56334a11e99516336",
+  "revision": "5833da4596c089f3888465df4deaff3e3674db4b",
   "procedure": "Reviewed 108 real-time counter frames per width by sampling pose changes and comparing animationstart times. Inspected moving cloth against the fixed doorway, isolated rain with still reference frames and checked the saved Blue Hour record.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
   "date": "2026-12-29",
   "evidence": "Fresh 375 and 1280 px captures after LINK-01 and the final Bar width cap showed the counter placement, resting cat and bartender, right sleeve, cloth hems, rain masks and window panes unchanged, and the focused gesture, motion and scene tests passed. The original 22-start series remains the timing observation because LINK-01 did not edit gesture scheduling or scene layers. Across that series the same actor recurred after 10.616–14.450 s without overlapping three-second gestures, and the figures, sleeve, hems and fine rain stayed registered. No new frame-timing series is claimed for this revision.",
   "hist01Review": "2026-12-29: Reviewed fresh 375 and 1280 px exterior, interior and long-record captures. Noren panels, counter, cat, bartender, right sleeve, rain masks and lantern light remained registered. HIST-01 did not edit scene layers or gesture scheduling; no new timing series was measured. Headless Chrome only.",
-  "digest": "161a6a8beeb872f9ff95c882ae70e016eb1cdfe874c505976797bf709900fb75"
+  "hist02Review": "2026-12-29: Reran the gesture scheduling, noren/rain/counter and long-record scene checks at 375 and 1280 px after HIST-02. The collapsed History is ordinary dialogue content and does not alter masks, sprite timing, counter contact or the right-side sleeve. Headless Chrome only; prior limits remain.",
+  "digest": "7d5de53aa1d982ce469b7521c3efdcc121dc300435d9818be884def68f7b8bfb"
 }

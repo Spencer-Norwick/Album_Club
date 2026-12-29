@@ -68,8 +68,22 @@ earlier cards in both views at 375 and 1280 px. They use fictional names,
 titles, notes and reactions in an in-memory database. Review was by headless
 Chrome and inspected screenshots, not physical touch hardware, a screen
 reader or an independent human usability trial. The manual evidence record
-retains those limits. The full-suite validation details are below after the
-final run.
+retains those limits. A separate CDP input review confirmed an emulated touch
+tap opened History and Enter on the focused Load older button fetched the
+older page whose final item then received focus. Thirteen existing manual
+evidence records whose shared app, style, prototype or Preview inputs changed
+were rerun and annotated for HIST-02 after reviewing the fresh captures.
+
+Validation on 2026-12-29 against `5833da4`: `node tools/run-tests.mjs` passed
+all 106 tests on Node 26.9.0 with fictional in-memory data and headless Chrome
+at 375 and 1280 px. `node tools/evidence.mjs validate`, `node check.mjs`,
+`node project.mjs build`, `node project.mjs check` and `node project.mjs next`
+passed. The rebuilt 50-row ledger has 44 tested, HIST-01 in review and 5 open;
+ARCH-02 is listed in `Blocked IDs` because of the archive audit above.
+Unresolved HIST-02 checks are physical touch hardware, a real screen reader
+and an independent human usability review. No production database,
+deployment, paid provider, archive-remediation file or catalog service was
+changed.
 
 ## HIST-01 durable album activity
 

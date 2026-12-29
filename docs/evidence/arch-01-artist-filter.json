@@ -1,12 +1,13 @@
 {
   "requirement": "ARCH-01",
   "criterion": "ARCH-01.artist",
-  "revision": "ef91c1d262240d9925fef7d56334a11e99516336",
+  "revision": "5833da4596c089f3888465df4deaff3e3674db4b",
   "procedure": "Visually inspect the rendered Archive at 375px with seeded fictional albums in weeks 1-3. Enter the seeded artist The Kiso Trio in the search field, confirm only the matching entry remains and shows its exact date and week, click that entry and confirm the sleeve opens the same week and artist.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",
   "date": "2026-12-29",
   "evidence": "Re-reviewed fresh 375 px screenshots after LINK-01 integration. The Kiso Trio still reduced Archive to 01-11, and opening that row still showed Week 02, Blue Hour, The Kiso Trio and Listener B without horizontal overflow.",
   "hist01Review": "2026-12-29: Reviewed fresh ARCH-01 screenshots at 375 px for unfiltered, Kiso Trio filtered and opened Week 02 states. All stayed inside the phone viewport and the HIST-01 listening-link disclosure did not enter Archive. Headless Chrome only; no physical device review.",
-  "digest": "cf8370f8bc8ab2101bf2bd033e80030de8e6d1475907d50878308f5427919222"
+  "hist02Review": "2026-12-29: Reran the 375 px ARCH-01 artist filter and Week 02 opening checks after HIST-02. The collapsed album History stays on cards, so Archive filtering, the matching Kiso Trio row and its opened week remained unchanged and inside the phone viewport. Headless Chrome only; the prior visual-review limits remain.",
+  "digest": "3619ece6eb620384930b8fac3b02a0c70b525af5d481e6317f7eb7a0d6cb754c"
 }
