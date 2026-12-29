@@ -919,6 +919,14 @@ save fallback and optional supplements can degrade to primary results. Artwork
 thumbnails require up to one fixed Cover Art Archive request per displayed
 album group, cached in memory. No production change, deployment or
 provider-art commit was made. LINK-01 and JOIN-01 are tested.
+A fresh title-only `Revolver` search from the combined 4323 demo on
+2026-12-29 returned 17 groups from 25 releases and kept the title, empty
+artist field and manual save available. The Beatles did not appear in those
+17 groups and the UI showed ordinary results rather than an explicit
+supplement-fallback notice. Canonical single-field completion under live
+provider contention therefore remains a manual META-02 limitation to
+investigate separately; no second provider retry or catalog edit was made in
+this display task.
 
 PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
 priority than the offline recap.
