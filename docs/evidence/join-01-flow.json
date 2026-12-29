@@ -1,11 +1,11 @@
 {
   "requirement": "JOIN-01",
   "criterion": "JOIN-01.flow",
-  "revision": "8746817fd7a4489c1e2ec7fa451d0e4dd3376e28",
+  "revision": "b6ed22aa403733b53c22cc12c0508f6a1dd61539",
   "procedure": "Run a fictional owner and member onboarding session at both widths through issue, sign-in, return, suspend/resume, reissue, owner recovery and club joining. Verify each person keeps one stable identity and capture the result.",
   "environment": "Headless Google Chrome on macOS at 375x812 and 1280x800 CSS px with fictional in-memory Album Club data on isolated ephemeral loopback ports. Agent visual review of fresh screenshots, not physical iPhone Safari or an independent human trial.",
   "outcome": "pass",
-  "date": "2026-12-28",
-  "evidence": "Reviewed fresh 375 and 1280 px captures of the issued-key slip, duplicate-name warning, namesake confirmation, two same-name Key Cabinet cards, suspended/revoked/reissued cards, and the returning member home. Issue key explained that a new listener starts outside every club. Typing an existing name pointed to Key Cabinet Reissue and disabled Issue key until the namesake box was explicitly checked. The confirmed namesake appeared as a separate listener with no copied clubs, then joined through Members and returned after reload with the same name. Suspend returned 401 and Resume restored the identical club view. Revoke returned 401 and offered Reissue, which retired the old key while the replacement retained the same listener ID, club membership and history. A fresh AUTH-04 pass at both widths exercised the issue slip, sign-in, return, cabinet reissue and owner master-key recovery. All checks used fictional data.",
-  "digest": "3b899101cc245097a2e9f8f3047add1d8ebaa3be61848726d9675736eb4bac33"
+  "date": "2026-12-29",
+  "evidence": "Reviewed fresh 375 and 1280 px captures after LINK-01 integration of the issued-key slip, duplicate-name warning, namesake confirmation, two same-name Key Cabinet cards, suspended/revoked/reissued cards, and the returning member home. Issue key explained that a new listener starts outside every club. Typing an existing name pointed to Key Cabinet Reissue and disabled Issue key until the namesake box was explicitly checked. The confirmed namesake appeared as a separate listener with no copied clubs, then joined through Members and returned after reload with the same name. Suspend returned 401 and Resume restored the identical club view. Revoke returned 401 and offered Reissue, which retired the old key while the replacement retained the same listener ID, club membership and history. A fresh AUTH-04 pass at both widths exercised the issue slip, sign-in, return, cabinet reissue and owner master-key recovery. The new streaming and favorite controls did not change identity, key or membership permissions. All checks used fictional data.",
+  "digest": "eb589636c7aebe96d59f554cfb972a9c4a428a6dcec6da3529f0297c6aec4de4"
 }

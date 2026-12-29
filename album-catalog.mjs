@@ -1,11 +1,14 @@
 export const MUSICBRAINZ_USER_AGENT = 'AlbumClub/0.1 (+https://github.com/Spencer-Norwick/Album_Club)'
 export const MUSICBRAINZ_RELEASE_ENDPOINT = 'https://musicbrainz.org/ws/2/release/'
+export const MUSICBRAINZ_RELEASE_GROUP_ENDPOINT = 'https://musicbrainz.org/ws/2/release-group/'
 export const COVER_ART_ARCHIVE_RELEASE_ENDPOINT = 'https://coverartarchive.org/release/'
 export const COVER_ART_ARCHIVE_RELEASE_GROUP_ENDPOINT = 'https://coverartarchive.org/release-group/'
 
 const ENTITY_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 const SEARCH_LIMIT = 25
+const SPOTIFY_ALBUM_PATH = /^(?:\/intl-[a-z]{2})?\/album\/([a-z0-9]{10,32})\/?$/i
+const APPLE_ALBUM_PATH = /^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/album(?:\/[^/]+)?\/\d+\/?$/i
 
 export class AlbumCatalogError extends Error {
   constructor(message, code) {
@@ -13,6 +16,45 @@ export class AlbumCatalogError extends Error {
     this.name = 'AlbumCatalogError'
     this.code = code
   }
+}
+
+export function parseStreamingUrl(value, provider) {
+  if (typeof value !== 'string') return ''
+  const raw = value.trim()
+  if (!raw || raw.length > 1000) return ''
+  let url
+  try {
+    url = new URL(raw)
+  } catch {
+    return ''
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return ''
+  const host = url.hostname.toLowerCase()
+  if (provider === 'spotify') {
+    if (host !== 'open.spotify.com') return ''
+    const match = url.pathname.match(SPOTIFY_ALBUM_PATH)
+    return match ? 'https://open.spotify.com/album/' + match[1] : ''
+  }
+  if (provider === 'appleMusic') {
+    const path = url.pathname.replace(/\/+$/, '')
+    if (host !== 'music.apple.com' || !APPLE_ALBUM_PATH.test(path)) return ''
+    return 'https://music.apple.com' + path
+  }
+  return ''
+}
+
+export function normalizeStreamingUrl(value, provider) {
+  const raw = value === undefined || value === null ? '' : value
+  if (typeof raw !== 'string') throw new AlbumCatalogError('Enter a complete streaming link.', 'validation')
+  if (!raw.trim()) return ''
+  const normalized = parseStreamingUrl(raw, provider)
+  if (normalized) return normalized
+  const message = provider === 'spotify'
+    ? 'Spotify link must be an https://open.spotify.com/album/… address.'
+    : provider === 'appleMusic'
+      ? 'Apple Music link must be an https://music.apple.com/…/album/… address.'
+      : 'Choose Spotify or Apple Music.'
+  throw new AlbumCatalogError(message, 'validation')
 }
 
 function normalizedField(value, label) {
@@ -96,6 +138,73 @@ export function normalizeMusicBrainzSearch(payload) {
     throw new AlbumCatalogError('MusicBrainz returned an unexpected response.', 'upstream')
   }
   return payload.releases.map(normalizeRelease).filter(Boolean)
+}
+
+function normalizeTrack(raw, discNumber, index) {
+  if (!raw || typeof raw !== 'object') return null
+  const title = typeof raw.title === 'string' ? raw.title.trim() : ''
+  if (!title) return null
+  const position = Number.isInteger(raw.position) && raw.position > 0 ? raw.position : index
+  const number = typeof raw.number === 'string' && raw.number.trim()
+    ? raw.number.trim()
+    : Number.isFinite(raw.number)
+      ? String(raw.number)
+      : String(position)
+  return {
+    discNumber,
+    position,
+    number,
+    title,
+    recordingId: ENTITY_ID.test(raw.recording?.id ?? '') ? raw.recording.id.toLowerCase() : '',
+    lengthMs: Number.isInteger(raw.length) && raw.length >= 0 ? raw.length : null
+  }
+}
+
+function providerLinks(relations) {
+  const links = { spotify: '', appleMusic: '' }
+  if (!Array.isArray(relations)) return links
+  for (const relation of relations) {
+    const resource = relation?.url?.resource
+    if (!links.spotify) links.spotify = parseStreamingUrl(resource, 'spotify')
+    if (!links.appleMusic) links.appleMusic = parseStreamingUrl(resource, 'appleMusic')
+  }
+  return links
+}
+
+export function normalizeReleaseDetails(payload) {
+  if (!payload || typeof payload !== 'object' || !ENTITY_ID.test(payload.id ?? '')) {
+    throw new AlbumCatalogError('MusicBrainz returned an unexpected release.', 'upstream')
+  }
+  const title = typeof payload.title === 'string' ? payload.title.trim() : ''
+  if (!title) throw new AlbumCatalogError('MusicBrainz returned an unexpected release.', 'upstream')
+  const credits = Array.isArray(payload['artist-credit']) ? payload['artist-credit'] : []
+  const artist = credits
+    .map(credit => (credit?.name ?? credit?.artist?.name ?? '') + (credit?.joinphrase ?? ''))
+    .join('')
+    .trim()
+  const media = Array.isArray(payload.media) ? payload.media : []
+  const tracks = []
+  for (const [mediumIndex, medium] of media.entries()) {
+    const discNumber = Number.isInteger(medium?.position) && medium.position > 0 ? medium.position : mediumIndex + 1
+    const mediumTracks = Array.isArray(medium?.tracks) ? medium.tracks : []
+    for (const [trackIndex, track] of mediumTracks.entries()) {
+      const normalized = normalizeTrack(track, discNumber, trackIndex + 1)
+      if (normalized) tracks.push(normalized)
+    }
+  }
+  const releaseGroup = payload['release-group'] && typeof payload['release-group'] === 'object'
+    ? payload['release-group']
+    : {}
+  return {
+    id: payload.id.toLowerCase(),
+    releaseGroupId: ENTITY_ID.test(releaseGroup.id ?? '') ? releaseGroup.id.toLowerCase() : '',
+    status: 'ready',
+    title,
+    artist,
+    date: typeof payload.date === 'string' ? payload.date.trim() : '',
+    tracks,
+    streaming: providerLinks(payload.relations)
+  }
 }
 
 function normalizedText(value) {
@@ -225,6 +334,7 @@ export function createAlbumCatalog({
   sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)),
   minIntervalMs = 1000,
   searchTtlMs = 10 * 60 * 1000,
+  releaseTtlMs = 24 * 60 * 60 * 1000,
   artTtlMs = 24 * 60 * 60 * 1000,
   timeoutMs = 5000,
   maxAttempts = 3,
@@ -233,9 +343,11 @@ export function createAlbumCatalog({
 } = {}) {
   if (typeof fetchImpl !== 'function') throw TypeError('Album catalog needs a fetch implementation')
   const searches = new Map()
+  const releases = new Map()
   const artwork = new Map()
   const groupArtworkCache = new Map()
   const inflightSearches = new Map()
+  const inflightReleases = new Map()
   const inflightArtwork = new Map()
   const inflightGroupArtwork = new Map()
   let nextMusicBrainzStart = 0
@@ -275,11 +387,7 @@ export function createAlbumCatalog({
     return result
   }
 
-  const fetchMusicBrainz = async query => {
-    const target = new URL(MUSICBRAINZ_RELEASE_ENDPOINT)
-    target.searchParams.set('query', query)
-    target.searchParams.set('fmt', 'json')
-    target.searchParams.set('limit', String(SEARCH_LIMIT))
+  const fetchMusicBrainzJson = async target => {
     const headers = {
       Accept: 'application/json',
       'User-Agent': MUSICBRAINZ_USER_AGENT
@@ -313,9 +421,17 @@ export function createAlbumCatalog({
       } catch {
         throw new AlbumCatalogError('MusicBrainz returned an unexpected response.', 'upstream')
       }
-      return normalizeMusicBrainzSearch(payload)
+      return payload
     }
     throw new AlbumCatalogError('MusicBrainz is temporarily unavailable. Try again shortly.', 'upstream')
+  }
+
+  const fetchMusicBrainz = async query => {
+    const target = new URL(MUSICBRAINZ_RELEASE_ENDPOINT)
+    target.searchParams.set('query', query)
+    target.searchParams.set('fmt', 'json')
+    target.searchParams.set('limit', String(SEARCH_LIMIT))
+    return normalizeMusicBrainzSearch(await fetchMusicBrainzJson(target))
   }
 
   const fetchArtwork = async (endpoint, entityId) => {
@@ -389,6 +505,47 @@ export function createAlbumCatalog({
         })
         .finally(() => inflightSearches.delete(key))
       inflightSearches.set(key, pending)
+      return pending
+    },
+
+    async release(rawReleaseId) {
+      if (typeof rawReleaseId !== 'string' || !ENTITY_ID.test(rawReleaseId)) {
+        throw new AlbumCatalogError('Choose a valid MusicBrainz release ID.', 'validation')
+      }
+      const releaseId = rawReleaseId.toLowerCase()
+      const cached = readCache(releases, releaseId)
+      if (cached.hit) return cached.value
+      if (inflightReleases.has(releaseId)) return inflightReleases.get(releaseId)
+      const pending = scheduledMusicBrainz(async () => {
+        const target = new URL(MUSICBRAINZ_RELEASE_ENDPOINT + releaseId)
+        target.searchParams.set('inc', 'recordings+artist-credits+labels+url-rels+release-groups')
+        target.searchParams.set('fmt', 'json')
+        return normalizeReleaseDetails(await fetchMusicBrainzJson(target))
+      }).then(async details => {
+        if (details.releaseGroupId && (!details.streaming.spotify || !details.streaming.appleMusic)) {
+          try {
+            const group = await scheduledMusicBrainz(async () => {
+              const target = new URL(MUSICBRAINZ_RELEASE_GROUP_ENDPOINT + details.releaseGroupId)
+              target.searchParams.set('inc', 'url-rels')
+              target.searchParams.set('fmt', 'json')
+              return fetchMusicBrainzJson(target)
+            })
+            const links = providerLinks(group?.relations)
+            return {
+              ...details,
+              streaming: {
+                spotify: details.streaming.spotify || links.spotify,
+                appleMusic: details.streaming.appleMusic || links.appleMusic
+              }
+            }
+          } catch {}
+        }
+        return details
+      }).then(details => {
+        writeCache(releases, releaseId, details, releaseTtlMs)
+        return details
+      }).finally(() => inflightReleases.delete(releaseId))
+      inflightReleases.set(releaseId, pending)
       return pending
     },
 

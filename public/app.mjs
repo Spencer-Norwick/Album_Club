@@ -1,6 +1,7 @@
 import {current,date,csv,rows,selector,themeFor,weeksFor,lineupFor,clubPhase,requestedClubId,chooseClub,visibleWeek} from './data.mjs'
 const $=s=>document.querySelector(s)
 const {albumSearchMarkup,installAlbumSearch}=globalThis.AlbumSearch||{}
+const releaseUi=globalThis.AlbumRelease||{}
 const main=$('main'),dialog=$('dialog'),form=$('form')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const nameKey=value=>String(value??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
@@ -318,7 +319,7 @@ async function api(action='club',body){
  return data
 }
 const brassKey='<svg class="brass" aria-hidden="true" viewBox="0 0 100 40"><path fill-rule="evenodd" d="M38 15A19 19 0 1 0 38 25H69V34H77V25H84V37H94V25H99V15ZM11 20a6 6 0 1 1 12 0a6 6 0 1 1-12 0"/></svg>'
-function edit(title,fields,save,values={}){
+function edit(title,fields,save,values={},extra=''){
  $('form .solid').disabled=false
  $('form .solid').textContent='Save'
  $('dialog h2').textContent=title
@@ -327,7 +328,7 @@ function edit(title,fields,save,values={}){
   if(type==='select')return '<label>'+label+'<select '+attrs+'>'+lineupFor(club,w).map(i=>'<option value="'+i+'" '+(i===values[name]?'selected':'')+'>'+esc(club.members[i])+'</option>').join('')+'</select></label>'
   if(type==='file')return '<label>'+label+'<input type="file" accept="image/*" '+attrs+'></label>'
   return '<label>'+label+(type==='area'?'<textarea '+attrs+'>'+esc(values[name])+'</textarea>':'<input '+attrs+' type="'+type+'" value="'+esc(values[name])+'">')+'</label>'
- }).join('')
+ }).join('')+extra
  $('[role=alert]').textContent=''
  form.onsubmit=async e=>{
   e.preventDefault()
@@ -420,8 +421,25 @@ async function fit(file){
  }
  throw Error('Try a smaller image')
 }
+function addStreamingLink(provider){
+ const label=provider==='spotify'?'Spotify':'Apple Music'
+ edit('Add '+label+' link',[['url',label+' album link','url',true]],async data=>{
+  const url=String(data.url||'').trim()
+  if(!url)throw Error('Enter a complete album link.')
+  await api('streaming-link',{week:w,provider,url})
+  club=await api()
+  $('#clubStatus').textContent=label+' link added.'
+ })
+ const input=$('[name=url]')
+ if(input){
+  input.placeholder=provider==='spotify'?'https://open.spotify.com/album/…':'https://music.apple.com/…/album/…'
+  input.autocomplete='off'
+  input.spellcheck=false
+ }
+}
 function show(){
  if(key&&!club){
+  $('#clubStatus').textContent=''
   $('#account').textContent='Exit'
   main.textContent='Your key is ready. Your clubs will appear here once the owner includes you.'
   return
@@ -443,6 +461,7 @@ function show(){
  $('#archive').ariaCurrent='false'
  const owner=club?selector(club,w):0,admin=club?.me===0
  const pick=club?.picks.find(p=>p.week===w)
+ const releaseDetails=club?.releaseDetails?.find(item=>item.week===w)
  const last=club?.picks.find(p=>p.week===w-1)
  const reviews=club?.reviews.filter(r=>r.week===w)||[]
  const mine=reviews.find(r=>r.member===club?.me)
@@ -462,11 +481,13 @@ function show(){
  ${pick?.link?'<a class="solid" rel="noreferrer" target="_blank" href="'+esc(pick.link)+'">▶ Listen</a>':''}
  ${manage?'<button id="pick" class="'+(pick?'':'solid')+'">'+(pick?(reviews.length?'Change art':'Edit album'):'+ Add album')+'</button>':''}
  ${pick&&editable?'<button id="review">'+(mine?'Edit reaction':'+ React')+'</button>':''}</div>
+ ${pick&&releaseUi.releaseExtrasMarkup?releaseUi.releaseExtrasMarkup(releaseDetails,{canAddLinks:!!editable}):''}
  ${reviews.length?'<details><summary>Club notes ('+reviews.length+')</summary>'+reviews.map(r=>'<aside><b>'+esc(club.members[r.member])+'</b><p>'+esc(r.reaction)+'</p>'+esc(r.track)+'</aside>').join('')+'</details>':''}
  </section></article>
  ${club?`<div class="tiles"><button id="theme" ${admin?'':'disabled'}><small>${month} theme ${admin?' ↗':''}</small><strong>${esc(themeFor(club,w)||'Free choice')}</strong></button>
  ${last&&w===current(new Date(),club)?`<button id="last">${sleeve(w-1)}<span><small>Last week ↗</small><strong>${esc(last.title)}</strong>${esc(last.artist)}</span></button>`:''}</div>`:''}`
  if(!club){$('#enter').onclick=login;return}
+ for(const button of document.querySelectorAll('[data-add-streaming-link]'))button.onclick=()=>addStreamingLink(button.dataset.addStreamingLink)
  for(const img of document.querySelectorAll('[data-week]')){
   const n=Number(img.dataset.week)
   if(club.covers.includes(n))coverBlob(n).then(blob=>{
@@ -475,7 +496,7 @@ function show(){
    img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url
   }).catch(()=>{img.alt='Cover unavailable'})
  }
- const save=action=>async data=>{await api(action,{week:w,...data});club=await api()}
+ const save=action=>async data=>{const result=await api(action,{week:w,...data});club=await api();return result}
  if($('#last'))$('#last').onclick=()=>{w--;show();scrollTo(0,0)}
  if(admin){
   $('#assign').onclick=()=>edit('Choose selector',[['member','Week '+num(w),'select']],data=>save('assign')({member:Number(data.member)}),{member:owner})
@@ -483,11 +504,13 @@ function show(){
  }
  if(manage)$('#pick').onclick=()=>{
   let lookup=null
+  const existingDetails=releaseDetails
   edit('Week '+num(w),[
   ...reviews.length?[]:[['link','Listening link · optional','url'],['note','Why this one? · optional','area']],
-  ['art','Cover · square center crop, 800 px','file',!!reviews.length]],async ({art,...data})=>{
+  ['art','Cover · square center crop, 800 px','file',!!reviews.length]],async ({art,manualSpotify='',manualAppleMusic='',...data})=>{
   const manual=await fit(art)
-  if(!reviews.length)await save('pick')(data)
+  let result=null
+  if(!reviews.length)result=await save('pick')({...data,releaseId:lookup?.releaseId?.()??'',manualSpotify,manualAppleMusic})
   let cover=manual
   if(!reviews.length&&!cover&&!art?.size&&lookup?.selected()){
    try{
@@ -496,7 +519,10 @@ function show(){
    }catch{}
   }
   if(cover){await upload(w,cover);club=await api()}
-  },pick)
+  if(!reviews.length)$('#clubStatus').textContent=result?.metadataStatus==='unavailable'
+   ?'Album saved. MusicBrainz tracklist and streaming links were unavailable; edit the album to retry or type a favorite track.'
+   :cover?'Album and cover saved.':'Album saved.'
+  },pick,releaseUi.manualLinksMarkup?releaseUi.manualLinksMarkup(existingDetails):'')
   if(!reviews.length){
    $('#fields').insertAdjacentHTML('afterbegin',albumSearchMarkup({title:pick?.title,artist:pick?.artist}))
    lookup=installAlbumSearch($('#fields'),{
@@ -508,6 +534,8 @@ function show(){
     },
     artwork:albumArt,
     groupArtwork:albumGroupArt,
+    releaseLookup:releaseId=>api('album-release/'+encodeURIComponent(releaseId)),
+    initialReleaseId:existingDetails?.releaseId||'',
     titleField:$('[name=title]'),
     artistField:$('[name=artist]'),
     artField:$('[name=art]')
@@ -515,7 +543,11 @@ function show(){
    $('[name=title]').focus()
   }
  }
- if(pick&&editable)$('#review').onclick=()=>edit('Your reaction',[['reaction','What stayed with you?','area',true],['track','Favorite track · optional']],save('review'),mine)
+ if(pick&&editable)$('#review').onclick=()=>{
+  edit('Your reaction',[['reaction','What stayed with you?','area',true]],save('review'),mine,
+   releaseUi.favoriteTrackMarkup?releaseUi.favoriteTrackMarkup(mine,releaseDetails):'')
+  releaseUi.installFavoritePicker?.($('#fields'))
+ }
 }
 function download(ext,text){
  const a=document.createElement('a')

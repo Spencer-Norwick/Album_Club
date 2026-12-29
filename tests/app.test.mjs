@@ -131,6 +131,7 @@ test('OPS-02 restores all v2 tables atomically into an empty database',async t=>
  }
  assert.deepEqual(db.prepare('SELECT week,jpeg FROM covers').all().map(r=>[r.week,Buffer.from(r.jpeg)]),[[7,jpeg]])
  assert.deepEqual(db.prepare('SELECT * FROM campaign_tools').all(),[])
+ assert.deepEqual(db.prepare('SELECT * FROM release_details').all(),[])
 })
 
 test('OPS-02 rejects a restore target that already has a campaign tool',async t=>{

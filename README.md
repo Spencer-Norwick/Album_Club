@@ -24,6 +24,16 @@ To try it locally without touching production:
 
 The local server calls the real MusicBrainz and Cover Art Archive endpoints. Writes stay in the ignored `demo.sqlite` database. The automated suite uses fictional release metadata and a generated test PNG, never a live request. `Preview.html` contains one embedded fictional album with two editions and cover art so its search works offline without provider access. No third-party artwork is committed. The server sends the project User-Agent, requests up to 25 releases in one structured search, spaces uncached MusicBrainz starts by at least one second, retries up to three transient attempts with bounded backoff, caches normalized responses in memory and never accepts a provider URL from the browser. The cache and spacing are per Worker isolate or local process, not a global quota.
 
+## Tracklists, favorites, and streaming links
+
+Selecting a MusicBrainz edition shows its ordered tracklist in the album form, including separate disc headings for multi-disc releases. Saving the album imports that release's track metadata from the Worker's fixed MusicBrainz release lookup. Album search, release lookup and artwork still work independently: if MusicBrainz is busy, the album saves, typed fields remain, and the UI marks the tracklist unavailable so the selector can retry later or keep a free-text favorite.
+
+Members with writing access for the week can choose an optional favorite from the imported tracklist when reacting. The picker writes the same human-readable `track` value used by legacy free text, so existing reactions, editing, Club notes, JSON and CSV history keep working without a second favorite format. Members can still type any favorite or change a selected track back to free text.
+
+Available Spotify and Apple Music links come only from MusicBrainz release or release-group relationships or from validated manual entry. The app accepts only `https://open.spotify.com/album/…` and `https://music.apple.com/…/album/…` album destinations, strips tracking parameters, and never constructs or guesses a provider URL. Known links open directly. Missing links are labeled separately. Any active listener for that week can add a missing link from the saved record, including after reactions; this only fills the empty provider slot and does not edit the pick or any reaction. A supplied link is never overwritten through that missing-link action. Selectors and owners keep their existing pick-edit permissions while album details are editable, including manual link overrides. Existing free-form `Listening link` values remain separate.
+
+The optional `release_details` table stores the selected MusicBrainz release ID, normalized track JSON, fetch status, validated provider URLs and their `musicbrainz` or `manual` source. Reapply `schema.sql` before using the feature on an existing database. The change is additive, so older Workers continue to read the original tables. Owner JSON exports include `releaseDetails`; older version 2 snapshots without it still restore, and new snapshots round-trip the table into SQLite. CSV keeps its existing columns and carries the chosen favorite in the `track` column. No paid catalog API, audio download, provider scraping or browser-supplied provider URL is used.
+
 ## Switch views
 
 Open `/` for the listening bar or `/simple` for the journal and full
@@ -103,7 +113,7 @@ Use member ID 0 to change assignment and theme. Click the selector name or theme
 
 Use **Archive → Export JSON** as the owner for a restorable backup. Keep the download private. With Node 24.2+ and a trusted version 2 export, run `node restore.mjs exports/snapshot.json restored.sqlite` using your download path. Choose a new file or an empty Album Club database. The command refuses populated club tables and rolls back failed imports.
 
-The restore copies picks, reviews, selector overrides, themes, JPEG covers and the selected club's Wrapped Demo setting. Older version 2 exports without a tools field restore with no tools enabled. Keep the JSON to match each member to their permanent ID (their zero-based position in the exported members array). The schedule uses those IDs and the overrides. Member keys are configured separately. CSV and the standalone Preview's incomplete sample records are unsuitable for recovery. This command only writes local SQLite.
+The restore copies picks, reviews, selector overrides, themes, JPEG covers, imported tracklists and streaming links, and the selected club's Wrapped Demo setting. Older version 2 exports without a tools field restore with no tools enabled, and exports without `releaseDetails` restore with no imported track metadata. Keep the JSON to match each member to their permanent ID (their zero-based position in the exported members array). The schedule uses those IDs and the overrides. Member keys are configured separately. CSV and the standalone Preview's incomplete sample records are unsuitable for recovery. This command only writes local SQLite.
 
 ## Private photo references
 

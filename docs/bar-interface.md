@@ -74,6 +74,15 @@ line height for reactions. Keep prose in sentence case.
   action next to it. Leave album maintenance secondary and respect weekly
   access. After the first reaction only the cover can change. With no pick,
   show who chooses and what happens next. Offer Add album when allowed.
+- After the core record actions, show separate Spotify and Apple Music
+  destinations when available and explicit missing states otherwise. A link
+  opens in a new tab only when the Worker supplied a validated album URL.
+  Missing provider text is not a dead link. Any member who can write that week
+  sees **Add Spotify link** or **Add Apple Music link** beside a missing state,
+  including after reactions; this action fills only the empty provider slot
+  and leaves the record and notes intact. Ordinary members still see no album
+  editing controls. Selectors and owners keep **Edit album** until the first
+  reaction, including manual provider overrides there.
 - Club notes shows the count. Use native modal dialogs for notes and Menu.
   Keep Back to bar in view, support Escape and return focus to the opener.
   Menu holds the account, full club name, switcher, Full controls and Exit.
@@ -114,6 +123,16 @@ line height for reactions. Keep prose in sentence case.
   metadata retains its chosen artwork. Starting a new search clears the prior
   selection so stale artwork cannot attach. An explicit manual cover file
   takes precedence.
+- Selecting an edition loads a compact **Selected edition** preview below the
+  search status. Show its ordered tracks and disc headings, track count,
+  normalized durations and available provider links. A newer selection
+  cancels the late preview from an older one. The saved record shows the same
+  streaming group and an open, vertically scrollable tracklist disclosure.
+  Below the album fields, selectors and owners can enter optional Spotify or
+  Apple Music album links. Keep an existing MusicBrainz link when the manual
+  input is blank, and label manual overrides clearly. Reject non-album,
+  insecure or off-provider URLs with the returned message while preserving all
+  typed values.
 - While saving, the primary button reads **Saving…**, the form is busy and
   repeated submits are ignored. A failed save keeps every entered value in
   place, shows an alert and enables a retry. A successful save refreshes the
@@ -124,6 +143,15 @@ line height for reactions. Keep prose in sentence case.
   Let the dialog scroll inside the viewport on a short phone screen so the
   Save and Cancel actions remain reachable at 375 × 480. Touch targets stay
   at least 44 px and focus remains visibly amber.
+- The reaction dialog keeps **Your reaction** first. If the selected edition
+  has imported tracks, add an optional **Choose from this tracklist** select
+  above **Favorite track**. Choosing fills the ordinary favorite input with a
+  readable label such as `Disc 2 · 1. After the Rain`; editing the input
+  clears the select and keeps free text. With no tracklist, unavailable
+  tracks or legacy history, show only the existing free-text favorite field
+  and say that it still works. Persist the chosen label or free text in the
+  existing `track` value so save, edit, reload, Club notes and exports remain
+  compatible.
 - Automated checks run in headless Chrome with fictional data. Real iPhone
   keyboard behavior and the 30-second human trial tracked by UX-01 remain
   separate outstanding checks.

@@ -400,6 +400,8 @@ test('VIS-12 selector album and cover dialogs keep fields, restrictions and shor
       {id: 'album-title-field', name: 'title', type: 'text', maxLength: 180, required: true, accept: null, label: 'Album'},
       {id: 'album-link-field', name: 'link', type: 'url', maxLength: 1000, required: false, accept: null, label: 'Listening link Optional · must be an https:// address'},
       {id: 'album-note-field', name: 'note', type: 'textarea', maxLength: 2000, required: false, accept: null, label: 'Why this one? Optional'},
+      {id: 'manualSpotify', name: 'manualSpotify', type: 'url', maxLength: 1000, required: false, accept: null, label: 'Spotify link Optional · album link'},
+      {id: 'manualAppleMusic', name: 'manualAppleMusic', type: 'url', maxLength: 1000, required: false, accept: null, label: 'Apple Music link Optional · album link'},
       {id: 'album-art-field', name: 'art', type: 'file', maxLength: -1, required: false, accept: 'image/*', label: 'Cover artwork Optional · square center crop, saved at 800 px under 400 KiB'}
     ])
     await setViewport(browser, 375, 812)
