@@ -436,6 +436,19 @@ and artwork loading. Selected detail lookups measured about 2.6-2.8 s
 sequentially, including provider spacing. No production or paid service was
 used.
 
+Validation on the checkpoint: `tests/search-fallback.test.mjs` passed all five
+deterministic provider/browser regressions, and the focused catalog, LINK-01,
+export and metadata-preservation run passed all 25 tests. The full suite on
+`e159e21` passed 143 of 146 tests. Its two generated-artifact failures
+(`VIS-13` Preview and `IOS-01` Home Screen) were fixed by keeping browser
+storage APIs out of generated offline `Preview.html`; both focused checks pass
+on `9e344e0`. The remaining gate failure is `MAP-02` stale manual evidence for
+ten existing records whose declared implementation inputs include the changed
+catalog, Worker, restore or album-search script: `ARCH-02`, `ART-02`, both
+`HIST-01` manual records, `HIST-02`, `JOIN-01`, `LINK-01`, `MOBILE-01`, and
+both `WRAP-01` manual records. Fresh reviewed records are required before PR
+integration. No production or running demo data was changed.
+
 Evidence: `tests/search-quality.test.mjs` adds deterministic fictional
 regressions for 25/100-row query limits, canonical supplement merging,
 high-signal-first query ordering, both partial-fallback directions, the
