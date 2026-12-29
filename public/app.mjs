@@ -24,41 +24,77 @@ async function enter(){
 }
 function manageMembers(){
  const people=listing.directory.slice(1)
+ let canConfirm=()=>false
  edit('Manage members',[],async data=>{
-  await api('membership',{listener:people[Number(data.person)].id,action:data.action,
+  const person=people[Number(data.person)]
+  if(!person)throw Error('Choose a listener first.')
+  if(!data.action)throw Error('Choose an action first.')
+  if(data.action==='remove'&&data.confirmRemoval!=='yes')
+   throw Error('Confirm that you want to remove '+person.name+' from '+club.name+'.')
+  await api('membership',{listener:person.id,action:data.action,
    week:Number(data.week||1),history:data.history})
   club=await api()
-  $('#membershipStatus').textContent=people[Number(data.person)].name+' · '+({add:'Added',remove:'Removed',access:'Access updated'})[data.action]
- })
+  $('#membershipStatus').textContent=person.name+' · '+({add:'Added',remove:'Removed',access:'Access updated'})[data.action]
+ },{},'',{afterSuccess:'#ownerToggle',canSubmit:()=>canConfirm()})
  const fields=$('#fields')
+ if(!people.length){
+  fields.innerHTML='<p>Issue a listener key before managing members.</p>'
+  $('form .solid').disabled=true
+  $('#cancel').focus()
+  return
+ }
  fields.innerHTML='<strong>'+esc(club.name)+'</strong><label>Listener<select name="person">'+people.map((m,i)=>{
   const entry=club.membership.find(x=>x.id===m.id)
   return '<option value="'+i+'">'+esc(m.name)+' · #'+(i+1)+' · '+(entry?.active?'Member':entry?'Former':'Outside club')+'</option>'
  }).join('')+'</select></label><div id="changes"></div>'
  const person=$('[name=person]')
+ const submit=$('form .solid')
+ let action
+ let updateSubmit=()=>{submit.disabled=true}
+ const sync=()=>{
+  updateSubmit=()=>{submit.disabled=true}
+  const entry=club.membership.find(x=>x.id===people[person.value].id)
+  const name=people[person.value].name
+  const selected=action?.value||''
+  if(!selected){
+   $('#policy').innerHTML='<p>Choose an action to review its effect. Nothing changes until you confirm below.</p>'
+   submit.textContent='Save'
+   submit.disabled=true
+   return
+  }
+  const adding=selected==='add',editing=selected==='access',removing=selected==='remove'
+  const first=adding?(entry?.periods.at(-1)[1]??0)+1:entry.periods.at(-1)[0]
+  const choices=weeksFor(club).filter(n=>n>=first)
+  const selectedWeek=Math.max(first,current(new Date(),club))
+  $('#policy').innerHTML=(editing?'':choices.length?'<label>'+(adding?'First':'Last')+' week included<select required name="week">'+choices.map(n=>
+   '<option value="'+n+'" '+(n===selectedWeek?'selected':'')+'>Week '+num(n)+' · '+date(n,club)+'</option>').join('')+'</select></label>':'<p>No weeks remain. Choose Change history access instead.</p>')+
+   '<label>Key access<select name="history"><option value="joined">Only weeks as a member</option><option value="all">From week 1 through last member week</option>'+
+   (!adding&&(!editing||!entry.active)?'<option value="revoke">Revoke all access to this club</option>':'')+'</select></label>'+
+   (!adding&&(!editing||!entry.active)?'<p>Removal takes effect when you confirm below. Kept history is read-only. Other clubs are unaffected.</p>':'<p>Earlier history is read-only. Only member weeks count toward rotation.</p>')+
+   (removing?'<label class="confirmChoice"><input type="checkbox" name="confirmRemoval" value="yes"> <span>Confirm removal of <strong>'+esc(name)+'</strong> from <strong>'+esc(club.name)+'</strong>. Their participation ends after the selected week. The key access setting controls which earlier weeks they can read.</span></label>':'')
+  $('form .solid').textContent=adding?'Add '+name+' to club':removing?'Remove '+name+' from club':'Update '+name+'’s access'
+  updateSubmit=()=>{submit.disabled=!editing&&!choices.length||removing&&!$('[name=confirmRemoval]')?.checked}
+  updateSubmit()
+  if(entry&&!adding)$('[name=history]').value=entry.history
+ }
  person.onchange=()=>{
   const entry=club.membership.find(m=>m.id===people[person.value].id)
   const ranges=entry?.periods.map(([a,b])=>a+'–'+b).join(', ')
   $('#changes').innerHTML=(entry?'<p>Member weeks '+ranges+'</p>':'')+
-   '<label>Action<select name="action">'+(entry?.active?'<option value="remove">Remove from club</option>':'<option value="add">Add to club</option>')+
+   '<label>Action<select name="action"><option value="" disabled selected>Choose an action…</option>'+
+   (entry?.active?'<option value="remove">Remove from club</option>':'<option value="add">Add to club</option>')+
    (entry?'<option value="access">Change history access</option>':'')+'</select></label><div id="policy"></div>'
-  const action=$('[name=action]')
-  action.onchange=()=>{
-   const adding=action.value==='add',editing=action.value==='access'
-   const first=adding?(entry?.periods.at(-1)[1]??0)+1:entry.periods.at(-1)[0]
-   const choices=weeksFor(club).filter(n=>n>=first)
-   const selected=Math.max(first,current(new Date(),club))
-   $('#policy').innerHTML=(editing?'':choices.length?'<label>'+(adding?'First':'Last')+' week included<select required name="week">'+choices.map(n=>
-    '<option value="'+n+'" '+(n===selected?'selected':'')+'>Week '+num(n)+' · '+date(n,club)+'</option>').join('')+'</select></label>':'<p>No weeks remain. Choose Change history access instead.</p>')+
-    '<label>Key access<select name="history"><option value="joined">Only weeks as a member</option><option value="all">From week 1 through last member week</option>'+
-    (!adding&&(!editing||!entry.active)?'<option value="revoke">Revoke all access to this club</option>':'')+'</select></label>'+
-    (!adding&&(!editing||!entry.active)?'<p>Removal takes effect on save. Kept history is read-only. Other clubs are unaffected.</p>':'<p>Earlier history is read-only. Only member weeks count toward rotation.</p>')
-   $('form .solid').disabled=!editing&&!choices.length
-   if(entry&&!adding)$('[name=history]').value=entry.history
-  }
-  action.onchange()
+  action=$('[name=action]')
+  action.onchange=sync
+  $('#policy').onchange=event=>{if(event.target.matches('[name=confirmRemoval]'))updateSubmit()}
+  sync()
+ }
+ canConfirm=()=>{
+  if(!action?.value)return false
+  return action.value!=='remove'||Boolean($('[name=confirmRemoval]')?.checked)
  }
  person.onchange()
+ person.focus({preventScroll:true})
 }
 async function copyKey(value,field,status){
  status.textContent=''
@@ -110,6 +146,7 @@ function showKey(person,key,replacement=false){
 
 async function openCabinet(){
  const heading='Owner’s Key Cabinet'
+ $('#clubStatus').textContent=''
  main.innerHTML='<h2>'+heading+'</h2><p>Loading keys…</p>'
  $('#now').ariaCurrent=$('#archive').ariaCurrent='false'
  const pending=$('main p')
@@ -149,7 +186,8 @@ async function openCabinet(){
       render()
       if(result.key)showKey(person,result.key,true)
       return false
-     })
+     },{},'',{afterSuccess:()=>[...document.querySelectorAll('.keycard')].find(card=>
+       card.querySelector('h3')?.textContent===person.name)?.querySelector('.actions button')||document.querySelector('#ownerToggle')})
      $('#fields').innerHTML='<strong>'+esc(person.name)+' · #'+index+'</strong><p>'+description+'</p><p>Same listener ID, club permissions and listening history stay intact.</p>'
      $('form .solid').textContent=label+' key'
     }
@@ -222,7 +260,7 @@ function masterSetup(){
   listing.masterReady=true
   $('#master').textContent='Master key settings'
   $('#membershipStatus').textContent='Master key active. Keep your copy offline. Your everyday sign-in is unchanged.'
- })
+ },{},'',{afterSuccess:'#ownerToggle'})
  $('#fields').insertAdjacentHTML('afterbegin',brassKey+
   '<p>Save this in a password manager or offline. Anyone with it can replace your owner sign-in. You won’t see it again.</p>'+
   '<textarea id="generatedMaster" class="privateKey keyValue" rows="3" readonly aria-label="New master key"></textarea>'+
@@ -256,7 +294,7 @@ function recoverOwner(){
    location.reload()
   }
   return false
- })
+ },{},'',{afterSuccess:()=>document.querySelector('#copyRecovered')})
  $('#fields').insertAdjacentHTML('beforeend','<p>This immediately replaces your everyday owner key. Club memberships and listening history stay intact.</p><p>Lost both keys? Recovery requires access to your Cloudflare configuration.</p>')
  $('[name=master]').autocomplete='off'
  $('form .solid').textContent='Replace owner key'
@@ -329,7 +367,15 @@ async function api(action='club',body){
  return data
 }
 const brassKey='<svg class="brass" aria-hidden="true" viewBox="0 0 100 40"><path fill-rule="evenodd" d="M38 15A19 19 0 1 0 38 25H69V34H77V25H84V37H94V25H99V15ZM11 20a6 6 0 1 1 12 0a6 6 0 1 1-12 0"/></svg>'
-function edit(title,fields,save,values={},extra=''){
+let editAfterSuccess=null,editReturnFocus=null,editSucceeded=false
+function editFailureMessage(error){
+ if(!error?.status&&error instanceof TypeError)return 'Could not reach the club. Your entries are still here. Try again.'
+ return error?.message||'Something went wrong. Try again.'
+}
+function edit(title,fields,save,values={},extra='',{afterSuccess=null,canSubmit=null}={}){
+ editReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null
+ editAfterSuccess=typeof afterSuccess==='function'?afterSuccess:afterSuccess?()=>document.querySelector(afterSuccess):null
+ editSucceeded=false
  const attempt={requestId:newRequestId(),coverRequestId:newRequestId(),revision:Number.isInteger(club?.revision)?club.revision:undefined}
  $('form .solid').disabled=false
  $('form .solid').textContent='Save'
@@ -344,9 +390,21 @@ function edit(title,fields,save,values={},extra=''){
  form.onsubmit=async e=>{
   e.preventDefault()
   $('form .solid').disabled=true
-  try{const redraw=await save(Object.fromEntries(new FormData(form)),attempt);dialog.close();if(redraw!==false)show()}
-  catch(e){$('[role=alert]').textContent=e.message}
-  finally{$('form .solid').disabled=false}
+  try{
+   const redraw=await save(Object.fromEntries(new FormData(form)),attempt)
+   editSucceeded=true
+   const after=editAfterSuccess
+   dialog.close()
+   if(redraw!==false)show()
+   const target=typeof after==='function'?after():null
+   if(target?.isConnected){
+    target.focus({preventScroll:true})
+    requestAnimationFrame(()=>{
+     if(!dialog.open&&target.isConnected&&document.activeElement===document.body)target.focus({preventScroll:true})
+    })
+   }
+  }catch(e){$('[role=alert]').textContent=editFailureMessage(e)}
+  finally{$('form .solid').disabled=typeof canSubmit==='function'?!canSubmit():false}
  }
  dialog.showModal()
 }
@@ -355,13 +413,23 @@ dialog.onclose=()=>{
  if(dialog.open)return
  $('#fields').replaceChildren()
  form.onsubmit=null
+ const succeeded=editSucceeded,returnFocus=editReturnFocus
+ editSucceeded=false;editAfterSuccess=null;editReturnFocus=null
+ if(succeeded)return
+ const active=document.activeElement
+ if(returnFocus?.isConnected&&(active===document.body||dialog.contains(active))){
+  returnFocus.focus({preventScroll:true})
+  requestAnimationFrame(()=>{
+   if(!dialog.open&&returnFocus.isConnected&&document.activeElement===document.body)returnFocus.focus({preventScroll:true})
+  })
+ }
 }
 function login(){
  edit('Member key',[['key',brassKey+'Your private key','password',true]],async data=>{
  const old=key
  key=data.key.trim()
  try{await enter();localStorage.clubKey=key}catch(e){key=old;throw e}
- })
+ },{},'',{afterSuccess:()=>document.querySelector('#ownerToggle')||document.querySelector('#now')})
  const keyInput=$('[name=key]')
  keyInput.autocomplete='off'
  keyInput.setAttribute('autocapitalize','none')
@@ -442,7 +510,7 @@ function addStreamingLink(provider){
   await api('streaming-link',{week:w,provider,url,requestId:attempt.requestId,revision:attempt.revision})
   club=await api()
   $('#clubStatus').textContent=label+' link added.'
- })
+ },{},'',{afterSuccess:()=>document.querySelector('.release-extras [data-streaming-provider="'+provider+'"]')||document.querySelector('#album-title')})
  const input=$('[name=url]')
  if(input){
   input.placeholder=provider==='spotify'?'https://open.spotify.com/album/…':'https://music.apple.com/…/album/…'
@@ -525,10 +593,10 @@ function show(){
   club=await api()
   return result
  }
- if($('#last'))$('#last').onclick=()=>{w--;show();scrollTo(0,0)}
+ if($('#last'))$('#last').onclick=()=>{w--;$('#clubStatus').textContent='';show();scrollTo(0,0)}
  if(admin){
-  $('#assign').onclick=()=>edit('Choose selector',[['member','Week '+num(w),'select']],(data,attempt)=>save('assign')({member:Number(data.member)},attempt),{member:owner})
-  $('#theme').onclick=()=>edit(month+' theme',[['theme','Leave blank for free choice']],(data,attempt)=>save('theme')(data,attempt),{theme:themeFor(club,w)})
+  $('#assign').onclick=()=>edit('Choose selector',[['member','Week '+num(w),'select']],(data,attempt)=>save('assign')({member:Number(data.member)},attempt),{member:owner},'',{afterSuccess:'#assign'})
+  $('#theme').onclick=()=>edit(month+' theme',[['theme','Leave blank for free choice']],(data,attempt)=>save('theme')(data,attempt),{theme:themeFor(club,w)},'',{afterSuccess:'#theme'})
  }
  if(manage)$('#pick').onclick=()=>{
   let lookup=null
@@ -550,7 +618,7 @@ function show(){
   if(!reviews.length)$('#clubStatus').textContent=result?.metadataStatus==='unavailable'
    ?'Album saved. MusicBrainz tracklist and streaming links were unavailable; edit the album to retry or type a favorite track.'
    :cover?'Album and cover saved.':'Album saved.'
-  },pick,releaseUi.manualLinksMarkup?releaseUi.manualLinksMarkup(existingDetails):'')
+  },pick,releaseUi.manualLinksMarkup?releaseUi.manualLinksMarkup(existingDetails):'',{afterSuccess:'#pick'})
   if(!reviews.length){
    $('#fields').insertAdjacentHTML('afterbegin',albumSearchMarkup({title:pick?.title,artist:pick?.artist}))
    lookup=installAlbumSearch($('#fields'),{
@@ -572,8 +640,19 @@ function show(){
   }
  }
  if(pick&&editable)$('#review').onclick=()=>{
-  edit('Your reaction',[['reaction','What stayed with you?','area',true]],save('review'),mine,
-   releaseUi.favoriteTrackMarkup?releaseUi.favoriteTrackMarkup(mine,releaseDetails):'')
+  const existing=Boolean(mine)
+  const saveReaction=async(data,attempt)=>{
+   const reaction=String(data.reaction??'').trim()
+   if(!reaction)throw Error('Write a reaction first.')
+   if(reaction.length>4000)throw Error('Reaction can be up to 4000 characters.')
+   const track=String(data.track??'').trim()
+   if(track.length>180)throw Error('Favorite track can be up to 180 characters.')
+   const result=await save('review')({...data,reaction,track},attempt)
+   $('#clubStatus').textContent=existing?'Reaction updated.':'Reaction saved.'
+   return result
+  }
+  edit('Your reaction',[['reaction','What stayed with you?','area',true]],saveReaction,mine,
+   releaseUi.favoriteTrackMarkup?releaseUi.favoriteTrackMarkup(mine,releaseDetails):'',{afterSuccess:'#review'})
   releaseUi.installFavoritePicker?.($('#fields'))
  }
  historyUi.installAlbumHistory?.(main,{fetchPage:({week:historyWeek,before,limit})=>{
@@ -588,6 +667,7 @@ function download(ext,text){
  a.download='album-club-'+(club.id??2027)+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 function archive(){
+ $('#clubStatus').textContent=''
  $('#archive').ariaCurrent='true';$('#now').ariaCurrent='false'
  main.innerHTML='<h2>Archive</h2><button class="solid" id="json">Export JSON</button><button id="csv">Export CSV</button><label>Filter by album, artist, selector or month<input type="search" placeholder="Search the year"></label><section></section>'
  $('#json').onclick=async()=>{
@@ -633,6 +713,6 @@ async function load(view){
  try{if(!club)await enter();else club=await api();club?view():show()}catch(e){main.textContent=e.message+' — try again.'}
 }
 $('#account').onclick=()=>{if(!key)return login();localStorage.removeItem('clubKey');location.reload()}
-$('#now').onclick=()=>{w=current(new Date(),club);load(show)}
+$('#now').onclick=()=>{$('#clubStatus').textContent='';w=current(new Date(),club);load(show)}
 $('#archive').onclick=()=>load(archive)
 if(key)load(show);else show()

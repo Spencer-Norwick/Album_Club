@@ -1,0 +1,11 @@
+{
+  "requirement": "MOBILE-01",
+  "criterion": "MOBILE-01.polish",
+  "revision": "b46824f1b5934224184a8925fda1f0670218f51c",
+  "procedure": "Review the fictional owner and listener flows in Chrome at 375 and 1280px, using the mobile regression captures and direct loopback sign-in.",
+  "environment": "Headless Chrome on macOS with fictional SQLite data, mocked providers and keyboard and emulated viewport input.",
+  "outcome": "pass",
+  "date": "2026-12-29",
+  "evidence": "Reviewed membership, onboarding, album selection, streaming links, reactions and notes at 375 and 1280px. Members starts without an action selected, focus is on the listener, and Enter alone leaves Save disabled. Choosing removal displays the selected listener and club and requires a confirmation check. The focused checks measured 44px provider and listener-choice targets, and Simple shows Listen and React in the first 375x812 screen. Network failure kept the Simple draft and retry available, saves returned focus, and a failed Previous link click reported the gap inside its dialog. Direct key A sign-in rendered four or more persisted History entries in each view. No physical-phone or screen-reader session was available.",
+  "digest": "27e8dcce11cda52c1d91ee2fabb894c131c1070cb24b96a1356260e9d4ef97cf"
+}

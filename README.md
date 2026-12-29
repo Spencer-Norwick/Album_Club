@@ -158,6 +158,10 @@ The command prints the stable UUID used for the reference and stores the origina
 
 ## Clubs and member keys
 
+Under **Manage → Members**, choose a listener and then an action. Removing
+a listener requires checking the confirmation that names the listener and
+club before saving. The key access choice controls retained history.
+
 Run `node local.mjs` and sign in with A. Tap the club name to switch clubs. As owner, tap **Manage** to open the five owner actions.
 
 **Issue key** creates a new listener with no club access yet. Tap the gold card with the listener’s name and wait for **Copied to clipboard**. If copying fails, copy the selected text manually. Save or share the key privately before tapping **Dismiss**. On sign-in, use **Paste key** or paste manually. The key stays on that device until **Exit**. Add the new listener through **Manage → Members**, or include them when creating a **New club**.

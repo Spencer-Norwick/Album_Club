@@ -1,7 +1,7 @@
 {
   "requirement": "HOME-01",
   "criterion": "HOME-01.layout",
-  "revision": "5833da4596c089f3888465df4deaff3e3674db4b",
+  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
   "procedure": "Rendered the current-week home screen in headless Google Chrome at 375x812 and 1280x800 CSS px for a fictional campaign: current pick Blue Hour by The Dusk Ensemble, December theme Night drive, and previous-week pick High Country by The First Ensemble. Inspected rendered screenshots at both widths and asserted the current sleeve, theme tile and secondary Last week tile are visible, ordered, non-overlapping and contain no horizontal overflow or clipped tile text.",
   "environment": "Headless Google Chrome on macOS at 375x812 mobile and 1280x800 desktop CSS px viewports with fictional in-memory Album Club data; browser emulation, not physical iPhone Safari.",
   "outcome": "pass",
@@ -9,5 +9,6 @@
   "evidence": "Re-rendered both widths after LINK-01. The switch still fit above Blue Hour, Night drive and High Country stacked below the sleeve at 375 px and appeared side by side at 1280 px without overflow. The saved record now includes a wrapped streaming group below the core actions without covering the theme or Last week tiles.",
   "hist01Review": "2026-12-29: Reviewed fresh Simple HOME-01 captures at 375 and 1280 px. Blue Hour, Night drive, High Country and the streaming group kept their layout, and the new shared-click disclosure sat below the listening action without covering the theme or Last week tiles. Headless Chrome only; no physical device review.",
   "hist02Review": "2026-12-29: Reran Simple HOME-01 at 375 and 1280 px after HIST-02. History is collapsed below the album details on current and earlier cards; Blue Hour, Night drive and High Country retained their layout and the fallback capture had no horizontal overflow. Fresh 375 and 1280 px HIST-02 Simple captures were reviewed. Headless Chrome only; prior limits remain.",
-  "digest": "97c9fd17e220a28f2087b9674ef0f8dc4904ebb1c263232fc16a13cc31933153"
+  "digest": "17c59e0b458fd97da3eec169eafae50d8e150f4bffeb955cd25c1ea6ee1daee0",
+  "mobileReview": "2026-12-29. Reviewed the fresh fictional Blue Hour current sleeve, Night drive tile and High Country previous tile at 375 and 1280px. The tighter mobile sleeve keeps its actions above the stream links, and the previous and theme tiles remain visible and separate. The refresh used headless Chrome and fictional data."
 }
