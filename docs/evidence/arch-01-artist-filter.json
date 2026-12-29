@@ -1,7 +1,7 @@
 {
   "requirement": "ARCH-01",
   "criterion": "ARCH-01.artist",
-  "revision": "b46824f1b5934224184a8925fda1f0670218f51c",
+  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
   "procedure": "Visually inspect the rendered Archive at 375px with seeded fictional albums in weeks 1-3. Enter the seeded artist The Kiso Trio in the search field, confirm only the matching entry remains and shows its exact date and week, click that entry and confirm the sleeve opens the same week and artist.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",

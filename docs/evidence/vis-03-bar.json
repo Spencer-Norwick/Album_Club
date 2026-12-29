@@ -1,7 +1,7 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "b46824f1b5934224184a8925fda1f0670218f51c",
+  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
   "procedure": "Reviewed the fictional prototype captures for empty and waiting weeks, Blue Hour before and after saving, long titles, expanded notes and the end of Club notes. Included the 375×667 saved record.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",

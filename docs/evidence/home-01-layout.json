@@ -1,7 +1,7 @@
 {
   "requirement": "HOME-01",
   "criterion": "HOME-01.layout",
-  "revision": "b46824f1b5934224184a8925fda1f0670218f51c",
+  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
   "procedure": "Rendered the current-week home screen in headless Google Chrome at 375x812 and 1280x800 CSS px for a fictional campaign: current pick Blue Hour by The Dusk Ensemble, December theme Night drive, and previous-week pick High Country by The First Ensemble. Inspected rendered screenshots at both widths and asserted the current sleeve, theme tile and secondary Last week tile are visible, ordered, non-overlapping and contain no horizontal overflow or clipped tile text.",
   "environment": "Headless Google Chrome on macOS at 375x812 mobile and 1280x800 desktop CSS px viewports with fictional in-memory Album Club data; browser emulation, not physical iPhone Safari.",
   "outcome": "pass",

@@ -1,7 +1,7 @@
 {
   "requirement": "VIS-14",
   "criterion": "VIS-14.view",
-  "revision": "b46824f1b5934224184a8925fda1f0670218f51c",
+  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
   "procedure": "Reviewed bar-previous captures of the resting record, High Country, a long previous pick, and its final attributed track.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",

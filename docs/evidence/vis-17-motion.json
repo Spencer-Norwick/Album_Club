@@ -1,7 +1,7 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "b46824f1b5934224184a8925fda1f0670218f51c",
+  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
   "procedure": "Reviewed bar-motion captures of full and reduced entry, OS-reduced dialogue, preference failure, reduced bar and missing scene artwork. Repeated motion toggle and simulated visibility return checks.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",

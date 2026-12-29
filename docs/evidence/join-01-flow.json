@@ -1,7 +1,7 @@
 {
   "requirement": "JOIN-01",
   "criterion": "JOIN-01.flow",
-  "revision": "b46824f1b5934224184a8925fda1f0670218f51c",
+  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
   "procedure": "Run a fictional owner and member onboarding session at both widths through issue, sign-in, return, suspend/resume, reissue, owner recovery and club joining. Verify each person keeps one stable identity and capture the result.",
   "environment": "Headless Google Chrome on macOS at 375x812 and 1280x800 CSS px with fictional in-memory Album Club data on isolated ephemeral loopback ports. Agent visual review of fresh screenshots, not physical iPhone Safari or an independent human trial.",
   "outcome": "pass",

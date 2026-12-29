@@ -1,7 +1,7 @@
 {
   "requirement": "UX-01",
   "criterion": "UX-01.reaction-time",
-  "revision": "b46824f1b5934224184a8925fda1f0670218f51c",
+  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
   "procedure": "Open each fresh Blue Hour trial, tap + React, type a short reaction and save. The timer runs from navigation to the saved note appearing. No row selection or rating is required.",
   "environment": "User-reported phone trials on the hosted fictional sample at /Album_Club/phone/timing/ (Pages revision d387c21725efb9983733b49096811cbdb552af2b).",
   "outcome": "pass",

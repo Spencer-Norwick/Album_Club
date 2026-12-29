@@ -1,7 +1,7 @@
 {
   "requirement": "LINK-01",
   "criterion": "LINK-01.flow",
-  "revision": "b46824f1b5934224184a8925fda1f0670218f51c",
+  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
   "procedure": "Exercise selector album setup and member reactions at 375 and 1280 px with fictional provider fixtures. Check tracklists, favorite-track save/edit/export, streaming-link destinations, permissions and provider-failure fallback. Record results and distinguish mocked providers from any live check.",
   "environment": "Headless Google Chrome on macOS at 375x812 and 1280x800 CSS px with fictional in-memory Album Club data and fictional MusicBrainz/provider fixtures. Live MusicBrainz checks were separate read-only catalog calls and an isolated loopback UI demo. Agent screenshot review, not physical iPhone Safari or an independent human trial.",
   "outcome": "pass",
