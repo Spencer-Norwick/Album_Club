@@ -181,7 +181,7 @@ test('LINK-01 catalog imports ordered multi-disc tracks and provider relationshi
   assert.equal(calls[0].origin + calls[0].pathname, MUSICBRAINZ_RELEASE_ENDPOINT + releaseId)
   assert.match(calls[0].searchParams.get('inc'), /recordings.*url-rels.*release-groups/)
   assert.equal(calls[1].origin + calls[1].pathname, MUSICBRAINZ_RELEASE_GROUP_ENDPOINT + groupId)
-  assert.deepEqual(sleeps, [1000])
+  assert.deepEqual(sleeps, [1200])
   const count = calls.length
   assert.deepEqual(await catalog.release(releaseId), first)
   assert.equal(calls.length, count, 'settled release metadata is cached')

@@ -2,21 +2,21 @@
 
 Last updated: 2026-12-29 UTC
 Repository: Album Club
-Branch: codex/hist-01-durable-album-activity
-Last known-good base: 4632bb7 (album-history plan merged)
+Branch: codex/meta-02-search-reliability
+Last known-good base: 4a8fedc (HIST-01 merged)
 
 ## Current Objective
-Implement HIST-01 durable album activity without starting the separate
-HIST-02 timeline or WRAP-01 report. Every committed album write must preserve
-who changed whose contribution, when and with what allowlisted difference.
-Explicit listening-link opens must be separate click events with honest
-delivery and privacy behavior. Owner backups must round-trip the events while
-older v2 snapshots restore as current state with unknown earlier activity.
+Harden META-02 album search against the cold-search relevance and MusicBrainz
+contention failures observed in the launch demo. Keep the catalog-only scope:
+no schema, saved-record, UI, Worker-route, artwork-policy, production or paid
+provider change. Preserve exact combined searches, single-field browsing,
+edition choices, streaming links, tracklists and manual fallback.
 
-The Worker, local SQLite adapter, restore command and both views now implement
-this contract. The remaining HIST-01 criteria are manual review records for
-the capture sequence and archive workflow. HIST-02 and WRAP-01 stay queued
-until separately selected.
+The catalog now supplements single-field searches, ranks standard editions
+without hiding unusual pressings, spaces contending starts through a shared
+gate, honors shared `Retry-After` cooldowns and bounds each operation to 15
+seconds. HIST-01 is already merged at the base revision and HIST-02 remains
+queued for the timeline workstream.
 
 ## HIST-01 durable album activity
 
@@ -222,24 +222,60 @@ Objective: fix observed relevance and cold-search failures without changing
 schema, saved records, production or provider-art policy. The shared browser
 control uses Artist and Album as both search and manual fields. The catalog
 escapes and builds `release:"…"` and `artist:"…"` clauses, allows either field
-alone, requests up to 25 releases in one call, groups by release group, ranks
-exact official albums and artwork-bearing earlier editions first, and provides
-fixed release-group thumbnails. Browser state ignores stale responses, clears
-prior selections when a new search starts, and keeps typed fields on failure.
-The catalog retries at most three transient attempts with bounded backoff and
-retains per-process search and artwork caches.
+alone, sends the exact combined query at the standard 25-row limit, and keeps
+exact official studio albums above tributes, boots, singles and non-studio
+types. Title-only and artist-only searches add one canonical
+`primarytype:album AND status:official` supplement of up to 100 rows and merge
+both responses by release ID. This surfaces The Beatles below same-title tied
+rows without discarding the broad result or alternate editions. An empty
+combined exact search retries once with normalized relaxed fields. A busy
+optional supplement degrades to nonempty primary results instead of failing
+the whole search.
 
-Evidence: focused fictional tests cover structured queries, escaping, exact
-and official ranking, grouping, artwork preference, grouped Worker responses,
-fixed release-group art, thumbnails, Other editions, either-field searches,
-375 and 1280 px Bar and Simple flows, transient recovery, stale responses,
-manual edits and prior-selection clearing. On 2026-12-28,
-`node tools/run-tests.mjs` passed all 88 tests on Node 26.9.0. `node
-project.mjs build` regenerated the 48-row ledger as 41 tested, 0 review and 7
-open. `node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs
-check` and `node project.mjs next` passed. The next queue item is `LINK-01`.
-Real cold user-path checks against the merged local demo remain separately
-reported.
+Within each release group, the modal track count among official studio releases
+and common CD, vinyl or digital formats lead; artwork hints and earlier dates
+break remaining ties. This selects a five-track Miles Davis pressing instead
+of the three-track reel while keeping the reel, expanded boxes and collector
+pressings in `editions`. Title-only relevance ties use release-group pressing
+count before date so a canonical heavily pressed album is not buried by an
+older same-title record. Browser state still ignores stale responses, clears
+prior selections when a new search starts, and keeps typed fields on failure.
+
+The catalog reserves MusicBrainz starts through one rolling 1.2-second gate and
+releases the gate when a request is in flight, so contending searches overlap
+without exceeding the provider interval. Any 429, 500, 502, 503 or 504
+response extends the shared start cooldown by `Retry-After`. Each operation
+allows up to four retries (five total attempts) inside a 15-second budget, with
+backoff growing from 1.2 seconds to a 1.8-second cap. Provider attempts retain
+the five-second individual timeout clipped by the remaining budget. Settled
+search and artwork caches remain bounded per process.
+
+Evidence: `tests/search-quality.test.mjs` adds deterministic fictional
+regressions for 25/100-row query limits, canonical supplement merging,
+empty-combined relaxed fallback, optional-supplement outage degradation,
+standard-edition preference with unusual pressings retained, four-retry
+recovery, persistent-outage bounding, total-deadline enforcement, contending
+in-flight requests and shared `Retry-After` cooldowns. Existing Worker, Bar and
+Simple tests continue to cover grouped thumbnails, editor state, stale
+responses and manual fallback. The LINK-01 fictional UI flow was rerun at 375
+and 1280 px and fresh screenshots were reviewed for its unchanged previews,
+favorites, member-added links and locked/ordinary-member states after the
+catalog dependency changed.
+
+Cold provider measurements used an ephemeral loopback Worker with an in-memory
+database and a fresh per-process catalog, then closed the server. During
+intermittent MusicBrainz 503 waves, successful cold combined searches returned
+The Beatles / Revolver in 1.05-10.45 seconds, Radiohead / In Rainbows in
+1.75-10.38 seconds, Miles Davis / Kind of Blue in 7.89-10.44 seconds and the
+smaller Sibylle Baier / Colour Green artist in 1.20-7.77 seconds. The Miles
+result selected the five-track CBS CD, reported 25 grouped editions and kept
+the three-track reel plus 15/19/21-track expansions in `editions`. Sustained
+provider-wide 503 waves also exhausted all five attempts on some cold queries;
+the API returned the existing manual-fallback message, and an artist/title
+supplement failure retained nonempty primary results. MusicBrainz's broader
+provider availability, not cache or model behavior, remains the limiting
+factor. No production database, paid API, deployment or provider artwork was
+used.
 
 ## Launch Batch 1 · META-01
 
@@ -761,12 +797,14 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 ## Active Problems
 Blocked IDs: none
 
-META-02 is implemented for Batch 1.1. Physical iPhone Safari testing of the
-two-field album lookup remains outstanding. MusicBrainz can still return
-temporary busy or timeout responses, although three bounded attempts and the
-manual fallback preserve typed fields. Artwork thumbnails require up to one
-fixed Cover Art Archive request per displayed album group, cached in memory.
-No production change, deployment or provider-art commit was made. LINK-01 and JOIN-01 are tested.
+META-02 is implemented for Batch 1.1 with the catalog reliability pass in
+review. Physical iPhone Safari testing of the two-field album lookup remains
+outstanding. MusicBrainz intermittently returns sustained 503 waves beyond the
+bounded four-retry operation budget, so the API can still return its manual
+save fallback and optional supplements can degrade to primary results. Artwork
+thumbnails require up to one fixed Cover Art Archive request per displayed
+album group, cached in memory. No production change, deployment or
+provider-art commit was made. LINK-01 and JOIN-01 are tested.
 
 PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
 priority than the offline recap.
@@ -819,15 +857,17 @@ Private photo originals never enter D1, the Worker or Git. The media table holds
 stable IDs and metadata only; media.mjs resolves originals from the restricted
 local folder and never relies on public share URLs.
 Album lookup uses fixed MusicBrainz release-search and Cover Art Archive
-front-art paths only. The Worker sets the project User-Agent, spaces uncached
-search starts by at least one second, retries at most three transient attempts
-with bounded backoff, shares identical in-flight requests and caches in memory.
-The browser never supplies a provider URL. Search artwork is cropped through
-the existing authenticated cover path and manual entry or upload still saves
-when providers are unavailable. MusicBrainz's front-art search flag is
-informational only. Selection checks the edition path and falls back to the
-fixed release-group front path for canonical album art, so missing hints do
-not suppress available art.
+front-art paths only. The Worker sets the project User-Agent. A shared
+1.2-second start gate allows contending requests to overlap in flight, shares
+`Retry-After` cooldowns and bounds each operation to four retries and 15
+seconds. Exact searches request 25 rows; canonical single-field supplements
+request up to 100. Identical in-flight requests share one call and settled
+results cache in memory. The browser never supplies a provider URL. Search
+artwork is cropped through the existing authenticated cover path and manual
+entry or upload still saves when providers are unavailable. MusicBrainz's
+front-art search flag is informational only. Selection checks the edition path
+and falls back to the fixed release-group front path for canonical album art,
+so missing hints do not suppress available art.
 
 ## Release prerequisites
 OPS-01 is verified in docs/evidence/ops-01-hosting.json. Production D1 was
@@ -837,7 +877,7 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Merge the reviewed HIST-01 branch, then record the two manual HIST-01 capture
-and archive reviews on the merged head before selecting HIST-02. Measure the
-event write and storage cost against the free D1 budget before ARCH-02
-rehearsal.
+Review and merge the catalog reliability change, then rerun the parent
+timeline thread's combined launch demo. Keep provider outages and optional
+supplement degradation explicit in that evidence. HIST-02 and the remaining
+launch batches still require separate selection.
