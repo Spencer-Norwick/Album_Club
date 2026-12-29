@@ -314,3 +314,141 @@ test('UX-03 club name and owner menu stay compact and accessible at both widths'
     await waitFor("document.querySelector('#switch')?.value==='1'",'switch to original club')
   }
 })
+
+test('JOIN-01 duplicate issue warning routes existing names to reissue and allows namesakes',
+ {skip:skipWithoutChrome},async()=>{
+  const screenshots=process.env.JOIN01_SCREENSHOT_DIR
+  if(screenshots)mkdirSync(screenshots,{recursive:true})
+  for(const {width,height} of [{width:375,height:812},{width:1280,height:800}]){
+    const app=await startAlbumClub()
+    const river=await app.call('A','keys',{name:'River'})
+    await app.call('A','membership',{listener:river.id,action:'add',week:1,history:'joined'})
+    await app.call('A','pick',{week:1,title:'Blue Hour',artist:'The Kiso Trio'})
+    await app.call(river.key,'review',{week:1,reaction:'Original room note'})
+    const room=await app.call('A','campaigns',{name:'Night Room',start:'2027-04-05',weeks:8,members:[river.id]})
+    app.setCampaign(room.id)
+    await app.call('A','pick',{week:1,title:'Night Lines',artist:'Fictional Band'})
+    await app.call(river.key,'review',{week:1,reaction:'Second room note'})
+    const secondBefore=await app.call(river.key,'club')
+    app.setCampaign(1)
+    const originalBefore=await app.call(river.key,'club')
+    const browser=await launchChrome()
+    try{
+      const {send,evaluate,waitFor,resize}=browser
+      await send('Page.enable')
+      await send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.clubKey='A'"})
+      if(width===375)await resize(width,height,1)
+      else await send('Emulation.setDeviceMetricsOverride',
+        {width,height,deviceScaleFactor:1,mobile:false,screenWidth:width,screenHeight:height})
+      const noOverflow=async label=>{
+        assert.equal(await evaluate('document.documentElement.scrollWidth===document.documentElement.clientWidth'),
+          true,`${width}px ${label} has no horizontal overflow`)
+      }
+      const screenshot=async name=>{
+        if(!screenshots)return
+        const shot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true})
+        writeFileSync(join(screenshots,`${name}-${width}.png`),Buffer.from(shot.data,'base64'))
+      }
+      const typeName=value=>evaluate(`(()=>{
+        const input=document.querySelector('[name=name]')
+        input.value=${JSON.stringify(value)}
+        input.dispatchEvent(new Event('input',{bubbles:true}))
+      })()`)
+
+      await send('Page.navigate',{url:app.origin+'/simple?club=1'})
+      await waitFor("document.querySelector('#account')?.textContent==='Listener A / Exit' && Boolean(document.querySelector('#issue'))",'owner home')
+      await evaluate("document.querySelector('#ownerToggle').click();document.querySelector('#issue').click()")
+      await waitFor("Boolean(document.querySelector('dialog[open] [name=name]'))",'issue key dialog')
+      const help=await evaluate("document.querySelector('#fields').textContent")
+      assert.match(help,/Key Cabinet.*Reissue/i,`${width}px issue dialog points existing listeners to Key Cabinet`)
+      assert.match(help,/no club access/i,`${width}px issue dialog explains a new listener starts outside clubs`)
+
+      await typeName('  river  ')
+      await waitFor("!document.querySelector('#issueMatch')?.hidden",'duplicate warning')
+      const duplicate=await evaluate(`(()=>{
+        const panel=document.querySelector('#issueMatch')
+        return {
+          text:panel.textContent,
+          saveDisabled:document.querySelector('form .solid').disabled,
+          checkboxVisible:panel.querySelector('[name=allowDuplicate]').getClientRects().length>0
+        }
+      })()`)
+      assert.match(duplicate.text,/Listener #3/)
+      assert.match(duplicate.text,/Key Cabinet → Reissue/)
+      assert.equal(duplicate.saveDisabled,true,`${width}px unconfirmed duplicate cannot be saved`)
+      assert.equal(duplicate.checkboxVisible,true,`${width}px namesake choice is visible`)
+      await noOverflow('duplicate key warning')
+      await screenshot('issue-duplicate-warning')
+
+      await typeName('New Listener')
+      await waitFor("document.querySelector('#issueMatch')?.hidden && !document.querySelector('form .solid').disabled",'unique name enabled')
+      await typeName('River')
+      await waitFor("!document.querySelector('#issueMatch')?.hidden",'duplicate warning again')
+      await evaluate("document.querySelector('[name=allowDuplicate]').click()")
+      await waitFor("!document.querySelector('form .solid').disabled",'confirmed namesake enabled')
+      const namesakeCopy=await evaluate("document.querySelector('#issueMatch').textContent")
+      assert.match(namesakeCopy,/separate listener identity/i)
+      assert.match(namesakeCopy,/no copied clubs/i)
+      await screenshot('issue-namesake-confirm')
+      await evaluate("document.querySelector('dialog form').requestSubmit()")
+      await waitFor("document.querySelector('.slip')?.textContent.includes('No club access')",'new namesake key slip')
+      const namesakeSlip=await evaluate(`(()=>{
+        const slip=document.querySelector('.slip')
+        return {text:slip.textContent,key:slip.querySelector('[aria-label="Member key"]')?.value}
+      })()`)
+      assert.match(namesakeSlip.text,/Manage → Members/)
+      assert.match(namesakeSlip.text,/New club/)
+      assert.ok(namesakeSlip.key?.length>=72,`${width}px namesake receives a private key`)
+      await noOverflow('namesake key slip')
+      await screenshot('issue-namesake-slip')
+      await evaluate("document.querySelector('.slip .dismiss').click()")
+      await waitFor("!document.querySelector('.slip')",'dismissed namesake slip')
+
+      const listeners=(await app.call('A','keys')).listeners
+      const rivers=listeners.filter(m=>m.name==='River')
+      assert.equal(rivers.length,2,`${width}px namesake is a separate identity`)
+      assert.deepEqual(rivers.find(m=>m.id===river.id).clubs.map(c=>c.id).sort(),[1,room.id].sort())
+      assert.deepEqual(rivers.find(m=>m.id!==river.id).clubs,[])
+
+      await evaluate("document.querySelector('#ownerToggle').click();document.querySelector('#cabinet').click()")
+      await waitFor("[...document.querySelectorAll('.keycard')].filter(card=>card.querySelector('h3')?.textContent==='River').length===2",
+        'two River cabinet cards')
+      const cabinetCopy=await evaluate("document.querySelector('main').textContent")
+      assert.match(cabinetCopy,/Reissue.*same listener ID.*permissions.*history/i)
+      await noOverflow('Key Cabinet with namesakes')
+      await screenshot('issue-cabinet-namesakes')
+      const opened=await evaluate(`(()=>{
+        const card=[...document.querySelectorAll('.keycard')].find(card=>
+          card.querySelector('h3')?.textContent==='River'&&card.querySelector('li'))
+        const button=[...card.querySelectorAll('button')].find(button=>button.textContent==='Reissue')
+        button.click()
+        return true
+      })()`)
+      assert.equal(opened,true)
+      await waitFor("document.querySelector('dialog[open] #fields')?.textContent.includes('Same listener ID')",'reissue confirmation')
+      await evaluate("document.querySelector('dialog form').requestSubmit()")
+      await waitFor("document.querySelector('.slip')?.textContent.includes('Replacement key')",'replacement key slip')
+      const replacement=await evaluate(`(()=>{
+        const slip=document.querySelector('.slip')
+        return {text:slip.textContent,key:slip.querySelector('[aria-label="Member key"]')?.value}
+      })()`)
+      assert.ok(replacement.key&&replacement.key!==river.key)
+      assert.match(replacement.text,/Same listener ID/)
+      assert.match(replacement.text,/history/)
+      await noOverflow('replacement key slip')
+      await screenshot('issue-replacement-slip')
+
+      const status=async(token,campaign)=>{
+        const response=await fetch(app.origin+'/api/club',{headers:{Authorization:'Bearer '+token,'X-Campaign':String(campaign)}})
+        return {status:response.status,view:response.ok?await response.json():null}
+      }
+      assert.equal((await status(river.key,1)).status,401,`${width}px reissue retires the old key in the first club`)
+      assert.equal((await status(river.key,room.id)).status,401,`${width}px reissue retires the old key in the second club`)
+      assert.deepEqual((await status(replacement.key,1)).view,originalBefore)
+      assert.deepEqual((await status(replacement.key,room.id)).view,secondBefore)
+    }finally{
+      await browser.close()
+      await app.close()
+    }
+  }
+})

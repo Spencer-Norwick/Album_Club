@@ -300,6 +300,44 @@ test('AUTH-02 cabinet manages original and issued keys without changing permissi
  }
 })
 
+test('JOIN-01 duplicate names need namesake confirmation and reissue keeps the existing identity',async()=>{
+ const db=local()
+ const request=(key,path='club',body,id=1)=>worker.fetch(new Request('https://example.org/api/'+path,{
+  method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'X-Campaign':String(id)},body:JSON.stringify(body)
+ }),db)
+ const river=await (await request('A','keys',{name:'River'})).json()
+ const room=await (await request('A','campaigns',{name:'Night Room',start:'2027-04-05',weeks:8,members:[river.id]})).json()
+ assert.equal((await request('A','membership',{listener:river.id,action:'add',week:1,history:'joined'})).status,200)
+ for(const [campaign,albumTitle] of [[1,album],[room.id,{...album,title:'Night Lines'}]]){
+  assert.equal((await request('A','pick',{...albumTitle,week:1},campaign)).status,200)
+  assert.equal((await request(river.key,'review',{week:1,reaction:'Keep this'},campaign)).status,200)
+ }
+ const original=await (await request(river.key,'club',undefined,1)).json()
+ const second=await (await request(river.key,'club',undefined,room.id)).json()
+ for(const name of ['River','  river  ','\tRiver\n']){
+  const response=await request('A','keys',{name})
+  assert.equal(response.status,409)
+  assert.match((await response.json()).error,/Key Cabinet.*Reissue.*same name/i)
+ }
+ assert.equal((await request('B','keys',{name:'River',allowDuplicate:true})).status,403)
+ const beforeListeners=(await (await request('A','keys')).json()).listeners
+ assert.equal(beforeListeners.filter(m=>m.name==='River').length,1)
+ const namesake=await (await request('A','keys',{name:'River',allowDuplicate:true})).json()
+ assert.notEqual(namesake.id,river.id)
+ const rivers=(await (await request('A','keys')).json()).listeners.filter(m=>m.name==='River')
+ assert.equal(rivers.length,2,'explicit confirmation preserves legitimate namesakes')
+ assert.deepEqual(rivers.find(m=>m.id===river.id).clubs.map(c=>c.id).sort(),[1,room.id].sort())
+ assert.deepEqual(rivers.find(m=>m.id===namesake.id).clubs,[])
+ const changed=await (await request('A','keys/change',{id:river.id,version:0,action:'reissue'})).json()
+ assert.ok(changed.key&&changed.key!==river.key)
+ for(const [campaign,before] of [[1,original],[room.id,second]]){
+  assert.equal((await request(river.key,'club',undefined,campaign)).status,401)
+  assert.deepEqual(await (await request(changed.key,'club',undefined,campaign)).json(),before)
+ }
+ assert.deepEqual((await (await request('A','keys')).json()).listeners
+  .find(m=>m.id===river.id).clubs.map(c=>c.id).sort(),[1,room.id].sort())
+})
+
 test('AUTH-03 master key recovers only the owner and never signs in',async()=>{
  const db=local()
  const request=(token,path='club',data)=>worker.fetch(new Request('https://example.org/api/'+path,{

@@ -4,6 +4,7 @@ import {rosterFor,joined,readable,changeMembership} from './membership.mjs'
 import {AlbumCatalogError,albumCatalog} from './album-catalog.mjs'
 import {date} from './public/data.mjs'
 const mediaIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const nameKey=value=>String(value??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
 export function squareJpeg(b){
  if(b.length>409600||b[0]!==255||b[1]!==216||b.at(-2)!==255||b.at(-1)!==217)return false
  for(let i=2;i+9<b.length&&b[i]===255;){
@@ -86,6 +87,8 @@ export default {
    const name=typeof input?.name==='string'&&input.name.trim()
    if(!name||name.length>80)return json({error:'Enter a name up to 80 characters'},400)
    if(path==='/api/keys'){
+    if(input.allowDuplicate!==true&&(await directory()).some(m=>nameKey(m.name)===nameKey(name)))
+     return json({error:'That name already belongs to a listener. Use Key Cabinet → Reissue to replace an existing listener’s key, or confirm this is a different person with the same name.'},409)
     const id=crypto.randomUUID(),key=newKey()
     await db.prepare('INSERT INTO listeners VALUES(?,?,?)').bind(id,name,await digest(key)).run()
     return json({id,key})

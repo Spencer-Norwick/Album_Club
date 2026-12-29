@@ -135,6 +135,13 @@ main>.cabinet{align-items:start}
 .keycard button{padding:10px;font-size:14px;background:var(--paper)}
 .keycard button:first-child{background:var(--butter)}
 #fields strong{overflow-wrap:anywhere}
+.formHelp{margin:0 0 4px;color:#59465b;font-size:14px;line-height:1.4}
+.issueMatch{margin:14px 0 0;padding:14px;border:1px solid #a5231050;border-radius:14px;background:#fff0df}
+.issueMatch[hidden]{display:none}
+.issueMatch p{margin:0 0 10px;font-size:14px;line-height:1.4}
+.issueMatch .namesake{display:flex;align-items:flex-start;gap:10px;min-height:44px;margin:0;padding:4px 0;font-size:14px;line-height:1.35}
+.namesake input{flex:0 0 auto;width:22px;height:22px;margin:0;padding:0;accent-color:var(--ink)}
+.issueMatch .namesakeNote{margin:2px 0 0;color:#59465b;font-size:13px}
 .keyValue{display:block;width:100%;min-height:0;height:auto;margin:10px 0 0;padding:14px;border-radius:12px;background:var(--butter);color:inherit;font:600 14px/1.35 ui-monospace,monospace;overflow-wrap:anywhere;white-space:pre-wrap;resize:none}
 .slip .keyValue{background:var(--paper);font-size:16px}
 .keyActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
