@@ -1849,15 +1849,27 @@
       "order": 49,
       "dependencies": [],
       "decisions": ["Prioritize observed launch friction and regressions over speculative redesign."],
-      "paths": ["docs/requirements.json", "docs/PROJECT_STATE.md"],
-      "implementation": [],
-      "inputs": [],
+      "paths": ["public/app.mjs", "public/prototype.mjs", "public/style.css", "public/prototype.css", "tests/mobile.test.mjs"],
+      "implementation": ["public/app.mjs", "public/prototype.mjs", "public/style.css", "public/prototype.css"],
+      "inputs": ["public/history-view.js", "public/album-search.js", "public/release-display.js", "Preview.html"],
       "criteria": [
         {
           "key": "MOBILE-01.polish",
           "method": "manual",
           "expect": "The launch flows remain readable and operable at 375 and 1280 px with no horizontal overflow, 44px touch targets, useful focus behavior and recoverable errors.",
           "procedure": "Exercise onboarding, album selection, reactions, notes and owner management at 375 and 1280 px in Chrome and on a physical phone where available. Fix only observed launch issues and record each result."
+        },
+        {
+          "key": "MOBILE-01.regression",
+          "method": "automated",
+          "expect": "Member removal requires an explicit choice and confirmation, listening and owner controls stay reachable, and failed saves or clicks preserve useful recovery feedback.",
+          "tests": [
+            {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 member removal needs an explicit action, confirmation and deliberate submit"},
+            {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 provider controls and New club listener choices meet 44px targets at both widths"},
+            {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 Simple keeps Listen and React within the first 375x812 screen"},
+            {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 successful saves restore focus and Simple errors keep drafts recoverable"},
+            {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 Previous listening failure feedback stays visible inside its dialog"}
+          ]
         }
       ],
       "legacy": {"status": "open"}

@@ -1,7 +1,7 @@
 {
   "requirement": "LINK-01",
   "criterion": "LINK-01.flow",
-  "revision": "6beecde831427845f2b6a57c2aaa9eadc42bc6e7",
+  "revision": "b46824f1b5934224184a8925fda1f0670218f51c",
   "procedure": "Exercise selector album setup and member reactions at 375 and 1280 px with fictional provider fixtures. Check tracklists, favorite-track save/edit/export, streaming-link destinations, permissions and provider-failure fallback. Record results and distinguish mocked providers from any live check.",
   "environment": "Headless Google Chrome on macOS at 375x812 and 1280x800 CSS px with fictional in-memory Album Club data and fictional MusicBrainz/provider fixtures. Live MusicBrainz checks were separate read-only catalog calls and an isolated loopback UI demo. Agent screenshot review, not physical iPhone Safari or an independent human trial.",
   "outcome": "pass",
@@ -11,5 +11,6 @@
   "hist02Review": "2026-12-29: Reran the LINK-01 Bar/Simple 375 and 1280 px flows for edition previews, favorites, streaming links, manual fallback and stale responses after HIST-02. The collapsed History sits below the streaming controls and does not cover links, tracklists or dialogs; fresh History captures also show the streaming state above it. Headless Chrome with fictional fixtures; prior limits remain.",
   "combinedReview": "2026-12-29: Merged the catalog reliability branch at 0d04545 into HIST-02 at 89ae67a and reran both the LINK-01 search/streaming/tracklist browser flow and the combined fictional launch demo. Empty-pick album search remained usable while current and past History stayed available on the resulting album cards; provider fallback behavior remains as described under META-02.",
   "archiveReview": "2026-12-29: After the archive restore and history-integrity repair at 6beecde831427845f2b6a57c2aaa9eadc42bc6e7, reran the LINK-01 Bar and Simple flows at 375x812 and 1280x800 and reviewed fresh captures for the favorite picker and member-added streaming-link states. Tracklists, favorites, provider links, shared-click disclosure and collapsed History remained legible with no horizontal overflow. Headless Chrome with fictional provider fixtures only; no live provider call or physical-device review.",
-  "digest": "e0415d7f34944b425b6d4e80517d7c5143144d89ef7af78750b3d9ca80f76ed2"
+  "digest": "fa10a57bb7f7cf6ec6cf5cb8c72e4845c0b4b9452f531b92506251161bc0b057",
+  "mobileReview": "2026-12-29. Reviewed Bar and Simple tracklists, saved record and favorite-picker captures at both widths. The fictional provider test retained favorite edits and fallbacks. The separate mobile target measurements confirmed 44px provider controls. The refresh used headless Chrome and fictional data."
 }

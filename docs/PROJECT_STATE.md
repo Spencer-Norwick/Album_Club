@@ -950,6 +950,23 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 - `node --test tests/export.test.mjs` passed the EXP-02 three-member fixture comparison.
 - No UI files changed, so Preview.html was not regenerated.
 
+## MOBILE-01 launch polish
+
+Objective is to make the phone flows easier to use and require a deliberate
+confirmation for removing a listener. The Members dialog opens on the listener
+selector with Save disabled. Selecting Remove shows the listener and club and
+requires confirmation before submission.
+
+Reviewed fictional onboarding, album search, listening and favorite-track
+layouts, notes, History and member management at 375 and 1280 px in Chrome.
+The five mobile regressions exercised Enter safety, 44 px controls, the
+375 px Simple first screen, save focus and draft recovery, and click-failure
+feedback in Previous. Refreshed thirteen affected evidence records and
+regenerated the standalone Preview. All 120 tests passed on Node 26.9.0.
+Evidence validation, project gates and the updated ledger assertions passed.
+Physical phone and screen-reader
+review remain outstanding.
+
 ## Active Problems
 Blocked IDs: none
 
@@ -959,13 +976,6 @@ manual criteria, and ARCH-02 remains open for the complete manual launch
 rehearsal and isolated D1 budget measurement. Do not infer those human or
 staging results from the automated suite. Physical iPhone Safari and
 independent manual review limitations recorded in existing evidence remain.
-
-MOBILE-01 remains open and has a separate read-only audit finding: pressing
-Enter again in Simple **Manage → Members** submits the default form action and
-removes the first listener. HIST-02 does not change membership forms or
-permissions. The mobile workstream should make the destructive action explicit
-and default-safe, preserve keyboard focus, add a 375 and 1280 px regression,
-then rerun the mobile usability review before recording MOBILE-01 evidence.
 
 META-02 has a bounded follow-up in review for the combined-demo failure.
 Single-field searches now run the high-signal official-album query first, keep
@@ -1050,8 +1060,5 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Review and merge the HIST-01 archive-integrity branch first. Then run the two
-manual HIST-01 capture and archive reviews plus the full ARCH-02 launch
-rehearsal at the merged revision, keeping any isolated D1 measurements
-separate from local SQLite projections. After that, select MOBILE-01 for the
-Simple Manage → Members Enter-key finding and remaining 375/1280 polish.
+Integrate the reviewed album write race and metadata preservation changes, then
+rehearse HIST-01 capture and archive fidelity against the integrated revision.
