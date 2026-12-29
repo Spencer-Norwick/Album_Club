@@ -1851,7 +1851,7 @@
       "decisions": ["Prioritize observed launch friction and regressions over speculative redesign."],
       "paths": ["public/app.mjs", "public/prototype.mjs", "public/style.css", "public/prototype.css", "tests/mobile.test.mjs"],
       "implementation": ["public/app.mjs", "public/prototype.mjs", "public/style.css", "public/prototype.css"],
-      "inputs": ["public/history-view.js", "public/album-search.js", "public/release-display.js", "Preview.html"],
+      "inputs": ["public/history-view.js", "public/album-search.js", "public/release-display.js", "preview.mjs"],
       "criteria": [
         {
           "key": "MOBILE-01.polish",
