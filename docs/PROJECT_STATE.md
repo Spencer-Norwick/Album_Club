@@ -30,8 +30,13 @@ Evidence: focused fictional tests cover structured queries, escaping, exact
 and official ranking, grouping, artwork preference, grouped Worker responses,
 fixed release-group art, thumbnails, Other editions, either-field searches,
 375 and 1280 px Bar and Simple flows, transient recovery, stale responses,
-manual edits and prior-selection clearing. Real cold user-path checks and
-final full-suite evidence are recorded after merged-code demo verification.
+manual edits and prior-selection clearing. On 2026-12-28,
+`node tools/run-tests.mjs` passed all 88 tests on Node 26.9.0. `node
+project.mjs build` regenerated the 48-row ledger as 41 tested, 0 review and 7
+open. `node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs
+check` and `node project.mjs next` passed. The next queue item is `LINK-01`.
+Real cold user-path checks against the merged local demo remain separately
+reported.
 
 ## Launch Batch 1 · META-01
 

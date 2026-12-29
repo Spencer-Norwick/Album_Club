@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "4bb6224ae39278bc945d8f325a8d59527d789667",
+  "revision": "ac997c5ae054445eaedbb6b487f986043ca388ca",
   "procedure": "Reviewed bar-motion captures of full and reduced entry, OS-reduced dialogue, preference failure, reduced bar and missing scene artwork. Repeated motion toggle and simulated visibility return checks.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
   "date": "2026-12-28",
   "evidence": "Reviewed fresh motion and fallback captures after the shared Bar file changes. Under reduced motion the banner settled, rain hid and the cleaning bartender, resting cat and right sleeve stayed on the counter. The dark fallback kept Enter, Motion, Menu and Add album available. A failed preference write left the switch usable, and the repeated tests confirmed restoring motion restarted separate schedules.",
-  "digest": "597c73e7edc0cecd195a8900d5f8c20c5c24126fef2ef544ea1d69165f2ca4a5"
+  "digest": "60f80d891a9c53abcf4b7f8e60b420560adda419caae56e33c2f30bde0df619b"
 }
