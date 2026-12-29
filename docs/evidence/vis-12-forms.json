@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
-  "revision": "b6ed22aa403733b53c22cc12c0508f6a1dd61539",
+  "revision": "ef03cc7ca8825974fb3f3af5f109a893f4c6d88d",
   "procedure": "Reviewed bar-forms captures of reaction entry, a rejected edit, album creation and editing, a locked record, cover replacement and the scrolled 375×480 form.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
   "date": "2026-12-29",
-  "evidence": "Reviewed fresh bar-form captures after LINK-01. Artist and Album remain the shared search and manual-entry fields with Album initially focused. The album dialog now includes the selected-edition preview and manual Spotify and Apple Music fields below the core inputs; the short 375 px viewport still scrolled to reachable Add album and Cancel actions, and the 1280 px modal stayed inside the viewport. The reaction dialog kept Your reaction, favorite track and failure retry behavior, with the tracklist selector appearing only when imported tracks exist. The locked record still offered only Change cover. Multi-disc previews, links and member missing-link actions were reviewed separately in tests/link-01.test.mjs.",
-  "digest": "389b4e2c95bb696e08eecde4097d9b39979b36d2cdf32deca49677871c9ee09a"
+  "evidence": "Reviewed fresh bar-form captures after LINK-01 and the final Bar width cap. Artist and Album remain the shared search and manual-entry fields with Album initially focused. The album dialog includes the selected-edition preview and manual Spotify and Apple Music fields below the core inputs; the short 375 px viewport still scrolled to reachable Add album and Cancel actions, and the 1280 px modal stayed inside the viewport. The reaction dialog kept Your reaction, favorite track and failure retry behavior, with the tracklist selector appearing only when imported tracks exist. The locked record still offered only Change cover. Multi-disc previews, links and member missing-link actions were reviewed separately in tests/link-01.test.mjs.",
+  "digest": "0a6e2e2040cbc0f8da1ff5be02784eac117106c9d94cde46030ddb689f1e7333"
 }

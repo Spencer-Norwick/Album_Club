@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-20",
   "criterion": "VIS-20.scene",
-  "revision": "b6ed22aa403733b53c22cc12c0508f6a1dd61539",
+  "revision": "ef03cc7ca8825974fb3f3af5f109a893f4c6d88d",
   "procedure": "Reviewed 108 real-time counter frames per width by sampling pose changes and comparing animationstart times. Inspected moving cloth against the fixed doorway, isolated rain with still reference frames and checked the saved Blue Hour record.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
   "date": "2026-12-29",
-  "evidence": "Fresh 375 and 1280 px captures after LINK-01 showed the counter placement, resting cat and bartender, right sleeve, cloth hems, rain masks and window panes unchanged, and the focused gesture, motion and scene tests passed. The original 22-start series remains the timing observation because LINK-01 did not edit gesture scheduling or scene layers. Across that series the same actor recurred after 10.616–14.450 s without overlapping three-second gestures, and the figures, sleeve, hems and fine rain stayed registered. No new frame-timing series is claimed for this revision.",
-  "digest": "99ab53244416c430a291ffe5b0ab2710fdb07126666f6950b4f7db90d5c66faa"
+  "evidence": "Fresh 375 and 1280 px captures after LINK-01 and the final Bar width cap showed the counter placement, resting cat and bartender, right sleeve, cloth hems, rain masks and window panes unchanged, and the focused gesture, motion and scene tests passed. The original 22-start series remains the timing observation because LINK-01 did not edit gesture scheduling or scene layers. Across that series the same actor recurred after 10.616–14.450 s without overlapping three-second gestures, and the figures, sleeve, hems and fine rain stayed registered. No new frame-timing series is claimed for this revision.",
+  "digest": "665df3ffe856f48ed520dc08c58c0d7f0f7e8979df16a6559adb130999cf8639"
 }
