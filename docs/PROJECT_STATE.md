@@ -272,10 +272,27 @@ result selected the five-track CBS CD, reported 25 grouped editions and kept
 the three-track reel plus 15/19/21-track expansions in `editions`. Sustained
 provider-wide 503 waves also exhausted all five attempts on some cold queries;
 the API returned the existing manual-fallback message, and an artist/title
-supplement failure retained nonempty primary results. MusicBrainz's broader
-provider availability, not cache or model behavior, remains the limiting
-factor. No production database, paid API, deployment or provider artwork was
-used.
+supplement failure retained nonempty primary results. A direct read-only
+`limit=100` probe of
+`release:"Revolver" AND primarytype:album AND status:official` confirmed The
+Beatles rows occur at positions 33-90 below the tied-score first page, and the
+deterministic merged-ranking regression places that group first. Later live
+single-field reruns landed inside a provider outage where the primary or
+supplement returned five consecutive 503 responses, so the final title-only
+end-to-end response could not be re-observed before merge; the API degraded to
+the manual fallback in that condition. MusicBrainz's broader provider
+availability, not cache or model behavior, remains the limiting factor. No
+production database, paid API, deployment or provider artwork was used.
+
+Validation on 2026-12-29 on the code at `1526e03`: `node tools/run-tests.mjs`
+passed all 108 tests on Node 26.9.0 with fictional in-memory data, generated
+test artwork and headless Chrome at 375 and 1280 px. `node project.mjs build`
+regenerated the 50-row ledger as 43 tested, HIST-01 in review and 6 open.
+`node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs check`
+and `node project.mjs next` passed. The refreshed LINK-01 manual record uses
+fresh fictional captures at both widths and its new dependency digest. The
+separate queue reports HIST-02 next; the parent timeline thread owns that
+combined follow-up.
 
 ## Launch Batch 1 · META-01
 
