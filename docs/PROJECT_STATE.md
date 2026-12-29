@@ -2,16 +2,41 @@
 
 Last updated: 2026-12-28
 Repository: Album Club
-Branch: codex/join-01-onboarding
-Last known-good base: 75659d4 (Batch 1.1 META-02 merged into current main)
+Branch: codex/archive-tools-restore
+Last known-good base: f204d8e (JOIN-01 merged into current main)
 
 ## Current Objective
-JOIN-01 · Deliver low-friction member onboarding and key management without
-duplicate identities. Explain that Issue key creates a new listener with no
-club access, guard duplicate normalized names in Simple and the Worker, route
-existing listeners to Key Cabinet Reissue, and allow legitimate namesakes only
-after explicit confirmation. Preserve existing IDs, memberships, reactions,
-permissions, owner recovery and unrelated work.
+OPS-02 · Keep the campaign-scoped Wrapped Demo opt-in faithful through Archive
+restore. Preserve `wrapped` only on the restored campaign carrying it, accept
+older version 2 exports without `tools`, and never attach the EOY setting to
+Album Club 2027.
+
+## Archive restore fidelity · OPS-02
+
+Objective: verify the real Archive export and restore CLI path instead of only
+an in-memory restore helper. Current main already contains the
+`campaign_tools` restore implementation from merged PR #46, and the new
+regression passes without changing `restore.mjs`.
+
+Evidence: `tests/restore-tools.test.mjs` exports two fictional overlapping
+campaigns through the Archive handler, restores an EOY snapshot and a legacy
+snapshot without `tools` through the actual `restore.mjs` CLI, and reads the
+restored SQLite database through the Worker. The flagged EOY club returns
+`tools:['wrapped']`; Album Club 2027 and legacy exports return no flags.
+
+Validation: on 2026-12-28, `node tools/run-tests.mjs` passed all 92 tests on
+Node 26.9.0, including the two new CLI restore regressions in the full suite.
+`node project.mjs build` rebuilt the unchanged 48-row summary as 42 tested,
+0 review and 6 open. Evidence validation, `node check.mjs`,
+`node project.mjs check` and `node project.mjs next` passed.
+
+Unresolved checks: the complete manual `ARCH-02` launch rehearsal is still
+open and is not claimed by this focused automated regression. No production
+database, deployment, runtime implementation, schema, export handler or UI
+change is involved.
+
+Next action: after this PR merges, Batch 2 can integrate from the verified main
+SHA. The next separately selected launch item remains `LINK-01`.
 
 ## Launch Queue · JOIN-01
 
