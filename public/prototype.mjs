@@ -913,13 +913,7 @@ function openAlbumForm(pick) {
     submitLabel: editing ? 'Save album' : 'Add album',
     afterSuccess: '#edit-album',
     initialFocus: '#album-title-field',
-    fields: albumSearchMarkup() + `
-      <label for="album-title-field">Album
-        <input id="album-title-field" name="title" type="text" maxlength="180" value="${esc(pick?.title || '')}" placeholder="Title of the record" required>
-      </label>
-      <label for="album-artist-field">Artist
-        <input id="album-artist-field" name="artist" type="text" maxlength="180" value="${esc(pick?.artist || '')}" placeholder="Who made it?" required>
-      </label>
+    fields: albumSearchMarkup({title: pick?.title, artist: pick?.artist}) + `
       <label for="album-link-field">Listening link <span class="field-hint">Optional · must be an https:// address</span>
         <input id="album-link-field" name="link" type="url" maxlength="1000" value="${esc(pick?.link || '')}" placeholder="https://…">
       </label>
@@ -962,10 +956,24 @@ function openAlbumForm(pick) {
     }
   })
   lookup = installAlbumSearch($('#form-fields'), {
-    search: query => request('album-search?q=' + encodeURIComponent(query)),
+    search: ({artist, title}) => {
+      const params = new URLSearchParams()
+      if (artist) params.set('artist', artist)
+      if (title) params.set('title', title)
+      return request('album-search?' + params)
+    },
     artwork: async releaseId => {
       try {
         const response = await request('album-art/' + encodeURIComponent(releaseId))
+        return response.blob()
+      } catch (error) {
+        if (error.status === 404) return null
+        throw error
+      }
+    },
+    groupArtwork: async releaseGroupId => {
+      try {
+        const response = await request('album-group-art/' + encodeURIComponent(releaseGroupId))
         return response.blob()
       } catch (error) {
         if (error.status === 404) return null

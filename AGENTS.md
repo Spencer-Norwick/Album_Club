@@ -92,10 +92,12 @@ before offline recap work and preserves all approved requirements. For the
 Jan 4, 2027 launch, work in this order:
 
 1. `META-01` · Album search, release metadata, and automatic front artwork.
-2. `LINK-01` · Tracklists, favorite-track selection, and streaming links.
-3. `JOIN-01` · Member onboarding and key management without duplicate identities.
-4. `MOBILE-01` · Mobile usability and polish.
-5. `ARCH-02` · Archive integrity and launch rehearsal.
+2. `META-02` · Search quality and reliability with shared Artist and Album fields.
+3. `LINK-01` · Tracklists, favorite-track selection, and streaming links.
+4. `JOIN-01` · Member onboarding and key management without duplicate identities.
+5. `MOBILE-01` · Mobile usability and polish.
+6. `ARCH-02` · Archive integrity and launch rehearsal.
 
-Only `META-01` is authorized for the current implementation batch. Batches
-2–5 stay queued in `docs/requirements.json` until separately selected.
+Only `META-02` (Batch 1.1) is authorized for the current implementation batch.
+The remaining batches stay queued in `docs/requirements.json` until separately
+selected.

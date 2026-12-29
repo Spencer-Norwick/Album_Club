@@ -1,11 +1,11 @@
 {
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
-  "revision": "4bb6224ae39278bc945d8f325a8d59527d789667",
+  "revision": "ac997c5ae054445eaedbb6b487f986043ca388ca",
   "procedure": "Reviewed bar-forms captures of reaction entry, a rejected edit, album creation and editing, a locked record, cover replacement and the scrolled 375×480 form.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
   "date": "2026-12-28",
-  "evidence": "Reviewed fresh bar-form captures after adding the optional Find a release block. The failed reaction alert kept both edited fields visible. Album creation showed the lookup above editable fields with Album still focused, the short 375 px viewport scrolled to reachable Add album and Cancel actions, and the 1280 px edit modal fit inside the viewport. The locked record still offered only Change cover. Automatic lookup states and layouts are covered separately by tests/album-search.test.mjs.",
-  "digest": "bc8a622e3d00935cac537a878236bcc07f116f70ed7eed28694f8982a534240d"
+  "evidence": "Reviewed fresh bar-form captures after Batch 1.1. Artist and Album are now shared search and manual-entry fields, stacked at 375 px and side by side at 1280 px, with Album still initially focused. The failed reaction alert kept both edited fields visible. The short 375 px viewport scrolled to reachable Add album and Cancel actions, and the 1280 px edit modal fit inside the viewport. The locked record still offered only Change cover. Search groups, thumbnails, Other editions and fallback states are covered separately by tests/album-search.test.mjs.",
+  "digest": "20ec00968bb42ab563d24a8fa354dc7c4f6cbc08a673249e082921fb3cab4952"
 }

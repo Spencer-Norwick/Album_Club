@@ -1,6 +1,7 @@
 (() => {
   'use strict'
 
+  const MAX_VISIBLE_GROUPS = 8
   const esc = value => String(value ?? '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
@@ -18,138 +19,340 @@
     ].filter(Boolean).join(' · ')
   }
 
-  function albumSearchMarkup() {
+  function editionOptionLabel(release) {
+    const trackCount = release.trackCount
+      ? release.trackCount + (release.trackCount === 1 ? ' track' : ' tracks')
+      : ''
+    return [
+      release.year || release.date,
+      release.country,
+      release.formats?.join(' / '),
+      trackCount,
+      [release.label, release.catalogNumber].filter(Boolean).join(' ')
+    ].filter(Boolean).join(' · ')
+  }
+
+  function groupMeta(group, edition) {
+    const trackCount = edition.trackCount
+      ? edition.trackCount + (edition.trackCount === 1 ? ' track' : ' tracks')
+      : ''
+    return [
+      group.year || edition.year,
+      group.primaryType || edition.primaryType,
+      trackCount
+    ].filter(Boolean).join(' · ')
+  }
+
+  function albumSearchMarkup({ title = '', artist = '' } = {}) {
     return `
       <section class="album-lookup" data-album-search aria-labelledby="album-lookup-title">
         <div class="album-lookup-heading">
           <strong id="album-lookup-title">Find a release</strong>
           <span>MusicBrainz · optional</span>
         </div>
-        <label for="album-search-query">Search by artist or album title
-          <span class="field-hint">Choose an edition to fill the fields and add its front cover. You can still edit or enter everything manually.</span>
-          <span class="album-search-row">
-            <input id="album-search-query" type="search" maxlength="160" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Artist or album">
-            <button id="album-search-button" class="album-search-action" type="button">Search</button>
-          </span>
-        </label>
+        <div class="album-search-fields">
+          <label for="album-artist-field">Artist
+            <input id="album-artist-field" name="artist" type="text" maxlength="180" value="${esc(artist)}" placeholder="Who made it?" required>
+          </label>
+          <label for="album-title-field">Album
+            <input id="album-title-field" name="title" type="text" maxlength="180" value="${esc(title)}" placeholder="Title of the record" required>
+          </label>
+        </div>
+        <div class="album-search-actions">
+          <span class="album-search-hint">Type an artist, an album, or both. Selecting a release fills this same form, and your edits are kept if search is unavailable.</span>
+          <button id="album-search-button" class="album-search-action" type="button">Search</button>
+        </div>
         <p id="album-search-status" class="album-search-status" role="status" aria-live="polite"></p>
-        <div id="album-search-results" class="album-results" role="region" aria-label="MusicBrainz release results"></div>
+        <div id="album-search-results" class="album-results" role="region" aria-label="MusicBrainz album results"></div>
       </section>`
   }
 
-  function installAlbumSearch(root, { search, artwork, titleField, artistField, artField } = {}) {
-    const queryField = root.querySelector('#album-search-query')
+  function installAlbumSearch(root, { search, artwork, groupArtwork, titleField, artistField, artField } = {}) {
     const searchButton = root.querySelector('#album-search-button')
     const status = root.querySelector('#album-search-status')
     const resultsNode = root.querySelector('#album-search-results')
     const title = titleField ?? root.querySelector('[name="title"]')
     const artist = artistField ?? root.querySelector('[name="artist"]')
     const art = artField ?? root.querySelector('[name="art"]')
-    if (!queryField || !searchButton || !status || !resultsNode || typeof search !== 'function') {
-      throw Error('Album search needs its form fields and search adapter')
+    if (!searchButton || !status || !resultsNode || !title || !artist || typeof search !== 'function') {
+      throw Error('Album search needs its artist, album, status and result controls')
     }
 
-    let results = []
+    let groups = []
     let selected = null
     let searchRun = 0
     let selectionRun = 0
-    const artworkCache = new Map()
+    let searching = false
+    let applying = false
+    let thumbnailUrls = []
+    const selections = new Map()
+    const releaseArtworkCache = new Map()
+    const groupArtworkCache = new Map()
+    const coverCache = new Map()
 
-    const artworkFor = release => {
-      if (!release?.id || typeof artwork !== 'function') {
-        return Promise.resolve(null)
-      }
-      if (!artworkCache.has(release.id)) {
-        artworkCache.set(release.id, Promise.resolve().then(() => artwork(release.id)))
-      }
-      return artworkCache.get(release.id)
+    const revokeThumbnails = () => {
+      for (const url of thumbnailUrls) URL.revokeObjectURL(url)
+      thumbnailUrls = []
     }
 
-    const renderResults = () => {
-      resultsNode.innerHTML = results.map((release, index) => {
-        const details = editionLabel(release)
-        const cover = release.hasFrontArt ? 'Front artwork listed' : 'Artwork checked when selected'
-        return `<button type="button" class="album-result" data-release-index="${index}" aria-pressed="false">
-          <strong class="album-result-title">${esc(release.title)}</strong>
-          <span class="album-result-artist">${esc(release.artist)}</span>
-          ${details ? `<span class="album-result-edition">${esc(details)}</span>` : ''}
-          <span class="album-result-cover">${cover}</span>
-        </button>`
-      }).join('')
+    const releaseArtworkFor = release => {
+      if (!release?.id || typeof artwork !== 'function') return Promise.resolve(null)
+      if (!releaseArtworkCache.has(release.id)) {
+        releaseArtworkCache.set(release.id, Promise.resolve().then(() => artwork(release.id)))
+      }
+      return releaseArtworkCache.get(release.id)
     }
 
-    const selectRelease = release => {
-      selected = release
-      selectionRun += 1
-      const run = selectionRun
-      title.value = release.title
+    const groupArtworkFor = releaseGroupId => {
+      if (!releaseGroupId || typeof groupArtwork !== 'function') return Promise.resolve(null)
+      if (!groupArtworkCache.has(releaseGroupId)) {
+        groupArtworkCache.set(releaseGroupId, Promise.resolve().then(() => groupArtwork(releaseGroupId)))
+      }
+      return groupArtworkCache.get(releaseGroupId)
+    }
+
+    const coverFor = release => {
+      if (!release?.id || typeof artwork !== 'function') return Promise.resolve({ blob: null, source: null })
+      if (!coverCache.has(release.id)) {
+        coverCache.set(release.id, (async () => {
+          let ownError = null
+          try {
+            const own = await releaseArtworkFor(release)
+            if (own) return { blob: own, source: 'release' }
+          } catch (error) {
+            ownError = error
+          }
+          if (release.releaseGroupId) {
+            try {
+              const canonical = await groupArtworkFor(release.releaseGroupId)
+              if (canonical) return { blob: canonical, source: 'release-group' }
+            } catch (error) {
+              if (!ownError) ownError = error
+            }
+          }
+          if (ownError) throw ownError
+          return { blob: null, source: null }
+        })())
+      }
+      return coverCache.get(release.id)
+    }
+
+    const thumbnailFor = group => {
+      const preferred = group.editions?.[0]
+      if (group.releaseGroupId && typeof groupArtwork === 'function') {
+        return groupArtworkFor(group.releaseGroupId)
+          .then(blob => blob || releaseArtworkFor(preferred))
+          .catch(() => releaseArtworkFor(preferred))
+      }
+      return releaseArtworkFor(preferred)
+    }
+
+    const setPressed = groupIndex => {
+      for (const button of resultsNode.querySelectorAll('.album-result')) {
+        button.setAttribute('aria-pressed', String(Number(button.dataset.groupIndex) === groupIndex))
+      }
+    }
+
+    const updateCard = (groupIndex, group, edition) => {
+      const card = resultsNode.querySelector('.album-group[data-group-index="' + groupIndex + '"]')
+      if (!card) return
+      const button = card.querySelector('.album-result')
+      button.setAttribute('aria-pressed', 'true')
+      button.querySelector('.album-result-artist').textContent = edition.artist || group.artist
+      button.querySelector('.album-result-meta').textContent = groupMeta(group, edition)
+      button.querySelector('.album-result-edition').textContent = editionLabel(edition)
+    }
+
+    const selectEdition = (groupIndex, editionIndex, { focus = true } = {}) => {
+      const group = groups[groupIndex]
+      const edition = group?.editions?.[editionIndex]
+      if (!group || !edition) return
+      selections.set(groupIndex, editionIndex)
+      selected = { ...edition, groupIndex, editionIndex }
+      const run = ++selectionRun
+      applying = true
+      title.value = edition.title
       title.dispatchEvent(new Event('input', { bubbles: true }))
       title.dispatchEvent(new Event('change', { bubbles: true }))
-      artist.value = release.artist
+      artist.value = edition.artist
       artist.dispatchEvent(new Event('input', { bubbles: true }))
       artist.dispatchEvent(new Event('change', { bubbles: true }))
-      title.focus({ preventScroll: true })
-      title.scrollIntoView?.({ block: 'center' })
-      for (const button of resultsNode.querySelectorAll('.album-result')) {
-        button.setAttribute('aria-pressed', String(Number(button.dataset.releaseIndex) === results.indexOf(release)))
+      applying = false
+      setPressed(groupIndex)
+      updateCard(groupIndex, group, edition)
+      if (focus) {
+        title.focus({ preventScroll: true })
+        title.scrollIntoView?.({ block: 'center' })
       }
-      if (typeof artwork !== 'function') {
-        status.textContent = `${release.title} by ${release.artist} filled from the release.`
-        return
-      }
-      status.textContent = `${release.title} by ${release.artist} filled from the release. Checking for front artwork…`
-      artworkFor(release).then(blob => {
+      status.dataset.kind = 'checking'
+      status.textContent = edition.title + ' by ' + edition.artist + ' filled into this form. Checking for front artwork…'
+      coverFor(edition).then(({ blob }) => {
         if (run !== selectionRun) return
-        status.textContent = blob
-          ? `${release.title} by ${release.artist} filled from the release. Front artwork is ready and will be added when you save.`
-          : `${release.title} by ${release.artist} filled from the release. No front artwork was found for this edition. Save without artwork or upload a cover.`
-      }).catch(() => {
+        if (blob) {
+          status.dataset.kind = 'ready'
+          status.textContent = edition.title + ' by ' + edition.artist + ' is ready. Front artwork will be added when you save.'
+        } else {
+          status.dataset.kind = 'no-art'
+          status.textContent = edition.title + ' by ' + edition.artist + ' is ready. No front artwork was found for this edition. Save without artwork or upload a cover.'
+        }
+      }).catch(error => {
         if (run !== selectionRun) return
-        status.textContent = `Album and artist filled. Front artwork is unavailable — save without it or upload a cover.`
+        status.dataset.kind = 'art-error'
+        status.textContent = error?.message || 'Front artwork is unavailable. Your edits are still here. Save without artwork or upload a cover.'
       })
+    }
+
+    const loadThumbnails = token => {
+      for (const [groupIndex, group] of groups.slice(0, MAX_VISIBLE_GROUPS).entries()) {
+        const slot = resultsNode.querySelector('.album-thumbnail[data-group-index="' + groupIndex + '"]')
+        if (!slot) continue
+        thumbnailFor(group).then(blob => {
+          if (token !== searchRun || !slot.isConnected) return
+          const fallback = slot.querySelector('.album-thumbnail-fallback')
+          const image = slot.querySelector('.album-thumbnail-image')
+          if (!blob) {
+            fallback.textContent = 'No cover'
+            slot.dataset.cover = 'missing'
+            return
+          }
+          const url = URL.createObjectURL(blob)
+          thumbnailUrls.push(url)
+          image.src = url
+          image.hidden = false
+          fallback.hidden = true
+          slot.dataset.cover = 'ready'
+        }).catch(() => {
+          if (token !== searchRun || !slot.isConnected) return
+          slot.querySelector('.album-thumbnail-fallback').textContent = 'No cover'
+          slot.dataset.cover = 'missing'
+        })
+      }
+    }
+
+    const renderResults = token => {
+      const visibleGroups = groups.slice(0, MAX_VISIBLE_GROUPS)
+      resultsNode.innerHTML = visibleGroups.map((group, groupIndex) => {
+        const editionIndex = selections.get(groupIndex) ?? 0
+        const edition = group.editions[editionIndex] || group.editions[0]
+        const options = group.editions.map((item, index) =>
+          '<option value="' + index + '"' + (index === editionIndex ? ' selected' : '') + '>' +
+          esc(editionOptionLabel(item)) + '</option>'
+        ).join('')
+        const editionCount = group.editions.length
+        return `<article class="album-group" data-group-index="${groupIndex}">
+          <span class="album-thumbnail" data-group-index="${groupIndex}" data-cover="loading" aria-hidden="true">
+            <span class="album-thumbnail-fallback">Cover</span>
+            <img class="album-thumbnail-image" alt="" hidden>
+          </span>
+          <div class="album-group-body">
+            <button type="button" class="album-result" data-group-index="${groupIndex}" aria-pressed="${selected?.groupIndex === groupIndex}">
+              <strong class="album-result-title">${esc(group.title)}</strong>
+              <span class="album-result-artist">${esc(edition.artist || group.artist)}</span>
+              <span class="album-result-meta">${esc(groupMeta(group, edition))}</span>
+              <span class="album-result-edition">${esc(editionLabel(edition))}</span>
+            </button>
+          </div>
+          ${editionCount > 1 ? `<label class="album-edition-picker" for="album-editions-${groupIndex}">Other editions
+            <span>${editionCount} editions</span>
+            <select id="album-editions-${groupIndex}" class="album-edition-select" data-edition-select="${groupIndex}" aria-label="Other editions for ${esc(group.title)}">${options}</select>
+          </label>` : ''}
+        </article>`
+      }).join('')
+      loadThumbnails(token)
     }
 
     resultsNode.addEventListener('click', event => {
       const button = event.target.closest('.album-result')
       if (!button) return
-      const release = results[Number(button.dataset.releaseIndex)]
-      if (release) selectRelease(release)
+      const groupIndex = Number(button.dataset.groupIndex)
+      selectEdition(groupIndex, selections.get(groupIndex) ?? 0)
+    })
+    resultsNode.addEventListener('change', event => {
+      const picker = event.target.closest('[data-edition-select]')
+      if (!picker) return
+      const groupIndex = Number(picker.dataset.editionSelect)
+      selectEdition(groupIndex, Number(picker.value))
     })
 
+    const onManualEdit = () => {
+      if (applying) return
+      if (searching) {
+        searchRun += 1
+        searching = false
+        searchButton.textContent = 'Search'
+        root.querySelector('[data-album-search]')?.removeAttribute('aria-busy')
+        status.dataset.kind = 'edited'
+        status.textContent = 'Your edits are kept. Choose Search to refresh the matching releases.'
+      } else if (selected) {
+        const norm = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ')
+        const currentTitle = norm(title.value)
+        const currentArtist = norm(artist.value)
+        const selectedTitle = norm(selected.title)
+        const selectedArtist = norm(selected.artist)
+        const stillMatches = currentTitle.includes(selectedTitle) || selectedTitle.includes(currentTitle) ||
+          currentArtist === selectedArtist
+        if (stillMatches) {
+          status.dataset.kind = 'edited'
+          status.textContent = 'Your edits are kept. Automatic artwork from the selected release will still be used unless you upload a cover or Search again.'
+        } else {
+          selected = null
+          selectionRun += 1
+          for (const button of resultsNode.querySelectorAll('.album-result')) button.setAttribute('aria-pressed', 'false')
+          status.dataset.kind = 'edited'
+          status.textContent = 'Your changes are kept as manual entry. Choose Search to select a release and automatic artwork.'
+        }
+      }
+    }
+    title.addEventListener('input', onManualEdit)
+    artist.addEventListener('input', onManualEdit)
+
     const runSearch = async () => {
-      const query = queryField.value.trim().replace(/\s+/g, ' ')
-      if (query.length < 2) {
-        status.textContent = 'Enter at least two characters to search.'
-        queryField.focus()
+      const titleQuery = title.value.trim().replace(/\s+/g, ' ')
+      const artistQuery = artist.value.trim().replace(/\s+/g, ' ')
+      if (!titleQuery && !artistQuery) {
+        status.dataset.kind = 'validation'
+        status.textContent = 'Enter an artist, an album, or both to search.'
+        artist.focus()
         return
       }
       const run = ++searchRun
+      searching = true
       selectionRun += 1
       selected = null
-      results = []
+      groups = []
+      selections.clear()
+      revokeThumbnails()
       resultsNode.replaceChildren()
-      searchButton.disabled = true
       searchButton.textContent = 'Searching…'
-      status.textContent = 'Searching MusicBrainz…'
       root.querySelector('[data-album-search]')?.setAttribute('aria-busy', 'true')
+      status.dataset.kind = 'searching'
+      status.textContent = 'Searching MusicBrainz…'
       try {
-        const payload = await search(query)
+        const payload = await search({ artist: artistQuery, title: titleQuery })
         if (run !== searchRun) return
-        results = Array.isArray(payload) ? payload : Array.isArray(payload?.releases) ? payload.releases : []
-        if (!results.length) {
-          status.textContent = 'No matching releases. Check the spelling or enter the album manually.'
+        groups = Array.isArray(payload?.groups) ? payload.groups : []
+        if (!groups.length) {
+          status.dataset.kind = 'no-results'
+          status.textContent = 'No matching albums. Check the spelling, change a field, or save this manual entry.'
           return
         }
-        renderResults()
-        status.textContent = `${results.length} ${results.length === 1 ? 'release' : 'releases'} found. Choose an edition to fill the album and artist.`
+        renderResults(run)
+        const shown = Math.min(groups.length, MAX_VISIBLE_GROUPS)
+        status.dataset.kind = 'results'
+        status.textContent = groups.length > shown
+          ? 'Showing the top ' + shown + ' of ' + groups.length + ' matching albums. Choose one to fill this form, then open Other editions if needed.'
+          : groups.length + (groups.length === 1 ? ' album found' : ' albums found') + '. Choose one to fill this form, then open Other editions if needed.'
       } catch (error) {
         if (run !== searchRun) return
-        results = []
+        groups = []
+        selections.clear()
+        revokeThumbnails()
         resultsNode.replaceChildren()
-        status.textContent = error?.message || 'Album search is unavailable. Enter the album manually.'
+        status.dataset.kind = 'error'
+        status.textContent = error?.message || 'MusicBrainz is busy. Your artist and album are still here. Try Search again, or save manually.'
       } finally {
         if (run === searchRun) {
-          searchButton.disabled = false
+          searching = false
           searchButton.textContent = 'Search'
           root.querySelector('[data-album-search]')?.removeAttribute('aria-busy')
         }
@@ -157,21 +360,27 @@
     }
 
     searchButton.addEventListener('click', runSearch)
-    queryField.addEventListener('keydown', event => {
-      if (event.key !== 'Enter') return
-      event.preventDefault()
-      runSearch()
-    })
+    for (const field of [artist, title]) {
+      field.addEventListener('keydown', event => {
+        if (event.key !== 'Enter') return
+        event.preventDefault()
+        runSearch()
+      })
+    }
     art?.addEventListener('change', () => {
       if (!art.files?.length) return
+      selectionRun += 1
+      status.dataset.kind = 'manual-art'
       status.textContent = selected
         ? 'Manual cover selected. It will be used instead of automatic artwork when you save.'
         : 'Manual cover selected. It will be uploaded when you save.'
     })
+    const dialog = root.closest?.('dialog')
+    dialog?.addEventListener('close', revokeThumbnails, { once: true })
 
     return {
       selected: () => selected,
-      artworkBlob: () => selected ? artworkFor(selected) : Promise.resolve(null)
+      artworkBlob: () => selected ? coverFor(selected).then(result => result.blob) : Promise.resolve(null)
     }
   }
 

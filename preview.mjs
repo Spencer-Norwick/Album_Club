@@ -7,12 +7,20 @@ let key='A',w=2,club={version:2,me:0,members:['Alex','Jules','Sam'],assignments:
 const art={2:'${inline('docs/art/blue.jpg')}'}
 async function coverBlob(n){return typeof art[n]==='string'? (await fetch(art[n])).blob():art[n]}
 async function albumArt(id){
- if(id!=='11111111-1111-4111-8111-111111111111')throw Error('No fictional preview artwork for that edition.')
+ if(!['11111111-1111-4111-8111-111111111111','22222222-2222-4222-8222-222222222222'].includes(id))throw Error('No fictional preview artwork for that edition.')
+ return (await fetch(art[2])).blob()
+}
+async function albumGroupArt(id){
+ if(id!=='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')throw Error('No fictional preview artwork for that album.')
  return (await fetch(art[2])).blob()
 }
 async function upload(n,b){art[n]=b;if(!club.covers.includes(n))club.covers.push(n)}
 async function api(action,d){
- if(typeof action==='string'&&action.startsWith('album-search?'))return {releases:[{id:'11111111-1111-4111-8111-111111111111',title:'Blue Hour',artist:'The Kiso Trio',date:'2025-03-07',country:'GB',status:'Official',disambiguation:'Fictional Preview Edition',formats:['Digital Media'],label:'Preview Records',catalogNumber:'PV-02',hasFrontArt:true}]}
+ if(typeof action==='string'&&action.startsWith('album-search?')){
+  const first={id:'11111111-1111-4111-8111-111111111111',releaseGroupId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',releaseGroupTitle:'Blue Hour',title:'Blue Hour',artist:'The Kiso Trio',date:'2025-03-07',year:'2025',country:'GB',status:'Official',disambiguation:'Fictional Preview Edition',primaryType:'Album',secondaryTypes:[],formats:['Digital Media'],trackCount:9,label:'Preview Records',catalogNumber:'PV-02',hasFrontArt:true}
+  const second={...first,id:'22222222-2222-4222-8222-222222222222',date:'2025-10-17',country:'US',formats:['CD'],catalogNumber:'PV-02-CD',trackCount:11,disambiguation:'Fictional deluxe edition',hasFrontArt:false}
+  return {releases:[first,second],groups:[{key:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',releaseGroupId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',title:'Blue Hour',artist:'The Kiso Trio',year:'2025',primaryType:'Album',trackCount:9,editions:[first,second]}]}
+ }
  if(action==='pick'){club.picks=club.picks.filter(p=>p.week!==w);club.picks.push({...d,owner:selector(club,w)})}
  if(action==='review'){club.reviews=club.reviews.filter(r=>r.week!==w||r.member!==0);club.reviews.push({...d,member:0})}
  if(action==='assign')club.assignments.unshift(d)

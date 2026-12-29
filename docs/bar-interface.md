@@ -100,15 +100,20 @@ line height for reactions. Keep prose in sentence case.
   intervening bartender prompt. Retain the existing reaction, favorite track,
   album metadata, listening link, selector note and cover fields and limits.
 - Editable album dialogs begin with an optional midnight-and-amber **Find a
-  release** block while Album keeps initial focus. Search MusicBrainz by artist
-  or title, show each edition's artist, date, country, format, label, catalog
-  number and disambiguation, then fill the editable title and artist from a
-  selected result. Move focus and scroll to the filled Album field so the
-  result can be adjusted immediately. Treat the result's front-art hint as
-  informational, always check Cover Art Archive after selection, and state
-  plainly whether artwork is ready, could not be found or could not be loaded.
-  An explicit manual cover file takes precedence. Manual metadata and uploads
-  remain available when providers fail or a release has no front art.
+  release** block containing the shared **Artist** and **Album** fields.
+  These are the same inputs used for manual save and search, so a provider
+  failure never requires retyping. Either field may be used alone. A single
+  Search action sends escaped structured MusicBrainz clauses. Results are
+  album groups with a canonical cover thumbnail, title, artist, year, type,
+  track count and edition details. Groups with multiple pressings show an
+  **Other editions** picker. Selecting an album or changing that picker fills
+  the shared fields and moves focus to Album for immediate editing. The
+  original artwork-bearing official edition leads each group. Check Cover Art
+  Archive after selection, state plainly whether artwork is ready, missing or
+  unavailable, and keep the typed fields through failures. Editing selected
+  metadata retains its chosen artwork. Starting a new search clears the prior
+  selection so stale artwork cannot attach. An explicit manual cover file
+  takes precedence.
 - While saving, the primary button reads **Saving…**, the form is busy and
   repeated submits are ignored. A failed save keeps every entered value in
   place, shows an alert and enables a retry. A successful save refreshes the
