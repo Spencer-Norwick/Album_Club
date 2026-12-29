@@ -1,11 +1,12 @@
 {
   "requirement": "ART-02",
   "criterion": "ART-02.upload",
-  "revision": "b6ed22aa403733b53c22cc12c0508f6a1dd61539",
+  "revision": "ef91c1d262240d9925fef7d56334a11e99516336",
   "procedure": "Opened the real Album Club app in headless Google Chrome at a 375x812 mobile viewport with a fictional campaign and unreviewed pick Blue Hour. Through the edit dialog file input, uploaded a synthetic 600x1200 portrait PNG with red, green and blue horizontal bands, then a synthetic 1200x600 landscape PNG with red, teal and blue vertical bands. Waited for the app's centre crop, canvas conversion and cover upload to complete; fetched the stored cover and confirmed an 800x800 JPEG under 400 KiB whose centre and corners sample only the middle band, and inspected screenshots of the rendered square covers inside the phone-width sleeve with no horizontal overflow.",
   "environment": "Headless Google Chrome on macOS at a 375x812 mobile CSS px viewport with fictional in-memory Album Club data and synthetic generated PNG source images; browser emulation, not physical iPhone Safari.",
   "outcome": "pass",
   "date": "2026-12-29",
   "evidence": "Re-ran the synthetic portrait and landscape upload at 375 px after LINK-01. The portrait sleeve again showed the green center, the landscape sleeve showed teal, both center crops decoded as 800×800 JPEGs under 400 KiB and neither overflowed the phone width. The new streaming and favorite sections below the cover also wrapped without horizontal overflow. Physical Safari remains outstanding and was not rerun.",
-  "digest": "45eea42f4e18f54521ea18ea5624922635de128c465687257b990b25a9ac2598"
+  "hist01Review": "2026-12-29: Reviewed fresh portrait and landscape 375 px captures after HIST-01. The green and teal center crops remained intact, both records fit the phone width, and the new shared-click disclosure wrapped below the saved record without overflow. Synthetic test images in headless Chrome only; physical Safari remains outstanding.",
+  "digest": "fad775fa8d0f3944b88a2e9b765a9d6434b0f021d73e1372fbec8ad2480a55ca"
 }

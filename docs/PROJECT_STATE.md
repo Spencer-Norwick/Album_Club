@@ -64,6 +64,22 @@ workflow suites remain part of the release gates. The two manual HIST-01
 criteria still need fresh reviewed evidence before the ledger can move from
 review to tested.
 
+Validation on 2026-12-29 against `ef91c1d`: `node tools/run-tests.mjs` passed
+all 103 tests on Node 26.9.0 with fictional in-memory data and headless Chrome
+at 375 and 1280 px. `node tools/evidence.mjs validate`, `node check.mjs`,
+`node project.mjs check` and `node project.mjs next` passed. The rebuilt ledger
+has 50 rows: 43 tested, HIST-01 in review and 6 open. Twelve existing manual
+evidence records whose declared inputs changed were refreshed with digests for
+the new inputs. Fresh screenshots were generated for every affected flow and
+reviewed for Archive, artwork, HOME, JOIN-01, LINK-01, reaction, viewport,
+Bar, forms, Previous, motion, fallback and scene states. The evidence records
+state the exact reviewed views and retain their prior human-trial limits:
+headless Chrome only, no physical-device rerun, no new human reaction timing,
+no new live provider call and no independent human visual review. HIST-01's
+own manual criteria were not inferred from automation. D1 storage and write
+cost against the free budget were not measured and remain an ARCH-02 launch
+check before rehearsal.
+
 ## Launch Queue · LINK-01
 
 Objective: make the selected edition useful for listening and reactions
@@ -821,5 +837,7 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Select HIST-01 separately and inventory every album write and explicit
-interaction in both views and the Worker before implementation.
+Merge the reviewed HIST-01 branch, then record the two manual HIST-01 capture
+and archive reviews on the merged head before selecting HIST-02. Measure the
+event write and storage cost against the free D1 budget before ARCH-02
+rehearsal.
