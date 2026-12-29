@@ -339,6 +339,7 @@ async function upload(week,blob){
 }
 async function albumArt(releaseId){
  const res=await fetch('/api/album-art/'+encodeURIComponent(releaseId),{headers:headers()})
+ if(res.status===404)return null
  if(!res.ok){
   let message='Front artwork is unavailable.'
   try{const data=await res.json();if(data?.error)message=data.error}catch{}
@@ -431,7 +432,7 @@ function show(){
   const manual=await fit(art)
   if(!reviews.length)await save('pick')(data)
   let cover=manual
-  if(!reviews.length&&!cover&&!art?.size&&lookup?.selected()?.hasFrontArt!==false){
+  if(!reviews.length&&!cover&&!art?.size&&lookup?.selected()){
    try{
     const original=await lookup?.artworkBlob()
     if(original)cover=await fit(original)

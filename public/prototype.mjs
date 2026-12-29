@@ -943,7 +943,7 @@ function openAlbumForm(pick) {
       await request('pick', {method: 'POST', body: {week: state.week, title, artist, link: href, note}, campaign: state.campaignId})
       let cover = image
       let artworkUnavailable = false
-      if (!cover && !values.art?.size && lookup?.selected()?.hasFrontArt !== false) {
+      if (!cover && !values.art?.size && lookup?.selected()) {
         try {
           const original = await lookup?.artworkBlob()
           if (original) cover = await fitImage(original)
@@ -964,8 +964,13 @@ function openAlbumForm(pick) {
   lookup = installAlbumSearch($('#form-fields'), {
     search: query => request('album-search?q=' + encodeURIComponent(query)),
     artwork: async releaseId => {
-      const response = await request('album-art/' + encodeURIComponent(releaseId))
-      return response.blob()
+      try {
+        const response = await request('album-art/' + encodeURIComponent(releaseId))
+        return response.blob()
+      } catch (error) {
+        if (error.status === 404) return null
+        throw error
+      }
     },
     titleField: $('#album-title-field'),
     artistField: $('#album-artist-field'),

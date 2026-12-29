@@ -84,7 +84,7 @@ function musicBrainzPayload() {
       'artist-credit': [{ name: 'The Dusk Ensemble', joinphrase: '' }],
       media: [{ format: 'CD', 'track-count': 12 }],
       'label-info': [{ 'catalog-number': 'LT-02', label: { name: 'Lantern Test Records' } }],
-      'cover-art-archive': { front: true, artwork: true }
+      'cover-art-archive': { front: false, artwork: true }
     }, {
       id: RELEASE_NO_ART,
       title: 'Blue Hour',
@@ -164,7 +164,7 @@ test('META-01 catalog throttles MusicBrainz, caches results and fetches only fix
     formats: ['CD'],
     label: 'Lantern Test Records',
     catalogNumber: 'LT-02',
-    hasFrontArt: true
+    hasFrontArt: false
   })
   const searchCall = calls[0]
   assert.equal(searchCall.url.origin + searchCall.url.pathname, 'https://musicbrainz.org/ws/2/release/')
@@ -385,8 +385,8 @@ test('META-01 Bar album search autofills editable metadata and saves automatic a
       assert.match(results[1], /Lantern Test Records/)
       assert.match(results[1], /LT-02/)
       assert.match(results[1], /Deluxe edition/)
-      assert.match(results[1], /Front artwork available/i)
-      assert.match(results[2], /No front artwork listed/i)
+      assert.match(results[1], /Artwork checked when selected/i, 'unreliable MusicBrainz front flag is informational only')
+      assert.match(results[2], /Artwork checked when selected/i)
       const fits = await evaluate(`(() => {
         const dialog = document.querySelector('#form-card')
         return { client: dialog.clientWidth, scroll: dialog.scrollWidth, page: document.documentElement.scrollWidth, viewport: innerWidth }
@@ -527,9 +527,10 @@ test('META-01 missing or unavailable artwork keeps manual entry and uploads work
           await waitFor("/unavailable|upload|cover/i.test(document.querySelector('#album-search-status').textContent)", 'artwork failure status')
           assert.match(await evaluate("document.querySelector('#album-search-status').textContent"), /unavailable|upload|cover/i)
         } else if (scenario.action === 'no-art-save') {
-          assert.match(await evaluate("document.querySelector('#album-search-status').textContent"), /no front artwork|without artwork/i)
+          await waitFor("/No front artwork was found/i.test(document.querySelector('#album-search-status').textContent)", 'missing front artwork')
+          assert.match(await evaluate("document.querySelector('#album-search-status').textContent"), /No front artwork was found/i)
         } else {
-          await waitFor("/ready|will be added/i.test(document.querySelector('#album-search-status').textContent)", 'automatic artwork ready')
+          await waitFor("/Front artwork is ready/i.test(document.querySelector('#album-search-status').textContent)", 'automatic artwork ready')
         }
       }
       if (scenario.action === 'down-upload' || scenario.action === 'manual-wins') {

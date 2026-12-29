@@ -56,7 +56,7 @@
     const artworkCache = new Map()
 
     const artworkFor = release => {
-      if (!release?.id || release.hasFrontArt === false || typeof artwork !== 'function') {
+      if (!release?.id || typeof artwork !== 'function') {
         return Promise.resolve(null)
       }
       if (!artworkCache.has(release.id)) {
@@ -68,7 +68,7 @@
     const renderResults = () => {
       resultsNode.innerHTML = results.map((release, index) => {
         const details = editionLabel(release)
-        const cover = release.hasFrontArt ? 'Front artwork available' : 'No front artwork listed'
+        const cover = release.hasFrontArt ? 'Front artwork listed' : 'Artwork checked when selected'
         return `<button type="button" class="album-result" data-release-index="${index}" aria-pressed="false">
           <strong class="album-result-title">${esc(release.title)}</strong>
           <span class="album-result-artist">${esc(release.artist)}</span>
@@ -93,18 +93,16 @@
       for (const button of resultsNode.querySelectorAll('.album-result')) {
         button.setAttribute('aria-pressed', String(Number(button.dataset.releaseIndex) === results.indexOf(release)))
       }
-      if (release.hasFrontArt === false) {
-        status.textContent = `${release.title} by ${release.artist} filled from the release. No front artwork is listed for this edition; save without artwork or upload a cover.`
-        return
-      }
       if (typeof artwork !== 'function') {
         status.textContent = `${release.title} by ${release.artist} filled from the release.`
         return
       }
-      status.textContent = `${release.title} by ${release.artist} filled from the release. Front artwork will be added when you save.`
+      status.textContent = `${release.title} by ${release.artist} filled from the release. Checking for front artwork…`
       artworkFor(release).then(blob => {
-        if (run !== selectionRun || !blob) return
-        status.textContent = `${release.title} by ${release.artist} filled from the release. Front artwork is ready and will be added when you save.`
+        if (run !== selectionRun) return
+        status.textContent = blob
+          ? `${release.title} by ${release.artist} filled from the release. Front artwork is ready and will be added when you save.`
+          : `${release.title} by ${release.artist} filled from the release. No front artwork was found for this edition. Save without artwork or upload a cover.`
       }).catch(() => {
         if (run !== selectionRun) return
         status.textContent = `Album and artist filled. Front artwork is unavailable — save without it or upload a cover.`

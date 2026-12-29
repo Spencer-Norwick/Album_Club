@@ -104,10 +104,11 @@ line height for reactions. Keep prose in sentence case.
   or title, show each edition's artist, date, country, format, label, catalog
   number and disambiguation, then fill the editable title and artist from a
   selected result. Move focus and scroll to the filled Album field so the
-  result can be adjusted immediately. State plainly whether front artwork is
-  available, will be added or could not be loaded. An explicit manual cover
-  file takes precedence. Manual metadata and uploads remain available when
-  providers fail or a release has no front art.
+  result can be adjusted immediately. Treat the result's front-art hint as
+  informational, always check Cover Art Archive after selection, and state
+  plainly whether artwork is ready, could not be found or could not be loaded.
+  An explicit manual cover file takes precedence. Manual metadata and uploads
+  remain available when providers fail or a release has no front art.
 - While saving, the primary button reads **Saving…**, the form is busy and
   repeated submits are ignored. A failed save keeps every entered value in
   place, shows an alert and enables a retry. A successful save refreshes the

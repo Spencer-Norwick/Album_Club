@@ -30,14 +30,26 @@ throttling, retry, caching, edition normalization, 375 and 1280 px Bar and
 Simple flows, editable autofill, automatic JPEG storage, missing/down artwork
 and explicit-upload precedence using fictional metadata and a generated PNG.
 Existing Bar, Simple, archive, artwork and preview regressions pass in focused
-runs. Fresh fictional screenshots were reviewed for the changed shared UI.
-Final full-suite count and generated-ledger refresh are recorded below after
-completion.
+runs. Fresh fictional screenshots were reviewed for the changed shared UI and
+the affected manual evidence digests were refreshed with their inputs, keeping
+the original physical-device observations explicitly scoped. On 2026-12-28,
+`node tools/run-tests.mjs` passed all 79 tests on Node 26.9.0. `node
+project.mjs build` regenerated the 47-row ledger as 40 tested, 0 review and 7
+open. `node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs
+check` and `node project.mjs next` passed. The next queue item is `LINK-01`.
+The separate read-only live check through the local proxy received one
+MusicBrainz busy response, then returned eight normalized releases for
+`Kind of Blue Miles Davis`. The fixed Cover Art Archive path returned an
+86,911-byte JPEG for release `c93e1d4c-89fa-3139-9c65-8542a39f07d1`, even
+though MusicBrainz's search response marked its front flag false. The final
+browser fixture models that condition and proves automatic cover saving.
 
 Unresolved checks: physical iPhone Safari testing of the new lookup was not
-run and no production deployment is authorized. Live provider behavior is
-reported separately from fixtures. A local demo uses `node local.mjs` and
-demo key `A`.
+run, no live provider search was saved through the browser into `demo.sqlite`
+and no production deployment is authorized. MusicBrainz was intermittently
+busy, so the manual fallback remains the recovery path. The in-memory
+MusicBrainz spacing and cache are per Worker isolate or local process, not a
+global quota. A local demo uses `node local.mjs` and demo key `A`.
 
 Next action: Spencer reviews the local Batch 1 demo. Do not start Batch 2 until
 `LINK-01` is explicitly selected.
@@ -508,6 +520,14 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 ## Active Problems
 Blocked IDs: none
 
+META-01 is implemented and its automated criteria pass. Physical iPhone Safari
+testing of the new album lookup and saving a live provider result through the
+browser remain separate checks. The live proxy search and CAA JPEG response
+were verified read-only. MusicBrainz can return temporary busy responses.
+No production change, deployment or provider-art commit was made. Batches 2–5
+(`LINK-01`, `JOIN-01`, `MOBILE-01`, `ARCH-02`) are ledger-only until separately
+selected.
+
 PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
 priority than the offline recap.
 
@@ -558,6 +578,15 @@ never satisfy manual criteria.
 Private photo originals never enter D1, the Worker or Git. The media table holds
 stable IDs and metadata only; media.mjs resolves originals from the restricted
 local folder and never relies on public share URLs.
+Album lookup uses fixed MusicBrainz release-search and Cover Art Archive
+front-art paths only. The Worker sets the project User-Agent, spaces uncached
+search starts by at least one second, retries one busy response with backoff
+and caches in memory. The browser never supplies a provider URL. Search
+artwork is cropped through the existing authenticated cover path and manual
+entry or upload still saves when providers are unavailable. MusicBrainz's
+front-art search flag is informational only. Live checks found that flag false
+for a release whose fixed Cover Art Archive path returned JPEG art, so
+selection always asks Cover Art Archive directly.
 
 ## Release prerequisites
 OPS-01 is verified in docs/evidence/ops-01-hosting.json. Production D1 was
@@ -567,5 +596,6 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Check the alpha Bar on physical iPhone Safari through a full gesture cycle,
-including reduced motion and the return from a background tab.
+Spencer reviews the Batch 1 local demo with `node local.mjs`, opens
+http://127.0.0.1:4321/ or /simple, signs in with `A`, and searches from Add
+album. Stop after Batch 1. Select `LINK-01` separately before any Batch 2 work.

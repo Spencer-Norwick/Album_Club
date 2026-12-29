@@ -1340,7 +1340,8 @@
       "decisions": [
         "Use MusicBrainz release search and Cover Art Archive release front art through fixed server paths only; never accept an arbitrary fetch URL from the browser.",
         "Throttle upstream MusicBrainz requests to at least one second between starts and cache normalized searches and artwork per process.",
-        "Return provider artwork only through the app for client-side cropping into the existing authenticated 800px square JPEG cover path; do not commit third-party artwork."
+        "Return provider artwork only through the app for client-side cropping into the existing authenticated 800px square JPEG cover path; do not commit third-party artwork.",
+        "Treat MusicBrainz's cover-art-archive front flag as an informational hint only. Live checks found it false for editions whose fixed Cover Art Archive front path returned JPEG art, so selecting a release always asks Cover Art Archive and its response is authoritative."
       ],
       "paths": [
         "album-catalog.mjs",
@@ -1383,7 +1384,7 @@
         {
           "key": "META-01.provider",
           "method": "automated",
-          "expect": "The catalog sends release searches only to MusicBrainz with a meaningful User-Agent, serializes uncached upstream starts at least one second apart, retries one busy response only after respecting Retry-After and the interval, caches normalized searches and front artwork, and fetches artwork only from the validated MusicBrainz release ID on Cover Art Archive. Authenticated API requests reject missing keys, invalid queries, invalid release IDs, unjoined campaigns and unsafe or failed upstream responses without fetching arbitrary URLs.",
+          "expect": "The catalog sends release searches only to MusicBrainz with a meaningful User-Agent, serializes uncached upstream starts at least one second apart, retries one busy response only after respecting Retry-After and the interval, caches normalized searches and front artwork, preserves MusicBrainz's front flag only as a hint and fetches artwork only from the validated MusicBrainz release ID on Cover Art Archive. Authenticated API requests reject missing keys, invalid queries, invalid release IDs, unjoined campaigns and unsafe or failed upstream responses without fetching arbitrary URLs.",
           "tests": [
             {"file": "tests/album-search.test.mjs", "name": "META-01 catalog throttles MusicBrainz, caches results and fetches only fixed front art"},
             {"file": "tests/album-search.test.mjs", "name": "META-01 album API authenticates, validates input and proxies only fixed providers"}
@@ -1392,7 +1393,7 @@
         {
           "key": "META-01.bar",
           "method": "automated",
-          "expect": "At 375 and 1280 px, an authorized selector or owner opens Add album in the Bar, searches by artist or title, distinguishes MusicBrainz release editions by date, country, format, label and catalog details, selects one, sees editable album title and artist autofill, and saves the album with its Cover Art Archive front art stored through the existing 800px JPEG cover path. Existing permissions still hide album controls from other listeners.",
+          "expect": "At 375 and 1280 px, an authorized selector or owner opens Add album in the Bar, searches by artist or title, distinguishes MusicBrainz release editions by date, country, format, label and catalog details, selects one, sees editable album title and artist autofill, and saves the album with its Cover Art Archive front art stored through the existing 800px JPEG cover path even when MusicBrainz's search flag says front art is absent. Existing permissions still hide album controls from other listeners.",
           "tests": [
             {"file": "tests/album-search.test.mjs", "name": "META-01 Bar album search autofills editable metadata and saves automatic artwork at both widths"}
           ]
@@ -1400,7 +1401,7 @@
         {
           "key": "META-01.simple",
           "method": "automated",
-          "expect": "At 375 and 1280 px, an authorized selector or owner can search, distinguish editions, select and edit autofilled title and artist, and save an album with automatic front artwork in Simple without horizontal overflow.",
+          "expect": "At 375 and 1280 px, an authorized selector or owner can search, distinguish editions, select and edit autofilled title and artist, and save an album with automatic Cover Art Archive front artwork in Simple without horizontal overflow, including when MusicBrainz's search flag says front art is absent.",
           "tests": [
             {"file": "tests/album-search.test.mjs", "name": "META-01 Simple album search autofills editable metadata and saves automatic artwork at both widths"}
           ]
