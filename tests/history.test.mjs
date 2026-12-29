@@ -563,6 +563,33 @@ test('HIST-01 keeps pick heads and request checks transactional across write pat
  assert.equal(raceEnv.DB.prepare('SELECT count(*) AS n FROM history_commits').all().results[0].n,0)
 })
 
+test('HIST-01 member export names both sides of visible selector changes',async()=>{
+ const env=local(),{post,call}=api(env)
+ const checked=async promise=>{
+  const result=await promise
+  assert.equal(result.response.status,200,JSON.stringify(result.data))
+  return result.data
+ }
+ const hidden=await checked(post('A','keys',{name:'Hidden Listener'}))
+ const overlap=await checked(post('A','campaigns',{
+  name:'Fictional Overlap',start:'2027-01-04',weeks:6,members:[1,2,hidden.id]
+ }))
+ await checked(post('A','assign',{week:3,member:1},overlap.id))
+ await checked(post('A','assign',{week:4,member:0},overlap.id))
+ await checked(post('A','membership',{
+  listener:1,week:3,action:'remove',history:'joined'
+ },overlap.id))
+ const page=await checked(call('B','history?week=3',{campaign:overlap.id}))
+ const file=await exportArchive(env,'B','https://example.org/?club='+overlap.id)
+ const archive=JSON.parse(file.text)
+ assert.deepEqual(archive.visibleWeeks,[1,2,3])
+ assert.equal(archive.events.length,1)
+ assert.deepEqual(archive.events[0].changes,[{field:'selector',change:'changed',from:'2',to:'1'}])
+ assert.deepEqual(archive.identities,page.identities)
+ assert.deepEqual(archive.identities.map(identity=>identity.id),['0','1','2'])
+ assert.doesNotMatch(JSON.stringify(archive.identities),/Hidden Listener/)
+})
+
 test('HIST-01 filters, archives and restores history while marking legacy activity unknown',async t=>{
  const env=local(),{post,club}=api(env)
  const releaseId='33333333-3333-4333-8333-333333333333'

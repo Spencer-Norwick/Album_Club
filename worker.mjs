@@ -7,6 +7,19 @@ import {HISTORY_SCHEMA_VERSION,eventView,linkChange,publicChange,requestHash,sha
 const mediaIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const nameKey=value=>String(value??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
 const interactionLabels={album:'Album listening link',spotify:'Spotify link',appleMusic:'Apple Music link'}
+function historyIdentityIds(events){
+ const referenced=new Set()
+ for(const event of events){
+  if(event.actor.type==='person')referenced.add(event.actor.id)
+  if(event.contributorId)referenced.add(event.contributorId)
+  for(const change of event.changes){
+   if(change.field!=='selector')continue
+   if(typeof change.from==='string'&&change.from)referenced.add(change.from)
+   if(typeof change.to==='string'&&change.to)referenced.add(change.to)
+  }
+ }
+ return referenced
+}
 function storedTracks(value){
  try{const tracks=JSON.parse(value);return Array.isArray(tracks)?tracks:[]}catch{return []}
 }
@@ -341,16 +354,7 @@ export default {
    ])
    const hasMore=rows.results.length>limit
    const events=rows.results.slice(0,limit).map(eventView)
-   const referenced=new Set()
-   for(const event of events){
-    if(event.actor.type==='person')referenced.add(event.actor.id)
-    if(event.contributorId)referenced.add(event.contributorId)
-    for(const change of event.changes){
-     if(change.field!=='selector')continue
-     if(typeof change.from==='string'&&change.from)referenced.add(change.from)
-     if(typeof change.to==='string'&&change.to)referenced.add(change.to)
-    }
-   }
+   const referenced=historyIdentityIds(events)
    const names=new Map((await directory()).map(m=>[String(m.id),m.name]))
    const coverage=coverageRows.results[0]
    return json({
@@ -389,9 +393,7 @@ export default {
    const known=new Set([...Object.values(participants).flat(),...picks.map(p=>p.owner),...reviews.map(r=>r.member)])
    const eventVisible=row=>row.week===null?(admin||row.scope==='month'&&months.has(row.entity_id)):row.week!==null&&visibleWeeks.includes(row.week)
    const events=eventRows.results.filter(eventVisible).map(eventView)
-   const referenced=new Set(events.flatMap(event=>[
-    ...(event.actor.type==='person'?[event.actor.id]:[]),...(event.contributorId?[event.contributorId]:[])
-   ]))
+   const referenced=historyIdentityIds(events)
    const identities=entries.filter(m=>admin||referenced.has(String(m.id))).map(m=>({id:String(m.id),name:names.get(m.id)||''}))
    const coverage=h.results[0]
    return json({version:3,...summary,revision:rev.results[0]?.revision??0,
