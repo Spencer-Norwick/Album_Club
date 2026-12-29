@@ -3,7 +3,7 @@
 Last updated: 2026-12-28
 Repository: Album Club
 Branch: codex/launch-batch-1-search
-Last known-good commit: 08e6f16 (74-test baseline before Batch 1)
+Last known-good base: 6e31318 (PR #46 merged into current main)
 
 ## Current Objective
 META-01 · Deliver launch Batch 1 only. Authorized selectors and owners search
@@ -55,6 +55,21 @@ Next action: Spencer reviews the local Batch 1 demo. Do not start Batch 2 until
 `LINK-01` is explicitly selected.
 
 ## Verified State
+AUTH-02 · The cabinet regression uses both configured and issued listeners.
+It saves reactions in two clubs, confirms the retired keys fail in both and
+compares both complete club views with their pre-reissue state. It also checks
+the cabinet's membership list.
+
+OPS-02 · The Archive test exports two fictional clubs with overlapping dates
+and rosters, then restores each into a separate in-memory SQLite database.
+The records, attributed reactions, cover bytes and Wrapped setting stay in
+their source campaign. Restore rejects invalid tool lists and targets already
+holding flags. Older version 2 backups without the field still restore.
+The integration uses the real Worker and Archive handler with a simulated DOM.
+The restore CLI also preserved the flag in a temporary SQLite file that
+passed SQLite's integrity check.
+Physical Safari and live recovery were outside this verification.
+
 VIS-18 · On 2026-12-23 the production Worker, `local.mjs`, and the browser test
 harness map `/` to `public/prototype.html` (the listening bar) and `/simple`
 to `public/index.html` (Simple). `/?view=simple` redirects to `/simple` while

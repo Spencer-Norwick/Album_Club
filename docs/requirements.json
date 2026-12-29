@@ -321,7 +321,7 @@
       "order": 12,
       "dependencies": [],
       "decisions": [],
-      "paths": ["restore.mjs", "schema.sql", "local.mjs", "tests/app.test.mjs", "tests/preview.test.mjs"],
+      "paths": ["restore.mjs", "schema.sql", "local.mjs", "tests/app.test.mjs", "tests/preview.test.mjs", "tests/export.test.mjs"],
       "implementation": ["restore.mjs", "schema.sql", "local.mjs"],
       "inputs": [],
       "criteria": [
@@ -336,6 +336,16 @@
           "method": "automated",
           "expect": "The signed-in app reaches Archive with its declared imports intact.",
           "tests": [{"file": "tests/preview.test.mjs", "name": "OPS-02 signed-in app reaches Archive with its declared imports"}]
+        },
+        {
+          "key": "OPS-02.campaign-round-trip",
+          "method": "automated",
+          "expect": "Archive JSON round-trips each overlapping campaign's picks, attributed reviews, JPEG bytes and Wrapped flag without copying the other campaign. Restore accepts v2 snapshots without tools and rejects invalid tool lists or a target that already has a tool flag.",
+          "tests": [
+            {"file": "tests/export.test.mjs", "name": "OPS-02 round-trips Archive JSON for overlapping campaigns with their own artwork and tools"},
+            {"file": "tests/app.test.mjs", "name": "OPS-02 restores all v2 tables atomically into an empty database"},
+            {"file": "tests/app.test.mjs", "name": "OPS-02 rejects a restore target that already has a campaign tool"}
+          ]
         }
       ],
       "legacy": {"status": "tested"}
