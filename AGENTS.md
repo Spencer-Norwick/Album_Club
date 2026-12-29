@@ -93,11 +93,23 @@ Jan 4, 2027 launch, work in this order:
 
 1. `META-01` · Album search, release metadata, and automatic front artwork.
 2. `META-02` · Search quality and reliability with shared Artist and Album fields.
-3. `LINK-01` · Tracklists, favorite-track selection, and streaming links.
-4. `JOIN-01` · Member onboarding and key management without duplicate identities.
-5. `MOBILE-01` · Mobile usability and polish.
-6. `ARCH-02` · Archive integrity and launch rehearsal.
+3. `LINK-01` · Tracklists, favorite tracks and streaming links (tested).
+4. `JOIN-01` · Member onboarding and key management (tested).
+5. `HIST-01` · Capture album activity before more writes can lose history.
+6. `HIST-02` · Show permitted history on current and past album cards.
+7. `MOBILE-01` · Include History in mobile usability and polish.
+8. `ARCH-02` · Rehearse the launch and restore a full season including events.
 
-Only `META-02` (Batch 1.1) is authorized for the current implementation batch.
-The remaining batches stay queued in `docs/requirements.json` until separately
-selected.
+The existing Batch 1.1 authorization covers only `META-02`. Select each
+remaining batch separately. This plan authorizes no runtime changes or deployment.
+
+For album work, read the planned history section in docs/architecture.md.
+Before implementing HIST-01, enumerate album actions in both views and the
+Worker, including owner overrides and removals. Add regression tests for each
+write path and register exact reporter names in the ledger. Once capture lands,
+extend it with every new album action, including future LINK-01 changes.
+Use the same events for HIST-02 and offline WRAP-01. Use deterministic code for attribution and
+counts. Keep model-assisted development on fictional fixtures only.
+Use higher reasoning effort for schema migration, atomic writes, permissions
+and restore review. Routine copy and fixture work can use a lighter model.
+Run the same validation gates regardless of model choice.

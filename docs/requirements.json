@@ -528,14 +528,14 @@
       "id": "WRAP-01",
       "title": "Offline recap from exported data",
       "requirement": "Generate a recap from exported data without hosting access",
-      "verification": "Run offline against sample JSON",
+      "verification": "Compare offline midyear and full-year charts with known event totals and legacy JSON",
       "capability": "Future projects",
       "component": "publishing",
       "priority": "should",
       "release": null,
       "scope": "approved",
       "order": 19,
-      "dependencies": [],
+      "dependencies": ["HIST-01"],
       "decisions": [],
       "paths": ["docs/architecture.md", "restore.mjs"],
       "implementation": [],
@@ -546,6 +546,12 @@
           "method": "manual",
           "expect": "A recap is generated from exported data without hosting access.",
           "procedure": "Run the recap offline against sample JSON and confirm the output."
+        },
+        {
+          "key": "WRAP-01.activity",
+          "method": "manual",
+          "expect": "Offline reports and charts filter by album and date range, distinguish activity from current contributions and identify gaps in coverage.",
+          "procedure": "Use fictional midyear and year-end exports. Check that one reaction edited twice counts as one contribution and two edits, a removed reference appears only in activity, and repeat picks remain separate. Verify date boundaries, restricted weeks, and a legacy snapshot with unknown activity."
         }
       ],
       "legacy": {"status": "open"}
@@ -1446,7 +1452,7 @@
       "priority": "must",
       "release": "2027-01-04",
       "scope": "approved",
-      "order": 48,
+      "order": 44,
       "dependencies": ["META-01"],
       "decisions": [
         "Use the existing Artist and Album form inputs as both search and manual-entry fields so a failed provider never discards typed text.",
@@ -1526,6 +1532,55 @@
       "legacy": {"status": "open"}
     },
     {
+      "id": "HIST-01",
+      "title": "Durable album activity",
+      "requirement": "Preserve timestamped album actions, interactions and revisions with the actor, affected contributor and field changes through Archive export and restore",
+      "verification": "Trace successful writes, retries, permissions, removals and legacy restore with fictional clubs",
+      "capability": "Archive and portability",
+      "component": "archive",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 47,
+      "dependencies": [
+        "LINK-01",
+        "REV-01",
+        "CLUB-02",
+        "OPS-02"
+      ],
+      "decisions": [
+        "Follow the album history design in docs/architecture.md."
+      ],
+      "paths": [
+        "docs/architecture.md",
+        "schema.sql",
+        "worker.mjs",
+        "local.mjs",
+        "restore.mjs",
+        "public/release-display.js",
+        "public/data.mjs"
+      ],
+      "implementation": [],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "HIST-01.capture",
+          "method": "manual",
+          "expect": "Every committed album change produces one ordered event per action with server UTC time, stable identity and safe differences. Explicit interactions are distinguishable from writes.",
+          "procedure": "Compare the event list with a scripted sequence of pick, owner correction, edition and tracklist changes, manual and imported provider links, review and free-text or selected favorite edits, active member filling a missing service link after lock, rejected overwrite, deliberate link open, cover replacement, media add/remove, assignment and theme changes. Exercise concurrent edits, retries, unchanged and denied saves and forced event failure. Verify atomicity, attribution and ordering."
+        },
+        {
+          "key": "HIST-01.archive",
+          "method": "manual",
+          "expect": "History stays within current club and week access, survives a complete backup and remains explicitly incomplete for older snapshots.",
+          "procedure": "Compare member and owner exports across overlapping clubs, restricted weeks, revocation and key reissue. Restore into empty SQLite, compare event IDs, sequence, times and changes, then append once. Reject invalid references and verify legacy v2 creates no fictional actions."
+        }
+      ],
+      "legacy": {
+        "status": "open"
+      }
+    },
+    {
       "id": "LINK-01",
       "title": "Tracklists, favorite tracks and streaming links",
       "requirement": "Let members choose a favorite track from the selected album edition's tracklist and open available streaming links while preserving existing reactions, free-text favorite tracks and pick links",
@@ -1535,7 +1590,7 @@
       "priority": "must",
       "release": "2027-01-04",
       "scope": "approved",
-      "order": 44,
+      "order": 45,
       "dependencies": [],
       "decisions": [
         "Keep existing saved picks and reactions readable. Provider availability must not block saving a reaction.",
@@ -1603,7 +1658,7 @@
       "priority": "must",
       "release": "2027-01-04",
       "scope": "approved",
-      "order": 45,
+      "order": 46,
       "dependencies": [],
       "decisions": [
         "Reuse and manage an existing listener identity; do not issue a second identity for the same person.",
@@ -1641,6 +1696,43 @@
       "legacy": {"status": "open"}
     },
     {
+      "id": "HIST-02",
+      "title": "Album card history",
+      "requirement": "Let each authorized member open a chronological History section on current and past album cards and see who changed whose contribution, when and how",
+      "verification": "Check both views at 375 and 1280 px with long histories, edits, removals and revoked access",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 48,
+      "dependencies": [
+        "HIST-01"
+      ],
+      "decisions": [
+        "Follow the album history design in docs/architecture.md."
+      ],
+      "paths": [
+        "docs/architecture.md",
+        "public/app.mjs",
+        "public/prototype.mjs",
+        "public/style.css"
+      ],
+      "implementation": [],
+      "inputs": [],
+      "criteria": [
+        {
+          "key": "HIST-02.timeline",
+          "method": "manual",
+          "expect": "The album card shows accessible, paged, permission-filtered activity without losing the reading position or edit state.",
+          "procedure": "In Bar and Simple, use touch and keyboard on current and earlier picks at both widths. Compare an owner correction and self-edit with the log, including local times and safe before/after values. Test empty and legacy states, equal timestamps across pages, loading errors, retry, focus return, restricted weeks and revocation."
+        }
+      ],
+      "legacy": {
+        "status": "open"
+      }
+    },
+    {
       "id": "MOBILE-01",
       "title": "Mobile usability and launch polish",
       "requirement": "Polish the member and owner flows on mobile screens while preserving desktop behavior, accessibility and existing permissions",
@@ -1650,7 +1742,7 @@
       "priority": "must",
       "release": "2027-01-04",
       "scope": "approved",
-      "order": 46,
+      "order": 49,
       "dependencies": [],
       "decisions": ["Prioritize observed launch friction and regressions over speculative redesign."],
       "paths": ["docs/requirements.json", "docs/PROJECT_STATE.md"],
@@ -1676,7 +1768,7 @@
       "priority": "must",
       "release": "2027-01-04",
       "scope": "approved",
-      "order": 47,
+      "order": 50,
       "dependencies": [],
       "decisions": ["Rehearse locally or in an isolated staging/demo database. Production mutations and deployment require separate direction."],
       "paths": ["docs/requirements.json", "docs/PROJECT_STATE.md"],

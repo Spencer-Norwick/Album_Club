@@ -1,17 +1,31 @@
 # Project State
 
-Last updated: 2026-12-29
+Last updated: 2026-12-29 UTC
 Repository: Album Club
-Branch: codex/link-01-tracklists-streaming
-Last known-good base: a97f592 (Archive restore CLI regression merged into current main)
+Branch: codex/album-history-plan
+Last known-good base: 2e3b659 (LINK-01 integrated)
 
 ## Current Objective
-LINK-01 · Import ordered MusicBrainz edition track metadata into picks, let
-members choose or freely type a favorite while reacting, and show validated
-Spotify and Apple Music album links when known. Any active writer for that week
-can add a missing service link even after reactions without changing the pick
-or overwriting a supplied link. Preserve legacy reactions, free-text
-favorites, manual listening links, exports, restore and existing permissions.
+Queue persistent album history and reuse it for reports. HIST-01 must preserve
+who changed whose data and when through backup and restore. HIST-02 must show
+authorized activity on each album. WRAP-01 must distinguish edits from new
+contributions. See [the design](architecture.md#planned-album-history--hist-01-hist-02-and-wrap-01).
+
+At a97f592 the Worker overwrote records and reactions, preserved the scheduled owner
+on pick edits and deleted media references. Existing timestamps and membership
+history cannot recover earlier revisions. Capture comes first because missed
+changes cannot be reconstructed. No runtime change or historical backfill.
+All history behavior, privacy review and device checks remain outstanding.
+
+Verified with an in-memory Worker fixture. Listener B picked Waves, owner A
+corrected it to Waves II and listener C saved three reaction versions.
+GET /api/club returned only Waves II credited to B and C’s third version.
+The ledger regression failed at 48 rows before adding the two requirements.
+All eight focused evidence and map tests then passed with 50 rows.
+After PR #51 the queue starts with HIST-01 and HIST-02. Retain LINK-01
+provider attribution and OPS-02 restore coverage when adding history.
+The integrated suite passed 97 of 97 tests. Evidence validation, ledger build,
+release checks and queue checks passed with 43 tested and 7 open.
 
 ## Launch Queue · LINK-01
 
@@ -82,9 +96,6 @@ was verified with fictional provider relationships plus real manually verified
 Apple Music destinations. No production database, deployment, private data or
 paid API was used.
 
-Next action: merge LINK-01 after PR checks pass. The next queued item is
-`MOBILE-01`, subject to separate selection.
-
 ## Archive restore fidelity · OPS-02
 
 Objective: verify the real Archive export and restore CLI path instead of only
@@ -108,9 +119,6 @@ Unresolved checks: the complete manual `ARCH-02` launch rehearsal is still
 open and is not claimed by this focused automated regression. No production
 database, deployment, runtime implementation, schema, export handler or UI
 change is involved.
-
-Next action: after this PR merges, Batch 2 can integrate from the verified main
-SHA. The next separately selected launch item remains `LINK-01`.
 
 ## Launch Queue · JOIN-01
 
@@ -218,9 +226,6 @@ and no production deployment is authorized. MusicBrainz was intermittently
 busy, so the manual fallback remains the recovery path. The in-memory
 MusicBrainz spacing and cache are per Worker isolate or local process, not a
 global quota. A local demo uses `node local.mjs` and demo key `A`.
-
-Next action: Spencer reviews the local Batch 1 demo. Do not start Batch 2 until
-`LINK-01` is explicitly selected.
 
 ## Verified State
 AUTH-02 · The cabinet regression uses both configured and issued listeners.
@@ -708,9 +713,7 @@ two-field album lookup remains outstanding. MusicBrainz can still return
 temporary busy or timeout responses, although three bounded attempts and the
 manual fallback preserve typed fields. Artwork thumbnails require up to one
 fixed Cover Art Archive request per displayed album group, cached in memory.
-No production change, deployment or provider-art commit was made. Later
-batches (`LINK-01`, `JOIN-01`, `MOBILE-01`, `ARCH-02`) are ledger-only until
-separately selected.
+No production change, deployment or provider-art commit was made. LINK-01 and JOIN-01 are tested.
 
 PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
 priority than the offline recap.
@@ -781,7 +784,5 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Spencer reviews the merged Batch 1.1 local demo with `node local.mjs`, opens
-http://127.0.0.1:4321/ or /simple, signs in with `A`, and searches from Add
-album using Artist and Album. Stop after Batch 1.1. Select `LINK-01`
-separately before any Batch 2 work.
+Select HIST-01 separately and inventory every album write and explicit
+interaction in both views and the Worker before implementation.
