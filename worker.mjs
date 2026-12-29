@@ -121,21 +121,22 @@ export default {
   if(path==='/api/album-search'){
    if(req.method!=='GET')return json({error:'Unknown action'},404)
    try{
-    const result=await catalog.search(url.searchParams.get('q'))
+    const artist=url.searchParams.get('artist'),title=url.searchParams.get('title')
+    const result=await catalog.search(artist!==null||title!==null?{artist:artist??'',title:title??''}:url.searchParams.get('q'))
     return json(result)
    }catch(error){
     if(error instanceof AlbumCatalogError&&error.code==='validation')return json({error:error.message},400)
-    return json({error:'Album search is unavailable. Enter the album manually.'},502)
+    return json({error:'MusicBrainz is busy. Your artist and album are still here. Try Search again, or save manually.'},502)
    }
   }
-  const albumArt=path.match(/^\/api\/album-art\/([^/]+)$/)
+  const albumArt=path.match(/^\/api\/(album-art|album-group-art)\/([^/]+)$/)
   if(albumArt){
    if(req.method!=='GET')return json({error:'Unknown action'},404)
-   const releaseId=albumArt[1]
-   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(releaseId))
+   const entityId=albumArt[2]
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entityId))
     return json({error:'Album artwork not found.'},404)
    try{
-    const image=await catalog.art(releaseId)
+    const image=albumArt[1]==='album-group-art'?await catalog.groupArt(entityId):await catalog.art(entityId)
     if(!image)return json({error:'No front artwork available. Upload a cover instead.'},404)
     return new Response(image.bytes,{headers:{'Content-Type':image.type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
    }catch(error){

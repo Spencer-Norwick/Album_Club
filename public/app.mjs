@@ -347,6 +347,12 @@ async function albumArt(releaseId){
  }
  return res.blob()
 }
+async function albumGroupArt(releaseGroupId){
+ const res=await fetch('/api/album-group-art/'+encodeURIComponent(releaseGroupId),{headers:headers()})
+ if(res.status===404)return null
+ if(!res.ok)throw Error('Cover thumbnail is unavailable.')
+ return res.blob()
+}
 async function fit(file){
  if(!file?.size)return
  if(file.size>20000000)throw Error('Choose a photo under 20 MB')
@@ -427,7 +433,7 @@ function show(){
  if(manage)$('#pick').onclick=()=>{
   let lookup=null
   edit('Week '+num(w),[
-  ...reviews.length?[]:[['title','Album','text',true],['artist','Artist','text',true],['link','Listening link · optional','url'],['note','Why this one? · optional','area']],
+  ...reviews.length?[]:[['link','Listening link · optional','url'],['note','Why this one? · optional','area']],
   ['art','Cover · square center crop, 800 px','file',!!reviews.length]],async ({art,...data})=>{
   const manual=await fit(art)
   if(!reviews.length)await save('pick')(data)
@@ -441,14 +447,21 @@ function show(){
   if(cover){await upload(w,cover);club=await api()}
   },pick)
   if(!reviews.length){
-   $('#fields').insertAdjacentHTML('afterbegin',albumSearchMarkup())
+   $('#fields').insertAdjacentHTML('afterbegin',albumSearchMarkup({title:pick?.title,artist:pick?.artist}))
    lookup=installAlbumSearch($('#fields'),{
-    search:query=>api('album-search?q='+encodeURIComponent(query)),
+    search:({artist,title})=>{
+     const params=new URLSearchParams()
+     if(artist)params.set('artist',artist)
+     if(title)params.set('title',title)
+     return api('album-search?'+params)
+    },
     artwork:albumArt,
+    groupArtwork:albumGroupArt,
     titleField:$('[name=title]'),
     artistField:$('[name=artist]'),
     artField:$('[name=art]')
    })
+   $('[name=title]').focus()
   }
  }
  if(pick&&editable)$('#review').onclick=()=>edit('Your reaction',[['reaction','What stayed with you?','area',true],['track','Favorite track · optional']],save('review'),mine)

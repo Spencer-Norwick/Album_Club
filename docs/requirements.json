@@ -1428,6 +1428,95 @@
       "legacy": {"status": "open"}
     },
     {
+      "id": "META-02",
+      "title": "Search quality and reliability",
+      "requirement": "Replace loose single-box album search with shared Artist and Album fields that also serve as editable manual entry, build escaped structured MusicBrainz queries from either or both fields, prioritize exact official albums, group duplicate editions, prefer the original artwork-bearing edition, show thumbnails and an Other editions picker, and recover safely from transient failures, stale responses and prior selections",
+      "verification": "Verify structured title-only, artist-only and combined queries, escaping, exact and official ranking, edition grouping and original artwork preference, grouped API and release-group art routes, bounded transient retries, stale response suppression, prior-selection clearing, and shared editable fields with thumbnails and Other editions at 375 and 1280 px in Bar and Simple",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 48,
+      "dependencies": ["META-01"],
+      "decisions": [
+        "Use the existing Artist and Album form inputs as both search and manual-entry fields so a failed provider never discards typed text.",
+        "Escape quoted field values and join them as release and artist clauses. Either field may be used alone.",
+        "Group MusicBrainz releases by release-group ID when present and rank exact title and artist matches, official status, Album type, artwork hints and earliest release date.",
+        "Use the fixed Cover Art Archive release-group front path for one canonical album thumbnail and fall back to it for automatic artwork when an edition front is missing.",
+        "Retry at most three transient MusicBrainz attempts with bounded backoff, cache settled queries and artwork, and ignore stale browser responses without attaching a previous selection."
+      ],
+      "paths": [
+        "album-catalog.mjs",
+        "worker.mjs",
+        "public/album-search.js",
+        "public/prototype.mjs",
+        "public/prototype.css",
+        "public/app.mjs",
+        "public/style.css",
+        "preview.mjs",
+        "tests/album-search.test.mjs",
+        "tests/search-quality.test.mjs",
+        "README.md",
+        "docs/architecture.md",
+        "docs/bar-interface.md",
+        "docs/PROJECT_STATE.md",
+        "AGENTS.md"
+      ],
+      "implementation": [
+        "album-catalog.mjs",
+        "worker.mjs",
+        "public/album-search.js",
+        "public/prototype.mjs",
+        "public/prototype.css",
+        "public/app.mjs",
+        "public/style.css",
+        "preview.mjs"
+      ],
+      "inputs": [
+        "tests/album-search.test.mjs",
+        "tests/search-quality.test.mjs"
+      ],
+      "criteria": [
+        {
+          "key": "META-02.queries",
+          "method": "automated",
+          "expect": "Structured queries trim fields, escape quotes and backslashes, accept Artist alone, Album alone or both, and reject empty or oversized input. The authenticated API sends the fielded query to MusicBrainz with a limit of 25, returns ranked groups and fixed release-group artwork, and rejects invalid IDs, unjoined campaigns and provider failures safely.",
+          "tests": [
+            {"file": "tests/search-quality.test.mjs", "name": "META-02 structured queries escape fields and build title, artist, and combined searches"},
+            {"file": "tests/album-search.test.mjs", "name": "META-02 album API returns ranked groups and fixed release-group artwork"}
+          ]
+        },
+        {
+          "key": "META-02.ranking",
+          "method": "automated",
+          "expect": "Exact official albums rank above loose matches, tributes and bootlegs. Duplicate releases group by release group, the original official artwork-bearing edition leads its group, and year, primary type and track count are normalized.",
+          "tests": [
+            {"file": "tests/search-quality.test.mjs", "name": "META-02 ranking prioritizes exact official albums and groups editions"}
+          ]
+        },
+        {
+          "key": "META-02.ui",
+          "method": "automated",
+          "expect": "At 375 and 1280 px in Bar and Simple, Artist and Album are the same fields used for search and manual entry with no separate loose search box. Results show grouped albums with cover thumbnails, year, type, track count and another-editions picker. Selecting or changing an edition fills editable fields, and either field alone works.",
+          "tests": [
+            {"file": "tests/album-search.test.mjs", "name": "META-02 Bar groups editions, displays thumbnails and shares Artist and Album fields at both widths"},
+            {"file": "tests/album-search.test.mjs", "name": "META-02 Simple groups editions and supports either field at both widths"}
+          ]
+        },
+        {
+          "key": "META-02.resilience",
+          "method": "automated",
+          "expect": "MusicBrainz busy responses and transient timeouts retry at most three times with bounded backoff while settled searches are cached. Late responses cannot replace newer results, failed searches preserve typed fields, manual edits keep chosen-edition artwork, and a new search or failure never attaches a prior selection.",
+          "tests": [
+            {"file": "tests/search-quality.test.mjs", "name": "META-02 catalog retries transient provider failures with bounded backoff and caches settled searches"},
+            {"file": "tests/album-search.test.mjs", "name": "META-02 stale searches and manual edits cannot replace newer input, artwork or selections"}
+          ]
+        }
+      ],
+      "legacy": {"status": "open"}
+    },
+    {
       "id": "LINK-01",
       "title": "Tracklists, favorite tracks and streaming links",
       "requirement": "Let members choose a favorite track from the selected album edition's tracklist and open available streaming links while preserving existing reactions, free-text favorite tracks and pick links",

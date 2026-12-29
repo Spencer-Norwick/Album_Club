@@ -2,16 +2,36 @@
 
 Last updated: 2026-12-28
 Repository: Album Club
-Branch: codex/launch-batch-1-search
-Last known-good base: 6e31318 (PR #46 merged into current main)
+Branch: codex/search-quality
+Last known-good base: 535ebe7 (Batch 1 merged into current main)
 
 ## Current Objective
-META-01 · Deliver launch Batch 1 only. Authorized selectors and owners search
-MusicBrainz releases by artist or title in Bar and Simple, identify and choose
-an edition to fill editable album metadata, and automatically save Cover Art
-Archive front artwork when available. Keep manual entry, manual uploads,
-existing permissions and all saved album data intact. Batches 2–5 remain
-canonical ledger queue entries only.
+META-02 · Deliver Batch 1.1 search quality and reliability only. Replace the
+single loose lookup box in Bar and Simple with shared Artist and Album fields,
+structured queries, accurate grouping and ranking, thumbnails, Other editions,
+and bounded recovery from provider trouble. Preserve manual entry, uploads,
+saved data, permissions and all unrelated work. No later launch batch is
+authorized here.
+
+## Launch Batch 1.1 · META-02
+
+Objective: fix observed relevance and cold-search failures without changing
+schema, saved records, production or provider-art policy. The shared browser
+control uses Artist and Album as both search and manual fields. The catalog
+escapes and builds `release:"…"` and `artist:"…"` clauses, allows either field
+alone, requests up to 25 releases in one call, groups by release group, ranks
+exact official albums and artwork-bearing earlier editions first, and provides
+fixed release-group thumbnails. Browser state ignores stale responses, clears
+prior selections when a new search starts, and keeps typed fields on failure.
+The catalog retries at most three transient attempts with bounded backoff and
+retains per-process search and artwork caches.
+
+Evidence: focused fictional tests cover structured queries, escaping, exact
+and official ranking, grouping, artwork preference, grouped Worker responses,
+fixed release-group art, thumbnails, Other editions, either-field searches,
+375 and 1280 px Bar and Simple flows, transient recovery, stale responses,
+manual edits and prior-selection clearing. Real cold user-path checks and
+final full-suite evidence are recorded after merged-code demo verification.
 
 ## Launch Batch 1 · META-01
 
@@ -536,13 +556,14 @@ Covered both original and issued listeners across two clubs, restricted weeks, r
 ## Active Problems
 Blocked IDs: none
 
-META-01 is implemented and its automated criteria pass. Physical iPhone Safari
-testing of the new album lookup and saving a live provider result through the
-browser remain separate checks. The live proxy search and CAA JPEG response
-were verified read-only. MusicBrainz can return temporary busy responses.
-No production change, deployment or provider-art commit was made. Batches 2–5
-(`LINK-01`, `JOIN-01`, `MOBILE-01`, `ARCH-02`) are ledger-only until separately
-selected.
+META-02 is implemented for Batch 1.1. Physical iPhone Safari testing of the
+two-field album lookup remains outstanding. MusicBrainz can still return
+temporary busy or timeout responses, although three bounded attempts and the
+manual fallback preserve typed fields. Artwork thumbnails require up to one
+fixed Cover Art Archive request per displayed album group, cached in memory.
+No production change, deployment or provider-art commit was made. Later
+batches (`LINK-01`, `JOIN-01`, `MOBILE-01`, `ARCH-02`) are ledger-only until
+separately selected.
 
 PR #23 (BOOK-01) remains deferred. Printing is now optional and lower
 priority than the offline recap.
@@ -596,13 +617,14 @@ stable IDs and metadata only; media.mjs resolves originals from the restricted
 local folder and never relies on public share URLs.
 Album lookup uses fixed MusicBrainz release-search and Cover Art Archive
 front-art paths only. The Worker sets the project User-Agent, spaces uncached
-search starts by at least one second, retries one busy response with backoff
-and caches in memory. The browser never supplies a provider URL. Search
-artwork is cropped through the existing authenticated cover path and manual
-entry or upload still saves when providers are unavailable. MusicBrainz's
-front-art search flag is informational only. Live checks found that flag false
-for a release whose fixed Cover Art Archive path returned JPEG art, so
-selection always asks Cover Art Archive directly.
+search starts by at least one second, retries at most three transient attempts
+with bounded backoff, shares identical in-flight requests and caches in memory.
+The browser never supplies a provider URL. Search artwork is cropped through
+the existing authenticated cover path and manual entry or upload still saves
+when providers are unavailable. MusicBrainz's front-art search flag is
+informational only. Selection checks the edition path and falls back to the
+fixed release-group front path for canonical album art, so missing hints do
+not suppress available art.
 
 ## Release prerequisites
 OPS-01 is verified in docs/evidence/ops-01-hosting.json. Production D1 was
@@ -612,6 +634,7 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Spencer reviews the Batch 1 local demo with `node local.mjs`, opens
+Spencer reviews the merged Batch 1.1 local demo with `node local.mjs`, opens
 http://127.0.0.1:4321/ or /simple, signs in with `A`, and searches from Add
-album. Stop after Batch 1. Select `LINK-01` separately before any Batch 2 work.
+album using Artist and Album. Stop after Batch 1.1. Select `LINK-01`
+separately before any Batch 2 work.
