@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdirSync, writeFileSync} from 'node:fs'
+import {mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {runInNewContext} from 'node:vm'
 import {
   AlbumCatalogError,
   MUSICBRAINZ_RELEASE_GROUP_ENDPOINT,
@@ -215,6 +216,18 @@ test('LINK-01 catalog imports ordered multi-disc tracks and provider relationshi
   assert.equal((await flaky.release(releaseId)).tracks.length, 3)
   assert.equal(attempts, 3, 'release metadata recovers from two bounded busy responses')
   assert.ok(waits.length >= 2)
+})
+
+test('LINK-01 favorite labels name a disc only when tracks span multiple populated media', () => {
+  const context = {}
+  runInNewContext(readFileSync('public/release-display.js', 'utf8'), context)
+  const sparse = [{discNumber: 2, position: 3, number: 'A3', title: 'Nude'}]
+  assert.equal(context.AlbumRelease.trackLabel(sparse[0], sparse), 'A3. Nude')
+  const multi = [
+    {discNumber: 1, position: 1, number: '1', title: 'Opening Bell'},
+    {discNumber: 2, position: 3, number: 'A3', title: 'Nude'}
+  ]
+  assert.equal(context.AlbumRelease.trackLabel(multi[1], multi), 'Disc 2 · A3. Nude')
 })
 
 test('LINK-01 API validates links, imports tracks without blocking saves, and preserves favorites and legacy data', async () => {

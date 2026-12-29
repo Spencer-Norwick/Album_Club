@@ -11,7 +11,7 @@
   const discCount = tracks => new Set(tracks.map(track => track.discNumber || 1)).size
 
   function trackLabel(track, tracks = []) {
-    const multiDisc = tracks.some(item => (item.discNumber || 1) > 1)
+    const multiDisc = new Set(tracks.map(item => item.discNumber || 1)).size > 1
     const number = String(track.number || track.position || '').trim()
     return (multiDisc ? 'Disc ' + (track.discNumber || 1) + ' · ' : '') +
       (number ? number + '. ' : '') + String(track.title || '').trim()
