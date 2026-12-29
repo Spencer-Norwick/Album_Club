@@ -74,16 +74,19 @@ older page whose final item then received focus. Thirteen existing manual
 evidence records whose shared app, style, prototype or Preview inputs changed
 were rerun and annotated for HIST-02 after reviewing the fresh captures.
 
-Validation on 2026-12-29 against `5833da4`: `node tools/run-tests.mjs` passed
-all 106 tests on Node 26.9.0 with fictional in-memory data and headless Chrome
-at 375 and 1280 px. `node tools/evidence.mjs validate`, `node check.mjs`,
-`node project.mjs build`, `node project.mjs check` and `node project.mjs next`
-passed. The rebuilt 50-row ledger has 44 tested, HIST-01 in review and 5 open;
-ARCH-02 is listed in `Blocked IDs` because of the archive audit above.
-Unresolved HIST-02 checks are physical touch hardware, a real screen reader
-and an independent human usability review. No production database,
-deployment, paid provider, archive-remediation file or catalog service was
-changed.
+Validation on 2026-12-29 against the combined tree at `89ae67a`, after
+META-02 reliability merged at `0d04545`: `node tools/run-tests.mjs` passed all
+111 tests on Node 26.9.0 with fictional in-memory data and headless Chrome at
+375 and 1280 px. The run included the catalog reliability suites, the LINK-01
+and HIST-02 375/1280 flows, and all existing regressions.
+`node tools/evidence.mjs validate`, `node check.mjs`, `node project.mjs build`,
+`node project.mjs check` and `node project.mjs next` passed. The rebuilt
+50-row ledger has 44 tested, HIST-01 in review and 5 open; ARCH-02 is listed
+in `Blocked IDs` because of the archive audit above. Unresolved HIST-02 checks
+are physical touch hardware, a real screen reader and an independent human
+usability review. No production database, deployment, paid provider or
+archive-remediation file was changed. HIST-02 itself made no catalog edit;
+the merged branch also carries the reviewed META-02 reliability change.
 
 ## HIST-01 durable album activity
 
@@ -901,6 +904,13 @@ manual criteria are still outstanding. HIST-02 remains display-only and
 handles click events with or without an explicit `change: "clicked"` field and
 assignment events with explicit, implicit or absent selector differences.
 
+MOBILE-01 remains open and has a separate read-only audit finding: pressing
+Enter again in Simple **Manage → Members** submits the default form action and
+removes the first listener. HIST-02 does not change membership forms or
+permissions. The mobile workstream should make the destructive action explicit
+and default-safe, preserve keyboard focus, add a 375 and 1280 px regression,
+then rerun the mobile usability review before recording MOBILE-01 evidence.
+
 META-02 is implemented for Batch 1.1 with the catalog reliability pass in
 review. Physical iPhone Safari testing of the two-field album lookup remains
 outstanding. MusicBrainz intermittently returns sustained 503 waves beyond the
@@ -981,7 +991,7 @@ recovery.
 Test the CLUB-01 schema and CLUB-02 legacy roster conversion on a fictional D1 copy before rollout.
 
 ## Next Action
-Review and merge the catalog reliability change, then rerun the parent
-timeline thread's combined launch demo. Keep provider outages and optional
-supplement degradation explicit in that evidence. HIST-02 and the remaining
-launch batches still require separate selection.
+Merge HIST-02 after the combined catalog and history checks pass. Next select
+MOBILE-01 for the audited Simple Manage → Members Enter-key default-action
+removal and the remaining 375/1280 polish. Keep ARCH-02 blocked on the separate
+archive remediation described under Active Problems.
