@@ -63,14 +63,16 @@
           <button id="album-search-button" class="album-search-action" type="button">Search</button>
         </div>
         <p id="album-search-status" class="album-search-status" role="status" aria-live="polite"></p>
+        <div id="album-release-preview" class="release-preview" aria-live="polite" hidden></div>
         <div id="album-search-results" class="album-results" role="region" aria-label="MusicBrainz album results"></div>
       </section>`
   }
 
-  function installAlbumSearch(root, { search, artwork, groupArtwork, titleField, artistField, artField } = {}) {
+  function installAlbumSearch(root, { search, artwork, groupArtwork, releaseLookup, initialReleaseId = '', titleField, artistField, artField } = {}) {
     const searchButton = root.querySelector('#album-search-button')
     const status = root.querySelector('#album-search-status')
     const resultsNode = root.querySelector('#album-search-results')
+    const previewNode = root.querySelector('#album-release-preview')
     const title = titleField ?? root.querySelector('[name="title"]')
     const artist = artistField ?? root.querySelector('[name="artist"]')
     const art = artField ?? root.querySelector('[name="art"]')
@@ -82,13 +84,72 @@
     let selected = null
     let searchRun = 0
     let selectionRun = 0
+    let previewRun = 0
     let searching = false
     let applying = false
+    let searchStarted = false
+    let manualMismatch = false
     let thumbnailUrls = []
     const selections = new Map()
     const releaseArtworkCache = new Map()
     const groupArtworkCache = new Map()
     const coverCache = new Map()
+    const norm = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ')
+    const initial = {
+      id: typeof initialReleaseId === 'string' ? initialReleaseId : '',
+      title: norm(title.value),
+      artist: norm(artist.value)
+    }
+    const stillMatches = (selectedTitle, selectedArtist, currentTitle, currentArtist) =>
+      currentTitle.includes(selectedTitle) || selectedTitle.includes(currentTitle) ||
+      currentArtist === selectedArtist
+
+    const hidePreview = () => {
+      if (!previewNode) return
+      previewNode.hidden = true
+      previewNode.replaceChildren()
+      delete previewNode.dataset.state
+    }
+
+    const renderPreview = details => {
+      if (!previewNode) return
+      const tracks = Array.isArray(details?.tracks) ? details.tracks : []
+      const discs = new Set(tracks.map(track => track.discNumber || 1)).size
+      const albumRelease = globalThis.AlbumRelease
+      const tracklist = tracks.length
+        ? '<div class="tracklist-scroll">' + (albumRelease?.tracklistMarkup?.(tracks) ?? tracks.map(track =>
+            '<p>' + esc(track.title) + '</p>').join('')) + '</div>'
+        : details?.status === 'unavailable'
+          ? '<p class="tracklist-unavailable">Tracklist unavailable right now. You can still save; retry by editing the album later.</p>'
+          : '<p class="tracklist-unavailable">No tracks are listed on this MusicBrainz release. Free-text favorites still work.</p>'
+      previewNode.dataset.state = 'ready'
+      previewNode.innerHTML = `
+        <div class="release-preview-heading">
+          <strong>${esc(details?.title || 'Selected edition')}</strong>
+          <span>${tracks.length ? tracks.length + (tracks.length === 1 ? ' track' : ' tracks') + ' · ' + discs + (discs === 1 ? ' disc' : ' discs') : 'Tracklist not available'}</span>
+        </div>
+        ${tracklist}
+        ${albumRelease?.streamingLinksMarkup?.(details) ?? ''}`
+    }
+
+    const loadPreview = edition => {
+      if (!previewNode || typeof releaseLookup !== 'function') return
+      const run = ++previewRun
+      previewNode.hidden = false
+      previewNode.dataset.state = 'loading'
+      previewNode.innerHTML = '<p class="release-preview-loading">Loading tracklist and streaming links…</p>'
+      Promise.resolve()
+        .then(() => releaseLookup(edition.id))
+        .then(details => {
+          if (run !== previewRun || selected?.id !== edition.id) return
+          renderPreview(details)
+        })
+        .catch(error => {
+          if (run !== previewRun || selected?.id !== edition.id) return
+          previewNode.dataset.state = 'unavailable'
+          previewNode.innerHTML = '<p class="tracklist-unavailable">' + esc(error?.message || 'Tracklist and streaming links are unavailable right now. You can still save and retry later.') + '</p>'
+        })
+    }
 
     const revokeThumbnails = () => {
       for (const url of thumbnailUrls) URL.revokeObjectURL(url)
@@ -180,6 +241,7 @@
       applying = false
       setPressed(groupIndex)
       updateCard(groupIndex, group, edition)
+      loadPreview(edition)
       if (focus) {
         title.focus({ preventScroll: true })
         title.scrollIntoView?.({ block: 'center' })
@@ -284,22 +346,30 @@
         status.dataset.kind = 'edited'
         status.textContent = 'Your edits are kept. Choose Search to refresh the matching releases.'
       } else if (selected) {
-        const norm = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ')
         const currentTitle = norm(title.value)
         const currentArtist = norm(artist.value)
         const selectedTitle = norm(selected.title)
         const selectedArtist = norm(selected.artist)
-        const stillMatches = currentTitle.includes(selectedTitle) || selectedTitle.includes(currentTitle) ||
-          currentArtist === selectedArtist
-        if (stillMatches) {
+        if (stillMatches(selectedTitle, selectedArtist, currentTitle, currentArtist)) {
           status.dataset.kind = 'edited'
           status.textContent = 'Your edits are kept. Automatic artwork from the selected release will still be used unless you upload a cover or Search again.'
         } else {
           selected = null
           selectionRun += 1
+          previewRun += 1
+          manualMismatch = true
+          hidePreview()
           for (const button of resultsNode.querySelectorAll('.album-result')) button.setAttribute('aria-pressed', 'false')
           status.dataset.kind = 'edited'
           status.textContent = 'Your changes are kept as manual entry. Choose Search to select a release and automatic artwork.'
+        }
+      } else if (initial.id) {
+        const currentTitle = norm(title.value)
+        const currentArtist = norm(artist.value)
+        if (!stillMatches(initial.title, initial.artist, currentTitle, currentArtist)) {
+          manualMismatch = true
+          previewRun += 1
+          hidePreview()
         }
       }
     }
@@ -317,8 +387,12 @@
       }
       const run = ++searchRun
       searching = true
+      searchStarted = true
+      manualMismatch = false
       selectionRun += 1
+      previewRun += 1
       selected = null
+      hidePreview()
       groups = []
       selections.clear()
       revokeThumbnails()
@@ -380,6 +454,7 @@
 
     return {
       selected: () => selected,
+      releaseId: () => selected?.id || (!searchStarted && !manualMismatch ? initial.id : ''),
       artworkBlob: () => selected ? coverFor(selected).then(result => result.blob) : Promise.resolve(null)
     }
   }

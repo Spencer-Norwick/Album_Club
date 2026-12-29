@@ -109,6 +109,14 @@ test('EXP-02 exports every pick, review and scheduled turn as versioned JSON',as
 
 test('OPS-02 round-trips Archive JSON for overlapping campaigns with their own artwork and tools',async()=>{
  const env=local()
+ const releaseId='11111111-1111-4111-8111-111111111111'
+ env.ALBUM_CATALOG={async release(id){
+  assert.equal(id,releaseId)
+  return {id,title:'Release fixture',artist:'Fictional Quartet',status:'ready',
+   tracks:[{discNumber:1,position:1,number:'1',title:'Opening Track',recordingId:'',lengthMs:185000},
+    {discNumber:2,position:1,number:'1',title:'Closing Track',recordingId:'',lengthMs:240000}],
+   streaming:{spotify:'https://open.spotify.com/album/ArchiveFixtureAlbum12345',appleMusic:''}}
+ }}
  const call=(id,key,path,body)=>worker.fetch(new Request('https://example.org/api/'+path,{
   method:body===undefined?'GET':Buffer.isBuffer(body)?'PUT':'POST',
   headers:{Authorization:'Bearer '+key,'X-Campaign':String(id)},
@@ -127,7 +135,7 @@ test('OPS-02 round-trips Archive JSON for overlapping campaigns with their own a
   {id:yearEnd,title:'Closing Hours',reaction:'A warm ending.',track:'Last Light',cover:'public/club.jpg',tools:['wrapped'],member:2}
  ]
  for(const {id,title,reaction,track,cover} of fixtures){
-  assert.equal((await call(id,'A','pick',{week:1,title,artist:'Fictional Quartet'})).status,200)
+  assert.equal((await call(id,'A','pick',{week:1,title,artist:'Fictional Quartet',releaseId})).status,200)
   assert.equal((await call(id,'A','cover/1',readFileSync(cover))).status,200)
   assert.equal((await call(id,'B','review',{week:1,reaction,track})).status,200)
  }
@@ -143,6 +151,12 @@ test('OPS-02 round-trips Archive JSON for overlapping campaigns with their own a
   assert.deepEqual(snapshot.covers,[1])
   assert.deepEqual(snapshot.artwork,{1:'data:image/jpeg;base64,'+jpeg.toString('base64')})
   assert.deepEqual(snapshot.tools,tools)
+  assert.deepEqual(snapshot.releaseDetails.map(item=>({week:item.week,releaseId:item.releaseId,status:item.status,tracks:item.tracks,streaming:item.streaming})),[
+   {week:1,releaseId,status:'ready',
+    tracks:[{discNumber:1,position:1,number:'1',title:'Opening Track',recordingId:'',lengthMs:185000},
+     {discNumber:2,position:1,number:'1',title:'Closing Track',recordingId:'',lengthMs:240000}],
+    streaming:{spotify:{url:'https://open.spotify.com/album/ArchiveFixtureAlbum12345',source:'musicbrainz'},appleMusic:{url:'',source:''}}}
+  ])
 
   const db=new DatabaseSync(':memory:')
   try{
@@ -152,6 +166,11 @@ test('OPS-02 round-trips Archive JSON for overlapping campaigns with their own a
    assert.deepEqual(saved('reactions'),snapshot.reviews.map(row=>({campaign:id,...row})))
    assert.deepEqual(saved('artwork').map(row=>({...row,jpeg:Buffer.from(row.jpeg)})),[{campaign:id,week:1,jpeg}])
    assert.deepEqual(saved('campaign_tools'),tools.map(tool=>({campaign:id,tool})))
+   assert.deepEqual(saved('release_details').map(row=>({...row,tracks:JSON.parse(row.tracks)})),snapshot.releaseDetails.map(item=>({
+    campaign:id,week:item.week,release_id:item.releaseId,status:item.status,tracks:item.tracks,
+    spotify_url:item.streaming.spotify.url,spotify_source:item.streaming.spotify.source,
+    apple_music_url:item.streaming.appleMusic.url,apple_music_source:item.streaming.appleMusic.source,updated:item.updated
+   })))
   }finally{db.close()}
  }
 })
