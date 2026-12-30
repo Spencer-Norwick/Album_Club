@@ -1,14 +1,15 @@
 {
   "requirement": "VIS-20",
   "criterion": "VIS-20.scene",
-  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
+  "revision": "efc9ec8856a5b9f791a48a19eb7ad61c910cc48b",
   "procedure": "Reviewed 108 real-time counter frames per width by sampling pose changes and comparing animationstart times. Inspected moving cloth against the fixed doorway, isolated rain with still reference frames and checked the saved Blue Hour record.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "evidence": "Fresh 375 and 1280 px captures after LINK-01 and the final Bar width cap showed the counter placement, resting cat and bartender, right sleeve, cloth hems, rain masks and window panes unchanged, and the focused gesture, motion and scene tests passed. The original 22-start series remains the timing observation because LINK-01 did not edit gesture scheduling or scene layers. Across that series the same actor recurred after 10.616–14.450 s without overlapping three-second gestures, and the figures, sleeve, hems and fine rain stayed registered. No new frame-timing series is claimed for this revision.",
   "hist01Review": "2026-12-29: Reviewed fresh 375 and 1280 px exterior, interior and long-record captures. Noren panels, counter, cat, bartender, right sleeve, rain masks and lantern light remained registered. HIST-01 did not edit scene layers or gesture scheduling; no new timing series was measured. Headless Chrome only.",
   "hist02Review": "2026-12-29: Reran the gesture scheduling, noren/rain/counter and long-record scene checks at 375 and 1280 px after HIST-02. The collapsed History is ordinary dialogue content and does not alter masks, sprite timing, counter contact or the right-side sleeve. Headless Chrome only; prior limits remain.",
-  "digest": "99b3c528650dd4e2c1f295ddd9eab7d8dc3b1d48603b261466abf08ee8153735",
+  "fallbackReview": "2026-12-30: Reran the fictional gesture-scheduling, cloth/rain/counter registration and two-width scene checks after the META-02 fixes and inspected fresh 375 and 1280 px interior/exterior captures. The cat, bartender, right sleeve, noren, rain masks and counter stayed registered; controls and the record frame remained clear of the scene. The original timing series remains the timing observation because this follow-up did not edit gesture scheduling. Headless Chrome and fictional assets only.",
+  "digest": "04e70f882bc69ba392f5b902d8ea1259e575c528e33eff6e813f55c6e98bfa7f",
   "mobileReview": "2026-12-29. Repeated the 375 and 1280px scene timing and edge exercise. Reviewed the saved and empty Bar captures, with the cloth still aligned to its doorway and the record controls clear of the counter. The refresh used headless Chrome and fictional data."
 }

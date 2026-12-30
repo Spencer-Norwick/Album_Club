@@ -2,7 +2,7 @@ import {readFileSync as read,writeFileSync} from 'node:fs'
 const src=f=>read('public/'+f,'utf8')
 const historyView=src('history-view.js')
 const releaseDisplay=src('release-display.js')
-const albumSearch=src('album-search.js')
+const albumSearch=src('album-search.js').replace('return globalThis.localStorage || null','return null')
 const inline=f=>'data:image/'+(f.endsWith('jpg')?'jpeg':'png')+';base64,'+read(f).toString('base64')
 const mock=`
 const previewTracks=[
