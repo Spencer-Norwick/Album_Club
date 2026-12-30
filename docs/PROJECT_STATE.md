@@ -118,6 +118,25 @@ remained down in 4.05 seconds with the same 10-track single-disc list and a
 validated Apple Music link. The final confirmation had no provider request
 still active after the answer and showed no post-answer fallback lookup.
 
+The Tame Impala / Currents numbering difference is an edition difference, not
+missing or reordered tracks. A healthy MusicBrainz search returned 19
+releases: 17 in the Currents album group with modal standard count 13 and two
+in the separate B-Sides & Remixes EP group (5 tracks). The top MusicBrainz
+edition by the existing common-format/earliest-date/ID tie-break was the 2015
+US Interscope 12-inch vinyl release
+`257f7236-874c-499d-93a1-bcd73bbbc493` (`B0023337-01`). Its two media contain
+6 tracks on medium 1 (`A1`, `A2`, `A3`, `B1`, `B2`, `B3`) and 7 on medium 2
+(`C1`, `C2`, `C3`, `C4`, `D1`, `D2`, `D3`), for 13 total. The normalized
+records retain `discNumber` 1 or 2 and the provider's printed `number`, so
+`A1`, `B2` and `D3` are MusicBrainz's side/position labels. The Apple
+fallback `itunes:1440838039` instead returned 13 tracks on one disc numbered
+`1` through `13`, with a validated Apple Music collection link and no
+Spotify link. Deezer `deezer:10709540` also returned the 13-track single-disc
+sequence with no streaming link. The inspected MusicBrainz release relation
+contained only Discogs, and its release-group relation lookup returned 503
+during that check, so no Spotify or Apple link was invented from the primary
+record.
+
 Automated coverage in `tests/catalog-provider-reliability.test.mjs` makes
 cold, slow, recovering, stalled, empty, Apple-down and all-provider-failure
 behavior deterministic with fictional fixtures. It also covers exact-artist
@@ -131,9 +150,21 @@ retry/unavailable tracklist behavior remains. Apple's detail lookup is
 limited to 200 songs. Physical iPhone Safari and the four live demo ports
 were not exercised or restarted.
 
-Next action: finish the full validation run, refresh affected manual evidence
-on the merged LINK-02 base, review the integrated diff and deliver the
-catalog branch through a green pull request.
+Validation at code revision
+`d4547baf75ee435b600114bcec1d1e6e4f8727ab` on Node 26.9.0 passed all 180
+tests, including the new deterministic catalog suite, the merged LINK-02
+flows and the full browser regressions at 375 and 1280 px. Twelve existing
+manual evidence records whose shared implementation inputs changed were
+rerun and annotated against that revision, and the rebuilt 56-row ledger has
+54 tested and two open (`MSG-01`, `BOOK-01`). `node project.mjs build`,
+`node project.mjs check`, `node check.mjs`,
+`node tools/evidence.mjs validate` and `node project.mjs next` passed. No Preview.html, schema,
+production data, deployment, demo process or third-party artwork was
+changed or restarted.
+
+Next action: push the reviewed catalog branch, open the PR with the measured
+provider evidence and local limits, wait for required checks, merge the
+reviewed head explicitly and fast-forward the original main worktree.
 
 ## Search integration · META-02
 
