@@ -8,5 +8,7 @@
   "outcome": "pass",
   "environment": "Local fictional SQLite, Node 26.9.0 and headless Chrome at 375 and 1280px, with controlled provider fixtures.",
   "fallbackReview": "2026-12-30: Reran the complete fictional capture, atomicity, retry, identity, link-click and two-width browser checks after the META-02 fixes. Ordered-write, rollback, request-dedup, history visibility, explicit-click and incomplete-coverage cases passed. Inspected fresh Bar and Simple History renders at 375 and 1280 px alongside the rerun; private prose stayed replaced by notices and clicks remained labeled as clicks. The Deezer fallback write was included in the separate launch restore rehearsal and captured its releaseId and two-track summary.",
-  "digest": "a583114abf4463bec2521988dad4adf2d32c3a45772bacf14af1834d1f421174"
+  "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reran capture, click-disclosure and draft-preservation flows. Reviewed fresh Simple current/earlier History reached through the top Previous control and the Bar previous-pick dialog reached through its plain details action; private prose stayed filtered and click feedback stayed inside the open dialog.",
+  "digest": "ce20fb8d05a105242b5e3f527d8224e76a258726187baedaaa298b5c715e6c39",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
 }
