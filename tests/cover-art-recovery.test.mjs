@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {mkdirSync, writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {deflateSync} from 'node:zlib'
 import {launchChrome, skipWithoutChrome, startAlbumClub} from './browser.mjs'
@@ -205,6 +206,14 @@ async function pressKey(send, key, code, virtualKeyCode, text) {
   await send('Input.dispatchKeyEvent', {type: 'keyUp', ...base})
 }
 
+async function capture(browser, name) {
+  const dir = process.env.ART04_SCREENSHOT_DIR
+  if (!dir) return
+  mkdirSync(dir, {recursive: true})
+  const shot = await browser.send('Page.captureScreenshot', {format: 'png'})
+  writeFileSync(join(dir, name + '.png'), Buffer.from(shot.data, 'base64'))
+}
+
 test('ART-04 explicit MusicBrainz cover recovery works after reactions without changing album data',
   {skip: skipWithoutChrome}, async t => {
     const fixture = catalogFixture()
@@ -302,11 +311,13 @@ test('ART-04 explicit MusicBrainz cover recovery works after reactions without c
     await waitFor("document.querySelectorAll('.album-group').length === 1", 'second MusicBrainz result')
     await chooseMusicBrainzResult()
     await waitFor("/Cover Art Archive image will replace this cover/i.test(document.querySelector('#album-search-status')?.textContent || '')", 'confirmed second selection')
+    await capture(browser, 'cover-recovery-bar-375-selected')
     await evaluate("document.querySelector('#form-submit').focus()")
     await pressEnter()
     await waitFor("!document.querySelector('#form-card').open && document.querySelector('.notice')?.textContent === 'Cover updated.'", 'confirmed CAA cover save')
     await waitFor("document.querySelector('#album-cover')?.naturalWidth === 800", 'saved CAA cover renders')
     await waitFor("document.activeElement?.id === 'change-cover'", 'keyboard save restores cover focus')
+    await capture(browser, 'cover-recovery-bar-375-saved')
 
     const barAfter = await app.call('B', 'club')
     assert.deepEqual(metadataView(barAfter), metadataView(barBefore), 'explicit cover recovery never changes metadata, reactions or Apple provider details')
@@ -354,10 +365,12 @@ test('ART-04 explicit MusicBrainz cover recovery works after reactions without c
     await chooseMusicBrainzResult()
     await waitFor("/Cover Art Archive image will replace this cover/i.test(document.querySelector('#album-search-status')?.textContent || '')", 'Simple CAA selection')
     assert.equal(await evaluate("document.querySelector('#album-release-preview').hidden"), true)
+    await capture(browser, 'cover-recovery-simple-1280-selected')
     await evaluate("document.querySelector('dialog[open] form .solid').focus()")
     await pressEnter()
     await waitFor("!document.querySelector('dialog[open]') && document.querySelector('#clubStatus')?.textContent === 'Cover updated.'", 'Simple CAA cover save')
     await waitFor("(()=>{const image=document.querySelector('.sleeve img[data-week=\"2\"]');return image?.alt==='Album cover'&&image.naturalWidth===800})()", 'Simple CAA cover renders')
+    await capture(browser, 'cover-recovery-simple-1280-saved')
     const simpleAfter = await app.call('B', 'club')
     assert.deepEqual(metadataView(simpleAfter), metadataView(simpleBefore), 'Simple search edits and recovery never replace saved metadata, reactions or provider details')
     assert.deepEqual(simpleAfter.covers, [2])

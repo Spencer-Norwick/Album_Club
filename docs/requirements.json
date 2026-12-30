@@ -1914,11 +1914,15 @@
         {
           "key": "HIST-02.presentation",
           "method": "automated",
-          "expect": "History uses compact privacy wording without repeated private-text explanations, highlights the actor safely, keeps local time beside the summary with a UTC datetime attribute, and shows concise private-change labels without exposing text.",
+          "expect": "History uses compact privacy wording without repeated private-text explanations, highlights the actor safely, keeps local time beside the summary with a UTC datetime attribute, shows concise private-change labels without exposing text, renders its heading in normal case, and keeps the completed load status in the status role while visually hidden.",
           "tests": [
             {
               "file": "tests/reaction-history-beta.test.mjs",
               "name": "HIST-02 beta history uses compact privacy copy and safely highlights the actor"
+            },
+            {
+              "file": "tests/reaction-history-beta.test.mjs",
+              "name": "REV-01 beta multiline reactions survive both editors, reload and CSV export"
             }
           ]
         }
