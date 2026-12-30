@@ -8,7 +8,7 @@
  }
  const STREAMING_LABELS={spotify:'Spotify',appleMusic:'Apple Music'}
  const PRIVATE_FIELDS=new Set(['note','reaction','favoriteTrack'])
- const PRIVACY_NOTE='Private text is not kept. History shows changes and shared link clicks.'
+ const PRIVACY_NOTE='History omits private text. Link clicks are shared.'
  const PAGE_SIZE=6
 
  const esc=value=>String(value??'')
@@ -71,9 +71,9 @@
  }
 
  function privateChange(label,change){
-  if(change==='added')return label+' added · text is private and not kept here'
-  if(change==='removed')return label+' removed · private text is not kept'
-  return label+' changed · private text is not retained'
+  if(change==='added')return label+' added'
+  if(change==='removed')return label+' removed'
+  return label+' changed'
  }
 
  function describeChange(change,names){
@@ -277,6 +277,7 @@
     const wasFocused=root.document?.activeElement===older
     state.loading=true
     feed.setAttribute('aria-busy','true')
+    status.classList.remove('is-complete')
     status.removeAttribute('role')
     status.textContent=initial?'Loading history…':'Loading older history…'
     older.setAttribute('aria-disabled','true')
@@ -304,6 +305,8 @@
      status.textContent=fresh.length
       ?'Loaded '+fresh.length+(initial?' recent event':' older event')+(fresh.length===1?'':'s')+'.'
       :''
+     status.setAttribute('role','status')
+     status.classList.add('is-complete')
      older.setAttribute('aria-disabled','false')
      if(state.nextBefore){
       older.hidden=false

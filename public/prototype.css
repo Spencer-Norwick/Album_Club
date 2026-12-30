@@ -1960,7 +1960,7 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
 .bar .album-history > summary::marker { color: #f0a94c; }
 .bar .history-panel { min-width: 0; padding-bottom: 4px; }
 .bar .history-privacy {
-  margin: 0 0 8px;
+  margin: 6px 0 8px;
   color: #c8d5d0;
   font-size: 12px;
   line-height: 1.45;
@@ -1976,6 +1976,16 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
   white-space: normal;
 }
 .bar .history-status:empty { display: none; }
+.bar .history-status.is-complete {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .bar .history-list { margin: 0; padding: 0; list-style: none; }
 .bar .history-item {
   min-width: 0;

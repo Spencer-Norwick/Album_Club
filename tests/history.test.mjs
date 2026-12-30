@@ -1474,7 +1474,7 @@ test('HIST-02 timeline wording covers replacements, public differences and escap
  assert.equal(replaced.summary,'Sam replaced Lee’s pick.')
  assert.deepEqual(replaced.details,[
   'Title changed from “Old Signal” to “New Signal”',
-  'Note removed · private text is not kept'
+  'Note removed'
  ])
  assert.doesNotMatch(JSON.stringify(replaced),/private prose|secret reaction/)
 
@@ -1496,8 +1496,8 @@ test('HIST-02 timeline wording covers replacements, public differences and escap
  ],{contributorId:'2'}),names)
  assert.equal(reaction.summary,'Sam edited their own reaction.')
  assert.deepEqual(reaction.details,[
-  'Reaction changed · private text is not retained',
-  'Favorite track removed · private text is not kept'
+  'Reaction changed',
+  'Favorite track removed'
  ])
 
  assert.deepEqual(ui.formatHistoryEvent(event('artwork','replaced',[
@@ -1813,11 +1813,11 @@ test('HIST-02 current and past album cards expose paged private history with rec
   assert.match(result.text,/Listener A corrected Listener B’s pick/)
   assert.match(result.text,/Title changed from “Signal Garden” to “Signal Garden Revised”/)
   assert.match(result.text,/Listening link removed/)
-  assert.match(result.text,/Note removed · private text is not kept/)
+  assert.match(result.text,/Note removed/)
   assert.match(result.text,/Club photo reference removed/)
   assert.match(result.text,/Caption and credit are private/)
   assert.match(result.text,/Listener B edited their own reaction/)
-  assert.match(result.text,/Reaction changed · private text is not retained/)
+  assert.match(result.text,/Reaction changed/)
   assert.match(result.text,/Spotify link added · manual/)
   assert.equal(result.clicks,4,label+' deliberate repeated clicks remain separate timeline items')
   assert.match(result.text,/Recorded as a click, not a play/)
@@ -1862,7 +1862,7 @@ test('HIST-02 current and past album cards expose paged private history with rec
   assert.equal(result.overflow,false,label+' earlier card has no horizontal overflow')
   assert.match(result.text,/Listener A corrected their own pick/)
   assert.match(result.text,/Title changed from “Winter Static” to “Winter Static Revised”/)
-  assert.match(result.text,/Note added · text is private and not kept here/)
+  assert.match(result.text,/Note added/)
  }
 
  for(const fixture of [

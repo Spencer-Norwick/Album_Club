@@ -11,13 +11,15 @@ test('HIST-02 beta history uses compact privacy copy and safely highlights the a
  const ui=context.AlbumHistory
  const markup=ui.albumHistoryMarkup({week:2})
  assert.doesNotMatch(markup,/They are not plays or listening counts/)
- assert.match(markup,/Private text is not kept/)
+ assert.match(markup,/History omits private text/)
  const html=ui.renderHistoryEvent({sequence:2,occurredAt:'2027-01-12T20:15:30Z',
   actor:{type:'person',id:'1'},contributorId:'2',entityType:'reaction',action:'updated',
   changes:[{field:'reaction',change:'changed',visibility:'private'}]}, {1:'<Alex>',2:'Lee'})
  assert.match(html,/<span class="history-actor">&lt;Alex&gt;<\/span>/)
  assert.match(html,/<time[^>]+datetime="2027-01-12T20:15:30Z"/)
  assert.match(html,/Lee/)
+ assert.match(html,/>Reaction changed<\/li>/)
+ assert.doesNotMatch(html,/private text is not retained/)
 })
 
 test('REV-01 beta multiline reactions survive both editors, reload and CSV export',
