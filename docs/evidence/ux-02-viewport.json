@@ -1,14 +1,15 @@
 {
   "requirement": "UX-02",
   "criterion": "UX-02.narrow-fit",
-  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
+  "revision": "efc9ec8856a5b9f791a48a19eb7ad61c910cc48b",
   "procedure": "Visually inspect rendered screenshots of the current-week sleeve with open reactions, Archive and edit dialog at 375px using long unbroken fictional title, artist, theme, note and reaction text. Review at 100%, 200% page zoom equivalent (188 CSS px at 2x density) and 200% computed text and line-height enlargement, looking for horizontal scrollbars, clipped text or content crossing the viewport edge.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "evidence": "Rechecked fresh 375 px captures after LINK-01. The long unbroken sleeve, Archive and cover dialog wrapped without horizontal overflow, and the 188 CSS px zoom view stayed inside the viewport. The new streaming states and touch-sized add-link buttons also wrapped inside the narrow sleeve. Bounds checks for 200% page zoom and doubled text passed. No physical Safari or human zoom trial is claimed.",
   "hist01Review": "2026-12-29: Reviewed fresh 375 px normal and 188 CSS px zoom captures for long record, Archive and dialog states. The new disclosure/status region wrapped inside the narrow sleeve and did not introduce horizontal overflow. Headless Chrome only; no physical Safari or human zoom trial.",
   "hist02Review": "2026-12-29: Reran the 375 px long unbroken title, artist, theme, note and reaction checks at normal and enlarged zoom after HIST-02. The new History escapes and wraps long public values, private placeholders and local timestamps without horizontal overflow. Fresh 375 px History captures were reviewed. Headless Chrome only; prior limits remain.",
-  "digest": "43a91bf96b7f4e0d94358de1536de860b9a3dac2b8c4303061dc2742e3081b3e",
+  "fallbackReview": "2026-12-30: Reran the long fictional title, artist, theme, note and reaction viewport checks after the META-02 fixes with fresh 375 px captures, including the 188 CSS px zoom-equivalent view. Inspected the narrow zoom render and confirmed streaming controls, History, theme and Last week tiles wrapped within the viewport. The test bounds for 200% page zoom and doubled text passed; no physical Safari or human zoom trial is claimed.",
+  "digest": "c72faa68c7e0fa025f4bb96af9977df1ac00414569e23cfd013c5246e6e8a2d7",
   "mobileReview": "2026-12-29. Reviewed 375px home, archive and edit screenshots and the 188 CSS px zoom capture. The fresh test checked 200 percent zoom and text enlargement, with no horizontal overflow. The refresh used headless Chrome and fictional data."
 }

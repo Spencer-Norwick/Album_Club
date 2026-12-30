@@ -1,12 +1,13 @@
 {
   "requirement": "MOBILE-01",
   "criterion": "MOBILE-01.polish",
-  "revision": "f6662167b51449f2877f2ac40bf2d76b851e7c2f",
+  "revision": "efc9ec8856a5b9f791a48a19eb7ad61c910cc48b",
   "procedure": "Review the fictional owner and listener flows in Chrome at 375 and 1280px, using the mobile regression captures and direct loopback sign-in.",
   "environment": "Headless Chrome on macOS with fictional SQLite data, mocked providers and keyboard and emulated viewport input.",
   "outcome": "pass",
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "evidence": "Reviewed membership, onboarding, album selection, streaming links, reactions and notes at 375 and 1280px. Members starts without an action selected, focus is on the listener, and Enter alone leaves Save disabled. Choosing removal displays the selected listener and club and requires a confirmation check. The focused checks measured 44px provider and listener-choice targets, and Simple shows Listen and React in the first 375x812 screen. Network failure kept the Simple draft and retry available, saves returned focus, and a failed Previous link click reported the gap inside its dialog. Direct key A sign-in rendered four or more persisted History entries in each view. No physical-phone or screen-reader session was available.",
-  "digest": "44b6f273973af5c070d75108816164bdeae1d7adb898890ff8ccf3055047855b",
+  "fallbackReview": "2026-12-30: Reran all five fictional MOBILE-01 browser regressions at 375 and 1280 px with fresh temporary captures after the META-02 fixes and inspected Members removal confirmation and the Simple first screen at 375 px. Save remained disabled until the explicit removal check, Listen and React stayed in the first screen, provider/listener targets measured at least 44 px, failed saves retained drafts, and Previous click failure feedback stayed inside its dialog. Headless Chrome and fictional data only; no physical-phone or screen-reader claim.",
+  "digest": "ce24a4eb42558fba0f03862552f9e7ca9edf48c2feaa37ba048bcddf299770bd",
   "writeIntegrityReview": "2026-12-29. Reviewed fresh captures at 375 and 1280px after the backend and search changes. The five mobile regressions still passed, including deliberate Members confirmation, first-screen actions, 44px targets, focus, retry and Previous click feedback. Headless Chrome and fictional data."
 }

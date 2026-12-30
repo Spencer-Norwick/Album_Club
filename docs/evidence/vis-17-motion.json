@@ -1,14 +1,15 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
+  "revision": "efc9ec8856a5b9f791a48a19eb7ad61c910cc48b",
   "procedure": "Reviewed bar-motion captures of full and reduced entry, OS-reduced dialogue, preference failure, reduced bar and missing scene artwork. Repeated motion toggle and simulated visibility return checks.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "evidence": "Reviewed fresh motion and fallback captures after LINK-01 and the final Bar width cap. Under reduced motion the banner settled, rain hid and the cleaning bartender, resting cat and right sleeve stayed on the counter. The dark fallback kept Enter, Motion, Menu and Add album available. A failed preference write left the switch usable, and the repeated tests confirmed restoring motion restarted separate schedules. New streaming and tracklist panels inherited the existing reduced-motion rules.",
   "hist01Review": "2026-12-29: Reviewed fresh 375 and 1280 px captures for normal and reduced exterior, reduced empty bar, failed preference write and exterior/interior asset fallbacks. Controls remained reachable and the HIST-01 disclosure did not alter motion or fallback presentation. Headless Chrome only; no physical device or human review.",
   "hist02Review": "2026-12-29: Reran the 375 and 1280 px motion, reduced-motion, failed-preference and scene-fallback checks after HIST-02. History adds no animation or artwork layer and fetches only when opened; controls, fallbacks and scene registration are unchanged. Headless Chrome only; prior limits remain.",
-  "digest": "63ca331cbda7d53236ac553ad75841bf699d0b18f91c879e5271f9f417a5dee7",
+  "fallbackReview": "2026-12-30: Reran all four fictional motion checks at 375 and 1280 px after the META-02 fixes and reviewed fresh reduced-motion Bar captures. Rain and character animation stopped while the resting bartender, cat and right sleeve stayed visible; the missing-art fallback kept Enter, Motion, Menu and Add album usable; failed preference writes and restart-on-restore checks passed. No new frame-timing series or physical-device result is claimed.",
+  "digest": "2651fd401a722ca073ff35ac1cfa22ce5ec8da8ab951df19eed594cbda63ce19",
   "mobileReview": "2026-12-29. Repeated full and reduced motion, persistence, simulated visibility and art-failure checks at both widths. Reviewed the reduced Bar and the dark scene fallback with usable controls. The refresh used headless Chrome and fictional data."
 }
