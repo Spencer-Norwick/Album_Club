@@ -35,6 +35,15 @@ test('REV-01 beta multiline reactions survive both editors, reload and CSV expor
  browser=await launchChrome()
  const {send,evaluate,waitFor}=browser
  await send('Page.enable')
+  const pressEnter=async()=>{
+   const key={key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13}
+   await send('Input.dispatchKeyEvent',{type:'keyDown',...key,text:'\r'})
+   await send('Input.dispatchKeyEvent',{type:'keyUp',...key})
+  }
+  const typeInto=async(selectorText,text)=>{
+   await evaluate(`document.querySelector(${JSON.stringify(selectorText)}).focus();document.querySelector(${JSON.stringify(selectorText)}).select()`)
+   await send('Input.insertText',{text})
+  }
  const draft='First line <b>quiet</b>\n\n'+('A long fictional impression. '.repeat(65))+'\nFinal line.'
  for(const [width,height,view] of [[375,812,'bar'],[1280,800,'simple']]){
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false})
@@ -43,7 +52,8 @@ test('REV-01 beta multiline reactions survive both editors, reload and CSV expor
   const action=view==='bar'?"#write-review, #edit-review":"#review"
   await waitFor(`Boolean(document.querySelector(${JSON.stringify(action)}))`,view+' reaction action')
   await send('Page.removeScriptToEvaluateOnNewDocument',{identifier})
-  await evaluate(`document.querySelector(${JSON.stringify(action)}).click()`)
+  await evaluate(`document.querySelector(${JSON.stringify(action)}).focus()`)
+  await pressEnter()
   const field=view==='bar'?'#reaction-field':'textarea[name=reaction]'
   await waitFor(`Boolean(document.querySelector(${JSON.stringify(field)}))`,view+' editor')
   const info=await evaluate(`(()=>{const f=document.querySelector(${JSON.stringify(field)});return {
@@ -54,12 +64,13 @@ test('REV-01 beta multiline reactions survive both editors, reload and CSV expor
   assert.equal(info.placeholder,'')
   assert.equal(info.max,4000)
   assert.equal(info.value,view==='bar'?'':draft)
-  await evaluate(`document.querySelector(${JSON.stringify(field)}).value='   ';
-   document.querySelector('dialog form').requestSubmit()`)
+  await typeInto(field,'   ')
+  await evaluate("document.querySelector('dialog form').requestSubmit()")
   await waitFor("document.querySelector('dialog [role=alert]')?.textContent.includes('Write a reaction first')",view+' empty reaction feedback')
   const value=view==='bar'?draft:draft+'\nEdited.'
-  await evaluate(`document.querySelector(${JSON.stringify(field)}).value=${JSON.stringify(value)};
-   document.querySelector('dialog form').requestSubmit()`)
+  await typeInto(field,value)
+  assert.equal(await evaluate(`document.querySelector(${JSON.stringify(field)}).value`),value,'keyboard-entered multiline reaction remains intact')
+  await evaluate("document.querySelector('dialog form').requestSubmit()")
   await waitFor("!document.querySelector('dialog[open]')",view+' saved')
   if(view==='bar'){
    await app.call('B','streaming-link',{week:2,provider:'spotify',

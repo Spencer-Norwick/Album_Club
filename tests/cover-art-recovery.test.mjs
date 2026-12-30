@@ -199,7 +199,13 @@ async function storedCover(browser, campaign) {
   })()`)
 }
 
-test('ART-03 explicit MusicBrainz cover recovery works after reactions without changing album data',
+async function pressKey(send, key, code, virtualKeyCode, text) {
+  const base = {key, code, windowsVirtualKeyCode: virtualKeyCode, nativeVirtualKeyCode: virtualKeyCode}
+  await send('Input.dispatchKeyEvent', {type: text ? 'keyDown' : 'rawKeyDown', ...base, ...(text ? {text} : {})})
+  await send('Input.dispatchKeyEvent', {type: 'keyUp', ...base})
+}
+
+test('ART-04 explicit MusicBrainz cover recovery works after reactions without changing album data',
   {skip: skipWithoutChrome}, async t => {
     const fixture = catalogFixture()
     const app = await startAlbumClub()
@@ -214,6 +220,7 @@ test('ART-03 explicit MusicBrainz cover recovery works after reactions without c
     await send('Page.enable')
     await send('DOM.enable')
     await send('Emulation.setTimezoneOverride', {timezoneId: 'UTC'})
+    const pressEnter = () => pressKey(send, 'Enter', 'Enter', 13, '\r')
 
     const barCampaign = await currentCampaign(app, 'Cover recovery Bar')
     await app.call('A', 'pick', {week: 1, title: 'First Signal', artist: 'The Lantern Room', note: 'Fictional week one record.'})
@@ -230,12 +237,18 @@ test('ART-03 explicit MusicBrainz cover recovery works after reactions without c
     assert.equal(await evaluate("Boolean(document.querySelector('#edit-album'))"), false, 'reaction keeps album metadata locked')
 
     const openBarCover = async () => {
-      await evaluate("document.querySelector('#change-cover').click()")
+      await evaluate("document.querySelector('#change-cover').focus()")
+      await pressEnter()
       await waitFor("document.querySelector('#form-card')?.open && Boolean(document.querySelector('#album-search-button'))", 'Bar cover recovery dialog')
     }
     const searchCover = async () => {
-      await evaluate("document.querySelector('#album-search-button').click()")
+      await evaluate("document.querySelector('#album-search-button').focus()")
+      await pressEnter()
       await waitFor("document.querySelector('#album-search-button')?.textContent === 'Search' && !document.querySelector('[data-album-search]')?.hasAttribute('aria-busy')", 'cover search settle')
+    }
+    const chooseMusicBrainzResult = async () => {
+      await evaluate("document.querySelector('.album-result').focus()")
+      await pressEnter()
     }
 
     fixture.calls.length = 0
@@ -271,7 +284,7 @@ test('ART-03 explicit MusicBrainz cover recovery works after reactions without c
     await waitFor("document.querySelectorAll('.album-group').length === 1", 'fictional MusicBrainz result')
     assert.match(await evaluate("document.querySelector('.album-result').innerText"), /Blue Hour/)
     assert.match(await evaluate("document.querySelector('.album-result').innerText"), /Fictional MusicBrainz edition/)
-    await evaluate("document.querySelector('.album-result').click()")
+    await chooseMusicBrainzResult()
     await waitFor("/Cover Art Archive image will replace this cover/i.test(document.querySelector('#album-search-status')?.textContent || '')", 'explicit CAA selection')
     assert.equal(await evaluate("document.querySelector('#album-release-preview').hidden"), true, 'cover recovery does not open track or streaming metadata')
     assert.equal(fixture.calls.includes('art:' + RELEASE_ID), true, 'selection previews only the CAA release image')
@@ -287,11 +300,13 @@ test('ART-03 explicit MusicBrainz cover recovery works after reactions without c
     await openBarCover()
     await searchCover()
     await waitFor("document.querySelectorAll('.album-group').length === 1", 'second MusicBrainz result')
-    await evaluate("document.querySelector('.album-result').click()")
+    await chooseMusicBrainzResult()
     await waitFor("/Cover Art Archive image will replace this cover/i.test(document.querySelector('#album-search-status')?.textContent || '')", 'confirmed second selection')
-    await evaluate("document.querySelector('#card-form').requestSubmit()")
+    await evaluate("document.querySelector('#form-submit').focus()")
+    await pressEnter()
     await waitFor("!document.querySelector('#form-card').open && document.querySelector('.notice')?.textContent === 'Cover updated.'", 'confirmed CAA cover save')
-    await waitFor("document.querySelector('#album-cover')?.naturalWidth === 800 && document.activeElement?.id === 'change-cover'", 'saved CAA cover renders and restores focus')
+    await waitFor("document.querySelector('#album-cover')?.naturalWidth === 800", 'saved CAA cover renders')
+    await waitFor("document.activeElement?.id === 'change-cover'", 'keyboard save restores cover focus')
 
     const barAfter = await app.call('B', 'club')
     assert.deepEqual(metadataView(barAfter), metadataView(barBefore), 'explicit cover recovery never changes metadata, reactions or Apple provider details')
@@ -322,7 +337,8 @@ test('ART-03 explicit MusicBrainz cover recovery works after reactions without c
     })
     await send('Page.navigate', {url: app.origin + '/simple?club=' + simpleCampaign.id + '&week=2'})
     await waitFor("document.querySelector('.sleeve h2')?.textContent === 'Blue Hour' && Boolean(document.querySelector('#pick'))", 'locked Simple record as owner')
-    await evaluate("document.querySelector('#pick').click()")
+    await evaluate("document.querySelector('#pick').focus()")
+    await pressEnter()
     await waitFor("document.querySelector('dialog[open]') && Boolean(document.querySelector('#album-search-button'))", 'Simple cover recovery dialog')
     assert.equal(await evaluate("document.querySelector('dialog h2').textContent"), 'Change cover')
     assert.equal(await evaluate("document.querySelector('form .solid').textContent.trim()"), 'Save cover')
@@ -331,13 +347,15 @@ test('ART-03 explicit MusicBrainz cover recovery works after reactions without c
     await evaluate(`(()=>{
       document.querySelector('#album-title-field').value = 'Blue Hour alternate query only'
       document.querySelector('#album-artist-field').value = 'The Dusk Ensemble'
-      document.querySelector('#album-search-button').click()
+      document.querySelector('#album-search-button').focus()
     })()`)
+    await pressEnter()
     await waitFor("document.querySelectorAll('.album-group').length === 1 && document.querySelector('#album-search-button')?.textContent === 'Search'", 'Simple cover search')
-    await evaluate("document.querySelector('.album-result').click()")
+    await chooseMusicBrainzResult()
     await waitFor("/Cover Art Archive image will replace this cover/i.test(document.querySelector('#album-search-status')?.textContent || '')", 'Simple CAA selection')
     assert.equal(await evaluate("document.querySelector('#album-release-preview').hidden"), true)
-    await evaluate("document.querySelector('dialog[open] form').requestSubmit()")
+    await evaluate("document.querySelector('dialog[open] form .solid').focus()")
+    await pressEnter()
     await waitFor("!document.querySelector('dialog[open]') && document.querySelector('#clubStatus')?.textContent === 'Cover updated.'", 'Simple CAA cover save')
     await waitFor("(()=>{const image=document.querySelector('.sleeve img[data-week=\"2\"]');return image?.alt==='Album cover'&&image.naturalWidth===800})()", 'Simple CAA cover renders')
     const simpleAfter = await app.call('B', 'club')

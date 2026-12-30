@@ -144,7 +144,14 @@ line height for reactions. Keep prose in sentence case.
 - After the first reaction, hide **Edit album** and retain **Change cover**.
   Let the dialog scroll inside the viewport on a short phone screen so the
   Save and Cancel actions remain reachable at 375 × 480. Touch targets stay
-  at least 44 px and focus remains visibly amber.
+  at least 44 px and focus remains visibly amber. Keep manual upload available
+  and optional. The locked dialog may also offer
+  **Find Cover Art Archive artwork** using the existing MusicBrainz search,
+  but only an explicitly
+  selected MusicBrainz edition can supply its CAA image; fallback-provider
+  rows are never offered. Search, selection and Cancel do not change the
+  record, and **Save cover** writes only the image. A manual file takes
+  precedence. Keyboard submission returns focus to **Change cover**.
 - The reaction dialog keeps **Your reaction** first. If the selected edition
   has imported tracks, add an optional **Choose from this tracklist** select
   above **Favorite track**. Choosing fills the ordinary favorite input with a

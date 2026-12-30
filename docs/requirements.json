@@ -91,16 +91,44 @@
       "scope": "approved",
       "order": 4,
       "dependencies": [],
-      "decisions": [],
-      "paths": ["worker.mjs", "public/data.mjs", "tests/app.test.mjs"],
-      "implementation": ["worker.mjs"],
-      "inputs": [],
+      "decisions": [
+        "Reaction editors use one concise Your reaction label with no example placeholder, enforce the existing 4000-character limit, and preserve intentional multiline text while escaping markup in Club notes and exports."
+      ],
+      "paths": [
+        "worker.mjs",
+        "public/data.mjs",
+        "public/app.mjs",
+        "public/prototype.mjs",
+        "public/style.css",
+        "public/prototype.css",
+        "tests/app.test.mjs",
+        "tests/reaction-history-beta.test.mjs"
+      ],
+      "implementation": [
+        "worker.mjs",
+        "public/app.mjs",
+        "public/prototype.mjs",
+        "public/style.css",
+        "public/prototype.css"
+      ],
+      "inputs": ["tests/reaction-history-beta.test.mjs"],
       "criteria": [
         {
           "key": "REV-01.reaction",
           "method": "automated",
           "expect": "Repeated reactions from the same member update a single row and three attributed reactions exist for the week.",
           "tests": [{"file": "tests/app.test.mjs", "name": "PICK-01 REV-01 EXP-01"}]
+        },
+        {
+          "key": "REV-01.editor",
+          "method": "automated",
+          "expect": "In Bar at 375 px and Simple at 1280 px, the reaction dialog uses concise prompts without a placeholder, preserves keyboard-entered multiline text through save, reload, editing, Club notes rendering and CSV export, escapes markup, reports whitespace-only input, and keeps the 4000-character limit.",
+          "tests": [
+            {
+              "file": "tests/reaction-history-beta.test.mjs",
+              "name": "REV-01 beta multiline reactions survive both editors, reload and CSV export"
+            }
+          ]
         }
       ],
       "legacy": {"status": "tested"}
@@ -1846,6 +1874,7 @@
         "public/prototype.css",
         "preview.mjs",
         "tests/history.test.mjs",
+        "tests/reaction-history-beta.test.mjs",
         "docs/PROJECT_STATE.md"
       ],
       "implementation": [
@@ -1872,7 +1901,8 @@
         "public/style.css",
         "public/prototype.css",
         "preview.mjs",
-        "tests/history.test.mjs"
+        "tests/history.test.mjs",
+        "tests/reaction-history-beta.test.mjs"
       ],
       "criteria": [
         {
@@ -1880,6 +1910,17 @@
           "method": "manual",
           "expect": "The album card shows accessible, paged, permission-filtered activity without losing the reading position or edit state.",
           "procedure": "In Bar and Simple, use touch and keyboard on current and earlier picks at both widths. Compare an owner correction and self-edit with the log, including local times and safe before/after values. Test empty and legacy states, equal timestamps across pages, loading errors, retry, focus return, restricted weeks and revocation."
+        },
+        {
+          "key": "HIST-02.presentation",
+          "method": "automated",
+          "expect": "History uses compact privacy wording without repeated private-text explanations, highlights the actor safely, keeps local time beside the summary with a UTC datetime attribute, and shows concise private-change labels without exposing text.",
+          "tests": [
+            {
+              "file": "tests/reaction-history-beta.test.mjs",
+              "name": "HIST-02 beta history uses compact privacy copy and safely highlights the actor"
+            }
+          ]
         }
       ],
       "legacy": {
@@ -2055,6 +2096,59 @@
             }
           ],
           "procedure": "Inspect Simple and Bar album artwork at 375, 414 and 1280 px with fictional covers. Confirm the main sleeve remains tilted about three degrees with square corners, smooth edges and no pixelated image-rendering on the art, including the earlier-week sleeve and Previous pick."
+        }
+      ],
+      "legacy": {"status": "open"}
+    },
+    {
+      "id": "ART-04",
+      "title": "Explicit MusicBrainz cover recovery",
+      "requirement": "Let an authorized owner or selector explicitly find and select a matching MusicBrainz edition from the existing locked cover editor and save its Cover Art Archive image after reactions without changing album metadata or reactions",
+      "verification": "Exercise the locked cover editor in Bar at 375 px and Simple at 1280 px with fictional search results, including fallback rejection, keyboard selection, cancel, manual-upload precedence, non-owner denial, artwork activity and unchanged album data",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 54,
+      "dependencies": ["ART-01", "META-01"],
+      "decisions": [
+        "The locked cover editor opens with the current artist and album only as editable search terms. Nothing is matched or assigned automatically, and search terms are never written back to the saved pick.",
+        "Reuse the existing authenticated album-search and Cover Art Archive image routes. A cover-recovery picker rejects Apple, Deezer and other fallback-provider rows and accepts only a selected MusicBrainz release or release-group CAA image.",
+        "Only the explicit Save cover action writes artwork through the existing authenticated cover route and activity capture. Cancel writes nothing, album metadata and reactions stay unchanged, and an explicit manual upload remains available and takes precedence. Ordinary listeners receive no recovery control and the Worker continues to reject their cover writes."
+      ],
+      "paths": [
+        "public/album-search.js",
+        "public/prototype.mjs",
+        "public/app.mjs",
+        "tests/cover-art-recovery.test.mjs",
+        "tests/bar-forms.test.mjs",
+        "README.md",
+        "docs/architecture.md",
+        "docs/bar-interface.md",
+        "docs/PROJECT_STATE.md"
+      ],
+      "implementation": [
+        "public/album-search.js",
+        "public/prototype.mjs",
+        "public/app.mjs"
+      ],
+      "inputs": [
+        "tests/cover-art-recovery.test.mjs",
+        "tests/bar-forms.test.mjs"
+      ],
+      "criteria": [
+        {
+          "key": "ART-04.recovery",
+          "method": "both",
+          "expect": "After reactions lock an album, its owner or selector can open Change cover in Bar or Simple, explicitly search and keyboard-select a fictional MusicBrainz edition, confirm Save cover, and store only that edition's fictional CAA image at 800px JPEG through the existing artwork activity event. Fallback-provider rows are rejected and request no image; cancel stores nothing and creates no event; picks, reactions, release details and provider links remain unchanged; a manual upload remains available and wins; ordinary listeners see no recovery entry and their direct cover PUT is forbidden.",
+          "tests": [
+            {
+              "file": "tests/cover-art-recovery.test.mjs",
+              "name": "ART-04 explicit MusicBrainz cover recovery works after reactions without changing album data"
+            }
+          ],
+          "procedure": "In headless Chrome with fictional in-memory data at 375 px Bar and 1280 px Simple, open the locked cover editor by keyboard as the selector or owner, reject a fallback-provider result, search again, select a MusicBrainz edition by keyboard, cancel once, then reopen and save with Enter. Inspect the rendered and stored CAA cover, activity event and unchanged pick, reactions, release details and links. Confirm manual upload after reactions still replaces the cover, and that an ordinary listener has no control and receives 403 on a direct PUT."
         }
       ],
       "legacy": {"status": "open"}
