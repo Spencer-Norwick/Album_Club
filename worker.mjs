@@ -292,18 +292,25 @@ export default {
    if(req.method!=='GET')return json({error:'Unknown action'},404)
    try{
     const artist=url.searchParams.get('artist'),title=url.searchParams.get('title')
-    const result=await catalog.search(artist!==null||title!==null?{artist:artist??'',title:title??''}:url.searchParams.get('q'))
+    const input=artist!==null||title!==null?{artist:artist??'',title:title??''}:url.searchParams.get('q')
+    const delay=Number(env.ALBUM_FALLBACK_DELAY_MS)
+    const result=typeof catalog.searchWithFallback==='function'
+     ?await catalog.searchWithFallback(input,{fallbackDelayMs:Number.isFinite(delay)?delay:2500})
+     :await catalog.search(input)
     return json(result)
    }catch(error){
     if(error instanceof AlbumCatalogError&&error.code==='validation')return json({error:error.message},400)
-    return json({error:'MusicBrainz is busy. Your artist and album are still here. Try Search again, or save manually.'},502)
+    return json({error:'Album search providers are busy. Your artist and album are still here. Try Search again, or save manually.'},502)
    }
   }
   const albumRelease=path.match(/^\/api\/album-release\/([^/]+)$/)
   if(albumRelease){
    if(req.method!=='GET')return json({error:'Unknown action'},404)
-   if(!mediaIdPattern.test(albumRelease[1]))return json({error:'Choose a valid MusicBrainz release ID.'},400)
-   try{return json(await catalog.release(albumRelease[1]))}
+   let releaseKey
+   try{releaseKey=decodeURIComponent(albumRelease[1])}catch{return json({error:'Choose a valid release.'},400)}
+   const fallback=/^(?:itunes|deezer):\d{1,15}$/i.test(releaseKey)
+   if(!fallback&&!mediaIdPattern.test(releaseKey))return json({error:'Choose a valid MusicBrainz release ID.'},400)
+   try{return json(fallback?await catalog.fallbackRelease(releaseKey):await catalog.release(releaseKey))}
    catch(error){
     if(error instanceof AlbumCatalogError&&error.code==='validation')return json({error:error.message},400)
     return json({error:'Tracklist and streaming links are unavailable right now. Try again shortly or add links manually.'},502)
@@ -312,11 +319,13 @@ export default {
   const albumArt=path.match(/^\/api\/(album-art|album-group-art)\/([^/]+)$/)
   if(albumArt){
    if(req.method!=='GET')return json({error:'Unknown action'},404)
-   const entityId=albumArt[2]
-   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entityId))
+   let entityId
+   try{entityId=decodeURIComponent(albumArt[2])}catch{return json({error:'Album artwork not found.'},404)}
+   const fallback=/^(?:itunes|deezer):\d{1,15}$/i.test(entityId)&&albumArt[1]==='album-art'
+   if(!fallback&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entityId))
     return json({error:'Album artwork not found.'},404)
    try{
-    const image=albumArt[1]==='album-group-art'?await catalog.groupArt(entityId):await catalog.art(entityId)
+    const image=fallback?await catalog.fallbackArt(entityId):albumArt[1]==='album-group-art'?await catalog.groupArt(entityId):await catalog.art(entityId)
     if(!image)return json({error:'No front artwork available. Upload a cover instead.'},404)
     return new Response(image.bytes,{headers:{'Content-Type':image.type,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
    }catch(error){
@@ -788,8 +797,9 @@ export default {
     (link&&(!URL.canParse(link)||new URL(link).protocol!=='https:')))return bad()
    const releaseProvided=Object.hasOwn(body,'releaseId'),hasManualSpotify=Object.hasOwn(body,'manualSpotify'),hasManualApple=Object.hasOwn(body,'manualAppleMusic')
    let requestedReleaseId=field('releaseId')
-   if(releaseProvided&&requestedReleaseId&&!mediaIdPattern.test(requestedReleaseId))
-    return json({error:'Choose a valid MusicBrainz release ID.'},400)
+   const fallbackRelease=/^(?:itunes|deezer):\d{1,15}$/i.test(requestedReleaseId)
+   if(releaseProvided&&requestedReleaseId&&!mediaIdPattern.test(requestedReleaseId)&&!fallbackRelease)
+    return json({error:'Choose a valid release ID.'},400)
    requestedReleaseId=requestedReleaseId.toLowerCase()
    let manualSpotify='',manualAppleMusic=''
    try{
@@ -814,7 +824,8 @@ export default {
    let releaseDetails=null,automaticLinks={spotify:'',appleMusic:''},releaseUnavailable=false
    if(releaseProvided&&requestedReleaseId){
     try{
-     const merged=mergeReleaseMetadata(existingDetail,await catalog.release(requestedReleaseId),requestedReleaseId)
+     const incoming=fallbackRelease?await catalog.fallbackRelease(requestedReleaseId):await catalog.release(requestedReleaseId)
+     const merged=mergeReleaseMetadata(existingDetail,incoming,requestedReleaseId)
      releaseDetails=merged.row
      automaticLinks=merged.automatic
     }

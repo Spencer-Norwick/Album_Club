@@ -47,11 +47,11 @@ export function restore(db,snapshot){
  }
  const {policies}=snapshot
  if(!Array.isArray(releaseDetails))throw Error('Invalid release details')
- const detailWeeks=new Set(),uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+ const detailWeeks=new Set(),uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,provider=/^(?:itunes|deezer):\d{1,15}$/i
  const storedPicks=new Set(Array.isArray(snapshot.picks)?snapshot.picks.map(row=>row?.week):[])
  for(const detail of releaseDetails){
   if(!detail||!validWeek(detail.week)||detailWeeks.has(detail.week)||!storedPicks.has(detail.week)||
-     typeof detail.releaseId!=='string'||(detail.releaseId&&!uuid.test(detail.releaseId))||
+     typeof detail.releaseId!=='string'||(detail.releaseId&&!uuid.test(detail.releaseId)&&!provider.test(detail.releaseId))||
      !['ready','unavailable','manual'].includes(detail.status)||!Array.isArray(detail.tracks)||
      typeof detail.updated!=='string'||!detail.updated.trim())throw Error('Invalid release details')
   detailWeeks.add(detail.week)

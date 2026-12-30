@@ -426,6 +426,20 @@ function coverWeekIds(club) {
   return new Set(club?.covers || [])
 }
 
+function safeSavedPreviewId(club, week) {
+  const releaseId = club?.releaseDetails?.find(item => item.week === week)?.releaseId || ''
+  return /^deezer:\d{1,15}$/i.test(releaseId) ? releaseId : ''
+}
+
+async function safeSavedPreviewArtwork(club, week) {
+  const releaseId = safeSavedPreviewId(club, week)
+  if (!releaseId) return null
+  const response = await fetch('/api/album-art/' + encodeURIComponent(releaseId), {
+    headers: {Authorization: 'Bearer ' + state.key, 'X-Campaign': String(club.id)}
+  })
+  return response.ok ? response.blob() : null
+}
+
 function notesMarkup(club, reviews, emptyText) {
   return reviews.length
     ? `<ul class="notes-list">${reviews.map(reaction => `
@@ -747,13 +761,19 @@ async function hydrateCover() {
   const club = state.club
   const week = state.week
   const image = $('#album-cover')
-  if (!club || !image || !coverWeekIds(club).has(week)) return
+  if (!club || !image) return
   try {
-    const response = await fetch('/api/cover/' + week, {
-      headers: {Authorization: 'Bearer ' + state.key, 'X-Campaign': String(club.id)}
-    })
-    if (!response.ok) return
-    const blob = await response.blob()
+    let blob = null
+    if (coverWeekIds(club).has(week)) {
+      const response = await fetch('/api/cover/' + week, {
+        headers: {Authorization: 'Bearer ' + state.key, 'X-Campaign': String(club.id)}
+      })
+      if (!response.ok) return
+      blob = await response.blob()
+    } else {
+      blob = await safeSavedPreviewArtwork(club, week)
+      if (!blob) return
+    }
     if (state.screen !== 'bar' || state.club !== club || state.week !== week || !image.isConnected) return
     state.coverUrl = URL.createObjectURL(blob)
     image.src = state.coverUrl
@@ -764,14 +784,20 @@ async function hydrateCover() {
 async function hydratePreviousCover(club, week) {
   const image = $('#previous-cover')
   const previousDialogNode = $('#previous-record')
-  if (!club || !image || !previousDialogNode || !coverWeekIds(club).has(week)) return
+  if (!club || !image || !previousDialogNode) return
   const requestId = previousCoverRequest
   try {
-    const response = await fetch('/api/cover/' + week, {
-      headers: {Authorization: 'Bearer ' + state.key, 'X-Campaign': String(club.id)}
-    })
-    if (!response.ok) return
-    const blob = await response.blob()
+    let blob = null
+    if (coverWeekIds(club).has(week)) {
+      const response = await fetch('/api/cover/' + week, {
+        headers: {Authorization: 'Bearer ' + state.key, 'X-Campaign': String(club.id)}
+      })
+      if (!response.ok) return
+      blob = await response.blob()
+    } else {
+      blob = await safeSavedPreviewArtwork(club, week)
+      if (!blob) return
+    }
     if (requestId !== previousCoverRequest || state.screen !== 'bar' || state.club !== club
       || state.campaignId !== club.id || !image.isConnected || !previousDialogNode.open) return
     state.previousCoverUrl = URL.createObjectURL(blob)

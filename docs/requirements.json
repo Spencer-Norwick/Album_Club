@@ -1476,11 +1476,13 @@
         "Group MusicBrainz releases by release-group ID when present and rank exact title and artist matches, official status and Album type first. Within a group, prefer the modal official studio track count and common CD, vinyl or digital formats while retaining every unusual or collector pressing in Other editions, then use artwork hints and earliest release date.",
         "Use the fixed Cover Art Archive release-group front path for one canonical album thumbnail and fall back to it for automatic artwork when an edition front is missing.",
         "Keep exact combined searches first at 25 rows. Single-field searches run their high-signal canonical official studio-album query of up to 100 rows first, then merge the broad 25-row query as optional enrichment. A failed enrichment keeps nonempty high-signal results, a failed high-signal query may fall back to nonempty broad results, and any partially degraded result caches for at most 30 seconds. An empty combined result retries with relaxed fields. Use release-group pressing count as the title-only relevance tie-breaker before older dates. Cache complete queries and artwork, and ignore stale browser responses without attaching a previous selection.",
-        "Serialize MusicBrainz starts through a shared rolling 1.2-second gate so contending requests can overlap in flight without exceeding the provider interval. Share Retry-After cooldowns across requests and allow at most four retries within a 15-second total budget with capped exponential backoff."
+        "Serialize MusicBrainz starts through a shared rolling 1.2-second gate so contending requests can overlap in flight without exceeding the provider interval. Share Retry-After cooldowns across requests and allow at most four retries within a 15-second total budget with capped exponential backoff.",
+        "Use free Apple iTunes Search metadata first after 2.5 seconds of primary slowness, an earlier provider error or an empty result. For a combined artist-and-title query whose Apple rows contain only variants, look up that exact artist's Apple album catalog before giving up on a standard match. Use Deezer when Apple fails, has no relevant album, or still lacks an exact studio album, and prefer a standard exact title over EPs, singles, remixes and other variants. Target artist or album phrases, respect a three-second iTunes start interval and a 200 ms Deezer interval, cache complete public metadata for 30 minutes in the process and bounded browser storage, and load selected track details progressively. Short-cache incomplete fallback rows and never persist them in browser storage. Use itunes:<collectionId> or deezer:<id> only as portable provider handles, retain tracks and a valid Apple Music collection link when present, and never copy preview artwork into club storage or synthesize Spotify links. After reload, a saved Deezer handle may display its provider-hosted preview dynamically without saving bytes; restricted Apple promotional images are not displayed on the saved card while its Apple Music destination remains linked."
       ],
       "paths": [
         "album-catalog.mjs",
         "worker.mjs",
+        "restore.mjs",
         "public/album-search.js",
         "public/prototype.mjs",
         "public/prototype.css",
@@ -1488,6 +1490,7 @@
         "public/style.css",
         "preview.mjs",
         "tests/album-search.test.mjs",
+        "tests/search-fallback.test.mjs",
         "tests/search-quality.test.mjs",
         "README.md",
         "docs/architecture.md",
@@ -1498,6 +1501,7 @@
       "implementation": [
         "album-catalog.mjs",
         "worker.mjs",
+        "restore.mjs",
         "public/album-search.js",
         "public/prototype.mjs",
         "public/prototype.css",
@@ -1507,6 +1511,7 @@
       ],
       "inputs": [
         "tests/album-search.test.mjs",
+        "tests/search-fallback.test.mjs",
         "tests/search-quality.test.mjs"
       ],
       "criteria": [
@@ -1553,12 +1558,29 @@
             {"file": "tests/metadata-preservation.test.mjs", "name": "META-02 pick saves preserve same-edition metadata and reject bad provider responses"},
             {"file": "tests/metadata-preservation.test.mjs", "name": "META-02 failed search on an existing album preserves the saved edition and manual links"}
           ]
+        },
+        {
+          "key": "META-02.fallback",
+          "method": "automated",
+          "expect": "Healthy MusicBrainz results return normally. A slow, failed or empty primary starts the free multi-provider fallback after the bounded delay and returns normalized relevant groups promptly. Apple iTunes Search runs first with targeted artist or album terms, a three-second start interval and bounded success caching. When combined Apple results contain only a variant such as an EP, an exact artist discography lookup enriches them and the standard exact album ranks first. An exact artist result outranks a misleading tribute or cover act with an exact title, while an exact-title standard by that artist still leads. Deezer is queried when Apple fails, has no relevant album, or still lacks an exact album. Incomplete variant-only matches short-cache and are not written to persistent browser cache. A fallback selection previews artwork and tracks progressively, uses only itunes:<collectionId> or deezer:<id> provider handles with no fake MusicBrainz UUID or Spotify link, persists its tracks and valid Apple Music collection URL when present through save, history, export and restore, and never copies preview artwork into club storage. A saved Deezer handle may display its provider-hosted preview dynamically without stored bytes, while restricted Apple promotional artwork is not shown on the saved card and the Apple Music destination stays linked. Explicit uploads take precedence, cross-session browser caching stores only complete public metadata, and stale responses are ignored.",
+          "tests": [
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 secondary provider normalizes metadata, bounds calls and exposes no fake MusicBrainz IDs"},
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 secondary provider gate spaces distinct calls and caches expiry honestly"},
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 fallback chain uses Deezer when Apple has no relevant album and keeps metadata provider-neutral"},
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 fallback selections persist tracks, valid provider links and history through restore"},
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 Deezer fallback selections export and restore provider-neutral metadata"},
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 Bar and Simple use slow-primary fallback, warm cache, preview tracks and save safely"},
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 fallback enriches Apple artist albums and ranks standard Currents above variants"},
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 fallback does not long-cache variant-only matches when exact album lookup is unavailable"},
+            {"file": "tests/search-fallback.test.mjs", "name": "META-02 fallback does not persist degraded browser results"}
+          ]
         }
       ],
       "criterionChanges": {
         "META-02.queries": "Cold live searches showed title-only Revolver omitted The Beatles because MusicBrainz's broad top-25 result and top-25 official-album result were both crowded by tied same-title rows. Added a single 100-row canonical official-album supplement and pressing-count tie-break for title-only relevance, merged-result coverage and an empty combined-query fallback while keeping the primary exact query at 25 rows and preserving its API guarantees.",
         "META-02.ranking": "Live Miles Davis results placed a 1959 three-track reel in the same group as standard five-track pressings. Added modal standard-track-count and common-format preference while retaining every unusual and collector edition.",
-        "META-02.resilience": "Sustained cold-search 503 waves exhausted three total attempts and contending requests waited behind another request's full retry cycle. Raised the bound to four retries inside a 15-second total budget, capped backoff at 1.8 seconds, shared Retry-After cooldowns across starts, and added graceful retention when one query fails. A combined-demo retest showed a broad-only 25-release result could hide The Beatles and remain cached for ten minutes after a transient supplement failure. Single-field searches now run the high-signal official-album query first and cache any partial fallback for only 30 seconds. Added regressions for preserving saved edition metadata and rejecting conflicting provider IDs."
+        "META-02.resilience": "Sustained cold-search 503 waves exhausted three total attempts and contending requests waited behind another request's full retry cycle. Raised the bound to four retries inside a 15-second total budget, capped backoff at 1.8 seconds, shared Retry-After cooldowns across starts, and added graceful retention when one query fails. A combined-demo retest showed a broad-only 25-release result could hide The Beatles and remain cached for ten minutes after a transient supplement failure. Single-field searches now run the high-signal official-album query first and cache any partial fallback for only 30 seconds. Added regressions for preserving saved edition metadata and rejecting conflicting provider IDs.",
+        "META-02.fallback": "Beta review found Apple artist-term results for Tame Impala / Currents contained only the B-sides EP because the standard album was omitted from search while present in the exact artist discography. The fallback now enriches that combined query through the artist album lookup, prefers the exact standard title, ranks an exact artist ahead of a misleading tribute act with an exact title, short-caches variant-only results and keeps them out of persistent browser storage. Beta save/reload review also found provider previews were not shown after save and restricted Apple promotional art cannot simply be copied or kept on the saved card. Saved Deezer handles now display provider-hosted previews dynamically without copying bytes, explicit uploads still win, and Apple's saved card retains its destination link without displaying the restricted image. Added regressions for standard Currents ranking, exact-artist versus tribute ordering, degraded TTL, browser non-persistence, provider-safe reload display, non-copy storage, manual-upload precedence, and Deezer export/restore with provider-neutral links."
       },
       "legacy": {"status": "open"}
     },
