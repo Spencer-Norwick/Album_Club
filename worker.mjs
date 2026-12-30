@@ -4,6 +4,7 @@ import {rosterFor,joined,readable,changeMembership} from './membership.mjs'
 import {AlbumCatalogError,albumCatalog,mergeReleaseMetadata,normalizeStreamingUrl} from './album-catalog.mjs'
 import {date} from './public/data.mjs'
 import {HISTORY_SCHEMA_VERSION,eventView,linkChange,publicChange,requestHash,sha256} from './history.mjs'
+import trackMarks from './public/track-marks.js'
 const mediaIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const nameKey=value=>String(value??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
 const interactionLabels={album:'Album listening link',spotify:'Spotify link',appleMusic:'Apple Music link'}
@@ -381,7 +382,7 @@ export default {
   }
   if(path==='/api/club' && req.method==='GET'){
    const names=new Map((await directory()).map(m=>[m.id,m.name]))
-   const [p,r,a,t,c,m,tools,d,h,rev,heads,eventRows]=await db.batch([
+   const [p,r,a,t,c,m,tools,d,h,rev,heads,eventRows,l]=await db.batch([
     'SELECT week,title,artist,link,note,owner,updated FROM records WHERE campaign=? ORDER BY week',
     'SELECT week,member,reaction,track,updated FROM reactions WHERE campaign=? ORDER BY week',
     'SELECT week,member FROM selectors WHERE campaign=?',
@@ -393,13 +394,20 @@ export default {
     'SELECT coverage_start,unknown_before FROM album_history_coverage WHERE campaign=?',
     'SELECT revision FROM campaign_revisions WHERE campaign=?',
     'SELECT week,pick_id FROM pick_heads WHERE campaign=? ORDER BY week',
-    'SELECT * FROM album_events WHERE campaign=? ORDER BY sequence'
+    'SELECT * FROM album_events WHERE campaign=? ORDER BY sequence',
+    `SELECT l.week,l.pick_id,l.member,l.track_id,l.label,l.updated
+     FROM track_like_marks l JOIN pick_heads h
+       ON h.campaign=l.campaign AND h.week=l.week AND h.pick_id=l.pick_id
+     WHERE l.campaign=? ORDER BY l.week,l.member,l.track_id`
    ].map(sql=>db.prepare(sql).bind(id)))
    const visible=row=>visibleWeeks.includes(row.week)
    const months=new Set(visibleWeeks.map(w=>date(w,campaign).slice(0,7)))
    const participants=Object.fromEntries(visibleWeeks.map(w=>[w,lineup(w)]))
    const picks=p.results.filter(visible),reviews=r.results.filter(visible)
-   const known=new Set([...Object.values(participants).flat(),...picks.map(p=>p.owner),...reviews.map(r=>r.member)])
+   const trackLikes=l.results.filter(visible).map(row=>({
+    week:row.week,pickId:row.pick_id,trackId:row.track_id,label:row.label,member:row.member,updated:row.updated
+   }))
+   const known=new Set([...Object.values(participants).flat(),...picks.map(p=>p.owner),...reviews.map(r=>r.member),...trackLikes.map(l=>l.member)])
    const eventVisible=row=>row.week===null?(admin||row.scope==='month'&&months.has(row.entity_id)):row.week!==null&&visibleWeeks.includes(row.week)
    const events=eventRows.results.filter(eventVisible).map(eventView)
    const referenced=historyIdentityIds(events)
@@ -414,7 +422,7 @@ export default {
     media:m.results.filter(visible),
     tools:tools.results.map(x=>x.tool),
     releaseDetails:d.results.filter(visible).map(releaseDetailsView),
-    me,members:entries.map((m,i)=>known.has(i)?names.get(m.id):''),picks,reviews})
+    trackLikes,me,members:entries.map((m,i)=>known.has(i)?names.get(m.id):''),picks,reviews})
   }
   const ownerSql='COALESCE((SELECT member FROM selectors WHERE campaign=? AND week=? AND member IN (SELECT value FROM json_each(?))),?)'
   const actorId=String(viewer.id)
@@ -603,6 +611,72 @@ export default {
    )
    const result=await commitBatch(db,statements)
    return batchFailure(result)??json({saved:true,week:w,provider,url})
+  }
+  if(path==='/api/track-like'){
+   if(req.method!=='POST')return json({error:'Unknown action'},404)
+   const body=await req.json().catch(()=>null)
+   const w=body?.week,trackId=typeof body?.trackId==='string'?body.trackId.trim():'',liked=body?.liked
+   const suppliedPickId=typeof body?.pickId==='string'?body.pickId.trim().toLowerCase():''
+   if(!Number.isInteger(w)||w<1||w>campaign.weeks||!trackMarks.validTrackKey(trackId)||typeof liked!=='boolean'||
+      (body?.pickId!==undefined&&body?.pickId!==null&&body?.pickId!==''&&!mediaIdPattern.test(suppliedPickId)))
+    return json({error:'Choose a track and whether to like it.'},400)
+   if(!canWrite(w))return denied()
+   const existingHead=await db.prepare('SELECT pick_id FROM pick_heads WHERE campaign=? AND week=?').bind(id,w).first()
+   const reserved=existingHead?null:await reservePickHead(db,id,w)
+   const targetPickId=suppliedPickId||existingHead?.pick_id||reserved.pickId
+   const hash=await requestHash(['track-like',id,actorId,w,targetPickId,trackId,liked])
+   const write=await writeKey(req,body,hash)
+   if(write.response)return write.response
+   if(write.idempotent)return json({
+    saved:true,liked,trackId,pickId:targetPickId,idempotent:true,revision:await currentRevision(db,id)
+   })
+   if(existingHead?suppliedPickId!==existingHead.pick_id:Boolean(suppliedPickId))return stale()
+   const pick=await db.prepare('SELECT owner FROM records WHERE campaign=? AND week=?').bind(id,w).first()
+   if(!pick)return json({error:'Choose an album for that week first.'},409)
+   const detail=await db.prepare('SELECT tracks FROM release_details WHERE campaign=? AND week=?').bind(id,w).first()
+   const tracks=detail?storedTracks(detail.tracks):[]
+   const allowed=trackMarks.stableTrackKeys(tracks)
+   const existing=await db.prepare(`SELECT 1 FROM track_like_marks
+    WHERE campaign=? AND week=? AND pick_id=? AND member=? AND track_id=?`).bind(id,w,targetPickId,me,trackId).first()
+   if((liked||!existing)&&!allowed.includes(trackId))
+    return json({error:'That track is no longer on this album’s tracklist. Refresh and try again.'},409)
+   if(liked===Boolean(existing))
+    return json({saved:true,liked,trackId,pickId:targetPickId,unchanged:true,revision:write.revision})
+   const label=liked?trackMarks.trackLabel(tracks[allowed.indexOf(trackId)],tracks):''
+   if(label.length>240)return json({error:'That track label is too long to mark.'},400)
+   const requestId=write.requestId,claimId=write.claimId,next=write.revision+1,time=new Date().toISOString()
+   const head=existingHead?{pickId:existingHead.pick_id,missing:false}:reserved
+   const statements=[claimStatement(db,id,next,claimId),...coverageStatements(db,id,time)]
+   if(head.missing)statements.push(pickHeadStatement(db,id,w,head.pickId,{next,claimId}))
+   if(liked){
+    statements.push(db.prepare(`INSERT INTO track_like_marks(campaign,week,pick_id,member,track_id,label,updated)
+     SELECT ?,?,?,?,?,?,? WHERE ${claimExists()} AND EXISTS(SELECT 1 FROM campaigns WHERE id=? AND roster=?)
+     AND EXISTS(SELECT 1 FROM records WHERE campaign=? AND week=?)
+     AND EXISTS(SELECT 1 FROM release_details WHERE campaign=? AND week=? AND tracks=?)
+     AND EXISTS(SELECT 1 FROM pick_heads WHERE campaign=? AND week=? AND pick_id=?)
+     ON CONFLICT(campaign,week,pick_id,member,track_id) DO UPDATE SET label=excluded.label,updated=excluded.updated`)
+     .bind(id,w,targetPickId,me,trackId,label,time,id,next,claimId,id,roster,id,w,id,w,detail.tracks,id,w,targetPickId))
+   }else{
+    statements.push(db.prepare(`DELETE FROM track_like_marks WHERE campaign=? AND week=? AND pick_id=? AND member=? AND track_id=?
+     AND ${claimExists()} AND EXISTS(SELECT 1 FROM campaigns WHERE id=? AND roster=?)`)
+     .bind(id,w,targetPickId,me,trackId,id,next,claimId,id,roster))
+   }
+   statements.push(
+    eventStatement(db,{
+     campaign:id,scope:'pick',week:w,pickId:targetPickId,occurredAt:time,actorId,contributorId:actorId,
+     entityType:'reaction',entityId:targetPickId+':'+actorId,action:'updated',requestId,hash,
+     changes:[{field:'trackLike',change:liked?'added':'removed',ref:trackId}],expectedRevision:next,claimId,
+     condition:liked
+      ?'AND EXISTS(SELECT 1 FROM track_like_marks WHERE campaign=? AND week=? AND pick_id=? AND member=? AND track_id=? AND updated=?) AND EXISTS(SELECT 1 FROM campaigns WHERE id=? AND roster=?)'
+      :'AND NOT EXISTS(SELECT 1 FROM track_like_marks WHERE campaign=? AND week=? AND pick_id=? AND member=? AND track_id=?) AND EXISTS(SELECT 1 FROM campaigns WHERE id=? AND roster=?)',
+     conditionArgs:liked?[id,w,targetPickId,me,trackId,time,id,roster]:[id,w,targetPickId,me,trackId,id,roster]
+    }),
+    ...commitStatements(db,requestId,id,hash)
+   )
+   const result=await commitBatch(db,statements)
+   return batchFailure(result)??json({
+    saved:true,liked,trackId,pickId:targetPickId,label,revision:next,updated:time
+   })
   }
   if(path==='/api/interaction'){
    if(req.method!=='POST')return json({error:'Unknown action'},404)
@@ -838,16 +912,18 @@ export default {
    return batchFailure(result)??json({saved:true,metadataStatus:detail?.status??'none',metadataUnavailable:releaseUnavailable&&!releaseDetails})
   }
   const reaction=field('reaction'),track=field('track')
-  if(!reaction||reaction.length>4000||track.length>180)return bad()
+  if(reaction.length>4000||track.length>180)return bad()
   const hash=await requestHash(['review',id,actorId,w,reaction,track])
   const write=await writeKey(req,body,hash)
   if(write.response)return write.response
-  if(write.idempotent)return json({saved:true,idempotent:true})
+  if(write.idempotent)return json({saved:true,idempotent:true,revision:await currentRevision(db,id)})
   const existing=await db.prepare('SELECT reaction,track,updated FROM reactions WHERE campaign=? AND week=? AND member=?').bind(id,w,me).first()
+  if(!reaction&&(!existing||String(existing.reaction??'').trim()!==''))
+   return json({error:'Write a reaction first.'},400)
   if(!existing&&!(await db.prepare('SELECT 1 FROM records WHERE campaign=? AND week=?').bind(id,w).first()))
    return json({error:'Pick missing or already reviewed. Refresh the page.'},409)
   const changes=[publicChange('reaction',existing?.reaction,reaction),publicChange('favoriteTrack',existing?.track,track)].filter(Boolean)
-  if(!changes.length)return json({saved:true,unchanged:true})
+  if(!changes.length)return json({saved:true,unchanged:true,revision:write.revision})
   const requestId=write.requestId,claimId=write.claimId,next=write.revision+1,time=new Date().toISOString()
   const head=await reservePickHead(db,id,w)
   const statements=[
@@ -870,6 +946,6 @@ export default {
    ...commitStatements(db,requestId,id,hash)
   )
   const result=await commitBatch(db,statements)
-  return batchFailure(result)??json({saved:true})
+  return batchFailure(result)??json({saved:true,revision:next,updated:time})
  }
 }

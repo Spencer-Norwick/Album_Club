@@ -161,6 +161,27 @@ line height for reactions. Keep prose in sentence case.
   and say that it still works. Persist the chosen label or free text in the
   existing `track` value so save, edit, reload, Club notes and exports remain
   compatible.
+- On a saved tracklist, show a circular heart and a rounded-square star for
+  every track. Hearts allow several selections per member. The star reflects
+  the single existing `reactions.track` favorite: choosing a different star
+  moves it, and choosing the same star clears it. If the member has no
+  reaction yet, the star opens **Your reaction** with that favorite
+  preselected instead of creating blank prose. State **Hearts are shared with
+  club members** above the editable controls. Accessible names explicitly say
+  **with a heart** and **single favorite star**. Keep both glyphs visibly
+  distinct and at least 44 px even with the Bar's shared button styles.
+- Show each liker's initials in their stable member hue with a small heart role
+  marker; favorites use the square member badge with a star marker. Group the
+  badges with accessible wording such as **Liked by Listener B and Listener
+  C**. Native buttons retain keyboard focus after the tracklist redraws and
+  announce the full track label, including its disc when the release spans
+  multiple discs. On a phone, controls and attribution wrap without
+  horizontal overflow.
+- If an edition edit removes a liked track, show its stored label under
+  **Not on this edition** with the existing likers and an unlike button for
+  the current member. Do not silently drop the heart or attach it to a
+  different track. A replacement pick occurrence starts with no hearts from
+  the old occurrence.
 - Automated checks run in headless Chrome with fictional data. Real iPhone
   keyboard behavior and the 30-second human trial tracked by UX-01 remain
   separate outstanding checks.

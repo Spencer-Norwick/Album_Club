@@ -1,7 +1,7 @@
 {
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
-  "revision": "2f38ff2e3e62ac500fc0f1966911e96dcefbd139",
+  "revision": "9776aeae6d10d3fbca26c4a59f515a0a3163b1bb",
   "procedure": "Reviewed bar-forms captures of reaction entry, a rejected edit, album creation and editing, a locked record, cover replacement and the scrolled 375×480 form.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
@@ -13,6 +13,7 @@
   "mobileReview": "2026-12-29. Reviewed fresh fictional reaction, failed-save, locked album, cover and short-window form captures at 375 and 1280px. Drafts survived failure, controls scrolled into view and focus returned after saving or Escape. The refresh used headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh reaction, album, locked-cover and short-viewport captures at 375 and 1280 px. The modal frame, fields, buttons, error recovery and focus behavior are unchanged by the top week row behind the backdrop.",
   "thirdPrReview": "2026-12-30 combined refresh: Reran all Bar form and short-viewport checks on the merged revision and inspected fresh 375 px reaction and locked-cover captures under /tmp/album-third-evidence/forms. Reaction copy is the concise Your reaction with no placeholder; the locked cover dialog kept optional manual upload and added only the explicit MusicBrainz/CAA recovery block. Both the 375×480 and merged cover/form dialog checks passed keyboard/pointer focus, error retention and no overflow.",
-  "digest": "245d382fa6425d0f8f54dd9abddda57ac0cfba863947b2d3542d1930ef1fb860",
-  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
+  "digest": "bf17fe0e0270ea07ba6d78b9a1896ed5ae2e04b27c664c8c4d7b14e878410294",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 9776aeae6d10d3fbca26c4a59f515a0a3163b1bb and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Album, cover-recovery and reaction dialogs retained draft recovery, focus restoration and 44px controls; the reaction title and compact privacy copy read cleanly. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }

@@ -11,6 +11,7 @@
   const discCount = tracks => new Set(tracks.map(track => track.discNumber || 1)).size
 
   function trackLabel(track, tracks = []) {
+    if (globalThis.AlbumTrackMarks?.trackLabel) return globalThis.AlbumTrackMarks.trackLabel(track, tracks)
     const multiDisc = new Set(tracks.map(item => item.discNumber || 1)).size > 1
     const number = String(track.number || track.position || '').trim()
     return (multiDisc ? 'Disc ' + (track.discNumber || 1) + ' · ' : '') +
@@ -23,23 +24,71 @@
     return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
   }
 
-  function tracklistMarkup(tracks = []) {
+  function joinedNames(names) {
+    if (!names.length) return ''
+    return names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names.at(-1)
+  }
+
+  function memberBadge(member, role, marks) {
+    const helper = globalThis.AlbumTrackMarks || {}
+    const hue = Number(helper.memberHue?.(member) ?? (38 + member * 137.508) % 360)
+    const name = helper.memberName?.(marks.members, member) || String(marks.members?.[member] || 'Member ' + (member + 1))
+    const initials = helper.memberInitials?.(marks.members, member) || name.slice(0, 2).toUpperCase()
+    return `<span class="track-member" data-member="${esc(member)}" data-member-hue="${esc(hue)}" data-member-role="${esc(role)}" style="--member-hue:${esc(hue)}" title="${esc(name)}" aria-hidden="true">${esc(initials)}</span>`
+  }
+
+  function trackMarkRowMarkup(track, trackId, tracks, marks) {
+    if (!marks || !trackId) return ''
+    const helper = globalThis.AlbumTrackMarks || {}
+    const label = trackLabel(track, tracks)
+    const likes = [...new Set((marks.likes || [])
+      .filter(row => row?.week === marks.week && row?.trackId === trackId)
+      .map(row => row.member)
+      .filter(Number.isInteger))].toSorted((a, b) => a - b)
+    const favorites = [...new Set((marks.reactions || [])
+      .filter(row => row?.week === marks.week && String(row?.track ?? '') === label)
+      .map(row => row.member)
+      .filter(Number.isInteger))].toSorted((a, b) => a - b)
+    const namesFor = members => joinedNames(members.map(member =>
+      helper.memberName?.(marks.members, member) || String(marks.members?.[member] || 'Member ' + (member + 1))))
+    const likedBy = likes.length
+      ? `<span class="track-attribution-group track-likers" role="img" aria-label="Liked by ${esc(namesFor(likes))}">${likes.map(member => memberBadge(member, 'like', marks)).join('')}</span>`
+      : ''
+    const favoritedBy = favorites.length
+      ? `<span class="track-attribution-group track-favorites" role="img" aria-label="Favorite track of ${esc(namesFor(favorites))}">${favorites.map(member => memberBadge(member, 'favorite', marks)).join('')}</span>`
+      : ''
+    const attribution = likedBy || favoritedBy ? `<div class="track-attribution">${likedBy}${favoritedBy}</div>` : ''
+    const editable = marks.editable === true && Number.isInteger(marks.viewer)
+    const actions = editable
+      ? `<div class="track-mark-actions">
+          <button type="button" class="track-mark-button" data-track-mark="like" data-track-id="${esc(trackId)}" data-track-label="${esc(label)}"${marks.pickId ? ` data-pick-id="${esc(marks.pickId)}"` : ''} aria-label="Like ${esc(label)} with a heart" aria-pressed="${likes.includes(marks.viewer)}"><span aria-hidden="true">♥</span></button>
+          <button type="button" class="track-mark-button" data-track-mark="favorite" data-track-id="${esc(trackId)}" data-track-label="${esc(label)}"${marks.pickId ? ` data-pick-id="${esc(marks.pickId)}"` : ''} aria-label="Choose ${esc(label)} as your single favorite star" aria-pressed="${favorites.includes(marks.viewer)}"><span aria-hidden="true">★</span></button>
+        </div>`
+      : ''
+    return attribution || actions
+      ? `<div class="track-mark-row">${attribution}${actions}</div>`
+      : ''
+  }
+
+  function tracklistMarkup(tracks = [], { marks = null } = {}) {
     if (!tracks.length) return ''
     const groups = new Map()
-    for (const track of tracks) {
+    for (const [index, track] of tracks.entries()) {
       const disc = track.discNumber || 1
       if (!groups.has(disc)) groups.set(disc, [])
-      groups.get(disc).push(track)
+      groups.get(disc).push({ track, index })
     }
     const multiDisc = groups.size > 1
+    const keys = marks ? (globalThis.AlbumTrackMarks?.stableTrackKeys?.(tracks) || []) : []
     return [...groups.entries()].map(([disc, items]) => `
       <section class="track-disc" data-disc="${esc(disc)}">
         ${multiDisc ? `<h4>Disc ${esc(disc)}</h4>` : ''}
         <ol class="track-list">
-          ${items.map(track => `<li>
+          ${items.map(({ track, index }) => `<li${keys[index] ? ` data-track-id="${esc(keys[index])}"` : ''}>
             <span class="track-number">${esc(track.number || track.position || '')}</span>
             <span class="track-title">${esc(track.title)}</span>
             <span class="track-length">${esc(duration(track.lengthMs))}</span>
+            ${trackMarkRowMarkup(track, keys[index], tracks, marks)}
           </li>`).join('')}
         </ol>
       </section>`).join('')
@@ -78,22 +127,68 @@
     </div>`
   }
 
+  function orphanLikesMarkup(tracks = [], marks = null) {
+    if (!marks || !marks.likes?.length) return ''
+    const helper = globalThis.AlbumTrackMarks || {}
+    const current = new Set(helper.stableTrackKeys ? helper.stableTrackKeys(tracks) : [])
+    const groups = new Map()
+    for (const like of marks.likes) {
+      if (!like?.trackId || current.has(like.trackId)) continue
+      if (!groups.has(like.trackId)) groups.set(like.trackId, {trackId: like.trackId, label: '', members: []})
+      const group = groups.get(like.trackId)
+      if (!group.label && like.label) group.label = String(like.label)
+      if (Number.isInteger(like.member) && !group.members.includes(like.member)) group.members.push(like.member)
+    }
+    if (!groups.size) return ''
+    const editable = marks.editable === true && Number.isInteger(marks.viewer)
+    const items = [...groups.values()].map(group => {
+      const label = group.label || 'A track from an earlier edition'
+      const members = group.members.toSorted((a, b) => a - b)
+      const names = joinedNames(members.map(member =>
+        helper.memberName?.(marks.members, member) || String(marks.members?.[member] || 'Member ' + (member + 1))))
+      const badges = members.map(member => memberBadge(member, 'like', marks)).join('')
+      const unlike = editable && members.includes(marks.viewer)
+        ? `<button type="button" class="track-mark-button" data-track-mark="like" data-orphan="true" data-track-id="${esc(group.trackId)}" data-track-label="${esc(label)}"${marks.pickId ? ` data-pick-id="${esc(marks.pickId)}"` : ''} aria-label="Remove heart from ${esc(label)} (not on this edition)" aria-pressed="true"><span aria-hidden="true">♥</span></button>`
+        : ''
+      return `<li class="track-orphan-item" data-orphan-track-id="${esc(group.trackId)}">
+        <span class="track-orphan-title">${esc(label)}</span>
+        <span class="track-orphan-meta">
+          <span class="track-attribution-group track-likers" role="img" aria-label="Liked by ${esc(names)}">${badges}</span>
+          ${unlike}
+        </span>
+      </li>`
+    }).join('')
+    return `<section class="track-orphans" aria-label="Hearts from tracks not on this edition">
+      <h4>Not on this edition</h4>
+      <p class="track-orphans-note">These hearts stay attached to the album and can be removed here.</p>
+      <ul>${items}</ul>
+    </section>`
+  }
+
+  function trackMarksContentMarkup(tracks = [], {marks = null, missingTracklist = ''} = {}) {
+    const tracklist = tracks.length
+      ? `<details class="tracklist-panel" open>
+          <summary>Tracklist <span>${trackCount(tracks)} · ${discCount(tracks)} ${discCount(tracks) === 1 ? 'disc' : 'discs'}</span></summary>
+          ${marks?.editable ? '<p class="track-mark-hint">Hearts are shared with club members. ♥ likes several tracks · ★ saves one favorite.</p>' : ''}
+          <div class="tracklist-scroll">${tracklistMarkup(tracks, { marks })}</div>
+        </details>`
+      : missingTracklist
+    return `${tracklist}${orphanLikesMarkup(tracks, marks)}`
+  }
+
   function releaseExtrasMarkup(details, options = {}) {
     const tracks = Array.isArray(details?.tracks) ? details.tracks : []
+    const marks = options.marks && Number.isInteger(options.marks.week) ? options.marks : null
     const missingTracklist = details?.status === 'unavailable'
       ? '<p class="tracklist-unavailable">Tracklist unavailable from MusicBrainz right now. Free-text favorites still work.</p>'
       : details?.status === 'ready' && !tracks.length
         ? '<p class="tracklist-unavailable">This release has no tracks listed on MusicBrainz. Free-text favorites still work.</p>'
         : ''
-    const tracklist = tracks.length
-      ? `<details class="tracklist-panel" open>
-          <summary>Tracklist <span>${trackCount(tracks)} · ${discCount(tracks)} ${discCount(tracks) === 1 ? 'disc' : 'discs'}</span></summary>
-          <div class="tracklist-scroll">${tracklistMarkup(tracks)}</div>
-        </details>`
-      : missingTracklist
-    return `<section class="release-extras" aria-label="Tracklist and streaming links">
+    const week = Number.isInteger(details?.week) ? details.week : marks?.week
+    return `<section class="release-extras" aria-label="Tracklist and streaming links"${Number.isInteger(week) ? ` data-release-week="${esc(week)}"` : ''}${marks ? ` data-track-marks-editable="${marks.editable === true}"` : ''}>
       ${streamingLinksMarkup(details, options)}
-      ${tracklist}
+      <div data-track-marks-content>${trackMarksContentMarkup(tracks, {marks, missingTracklist})}</div>
+      ${marks ? '<span class="track-mark-status" data-track-mark-status role="status" aria-live="polite" aria-atomic="true"></span>' : ''}
     </section>`
   }
 
@@ -171,6 +266,8 @@
   globalThis.AlbumRelease = Object.freeze({
     trackLabel,
     tracklistMarkup,
+    trackMarksContentMarkup,
+    orphanLikesMarkup,
     streamingLinksMarkup,
     releaseExtrasMarkup,
     manualLinksMarkup,

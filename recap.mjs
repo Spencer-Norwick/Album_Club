@@ -206,13 +206,17 @@ export function buildModel(snapshot,options={}){
     :null
    const target=Object.hasOwn(clickLabels,click?.target)?click.target:null
    const releaseChanges=event.changes.filter(change=>change&&typeof change.field==='string'&&change.field.startsWith('streaming.'))
+   const trackLike=event.entityType==='reaction'
+    ?event.changes.find(change=>change?.field==='trackLike'&&['added','removed'].includes(change.change))
+    :null
    events.push({
     id:event.id,sequence:event.sequence,occurredAt:event.occurredAt,
     localDate:local.date,localMonth:local.month,localTime:local.time,localStamp:local.stamp,
     scope:event.scope,week:event.week,month:event.scope==='month'?event.entityId:null,
     pickId:event.pickId??null,replacesPickId:event.replacesPickId??null,
     entityType:event.entityType,entityId:event.entityId,action:event.action,
-    category:eventCategory(event.entityType,event.action),
+    trackLike:trackLike?.change??null,
+    category:eventCategory(event.entityType,event.action,trackLike?.change??null),
     actorId:String(event.actor?.id??''),actorName:identityName(identities,members,event.actor?.id),
     contributorId:event.contributorId===null||event.contributorId===undefined?null:String(event.contributorId),
     contributorName:identityName(identities,members,event.contributorId),
@@ -300,7 +304,8 @@ export function buildModel(snapshot,options={}){
  }
 }
 
-function eventCategory(entityType,action){
+function eventCategory(entityType,action,trackLike=null){
+ if(trackLike)return 'heart'
  if(action==='clicked')return 'click'
  if(action==='removed')return 'removal'
  if(action==='updated')return 'edit'
@@ -347,20 +352,29 @@ export function computeRecap(model,filters={}){
   return true
  }
  const selectedEvents=historyAvailable?model.events.filter(eventMatches):[]
+ const categoryField=event=>event.category==='contribution'?'contributions':
+  event.category==='edit'?'edits':event.category==='removal'?'removals':
+   event.category==='heart'?'hearts':'clicks'
  const emptyTargets=()=>({album:0,spotify:0,appleMusic:0})
  const emptyRemovals=()=>({media:0,theme:0,artwork:0,reaction:0,pick:0,other:0})
  let activity
  if(!historyAvailable){
   activity={
-   available:false,contributions:null,edits:null,removals:null,clicks:null,total:null,
-   listens:null,clicksByTarget:null,removalsByEntity:null
+   available:false,contributions:null,edits:null,removals:null,hearts:null,clicks:null,total:null,
+   listens:null,clicksByTarget:null,heartsByAction:null,removalsByEntity:null
   }
  }else{
   const clicksByTarget=emptyTargets(),removalsByEntity=emptyRemovals()
-  let contributions=0,edits=0,removals=0,clicks=0
+  const heartsByAction={added:0,removed:0}
+  let contributions=0,edits=0,removals=0,hearts=0,clicks=0
   for(const event of selectedEvents){
    if(event.category==='contribution')contributions++
    else if(event.category==='edit')edits++
+   else if(event.category==='heart'){
+    hearts++
+    if(event.trackLike==='removed')heartsByAction.removed++
+    else heartsByAction.added++
+   }
    else if(event.category==='removal'){
     removals++
     const key=Object.hasOwn(removalsByEntity,event.entityType)?event.entityType:'other'
@@ -372,8 +386,9 @@ export function computeRecap(model,filters={}){
    }
   }
   activity={
-   available:true,contributions,edits,removals,clicks,total:contributions+edits+removals+clicks,
-   listens:null,clicksByTarget,removalsByEntity
+   available:true,contributions,edits,removals,hearts,clicks,
+   total:contributions+edits+removals+hearts+clicks,
+   listens:null,clicksByTarget,heartsByAction,removalsByEntity
   }
  }
  const monthly=[]
@@ -381,10 +396,10 @@ export function computeRecap(model,filters={}){
   const months=new Set(selectedWeeks.map(entry=>entry.month))
   for(const event of selectedEvents)months.add(event.localMonth)
   for(const month of [...months].sort()){
-   const bucket={month,contributions:0,edits:0,removals:0,clicks:0,total:0}
+   const bucket={month,contributions:0,edits:0,removals:0,hearts:0,clicks:0,total:0}
    for(const event of selectedEvents){
     if(event.localMonth!==month)continue
-    bucket[event.category==='contribution'?'contributions':event.category==='edit'?'edits':event.category==='removal'?'removals':'clicks']++
+    bucket[categoryField(event)]++
     bucket.total++
    }
    monthly.push(bucket)
@@ -396,9 +411,9 @@ export function computeRecap(model,filters={}){
   for(const event of selectedEvents){
    const bucket=listeners.get(event.actorId)??{
     id:event.actorId,name:event.actorName||'Unknown listener',
-    contributions:0,edits:0,removals:0,clicks:0,total:0
+    contributions:0,edits:0,removals:0,hearts:0,clicks:0,total:0
    }
-   bucket[event.category==='contribution'?'contributions':event.category==='edit'?'edits':event.category==='removal'?'removals':'clicks']++
+   bucket[categoryField(event)]++
    bucket.total++
    listeners.set(event.actorId,bucket)
   }
@@ -427,6 +442,7 @@ export function computeRecap(model,filters={}){
     {key:'contributions',label:'Contributions',value:activity.contributions},
     {key:'edits',label:'Edits',value:activity.edits},
     {key:'removals',label:'Removals',value:activity.removals},
+    {key:'hearts',label:'Track hearts',value:activity.hearts},
     {key:'clicks',label:'Link clicks',value:activity.clicks}
    ]:[],
    monthly,
@@ -471,13 +487,15 @@ function clientRuntime(computeRecap){
  const shortDate=date=>new Date(date+'T00:00:00.000Z').toLocaleDateString('en-US',{
   day:'numeric',month:'short',year:'numeric',timeZone:'UTC'
  })
- const categoryLabel={contribution:'Contribution',edit:'Edit',removal:'Removal',click:'Click'}
+ const categoryLabel={contribution:'Contribution',edit:'Edit',removal:'Removal',heart:'Track heart',click:'Click'}
  const bar=(label,value,max,tone='forest')=>{
   const width=max>0?Math.max(2,Math.round(value/max*100)):0
   return `<li class="bar-row"><span class="bar-label">${esc(label)}</span><span class="bar-track" aria-hidden="true"><span class="bar-fill tone-${tone}" style="width:${width}%"></span></span><span class="bar-value">${fmt(value)}</span></li>`
  }
  const metric=(key,label,value,help='',tone='')=>`<article class="metric-card ${tone}" data-metric="${esc(key)}"><span class="metric-label">${esc(label)}</span><strong class="metric-value">${typeof value==='string'?esc(value):fmt(value)}</strong>${help?`<span class="metric-help">${esc(help)}</span>`:''}</article>`
  const summaryFor=event=>{
+  if(event.trackLike==='added')return 'Track heart added'
+  if(event.trackLike==='removed')return 'Track heart removed'
   if(event.entityType==='interaction')return `${event.label||'Listening link'} clicked — not a play`
   if(event.entityType==='pick'){
    if(event.action==='created')return 'Pick added'
@@ -516,15 +534,15 @@ function clientRuntime(computeRecap){
    </section>`
   }
   const maxMix=Math.max(1,...report.charts.activityMix.map(item=>item.value))
-  const tones={contributions:'forest',edits:'gold',removals:'coral',clicks:'teal'}
+  const tones={contributions:'forest',edits:'gold',removals:'coral',hearts:'rose',clicks:'teal'}
   const mixBars=report.charts.activityMix.map(item=>bar(item.label,item.value,maxMix,tones[item.key])).join('')
   const maxMonth=Math.max(1,...report.charts.monthly.map(item=>item.total))
   const monthBars=report.charts.monthly.map(item=>{
    const segments=[
-    ['contributions','forest'],['edits','gold'],['removals','coral'],['clicks','teal']
+    ['contributions','forest'],['edits','gold'],['removals','coral'],['hearts','rose'],['clicks','teal']
    ].filter(([key])=>item[key]>0).map(([key,tone])=>
     `<span class="segment tone-${tone}" style="width:${item[key]/maxMonth*100}%"></span>`).join('')
-   const detail=`${monthLabel(item.month)}: ${item.total} recorded events. ${item.contributions} contributions, ${item.edits} edits, ${item.removals} removals, ${item.clicks} link clicks.`
+   const detail=`${monthLabel(item.month)}: ${item.total} recorded events. ${item.contributions} contributions, ${item.edits} edits, ${item.removals} removals, ${item.hearts} track hearts, ${item.clicks} link clicks.`
    return `<li class="bar-row month-row"><span class="bar-label">${esc(monthLabel(item.month))}</span><span class="bar-track stacked" role="img" aria-label="${esc(detail)}">${segments}</span><span class="bar-value">${fmt(item.total)}</span></li>`
   }).join('')
   const maxListener=Math.max(1,...report.charts.byListener.map(item=>item.total))
@@ -533,12 +551,12 @@ function clientRuntime(computeRecap){
    : '<li class="chart-empty">No recorded activity by listeners in this view.</li>'
   return `<section class="panel chart-panel" aria-labelledby="charts-heading">
    <div class="section-heading"><div><p class="eyebrow">Charts</p><h2 id="charts-heading">Current state and recorded activity</h2></div>
-   <p>Bars use the current album and date filters. Link clicks remain clicks, separate from contributions, edits and removals.</p></div>
+   <p>Bars use the current album and date filters. Track hearts and link clicks stay separate from contributions, edits and removals.</p></div>
    <div class="chart-grid">
     <article class="chart-card"><h3>Current contributions</h3><p class="chart-note">Saved rows in the export for this view.</p><ul class="bar-list">${currentBars}</ul></article>
     <article class="chart-card"><h3>Activity mix</h3><p class="chart-note">Each event counts once; no inferred listens.</p><ul class="bar-list">${mixBars}</ul></article>
     <article class="chart-card chart-wide"><h3>Recorded activity by month</h3><p class="chart-note">Months with current picks or recorded events in this view.</p><ul class="bar-list month-list">${monthBars||'<li class="chart-empty">No recorded events in this view.</li>'}</ul>
-     <div class="legend" aria-label="Monthly chart legend"><span><i class="dot tone-forest"></i>Contributions</span><span><i class="dot tone-gold"></i>Edits</span><span><i class="dot tone-coral"></i>Removals</span><span><i class="dot tone-teal"></i>Clicks</span></div>
+     <div class="legend" aria-label="Monthly chart legend"><span><i class="dot tone-forest"></i>Contributions</span><span><i class="dot tone-gold"></i>Edits</span><span><i class="dot tone-coral"></i>Removals</span><span><i class="dot tone-rose"></i>Track hearts</span><span><i class="dot tone-teal"></i>Clicks</span></div>
     </article>
     <article class="chart-card chart-wide"><h3>Recorded activity by listener</h3><p class="chart-note">Based on event actors, including explicit link clicks.</p><ul class="bar-list">${listenerBars}</ul></article>
    </div>
@@ -597,17 +615,20 @@ function clientRuntime(computeRecap){
    ? `<section class="coverage" aria-labelledby="coverage-heading"><div class="coverage-heading"><span class="coverage-mark" aria-hidden="true">!</span><div><p class="eyebrow">Read with care</p><h2 id="coverage-heading">Coverage notes</h2></div></div><ul>${coverage.gaps.map(gap=>`<li class="coverage-gap"><strong>${esc(gap.title)}</strong><span>${esc(gap.detail)}</span></li>`).join('')}</ul></section>`
    : `<section class="coverage coverage-complete" aria-labelledby="coverage-heading"><div class="coverage-heading"><span class="coverage-mark" aria-hidden="true">✓</span><div><p class="eyebrow">Coverage</p><h2 id="coverage-heading">Complete recorded history</h2></div></div><p class="coverage-detail">This export includes every scheduled week and ${report.activity.total} recorded ${report.activity.total===1?'event':'events'} in the full export.</p></section>`
   const activityHelp=report.activity.available
-   ? 'Each recorded event counts once. New contributions and edits are separate. Clicks are shared link opens and are never counted as listens or plays.'
-   : 'This version 2 export predates recorded activity, so edits, removals and clicks are unknown.'
+   ? 'Each recorded event counts once. Track hearts are shared likes and unlikes, separate from private reaction edits. Clicks are shared link opens and are never counted as listens or plays.'
+   : 'This version 2 export predates recorded activity, so edits, track hearts, removals and clicks are unknown.'
   const activityCards=report.activity.available
    ? metric('recorded-contributions','Recorded contributions',report.activity.contributions,'Created or replaced', 'forest')+
      metric('edits','Edits',report.activity.edits,'Updates after creation','gold')+
      metric('removals','Removals',report.activity.removals,'Removed refs or records','coral')+
+     metric('track-hearts','Track hearts',report.activity.hearts,
+      report.activity.heartsByAction.added+' added · '+report.activity.heartsByAction.removed+' removed','rose')+
      metric('clicks','Link clicks',report.activity.clicks,'Clicks, never plays','teal')+
      metric('listens','Listens','Not tracked','Clicks do not prove a play','neutral')
    : metric('recorded-contributions','Recorded contributions','Unknown','Legacy file','neutral')+
      metric('edits','Edits','Unknown','Legacy file','neutral')+
      metric('removals','Removals','Unknown','Legacy file','neutral')+
+     metric('track-hearts','Track hearts','Unknown','Legacy file','neutral')+
      metric('clicks','Link clicks','Unknown','Legacy file','neutral')+
      metric('listens','Listens','Not tracked','Never inferred','neutral')
   output.innerHTML=`
@@ -736,12 +757,14 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .metric-card.forest::before{background:var(--forest)}
 .metric-card.gold::before{background:var(--gold)}
 .metric-card.coral::before{background:var(--coral)}
+.metric-card.rose::before{background:#9b3e68}
 .metric-card.teal::before{background:var(--teal)}
 .metric-label{font-size:.78rem;font-weight:800;color:#45534d}
 .metric-value{display:block;font:700 clamp(1.7rem,2.6vw,2.3rem)/1 Georgia,serif;letter-spacing:-.025em;overflow-wrap:normal}
 .metric-card.neutral .metric-value{font-size:clamp(1.38rem,2.2vw,1.9rem);letter-spacing:-.012em}
 .metric-help{margin-top:4px;color:var(--muted);font-size:.7rem;line-height:1.3}
 .activity-panel{background:linear-gradient(160deg,#fffdf7,#f7f2e5)}
+.activity-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 .activity-grid .metric-card{background:#fffdf8}
 .chart-panel .section-heading{margin-bottom:20px}
 .chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -757,6 +780,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .tone-forest,.bar-fill.tone-forest{background:var(--forest)}
 .tone-gold,.bar-fill.tone-gold{background:var(--gold)}
 .tone-coral,.bar-fill.tone-coral{background:var(--coral)}
+.tone-rose,.bar-fill.tone-rose{background:#9b3e68}
 .tone-teal,.bar-fill.tone-teal{background:var(--teal)}
 .tone-neutral,.bar-fill.tone-neutral{background:#71817a}
 .bar-value{font-variant-numeric:tabular-nums;font-size:.84rem;font-weight:850;text-align:right}
@@ -789,6 +813,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .activity-event.category-contribution{border-left-color:var(--forest)}
 .activity-event.category-edit{border-left-color:var(--gold)}
 .activity-event.category-removal{border-left-color:var(--coral)}
+.activity-event.category-heart{border-left-color:#9b3e68}
 .activity-event.category-click{border-left-color:var(--teal)}
 .event-when,.event-who{display:grid;gap:2px;min-width:0;font-size:.78rem}
 .event-when time{font-weight:800}
@@ -801,6 +826,7 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .badge-contribution{background:var(--forest)}
 .badge-edit{background:#93610e}
 .badge-removal{background:var(--coral)}
+.badge-heart{background:#9b3e68}
 .badge-click{background:var(--teal)}
 .empty-state{display:grid;gap:5px;padding:22px;border:1px dashed #b8ad9b;border-radius:15px;background:rgba(255,255,255,.4)}
 .empty-state strong{font-family:Georgia,serif;font-size:1.1rem}

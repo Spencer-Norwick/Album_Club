@@ -1,12 +1,13 @@
 {
   "requirement": "IOS-01",
   "criterion": "IOS-01.install",
-  "revision": "d3ae1473abfcdf950c211994b1ce79769fb50316",
+  "revision": "9776aeae6d10d3fbca26c4a59f515a0a3163b1bb",
   "procedure": "Launch the fictional demo from the existing iPhone Home Screen installation. Check the icon and standalone view, save a reaction, open Club notes, then fully close and relaunch the app.",
   "environment": "Physical iPhone with an existing Home Screen web app and the local Blue Hour demo.",
   "outcome": "pass",
-  "date": "2026-12-22",
+  "date": "2026-12-30",
   "evidence": "The tester confirmed all five checks on 2026-12-22. The orange and black club icon appeared correctly. Blue Hour opened without Safari controls or a member key prompt. The saved reaction appeared in Club notes. The app reopened successfully after being closed. The existing icon was reused. On 2026-12-29, reviewed the regenerated standalone Preview at 375 px after LINK-01 and reran the IOS-01 asset checks. Blue Hour, its four sample tracks and explicit missing-link states rendered with zero horizontal overflow; the Home Screen manifest, icons, launch sample and reaction path remain intact. No new physical-device trial is claimed.",
   "hist02Review": "2026-12-29: Regenerated the standalone Preview with the embedded History component and reran the IOS-01 Home Screen asset and headless Preview checks after HIST-02. Blue Hour, the manifest, both icons and the reaction/notes path remain intact, and the added History starts collapsed. No new physical-iPhone trial is claimed; the original device observation and revision are preserved.",
-  "digest": "2a1fbf3af497ec1536fa461bbb1e89f6de3e51ef6a025d50141e1683914359b1"
+  "digest": "54ee723f513f7420628f3c9e6e8554b775b23be7e58a4ec2d7671ac8191072d5",
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 9776aeae6d10d3fbca26c4a59f515a0a3163b1bb and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. The installed-app manifest and fictional icon path were unchanged and the IOS-01 check remained green in the combined run. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }

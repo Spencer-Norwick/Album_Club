@@ -3,6 +3,7 @@ const $=s=>document.querySelector(s)
 const historyUi=globalThis.AlbumHistory||{}
 const {albumSearchMarkup,installAlbumSearch}=globalThis.AlbumSearch||{}
 const releaseUi=globalThis.AlbumRelease||{}
+const trackMarksUi=globalThis.AlbumTrackMarks||{}
 const main=$('main'),dialog=$('dialog'),form=$('form')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const nameKey=value=>String(value??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
@@ -571,6 +572,7 @@ function show(){
  const mine=reviews.find(r=>r.member===club?.me)
  const editable=club&&(!club.editableWeeks||club.editableWeeks.includes(w))
  const manage=editable&&(admin||club.me===owner)
+ const marks=club?trackMarksUi.marksFor?.(club,w,{editable:Boolean(pick&&editable)}):null
  const month=new Date(date(w,club)).toLocaleString('en-US',{month:'long',timeZone:'UTC'})
  const sleeve=n=>'<img data-week="'+n+'" src="/club.jpg" alt="'+(club?.covers.includes(n)?'Album cover':'Club artwork')+'">'
  main.innerHTML=`<article class="sleeve">
@@ -586,9 +588,9 @@ function show(){
  ${manage?'<button id="pick" class="'+(pick?'':'solid')+'">'+(pick?(reviews.length?'Change art':'Edit album'):'+ Add album')+'</button>':''}
  ${pick&&editable?'<button id="review">'+(mine?'Edit reaction':'+ React')+'</button>':''}</div>
  ${pick?.link?'<p class="history-click-note">'+historyClickNote+'</p>':''}
- ${pick&&releaseUi.releaseExtrasMarkup?releaseUi.releaseExtrasMarkup(releaseDetails,{canAddLinks:!!editable}):''}
+ ${pick&&releaseUi.releaseExtrasMarkup?releaseUi.releaseExtrasMarkup(releaseDetails,{canAddLinks:!!editable,marks}):''}
  <span class="history-click-status" data-history-click-status role="status" aria-live="polite"></span>
- ${reviews.length?'<details><summary>Club notes ('+reviews.length+')</summary>'+reviews.map(r=>'<aside><b>'+esc(club.members[r.member])+'</b><p class="simple-reaction-text">'+esc(r.reaction)+'</p>'+esc(r.track)+'</aside>').join('')+'</details>':''}
+ ${reviews.length?'<details data-club-notes><summary>Club notes ('+reviews.length+')</summary>'+reviews.map(r=>'<aside><b>'+esc(club.members[r.member])+'</b><p class="simple-reaction-text">'+esc(r.reaction)+'</p>'+esc(r.track)+'</aside>').join('')+'</details>':''}
  ${pick&&historyUi.albumHistoryMarkup?historyUi.albumHistoryMarkup({week:w,hasPick:true,context:'simple'}):''}
  </section></article>
  ${club?`<div class="tiles"><button id="theme" ${admin?'':'disabled'}><small>${month} theme ${admin?' ↗':''}</small><strong>${esc(themeFor(club,w)||'Free choice')}</strong></button>
@@ -685,8 +687,9 @@ function show(){
   if(locked){$('form .solid').textContent='Save cover';$('[name=art]').focus()}
   else $('[name=title]').focus()
  }
- if(pick&&editable)$('#review').onclick=()=>{
-  const existing=Boolean(mine)
+ const openReaction=(existingReview=mine,preselectedTrack='')=>{
+  const existing=Boolean(existingReview)
+  const favoriteReview=existingReview??(preselectedTrack?{track:preselectedTrack}:{})
   const saveReaction=async(data,attempt)=>{
    const reaction=String(data.reaction??'').trim()
    if(!reaction)throw Error('Write a reaction first.')
@@ -697,15 +700,30 @@ function show(){
    $('#clubStatus').textContent=existing?'Reaction updated.':'Reaction saved.'
    return result
   }
-  edit('Your reaction',[['reaction','Your reaction','area',true]],saveReaction,mine,
-   releaseUi.favoriteTrackMarkup?releaseUi.favoriteTrackMarkup(mine,releaseDetails):'',{afterSuccess:'#review'})
+  edit('Your reaction',[['reaction','Your reaction','area',true]],saveReaction,favoriteReview,
+   releaseUi.favoriteTrackMarkup?releaseUi.favoriteTrackMarkup(favoriteReview,releaseDetails):'',{afterSuccess:'#review'})
   releaseUi.installFavoritePicker?.($('#fields'))
  }
+ if(pick&&editable)$('#review').onclick=()=>openReaction(mine)
  historyUi.installAlbumHistory?.(main,{fetchPage:({week:historyWeek,before,limit})=>{
   const params=new URLSearchParams({week:String(historyWeek),limit:String(limit)})
   if(before)params.set('before',String(before))
   return api('history?'+params)
  }})
+ trackMarksUi.installTrackMarks?.(main,{
+  getClub:()=>club,
+  submitLike:body=>api('track-like',body),
+  submitFavorite:body=>api('review',body),
+  chooseFavorite:({trackLabel})=>openReaction(null,trackLabel),
+  onChange:({type})=>{
+   if(type!=='favorite')return
+   const notes=$('details[data-club-notes]')
+   if(!notes)return
+   const currentReviews=club.reviews.filter(review=>review.week===w)
+   notes.innerHTML='<summary>Club notes ('+currentReviews.length+')</summary>'+currentReviews.map(review=>
+    '<aside><b>'+esc(club.members[review.member])+'</b><p class="simple-reaction-text">'+esc(review.reaction)+'</p>'+esc(review.track)+'</aside>').join('')
+  }
+ })
 }
 function download(ext,text){
  const a=document.createElement('a')
