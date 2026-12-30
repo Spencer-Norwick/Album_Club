@@ -54,10 +54,17 @@ test('REV-01 beta multiline reactions survive both editors, reload and CSV expor
   assert.equal(info.placeholder,'')
   assert.equal(info.max,4000)
   assert.equal(info.value,view==='bar'?'':draft)
+  await evaluate(`document.querySelector(${JSON.stringify(field)}).value='   ';
+   document.querySelector('dialog form').requestSubmit()`)
+  await waitFor("document.querySelector('dialog [role=alert]')?.textContent.includes('Write a reaction first')",view+' empty reaction feedback')
   const value=view==='bar'?draft:draft+'\nEdited.'
   await evaluate(`document.querySelector(${JSON.stringify(field)}).value=${JSON.stringify(value)};
    document.querySelector('dialog form').requestSubmit()`)
   await waitFor("!document.querySelector('dialog[open]')",view+' saved')
+  if(view==='bar'){
+   await app.call('B','streaming-link',{week:2,provider:'spotify',
+    url:'https://open.spotify.com/album/AbCdEfGhIjKlMnOpQrStUv'})
+  }
   await send('Page.reload')
   await waitFor(`Boolean(document.querySelector(${JSON.stringify(action)}))`,view+' reloaded')
   await evaluate(view==='bar'

@@ -1951,7 +1951,7 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
   color: #ffd08b;
   font: 700 13px/1.4 var(--mono);
   letter-spacing: .06em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .bar .album-history > summary:hover {
   color: #ffe0a5;
