@@ -74,7 +74,7 @@ function currentWeek(club) {
   return visibleWeek(club, current(new Date(), club))
 }
 
-async function request(path, {method = 'GET', body, key = state.key, campaign = state.campaignId ?? 1, requestId, revision} = {}) {
+async function request(path, {method = 'GET', body, key = state.key, campaign = state.campaignId ?? 1, requestId, revision, signal} = {}) {
   const headers = {Authorization: 'Bearer ' + key, 'X-Campaign': String(campaign)}
   if (requestId) headers['X-Request-Id'] = requestId
   if (Number.isInteger(revision)) headers['If-Match'] = String(revision)
@@ -85,7 +85,7 @@ async function request(path, {method = 'GET', body, key = state.key, campaign = 
     headers['Content-Type'] = 'application/json'
     payload = JSON.stringify(body)
   }
-  const response = await fetch('/api/' + path, {method, headers, body: payload})
+  const response = await fetch('/api/' + path, {method, headers, body: payload, signal})
   if (!response.ok) {
     let message = 'The bar could not answer. Try again.'
     try {
@@ -420,18 +420,15 @@ function coverWeekIds(club) {
   return new Set(club?.covers || [])
 }
 
-function safeSavedPreviewId(club, week) {
-  const releaseId = club?.releaseDetails?.find(item => item.week === week)?.releaseId || ''
-  return /^deezer:\d{1,15}$/i.test(releaseId) ? releaseId : ''
-}
-
 async function safeSavedPreviewArtwork(club, week) {
-  const releaseId = safeSavedPreviewId(club, week)
-  if (!releaseId) return null
-  const response = await fetch('/api/album-art/' + encodeURIComponent(releaseId), {
-    headers: {Authorization: 'Bearer ' + state.key, 'X-Campaign': String(club.id)}
-  })
-  return response.ok ? response.blob() : null
+  const details = club?.releaseDetails?.find(item => item.week === week)
+  const headers = {Authorization: 'Bearer ' + state.key, 'X-Campaign': String(club.id)}
+  for (const path of releaseUi.savedArtworkPaths(details)) {
+    const response = await fetch('/api/' + path, {headers}).catch(() => null)
+    if (response?.ok) return response.blob()
+    if (state.club !== club || state.week !== week) break
+  }
+  return null
 }
 
 function notesMarkup(club, reviews, emptyText) {
@@ -937,13 +934,14 @@ function openAlbumForm(pick) {
       const response = await request('pick', {method: 'POST', body: {
         week: state.week, title, artist, link: href, note,
         releaseId: lookup?.releaseId?.() ?? '',
+        catalogEnrichment: Boolean(lookup?.selected()),
         manualSpotify: String(values.manualSpotify || '').trim(),
         manualAppleMusic: String(values.manualAppleMusic || '').trim(),
         requestId, revision
       }, campaign: state.campaignId})
       let cover = image
       let artworkUnavailable = false
-      if (!cover && !values.art?.size && lookup?.selected()) {
+      if (!cover && !values.art?.size && lookup?.selected() && !coverWeekIds(state.club).has(state.week)) {
         try {
           const original = await lookup?.artworkBlob()
           if (original) cover = await fitImage(original)
@@ -995,7 +993,7 @@ function openAlbumForm(pick) {
         throw error
       }
     },
-    releaseLookup: releaseId => request('album-release/' + encodeURIComponent(releaseId)),
+    releaseLookup: (releaseId, {mode, signal}) => request('album-release/' + encodeURIComponent(releaseId) + '?catalog=' + mode, {signal}),
     initialReleaseId: details?.releaseId || '',
     titleField: $('#album-title-field'),
     artistField: $('#album-artist-field'),

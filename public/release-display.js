@@ -108,14 +108,27 @@
     return SERVICES.some(service => Boolean(streamingUrl(details, service.provider)))
   }
 
+  function savedArtworkPaths(details) {
+    const artwork = details?.provenance?.artwork
+    const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    const deezer = /^deezer:\d{1,15}$/i
+    if (artwork?.provider === 'musicbrainz' && uuid.test(artwork.releaseId)) {
+      return ['album-art/' + artwork.releaseId,
+        ...(uuid.test(artwork.releaseGroupId) ? ['album-group-art/' + artwork.releaseGroupId] : [])]
+    }
+    const id = artwork?.provider === 'deezer' ? artwork.releaseId : details?.releaseId
+    return deezer.test(id ?? '') ? ['album-art/' + encodeURIComponent(id)] : []
+  }
+
   function serviceIcon(service) {
     return `<img class="album-service-icon" src="${service.icon}" alt="" width="28" height="28" draggable="false">`
   }
 
-  function previewStreamingStatus(details) {
+  function previewStreamingStatus(details, checking) {
     if (details?.status === 'unavailable') return 'Streaming links unavailable from MusicBrainz.'
     const linked = SERVICES.filter(service => streamingUrl(details, service.provider))
     const missing = SERVICES.filter(service => !streamingUrl(details, service.provider))
+    if (checking && missing.length) return missing.map(service => service.label).join(' and ') + ' still being checked.'
     if (!linked.length) {
       return details?.status === 'ready'
         ? 'Spotify and Apple Music not listed — add them below.'
@@ -136,7 +149,7 @@
     </div>`
   }
 
-  function streamingLinksMarkup(details, {canAddLinks = false, context = 'card', week} = {}) {
+  function streamingLinksMarkup(details, {canAddLinks = false, context = 'card', week, checking = false} = {}) {
     const preview = context === 'preview'
     const resolvedWeek = Number.isInteger(week) ? week : details?.week
     const state = details?.status === 'unavailable' ? 'unavailable' : details ? 'ready' : 'missing'
@@ -146,6 +159,9 @@
       if (url) {
         const history = preview ? '' : ` data-history-link="${provider}" data-history-week="${esc(resolvedWeek ?? '')}"`
         return `<a class="album-service" data-streaming-provider="${provider}" data-streaming-row="${provider}" data-state="linked" href="${esc(url)}" target="_blank" rel="noreferrer"${history} aria-label="Open ${label} album in a new tab" title="Open album in ${label}">${serviceIcon(service)}<span class="album-service-mark" aria-hidden="true">↗</span></a>`
+      }
+      if (preview && checking) {
+        return `<span class="album-service is-loading" data-streaming-provider="${provider}" data-state="loading" role="img" aria-label="Checking ${label}">${serviceIcon(service)}</span>`
       }
       if (preview) {
         const status = details?.status === 'ready'
@@ -160,7 +176,7 @@
       }
       return `<span class="album-service" data-streaming-provider="${provider}" data-streaming-row="${provider}" data-state="missing" role="img" aria-label="${label} not linked" title="${label} not linked">${serviceIcon(service)}<span class="album-service-mark" aria-hidden="true">+</span></span>`
     }).join('')
-    const status = preview ? `<p class="album-service-status">${esc(previewStreamingStatus(details))}</p>` : ''
+    const status = preview ? `<p class="album-service-status">${esc(previewStreamingStatus(details, checking))}</p>` : ''
     return `<div class="album-service-wrap" data-streaming-state="${state}" data-streaming-context="${preview ? 'preview' : 'card'}">
       <div class="album-service-links${preview ? ' album-service-preview' : ''}" role="group" aria-label="${preview ? 'Streaming link availability' : 'Streaming service links'}">${items}</div>
       ${status}
@@ -238,7 +254,7 @@
     const value = existing?.source === 'manual' ? existing.url || '' : ''
     const automatic = existing?.source === 'musicbrainz' && existing.url ? existing.url : ''
     const automaticHint = automatic
-      ? ` Found on MusicBrainz: <a href="${esc(automatic)}" target="_blank" rel="noreferrer">open ${label}</a>. Leave blank to keep it, or enter another link to override it.`
+      ? ` Imported link: <a href="${esc(automatic)}" target="_blank" rel="noreferrer">open ${label}</a>. Leave blank to keep it, or enter another link to override it.`
       : ''
     return `<label for="${id}">${label} link <span class="field-hint">Optional · album link</span>
         <input id="${id}" name="${id}" type="url" maxlength="1000" inputmode="url" autocomplete="off" spellcheck="false" value="${esc(value)}" placeholder="${provider === 'spotify' ? 'https://open.spotify.com/album/…' : 'https://music.apple.com/…/album/…'}" aria-describedby="${helpId}">
@@ -249,9 +265,9 @@
   function manualLinksMarkup(details) {
     const streaming = details?.streaming || {}
     const baseHint = details?.status === 'unavailable'
-      ? ' MusicBrainz was unavailable. You can enter a link manually or leave it blank and retry later.'
+      ? ' Album catalogs were unavailable. You can enter a link manually or leave it blank and retry later.'
       : details?.status === 'ready'
-        ? ' Not found in the selected release’s MusicBrainz relationships. You can add the album link manually.'
+        ? ' You can add a missing album link or override an imported link.'
         : ' Only the selector or owner can add streaming links, before the first reaction locks album details.'
     return `<section class="streaming-fields" aria-labelledby="streaming-fields-title">
       <h3 id="streaming-fields-title">Streaming links</h3>
@@ -311,6 +327,7 @@
     streamingLinksMarkup,
     streamingLinksLoadingMarkup,
     hasStreamingLinks,
+    savedArtworkPaths,
     releaseExtrasMarkup,
     manualLinksMarkup,
     favoriteTrackMarkup,

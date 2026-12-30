@@ -43,7 +43,10 @@ async function api(action,d){
    historyCoverage:{coverageStart:'2027-01-11T00:00:00.000Z',unknownBefore:true}}
  }
  if(typeof action==='string'&&action.startsWith('album-release/')){
-  return {id:action.slice('album-release/'.length),releaseGroupId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',status:'ready',title:'Blue Hour',artist:'The Kiso Trio',date:'2025-03-07',tracks:previewTracks,streaming:{spotify:'',appleMusic:''}}
+  const [path,query]=action.split('?')
+  const primary=new URLSearchParams(query).get('catalog')==='primary'
+  return {id:path.slice('album-release/'.length),catalogPrimary:primary,hasFrontArt:true,
+   ...(!primary?{enrichment:{missing:['spotify','appleMusic'],unavailable:[]}}:{}),releaseGroupId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',status:'ready',title:'Blue Hour',artist:'The Kiso Trio',date:'2025-03-07',tracks:previewTracks,streaming:{spotify:'',appleMusic:''}}
  }
  if(typeof action==='string'&&action.startsWith('album-search?')){
   const first={id:'11111111-1111-4111-8111-111111111111',releaseGroupId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',releaseGroupTitle:'Blue Hour',title:'Blue Hour',artist:'The Kiso Trio',date:'2025-03-07',year:'2025',country:'GB',status:'Official',disambiguation:'Fictional Preview Edition',primaryType:'Album',secondaryTypes:[],formats:['Digital Media'],trackCount:9,label:'Preview Records',catalogNumber:'PV-02',hasFrontArt:true}

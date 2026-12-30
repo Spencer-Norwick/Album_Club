@@ -370,13 +370,13 @@ function renderClubs(){
   $('#fields').insertAdjacentHTML('beforeend','<fieldset><legend>Listeners · you’re included</legend>'+people.map((m,i)=>'<label><input type="checkbox" name="member'+i+'"> '+esc(m.name)+' · #'+(i+1)+'</label>').join('')+'</fieldset>')
  }
 }
-async function api(action='club',body){
+async function api(action='club',body,signal){
  const payload=body?{
   ...body,
   requestId:body.requestId??newRequestId(),
   ...(body.revision===undefined&&Number.isInteger(club?.revision)?{revision:club.revision}:{})
  }:undefined
- const res=await fetch('/api/'+action,{method:payload?'POST':'GET',headers:headers(),body:JSON.stringify(payload)})
+ const res=await fetch('/api/'+action,{method:payload?'POST':'GET',headers:headers(),body:JSON.stringify(payload),signal})
  if(res.status===401&&localStorage.clubKey===key){
   localStorage.removeItem('clubKey')
   location.reload()
@@ -622,13 +622,22 @@ function show(){
    img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url
   }).catch(()=>{img.alt='Cover unavailable'})
   else{
-   const releaseId=club.releaseDetails?.find(item=>item.week===n)?.releaseId||''
-   if(!/^deezer:\d{1,15}$/i.test(releaseId))continue
-   albumArt(releaseId).then(blob=>{
-    if(!blob||!img.isConnected)return
-    const url=URL.createObjectURL(blob)
-    img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;img.alt='Album cover'
-   }).catch(()=>{})
+   const details=club.releaseDetails?.find(item=>item.week===n)
+   const paths=releaseUi.savedArtworkPaths(details)
+   if(!paths.length)continue
+   const load=async()=>{
+    for(const path of paths){
+     const group=path.startsWith('album-group-art/')
+     const getArt=group?albumGroupArt:albumArt
+     const blob=await getArt(decodeURIComponent(path.slice(path.indexOf('/')+1))).catch(()=>null)
+     if(!img.isConnected)return
+     if(!blob)continue
+     const url=URL.createObjectURL(blob)
+     img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;img.alt='Album cover'
+     return
+    }
+   }
+   load()
   }
  }
  const save=action=>async(data,attempt={})=>{
@@ -649,9 +658,9 @@ function show(){
   ['art',locked?'Cover artwork · optional · manual upload takes precedence':'Cover · square center crop, 800 px','file',false]],async ({art,manualSpotify='',manualAppleMusic='',...data},attempt)=>{
   const manual=await fit(art)
   let result=null
-  if(!locked)result=await save('pick')({...data,link:legacyLink?String(data.link??'').trim():'',releaseId:lookup?.releaseId?.()??'',manualSpotify,manualAppleMusic},attempt)
+  if(!locked)result=await save('pick')({...data,link:legacyLink?String(data.link??'').trim():'',releaseId:lookup?.releaseId?.()??'',catalogEnrichment:Boolean(lookup?.selected()),manualSpotify,manualAppleMusic},attempt)
   let cover=manual
-  if(!cover&&lookup?.selected()){
+  if(!cover&&lookup?.selected()&&(locked||!club.covers.includes(w))){
    try{
     const original=await lookup?.artworkBlob()
     if(original)cover=await fit(original)
@@ -682,7 +691,7 @@ function show(){
    },
    artwork:albumArt,
    groupArtwork:albumGroupArt,
-   releaseLookup:releaseId=>api('album-release/'+encodeURIComponent(releaseId)),
+   releaseLookup:(releaseId,{mode,signal})=>api('album-release/'+encodeURIComponent(releaseId)+'?catalog='+mode,undefined,signal),
    initialReleaseId:existingDetails?.releaseId||'',
    titleField:$('#album-title-field'),
    artistField:$('#album-artist-field'),

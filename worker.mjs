@@ -317,7 +317,10 @@ export default {
    if(!fallback&&!mediaIdPattern.test(releaseKey))return json({error:'Choose a valid MusicBrainz release ID.'},400)
    try{
     const mode=url.searchParams.get('catalog')
-    if(mode==='primary'&&typeof catalog.primaryRelease==='function')return json(await catalog.primaryRelease(releaseKey,{signal:req.signal}))
+    if(mode==='primary'&&typeof catalog.primaryRelease==='function'){
+     const details=await catalog.primaryRelease(releaseKey,{signal:req.signal})
+     return json({...details,catalogPrimary:true})
+    }
     if(mode==='enriched'&&typeof catalog.enrichRelease==='function')return json(await catalog.enrichRelease(releaseKey,{signal:req.signal}))
     return json(fallback?await catalog.fallbackRelease(releaseKey):await catalog.release(releaseKey))
    }catch(error){
