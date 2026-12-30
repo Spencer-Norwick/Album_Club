@@ -43,9 +43,12 @@ Fresh 2026-12-30 capture sets were generated under `/tmp/album-iphone-top-review
 `/tmp/album-ux-evidence`; no production data, deployment, tunnel or committed
 artwork was used. After integrating merged search PR #62 (`origin/main`
 `4a6cca4`), `node tools/run-tests.mjs` passed all 154 tests on Node 26.9.0
-against combined revision `9c8d706`. Fresh combined captures under
+against combined revision `9c8d706` plus the CI follow-up `bbda138` (week
+navigation labels wrap inside their controls at enlarged text) in evidence
+commit `7367366`. Fresh combined captures under
 `/tmp/album-ux-combined-evidence` were reviewed for the shared iPhone/search
-surfaces. `node tools/evidence.mjs validate`, `node project.mjs build`,
+surfaces, and the Linux-font 200% text-zoom regression now passes locally as
+part of the full suite. `node tools/evidence.mjs validate`, `node project.mjs build`,
 `node check.mjs`, `node project.mjs check` and `node project.mjs next` passed.
 The rebuilt 53-row ledger has 51 tested and 2 open (`MSG-01` and `BOOK-01`);
 all new and refreshed manual records were reviewed from current captures and
