@@ -403,7 +403,7 @@ function edit(title,fields,save,values={},extra='',{afterSuccess=null,canSubmit=
  $('form .solid').textContent='Save'
  $('dialog h2').textContent=title
  $('#fields').innerHTML=fields.map(([name,label,type='text',required=false])=>{
-  const attrs='name="'+name+'" '+(required?'required':'')
+  const attrs='name="'+name+'" '+(required?'required':'')+(name==='reaction'?' maxlength="4000"':'')
   if(type==='select')return '<label>'+label+'<select '+attrs+'>'+lineupFor(club,w).map(i=>'<option value="'+i+'" '+(i===values[name]?'selected':'')+'>'+esc(club.members[i])+'</option>').join('')+'</select></label>'
   if(type==='file')return '<label>'+label+'<input type="file" accept="image/*" '+attrs+'></label>'
   return '<label>'+label+(type==='area'?'<textarea '+attrs+'>'+esc(values[name])+'</textarea>':'<input '+attrs+' type="'+type+'" value="'+esc(values[name])+'">')+'</label>'
@@ -588,7 +588,7 @@ function show(){
  ${pick?.link?'<p class="history-click-note">'+historyClickNote+'</p>':''}
  ${pick&&releaseUi.releaseExtrasMarkup?releaseUi.releaseExtrasMarkup(releaseDetails,{canAddLinks:!!editable}):''}
  <span class="history-click-status" data-history-click-status role="status" aria-live="polite"></span>
- ${reviews.length?'<details><summary>Club notes ('+reviews.length+')</summary>'+reviews.map(r=>'<aside><b>'+esc(club.members[r.member])+'</b><p>'+esc(r.reaction)+'</p>'+esc(r.track)+'</aside>').join('')+'</details>':''}
+ ${reviews.length?'<details><summary>Club notes ('+reviews.length+')</summary>'+reviews.map(r=>'<aside><b>'+esc(club.members[r.member])+'</b><p class="simple-reaction-text">'+esc(r.reaction)+'</p>'+esc(r.track)+'</aside>').join('')+'</details>':''}
  ${pick&&historyUi.albumHistoryMarkup?historyUi.albumHistoryMarkup({week:w,hasPick:true,context:'simple'}):''}
  </section></article>
  ${club?`<div class="tiles"><button id="theme" ${admin?'':'disabled'}><small>${month} theme ${admin?' ↗':''}</small><strong>${esc(themeFor(club,w)||'Free choice')}</strong></button>
@@ -697,7 +697,7 @@ function show(){
    $('#clubStatus').textContent=existing?'Reaction updated.':'Reaction saved.'
    return result
   }
-  edit('Your reaction',[['reaction','What stayed with you?','area',true]],saveReaction,mine,
+  edit('Your reaction',[['reaction','Your reaction','area',true]],saveReaction,mine,
    releaseUi.favoriteTrackMarkup?releaseUi.favoriteTrackMarkup(mine,releaseDetails):'',{afterSuccess:'#review'})
   releaseUi.installFavoritePicker?.($('#fields'))
  }
