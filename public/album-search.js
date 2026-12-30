@@ -13,7 +13,8 @@
     .replaceAll('"', '&quot;')
 
   function cacheKey(artist, title) {
-    const value = String(artist || '').trim().toLowerCase() + '|' + String(title || '').trim().toLowerCase()
+    const normalized = value => String(value || '').trim().replace(/\s+/g, ' ').toLowerCase()
+    const value = normalized(artist) + '|' + normalized(title)
     let hash = 2166136261
     for (let index = 0; index < value.length; index += 1) {
       hash ^= value.charCodeAt(index)
@@ -560,7 +561,7 @@
             status.dataset.kind = 'searching'
             status.textContent = musicBrainzOnly
               ? 'MusicBrainz is slow. Still searching for Cover Art Archive results…'
-              : 'MusicBrainz is slow. Trying free backup catalogs…'
+              : 'MusicBrainz is slow. Keeping this search open for a free backup catalog…'
           }, FALLBACK_NOTICE_MS)
           try {
             payload = await search({ artist: artistQuery, title: titleQuery })

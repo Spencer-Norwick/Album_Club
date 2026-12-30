@@ -295,7 +295,7 @@ export default {
     const input=artist!==null||title!==null?{artist:artist??'',title:title??''}:url.searchParams.get('q')
     const delay=Number(env.ALBUM_FALLBACK_DELAY_MS)
     const result=typeof catalog.searchWithFallback==='function'
-     ?await catalog.searchWithFallback(input,{fallbackDelayMs:Number.isFinite(delay)?delay:2500})
+     ?await catalog.searchWithFallback(input,{fallbackDelayMs:Number.isFinite(delay)?delay:4000})
      :await catalog.search(input)
     return json(result)
    }catch(error){

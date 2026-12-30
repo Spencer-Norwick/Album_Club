@@ -3,12 +3,13 @@
 Last updated: 2026-12-30 UTC
 Repository: Album Club
 Branch: codex/album-card-beta-3
-Last known-good base: 8a7154d (origin/main; PR #65 LINK-02 merged)
+Last known-good base: 4e1b529 (origin/main; PR #66 META-03 merged)
 
 ## Current Objective
 
 Deliver the third Dec 30 beta workstream on top of the merged LINK-02,
-ART-04, search #62 and navigation #63 work. `VIS-22` simplifies Bar and
+ART-04, search #62, navigation #63 and META-03 search reliability work.
+`VIS-22` simplifies Bar and
 Simple album cards, moves official Spotify and Apple Music icons into the
 album art block, removes the redundant Bar previous-pick dialog and generic
 new-album listening-link field, renames reaction-only views to Reactions and
@@ -17,10 +18,11 @@ per-result accordion panels.
 
 ## Beta album card simplification and inline previews · VIS-22
 
-The third worktree started from LINK-02 and then merged `origin/main` at
-`8a7154d` (PR #65), preserving the corrected sticky-hover star styles,
-ART-04 cover recovery, search #62, navigation #63 and all existing evidence.
-The combined branch keeps PR #64 and #65 behavior intact.
+The third worktree started from LINK-02 and merged `origin/main` at `4e1b529`
+after PR #65 and PR #66 landed, preserving corrected sticky-hover star
+styles, ART-04 cover recovery, META-03 provider reliability, search #62,
+navigation #63 and all existing evidence. The combined branch keeps PR #64,
+#65 and #66 behavior intact.
 
 `public/release-display.js` now renders official provider icons in a compact
 album-art dock. The exact Spotify 2024 green primary SVG and Apple default
@@ -60,20 +62,7 @@ animation, and long phone tracklists scroll vertically inside the panel.
 Manual evidence and final validation are recorded below once the reviewed
 run completes.
 
-## Cover recovery, reaction editor and History presentation · ART-04
-
-- `ART-04` lets an owner or selector recover artwork after reactions by
-  explicitly searching and selecting a MusicBrainz edition from the locked
-  cover editor. Only Cover Art Archive images are accepted, nothing changes
-  until Save cover, manual upload remains available and takes precedence, and
-  picks, reactions, release details and provider links stay unchanged.
-- `REV-01.editor` replaces the old reaction prompts and placeholder with the
-  concise **Your reaction** editor. Keyboard-entered multiline text remains
-  escaped and pre-wrapped through save, reload, edit, Club notes and CSV.
-- `HIST-02.presentation` reduces repeated privacy wording, highlights the
-  actor beside the local time and summary, uses concise private-change
-  labels, renders the heading in normal case and visually hides completed load
-  status while retaining status semantics.
+## Delivery history · merged ART-04 and LINK-02
 
 The third workstream delivered its pushed head at
 `665d3e2fe37a527a3eb2af11f42ddc52c73b2043`, adding `ART-04.recovery`,
@@ -128,6 +117,106 @@ At code revision `9776aeae6d10d3fbca26c4a59f515a0a3163b1bb`, the official full
 suite passed all 168 tests on Node 26.9.0. Evidence validation, the rebuilt
 55-row ledger, project checks and queue validation passed. Physical iPhone,
 screen reader and independent human review limits remain separate.
+
+## META-03 provider-agnostic automatic album fill
+
+The actual 4328 launcher snapshot at
+`/private/tmp/album-club-final-9difw3pm/source` contained byte-identical
+`album-catalog.mjs` and `public/album-search.js` files to the starting
+`af1d1af` tree. Its older `worker.mjs` called the same
+`/api/album-search` route with the same 2.5-second fallback delay. The demo
+process was no longer reachable and was not restarted.
+
+Live reproduction found the MusicBrainz global rate limiter returning JSON
+503 responses with `Retry-After: 1` and
+`x-ratelimit-zone: global`. A healthy primary sometimes still succeeded on
+its second attempt in 1.6-3.0 seconds, while sustained waves exhausted all
+attempts. The old fixed 2.5-second timer could displace that healthy primary,
+and once a fast Apple or Deezer answer won, MusicBrainz kept retrying in the
+background. Direct fallback reproduction for Cameron Winter / Heavy Metal
+took 1.68 seconds to reach Deezer without an Apple lookup because Apple's
+initial rows normalized as a single and hid the exact artist ID. Deezer's
+album endpoint also embedded only 25 rows for the 63-track Revolver Super
+Deluxe release.
+
+The catalog now gives an in-flight primary a four-second priority window,
+measured from the slowest healthy live response at 3.0 seconds. A first
+transient failure starts an early backup hedge while still letting a
+recovering primary win. A second failure, primary settlement or the priority
+deadline selects the readier alternative within a six-second fallback
+budget. Losing primary retries and unused Apple enrichment are aborted with
+their request signals. Fallback search inspects the raw Apple artist ID,
+runs Deezer alongside the gated exact-artist lookup when that lookup is
+needed, avoids a second Apple attempt while Deezer already has a useful
+answer, ranks the modal standard Album track count and explicitly marks
+variant types. Deezer track details now follow every declared page and
+reject rather than cache an incomplete list. Browser cache keys normalize
+case and whitespace consistently with the server.
+
+The restrained live matrix used one shared catalog instance with provider
+gate spacing between cases. The measured environment was unstable: every
+case saw at least one MusicBrainz 503, and the final two-case confirmation
+saw MusicBrainz remain unavailable. After the orchestration change, Radiohead
+/ In Rainbows returned from MusicBrainz in 1.69 seconds with the standard
+10-track single-disc list; The Beatles / Revolver in 1.62 seconds with 14
+tracks on one vinyl medium (`A1` through `B7`); Miles Davis / Kind of Blue in
+1.65 seconds with 5 tracks on one disc; and Dear Nora / Mountain Rock in 1.59
+seconds with 17 tracks on one disc. Tame Impala / Currents returned as the
+standard 13-track single-disc iTunes album with a validated Apple Music link
+in 3.88-4.29 seconds when MusicBrainz stayed unavailable. Cameron Winter /
+Heavy Metal returned from recovering MusicBrainz in 2.03 seconds with 10
+tracks plus Apple Music and Spotify links, and from iTunes when MusicBrainz
+remained down in 4.05 seconds with the same 10-track single-disc list and a
+validated Apple Music link. The final confirmation had no provider request
+still active after the answer and showed no post-answer fallback lookup.
+
+The Tame Impala / Currents numbering difference is an edition difference, not
+missing or reordered tracks. A healthy MusicBrainz search returned 19
+releases: 17 in the Currents album group with modal standard count 13 and two
+in the separate B-Sides & Remixes EP group (5 tracks). The top MusicBrainz
+edition by the existing common-format/earliest-date/ID tie-break was the 2015
+US Interscope 12-inch vinyl release
+`257f7236-874c-499d-93a1-bcd73bbbc493` (`B0023337-01`). Its two media contain
+6 tracks on medium 1 (`A1`, `A2`, `A3`, `B1`, `B2`, `B3`) and 7 on medium 2
+(`C1`, `C2`, `C3`, `C4`, `D1`, `D2`, `D3`), for 13 total. The normalized
+records retain `discNumber` 1 or 2 and the provider's printed `number`, so
+`A1`, `B2` and `D3` are MusicBrainz's side/position labels. The Apple
+fallback `itunes:1440838039` instead returned 13 tracks on one disc numbered
+`1` through `13`, with a validated Apple Music collection link and no
+Spotify link. Deezer `deezer:10709540` also returned the 13-track single-disc
+sequence with no streaming link. The inspected MusicBrainz release relation
+contained only Discogs, and its release-group relation lookup returned 503
+during that check, so no Spotify or Apple link was invented from the primary
+record.
+
+Automated coverage in `tests/catalog-provider-reliability.test.mjs` makes
+cold, slow, recovering, stalled, empty, Apple-down and all-provider-failure
+behavior deterministic with fictional fixtures. It also covers exact-artist
+recovery, standard-variant ranking, complete Deezer paging, cache stability
+and Worker defaults. Live provider checks remain observations, not a
+repeatable CI test. When MusicBrainz is unavailable, an Apple fallback cannot
+supply Spotify links without synthesizing them, which remains forbidden.
+Deezer supplies no streaming link. MusicBrainz selected-detail lookups can
+still receive a temporary 503 after a successful search, so the existing
+retry/unavailable tracklist behavior remains. Apple's detail lookup is
+limited to 200 songs. Physical iPhone Safari and the four live demo ports
+were not exercised or restarted.
+
+Validation at code revision
+`d4547baf75ee435b600114bcec1d1e6e4f8727ab` on Node 26.9.0 passed all 180
+tests, including the new deterministic catalog suite, the merged LINK-02
+flows and the full browser regressions at 375 and 1280 px. Twelve existing
+manual evidence records whose shared implementation inputs changed were
+rerun and annotated against that revision, and the rebuilt 56-row ledger has
+54 tested and two open (`MSG-01`, `BOOK-01`). `node project.mjs build`,
+`node project.mjs check`, `node check.mjs`,
+`node tools/evidence.mjs validate` and `node project.mjs next` passed. No Preview.html, schema,
+production data, deployment, demo process or third-party artwork was
+changed or restarted.
+
+Next action: push the reviewed catalog branch, open the PR with the measured
+provider evidence and local limits, wait for required checks, merge the
+reviewed head explicitly and fast-forward the original main worktree.
 
 ## Search integration · META-02
 
