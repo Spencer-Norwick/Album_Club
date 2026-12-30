@@ -160,7 +160,7 @@ function changedDetail(oldRow,next){
   .some(key=>oldRow[key]!==next[key])
 }
 function detailChanges(oldRow,next){
- if(!next)return []
+ next??={tracks:'[]'}
  const changes=[]
  if(!oldRow||oldRow.release_id!==next.release_id)changes.push(publicChange('releaseId',oldRow?.release_id,next.release_id))
  if(!oldRow||oldRow.status!==next.status)changes.push(publicChange('releaseStatus',oldRow?.status,next.status))
@@ -818,6 +818,7 @@ export default {
    const existingDetail=await db.prepare('SELECT release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source FROM release_details WHERE campaign=? AND week=?').bind(id,w).first()
    const existingHead=await db.prepare('SELECT pick_id FROM pick_heads WHERE campaign=? AND week=?').bind(id,w).first()
    const replacing=Boolean(existing)&&body.replace===true
+   const previousDetail=replacing?null:existingDetail
    const reviewed=Boolean(existing)&&Boolean(await db.prepare('SELECT 1 FROM reactions WHERE campaign=? AND week=? LIMIT 1').bind(id,w).first())
    if(reviewed)
     return json({error:'Pick missing or already reviewed. Refresh the page.'},409)
@@ -825,7 +826,7 @@ export default {
    if(releaseProvided&&requestedReleaseId){
     try{
      const incoming=fallbackRelease?await catalog.fallbackRelease(requestedReleaseId):await catalog.release(requestedReleaseId)
-     const merged=mergeReleaseMetadata(existingDetail,incoming,requestedReleaseId)
+     const merged=mergeReleaseMetadata(previousDetail,incoming,requestedReleaseId)
      releaseDetails=merged.row
      automaticLinks=merged.automatic
     }
@@ -834,7 +835,7 @@ export default {
      releaseUnavailable=true
     }
    }
-   let detail=existingDetail?{...existingDetail}:null
+   let detail=previousDetail?{...previousDetail}:null
    const detailTarget=()=>detail??={release_id:'',status:'manual',tracks:'[]',spotify_url:'',spotify_source:'',apple_music_url:'',apple_music_source:''}
    if(releaseProvided){
     if(!requestedReleaseId){
@@ -843,7 +844,7 @@ export default {
      if(detail.apple_music_source!=='manual'){detail.apple_music_url='';detail.apple_music_source=''}
     }else if(releaseDetails){
      detail={...releaseDetails}
-    }else if(!existingDetail||existingDetail.release_id!==requestedReleaseId){
+    }else if(previousDetail?.release_id!==requestedReleaseId){
      detail=detailTarget();detail.release_id=requestedReleaseId;detail.status='unavailable';detail.tracks='[]'
      if(detail.spotify_source!=='manual'){detail.spotify_url='';detail.spotify_source=''}
      if(detail.apple_music_source!=='manual'){detail.apple_music_url='';detail.apple_music_source=''}
@@ -893,10 +894,12 @@ export default {
     ON CONFLICT(campaign,week) DO UPDATE SET title=excluded.title,artist=excluded.artist,link=excluded.link,note=excluded.note,updated=excluded.updated
     WHERE NOT EXISTS(SELECT 1 FROM reactions WHERE campaign=? AND week=excluded.week)`)
     .bind(id,w,title,artist,link,note,recordOwner,time,id,next,claimId,id,roster,id))
-   if(releaseChanged)statements.push(db.prepare(`INSERT INTO release_details(campaign,week,release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source,updated)
+   if(releaseChanged&&detail)statements.push(db.prepare(`INSERT INTO release_details(campaign,week,release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source,updated)
     SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${claimExists()}
     ON CONFLICT(campaign,week) DO UPDATE SET release_id=excluded.release_id,status=excluded.status,tracks=excluded.tracks,spotify_url=excluded.spotify_url,spotify_source=excluded.spotify_source,apple_music_url=excluded.apple_music_url,apple_music_source=excluded.apple_music_source,updated=excluded.updated`)
     .bind(id,w,detail.release_id,detail.status,detail.tracks,detail.spotify_url,detail.spotify_source,detail.apple_music_url,detail.apple_music_source,time,id,next,claimId))
+   else if(releaseChanged)statements.push(db.prepare(`DELETE FROM release_details WHERE campaign=? AND week=? AND ${claimExists()}`)
+    .bind(id,w,id,next,claimId))
    if(!existing)statements.push(db.prepare(`INSERT INTO pick_heads(campaign,week,pick_id) SELECT ?,?,? WHERE ${claimExists()}`).bind(id,w,pickId,id,next,claimId))
    else{
     if(head.missing)statements.push(pickHeadStatement(db,id,w,head.pickId,{next,claimId}))
