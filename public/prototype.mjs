@@ -1007,7 +1007,7 @@ function openAlbumForm(pick, draft = null) {
     async onSubmit(values) {
       const title = String(values.title || '').trim()
       const artist = String(values.artist || '').trim()
-      const link = editing ? String(values.link ?? legacyLink).trim() : ''
+      const link = String(values.link ?? legacyLink).trim()
       const note = String(values.note || '').trim()
       if (!title || !artist) throw new Error('Album and artist are required.')
       checkLength(title, 180, 'Album')
@@ -1086,6 +1086,7 @@ function openAlbumForm(pick, draft = null) {
     },
     releaseLookup: releaseId => request('album-release/' + encodeURIComponent(releaseId)),
     initialReleaseId: details?.releaseId || '',
+    initialAlbum: pick,
     restoredSelection: draft?.selection || null,
     titleField: $('#album-title-field'),
     artistField: $('#album-artist-field'),

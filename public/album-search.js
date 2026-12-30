@@ -151,6 +151,7 @@
     groupArtwork,
     releaseLookup,
     initialReleaseId = '',
+    initialAlbum = null,
     restoredSelection = null,
     titleField,
     artistField,
@@ -188,8 +189,8 @@
     const norm = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ')
     const initial = {
       id: typeof initialReleaseId === 'string' ? initialReleaseId : '',
-      title: norm(title.value),
-      artist: norm(artist.value)
+      title: norm(initialAlbum?.title ?? title.value),
+      artist: norm(initialAlbum?.artist ?? artist.value)
     }
     const stillInitial = () => Boolean(initial.id) &&
       norm(title.value) === initial.title &&
@@ -669,7 +670,6 @@
         (restoredFallback
           ? ' was restored with this draft. Its available tracklist and provider link will be kept when you save; preview artwork is not copied.'
           : ' was restored with this draft. Automatic artwork will be used when you save unless you choose a manual image.')
-      if (previewTracks) loadPreview(selected)
     }
 
     return {
@@ -690,7 +690,7 @@
         label: selected.label || '',
         catalogNumber: selected.catalogNumber || ''
       } : null,
-      releaseId: () => selected?.id || (stillInitial() || (!searchStarted && !manualMismatch) ? initial.id : ''),
+      releaseId: () => selected?.id || (stillInitial() || (!searchStarted && !manualMismatch && stillMatches(initial.title, initial.artist, norm(title.value), norm(artist.value))) ? initial.id : ''),
       artworkBlob: () => selected && (!selected.provider || selected.provider === 'musicbrainz')
         ? coverFor(selected).then(result => result.blob)
         : Promise.resolve(null)

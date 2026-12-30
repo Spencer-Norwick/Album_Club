@@ -75,6 +75,17 @@ Opening the album listening link, Spotify or Apple Music records a separate expl
 
 Writes use request IDs and a campaign revision guard atomically in D1 and local SQLite. Cached older clients that omit both remain compatible, although their link clicks are not collected until the refreshed UI loads. Owner Archive JSON is now version 3 and carries events, identity keys, current pick IDs, revision and coverage. Member exports remain filtered to readable weeks. Version 2 backups still restore with no invented history and explicitly unknown earlier activity.
 
+## Paste a cover or switch with a draft
+
+In either view, paste a copied image while the album or cover editor is open.
+Use **Paste image** where supported or choose a photo from your camera roll.
+Preview the selection before saving. Removing the selection makes automatic
+artwork available again when an edition is selected.
+
+**Switch view** can restore album and reaction drafts for the same member,
+club and week for up to 30 minutes in the same tab. The editor warns when
+an attached image or a cover-only search selection needs to be added again.
+
 ## Switch views
 
 Open `/` for the listening bar or `/simple` for the journal and full

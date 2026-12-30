@@ -2,8 +2,19 @@
 
 Last updated: 2026-12-30 UTC
 Repository: Album Club
-Branch: codex/album-card-beta-3
+Branch: codex/paste-draft-beta
 Last known-good base: 4e1b529 (origin/main; PR #66 META-03 merged)
+
+## Cover paste and view drafts
+
+ART-05 adds native image paste and a validated preview to album and cover editors
+in both views. VIS-23 restores supported album and reaction drafts after an
+explicit view switch, scoped to the current member, club and week. Attached
+images cannot transfer and the app warns before leaving. Physical iPhone
+clipboard behavior still needs a device check.
+
+Next action: verify the integrated card and editor flows and refresh the reviewed
+manual evidence against the resulting implementation.
 
 ## Current Objective
 

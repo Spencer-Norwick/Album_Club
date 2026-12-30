@@ -761,6 +761,7 @@ function show(){
    groupArtwork:albumGroupArt,
    releaseLookup:releaseId=>api('album-release/'+encodeURIComponent(releaseId)),
    initialReleaseId:existingDetails?.releaseId||'',
+   initialAlbum:pick,
    restoredSelection:draft?.selection||null,
    titleField:$('#album-title-field'),
    artistField:$('#album-artist-field'),
