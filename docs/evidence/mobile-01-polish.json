@@ -1,7 +1,7 @@
 {
   "requirement": "MOBILE-01",
   "criterion": "MOBILE-01.polish",
-  "revision": "41f377a238323e1d3f95a0e1ddc5312695073d8a",
+  "revision": "9776aeae6d10d3fbca26c4a59f515a0a3163b1bb",
   "procedure": "Review the fictional owner and listener flows in Chrome at 375 and 1280px, using the mobile regression captures and direct loopback sign-in.",
   "environment": "Headless Chrome on macOS with fictional SQLite data, mocked providers and keyboard and emulated viewport input.",
   "outcome": "pass",
@@ -11,7 +11,7 @@
   "writeIntegrityReview": "2026-12-29. Reviewed fresh captures at 375 and 1280px after the backend and search changes. The five mobile regressions still passed, including deliberate Members confirmation, first-screen actions, 44px targets, focus, retry and Previous click feedback. Headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reran the mobile suite and reviewed fresh 375 and 1280 captures for first-screen actions, Bar save focus, member removal, provider targets, recovery and previous-link failure. The matched top row keeps 44 px targets and clear focus; core Listen/React/Club notes remain reachable at 375x812 and the short-phone Bar check passed at 375x667.",
   "thirdPrReview": "2026-12-30 combined refresh: Reran all five fictional MOBILE-01 regressions at 375 and 1280 px and inspected a fresh 375 px Simple first-screen capture under /tmp/album-third-evidence/mobile. The matched top week row, smooth artwork, Listen/Change art/Edit reaction actions, 44 px targets, failed-save recovery and Previous feedback remained usable with no horizontal overflow. The new locked cover editor still scrolls to reachable actions. No physical-phone or screen-reader claim.",
-  "digest": "d7eefcbcfb561ebf761224882f55ce010b258a8f1ce11d7a662c2058b372d7f3",
+  "digest": "78d5bac83d2288a6a986a185c269f07953a9a16e14b21d25498ae7be16636ee8",
   "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
-  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 41f377a238323e1d3f95a0e1ddc5312695073d8a and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Member removal, first-screen Listen/React, provider targets and recovery feedback stayed reachable at both widths in the combined run. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 9776aeae6d10d3fbca26c4a59f515a0a3163b1bb and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Member removal, first-screen Listen/React, provider targets and recovery feedback stayed reachable at both widths in the combined run. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }

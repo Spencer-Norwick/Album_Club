@@ -1,7 +1,7 @@
 {
   "requirement": "VIS-14",
   "criterion": "VIS-14.view",
-  "revision": "41f377a238323e1d3f95a0e1ddc5312695073d8a",
+  "revision": "9776aeae6d10d3fbca26c4a59f515a0a3163b1bb",
   "procedure": "Reviewed bar-previous captures of the resting record, High Country, a long previous pick, and its final attributed track.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
@@ -13,7 +13,7 @@
   "mobileReview": "2026-12-29. Reviewed fresh Previous captures at 375 and 1280px, including High Country, long titles and attributed tracks. A failed click has a status inside the Previous dialog, and normal navigation and current-record actions remain available. The refresh used headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh resting Bar, normal previous-dialog and long-note end captures at 375 and 1280 px. The compact top week row has no previous-pick arrow; the plain Previous pick details action stays visible with secondary links, and its dialog keeps title/notes/Listen/return focus intact without overflow.",
   "thirdPrReview": "2026-12-30 combined refresh: Reran Previous pick at 375 and 1280 px on the merged navigation/reaction/cover branch and inspected a fresh 375 px normal capture under /tmp/album-third-evidence/previous. The details dialog still opened locally with square cover, attributed notes, streaming states, compact normal-case History heading, Open Week in Simple and a visible Back to this week. Long-title and end-of-notes checks passed with no overflow.",
-  "digest": "cb76296d10c0f6dec0ef7595e5e662f27029eb0e15fc67f2711c2ef4be0f3db5",
+  "digest": "4dfd4f76e352b2f66a93415278a44252220c9120bdad06719402c38525f8ac47",
   "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
-  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 41f377a238323e1d3f95a0e1ddc5312695073d8a and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. The previous dialog remained read-only, kept its attributed notes and History, showed shared heart attribution without edit controls and restored focus. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 9776aeae6d10d3fbca26c4a59f515a0a3163b1bb and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. The previous dialog remained read-only, kept its attributed notes and History, showed shared heart attribution without edit controls and restored focus. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }

@@ -7,11 +7,11 @@ Last known-good base: 1dcd072 (origin/main; PR #63 iPhone navigation merged)
 
 ## Current Objective
 
-Integrate the delivered PR #64 cover-recovery/reaction-history head with
-LINK-02 shared track hearts, preserving the code, ART-04 evidence and ledger
-criteria already delivered by the third workstream. PR #64 remains the third
-PR; this branch prepares the fourth LINK-02 delivery and waits for the actual
-third merge to `origin/main` before final push and merge.
+Finish the fourth LINK-02 delivery after PR #64 merged to `origin/main` at
+`af1d1af`. The combined branch preserves ART-04, REV-01.editor,
+HIST-02.presentation, search #62 and navigation #63, fixes the iPhone
+sticky-hover underline on selected track stars, and is ready for reviewed PR
+delivery.
 
 ## Cover recovery, reaction editor and History presentation · ART-04
 
@@ -30,10 +30,10 @@ third merge to `origin/main` before final push and merge.
 
 The third workstream delivered its pushed head at
 `665d3e2fe37a527a3eb2af11f42ddc52c73b2043`, adding `ART-04.recovery`,
-`REV-01.editor` and `HIST-02.presentation` plus reviewed evidence. Those
-criteria and evidence remain authoritative. Its `ci` checks and explicit merge
-to `origin/main` are still pending; this branch merged the pushed head locally
-to prepare the combined fourth delivery without rewriting the third branch.
+`REV-01.editor` and `HIST-02.presentation` plus reviewed evidence. PR #64
+merged to `origin/main` at `af1d1affdfa67f560731091e054d997ff1b08be2`, and
+that main was merged normally into this branch. ART-04 remains order 54 and
+LINK-02 uses order 55.
 
 ## Shared track marks · LINK-02
 
@@ -70,11 +70,16 @@ week, and rejects malformed or duplicate rows. The guarded one-time
 `track-like-pick-scope` migration cannot resurrect a removed heart on schema
 reapplication.
 
-The pushed PR #64 evidence/ledger head was merged into this branch. ART-04
-keeps order 54; LINK-02 uses order 55, and the combined ledger has 55 rows.
-The final combined validation, evidence refresh and gates are recorded below
-after the merged tree is tested. Physical iPhone, screen reader and
-independent human review limits remain separate.
+The pushed PR #64 evidence/ledger head and merged `origin/main` were merged
+into this branch. ART-04 keeps order 54; LINK-02 uses order 55, and the
+combined ledger has 55 rows. The scoped Bar fix removes text decoration from
+track-mark buttons, their glyph spans and hover/active/focus-visible states
+while preserving the selected heart/star colors. The forced-pseudo browser
+regression verifies no underline or recoloring on iPhone-style sticky hover.
+At code revision `9776aeae6d10d3fbca26c4a59f515a0a3163b1bb`, the official full
+suite passed all 168 tests on Node 26.9.0. Evidence validation, the rebuilt
+55-row ledger, project checks and queue validation passed. Physical iPhone,
+screen reader and independent human review limits remain separate.
 
 ## Search integration · META-02
 

@@ -1,7 +1,7 @@
 {
   "requirement": "UX-02",
   "criterion": "UX-02.narrow-fit",
-  "revision": "41f377a238323e1d3f95a0e1ddc5312695073d8a",
+  "revision": "9776aeae6d10d3fbca26c4a59f515a0a3163b1bb",
   "procedure": "Visually inspect rendered screenshots of the current-week sleeve with open reactions, Archive and edit dialog at 375px using long unbroken fictional title, artist, theme, note and reaction text. Review at 100%, 200% page zoom equivalent (188 CSS px at 2x density) and 200% computed text and line-height enlargement, looking for horizontal scrollbars, clipped text or content crossing the viewport edge.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",
@@ -15,5 +15,5 @@
   "thirdPrReview": "2026-12-30 combined refresh: Reran the 375 px long-text, doubled-text and 188 CSS px zoom-equivalent checks and inspected the fresh long-title/dialog capture under /tmp/album-third-evidence/viewport. The new locked cover-recovery block and optional manual upload wrapped inside the dialog, aligned Streaming actions stayed within the sleeve, and the expanded long-text History/theme/previous card created no horizontal overflow. Headless Chrome only; physical Safari and human zoom trials remain separate.",
   "digest": "c2e044ab4809ddabe7616fb10514f9ffb7168d530f72f15562ccf173235945bf",
   "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
-  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 41f377a238323e1d3f95a0e1ddc5312695073d8a and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Fresh 375 px and enlarged-text captures kept long titles, dialogs and stacked cards inside the viewport with no horizontal overflow. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 9776aeae6d10d3fbca26c4a59f515a0a3163b1bb and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Fresh 375 px and enlarged-text captures kept long titles, dialogs and stacked cards inside the viewport with no horizontal overflow. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }
