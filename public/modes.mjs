@@ -41,11 +41,25 @@ export function installSwitch(view, context) {
     event.preventDefault()
     if (editor.querySelector('[type=submit]:disabled, .solid:disabled') ||
         document.querySelector('#enter-bar:disabled')) return
-    const editing = editor.closest('dialog').open || document.querySelector('#key-input')?.value ||
-      document.querySelector('input[type=search]')?.value
+    const drafts = globalThis.AlbumDrafts
+    const cared = drafts?.inspectSwitch?.(view) || {handled: false, warning: ''}
+    const stay = () => {
+      drafts?.cancelSwitch?.()
+      return
+    }
     const secret = document.querySelector('.slip, #recoveredKey, #generatedMaster')
-    if (secret && !confirm('Have you saved the one-time key? OK leaves this page. Cancel stays here.')) return
-    if (editing && !confirm('Discard this form and switch views? Choose Cancel to stay and keep your input.')) return
+    if (secret && !confirm('Have you saved the one-time key? OK leaves this page. Cancel stays here.')) return stay()
+    if (cared.handled) {
+      if (cared.warning && !confirm(cared.warning)) return stay()
+    } else {
+      const editing = editor.closest('dialog').open || document.querySelector('#key-input')?.value ||
+        document.querySelector('input[type=search]')?.value
+      if (editing && !confirm('This form can’t be carried between views and will be discarded. Choose Cancel to stay and keep your input.')) return stay()
+    }
+    const stored = cared.handled ? drafts?.commitSwitch?.(view) : null
+    if (cared.handled && stored === false && !confirm('This browser couldn’t save your draft for the other view. Switch anyway and discard it? Choose Cancel to stay and keep your input.')) {
+      return stay()
+    }
     const {club, week} = context()
     try { localStorage.setItem('clubView', view) } catch {} // Navigation still works.
     leaving = true

@@ -5,6 +5,8 @@ const $ = selectorText => document.querySelector(selectorText)
 const historyUi = globalThis.AlbumHistory || {}
 const {albumSearchMarkup, installAlbumSearch} = globalThis.AlbumSearch || {}
 const releaseUi = globalThis.AlbumRelease || {}
+const imageUi = globalThis.AlbumImageInput || {}
+const draftsUi = globalThis.AlbumDrafts || {}
 const app = $('#app')
 const dialog = $('#form-card')
 const form = $('#card-form')
@@ -92,6 +94,7 @@ async function request(path, {method = 'GET', body, key = state.key, campaign = 
     payload = JSON.stringify(body)
   }
   const response = await fetch('/api/' + path, {method, headers, body: payload})
+  if (response.status === 401) draftsUi.clearAll?.()
   if (!response.ok) {
     let message = 'The bar could not answer. Try again.'
     try {
@@ -695,6 +698,7 @@ function renderBar() {
 
   $('#exit').onclick = () => {
     closeForm()
+    draftsUi.clearAll?.()
     localStorage.removeItem('clubKey')
     revokeCover()
     state.key = ''
@@ -865,6 +869,42 @@ let formSubmitting = false
 let formAfterSuccess = null
 let formLabel = 'Save'
 let formSaved = false
+let formImageInput = null
+let activeDraftProvider = null
+const draftFields = kind => kind === 'album'
+  ? ['title', 'artist', 'link', 'note', 'manualSpotify', 'manualAppleMusic']
+  : ['reaction', 'track']
+function draftValues(kind, source = {}) {
+  return Object.fromEntries(draftFields(kind).map(field => [field, String(source[field] ?? '')]))
+}
+function draftChanged(kind, start, current) {
+  return draftFields(kind).some(field => String(start[field] ?? '') !== String(current[field] ?? ''))
+}
+function draftWarning(kind, changed, omitted) {
+  const missing = []
+  if (omitted.includes('image')) missing.push('attached cover image')
+  if (omitted.includes('edition')) missing.push('selected MusicBrainz edition')
+  if (!missing.length) return ''
+  const what = missing.join(' and ')
+  return kind === 'album'
+    ? 'Switch views? ' + (changed ? 'Your typed album details will be saved, but the ' : 'The ') + what +
+      ' won’t transfer. ' +
+      (omitted.includes('image') ? 'Reattach the image' : 'Choose the edition again') +
+      (omitted.includes('edition') && omitted.includes('image') ? ' and choose the edition again' : '') +
+      ' after switching. Choose Cancel to stay.'
+    : 'Switch views? The ' + what + ' won’t transfer. ' +
+      (omitted.includes('image') ? 'Reattach the image' : 'Choose the edition again') +
+      (omitted.includes('edition') && omitted.includes('image') ? ' and choose the edition again' : '') +
+      ' after switching. Choose Cancel to stay.'
+}
+function draftScope() {
+  if (!Number.isSafeInteger(state.campaignId) || !Number.isSafeInteger(state.club?.me) || !Number.isInteger(state.week)) return null
+  return {campaign: state.campaignId, user: state.club.me, week: state.week}
+}
+function registerDraft(provider) {
+  activeDraftProvider = provider
+  draftsUi.register?.(provider)
+}
 
 function closeForm() {
   if (dialog.open) dialog.close()
@@ -878,9 +918,13 @@ function formFailureMessage(error) {
 }
 
 function openForm({title, eyebrow, submitLabel, fields, onSubmit, afterSuccess, initialFocus}) {
+  formImageInput?.destroy?.()
+  formImageInput = null
   $('#form-title').textContent = title
   $('#form-eyebrow').textContent = eyebrow
   $('#form-fields').innerHTML = fields
+  const imageRoot = $('#form-fields [data-album-image-input]')
+  if (imageRoot && imageUi.enhance) formImageInput = imageUi.enhance(imageRoot, {dialog})
   $('#form-error').textContent = ''
   $('#form-submit').textContent = submitLabel
   $('#form-submit').disabled = false
@@ -925,13 +969,20 @@ form.onsubmit = async event => {
     submit.textContent = formLabel
   }
   if (shouldClose) {
+    if (activeDraftProvider) draftsUi.clear?.(activeDraftProvider.scope, activeDraftProvider.kind)
     formSaved = true
     if (dialog.open) dialog.close()
   }
 }
 
 $('#form-cancel').onclick = () => {
-  if (!formSubmitting) dialog.close()
+  if (formSubmitting) return
+  if (activeDraftProvider) {
+    draftsUi.clear?.(activeDraftProvider.scope, activeDraftProvider.kind)
+    draftsUi.unregister?.(activeDraftProvider)
+    activeDraftProvider = null
+  }
+  dialog.close()
 }
 dialog.addEventListener('cancel', event => {
   if (formSubmitting) event.preventDefault()
@@ -942,6 +993,12 @@ dialog.addEventListener('close', () => {
   const successTarget = formAfterSuccess ? $(formAfterSuccess) : null
   $('#form-fields').replaceChildren()
   $('#form-error').textContent = ''
+  const provider = activeDraftProvider
+  if (!formSaved && provider) draftsUi.clear?.(provider.scope, provider.kind)
+  draftsUi.unregister?.(provider)
+  activeDraftProvider = null
+  formImageInput?.destroy?.()
+  formImageInput = null
   formSubmit = null
   formSubmitting = false
   formAfterSuccess = null
@@ -1005,30 +1062,54 @@ async function fitImage(file) {
   throw new Error('Try a smaller image.')
 }
 
-function openAlbumForm(pick) {
+function openAlbumForm(pick, draft = null) {
   const editing = Boolean(pick)
   let lookup = null
   const details = state.club.releaseDetails?.find(item => item.week === state.week)
   const requestId = newRequestId()
   const coverRequestId = newRequestId()
   const revision = state.club.revision
+  const seed = draft?.values || {}
+  const savedSpotify = details?.streaming?.spotify?.source === 'manual' ? details.streaming.spotify.url || '' : ''
+  const savedAppleMusic = details?.streaming?.appleMusic?.source === 'manual' ? details.streaming.appleMusic.url || '' : ''
+  const baselineValues = draftValues('album', {
+    ...pick,
+    manualSpotify: savedSpotify,
+    manualAppleMusic: savedAppleMusic
+  })
+  const initial = {
+    title: seed.title ?? pick?.title ?? '',
+    artist: seed.artist ?? pick?.artist ?? '',
+    link: seed.link ?? pick?.link ?? '',
+    note: seed.note ?? pick?.note ?? '',
+    manualSpotify: seed.manualSpotify ?? savedSpotify,
+    manualAppleMusic: seed.manualAppleMusic ?? savedAppleMusic
+  }
+  const coverField = imageUi.imageInputMarkup
+    ? imageUi.imageInputMarkup({
+        id: 'album-art-field',
+        name: 'art',
+        label: 'Cover artwork',
+        hint: 'Optional · square center crop, saved at 800 px under 400 KiB'
+      })
+    : `<label for="album-art-field">Cover artwork <span class="field-hint">Optional · square center crop, saved at 800 px under 400 KiB</span>
+        <input id="album-art-field" name="art" type="file" accept="image/*">
+      </label>`
   openForm({
     eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
     title: editing ? 'Edit album' : 'Put a record on',
     submitLabel: editing ? 'Save album' : 'Add album',
     afterSuccess: '#edit-album',
     initialFocus: '#album-title-field',
-    fields: albumSearchMarkup({title: pick?.title, artist: pick?.artist}) + `
+    fields: albumSearchMarkup({title: initial.title, artist: initial.artist}) + `
       <label for="album-link-field">Listening link <span class="field-hint">Optional · must be an https:// address</span>
-        <input id="album-link-field" name="link" type="url" maxlength="1000" value="${esc(pick?.link || '')}" placeholder="https://…">
+        <input id="album-link-field" name="link" type="url" maxlength="1000" value="${esc(initial.link)}" placeholder="https://…">
       </label>
       <label for="album-note-field">Why this one? <span class="field-hint">Optional</span>
-        <textarea id="album-note-field" name="note" maxlength="2000" placeholder="A line to set the scene.">${esc(pick?.note || '')}</textarea>
+        <textarea id="album-note-field" name="note" maxlength="2000" placeholder="A line to set the scene.">${esc(initial.note)}</textarea>
       </label>
       ${releaseUi.manualLinksMarkup ? releaseUi.manualLinksMarkup(details) : ''}
-      <label for="album-art-field">Cover artwork <span class="field-hint">Optional · square center crop, saved at 800 px under 400 KiB</span>
-        <input id="album-art-field" name="art" type="file" accept="image/*">
-      </label>`,
+      ${coverField}`,
     async onSubmit(values) {
       const title = String(values.title || '').trim()
       const artist = String(values.artist || '').trim()
@@ -1039,7 +1120,8 @@ function openAlbumForm(pick) {
       checkLength(artist, 180, 'Artist')
       checkLength(note, 2000, 'Note')
       const href = validLink(link)
-      const image = await fitImage(values.art)
+      const manualFile = formImageInput ? await formImageInput.getFile() : values.art
+      const image = await fitImage(manualFile)
       const response = await request('pick', {method: 'POST', body: {
         week: state.week, title, artist, link: href, note,
         releaseId: lookup?.releaseId?.() ?? '',
@@ -1049,7 +1131,7 @@ function openAlbumForm(pick) {
       }, campaign: state.campaignId})
       let cover = image
       let artworkUnavailable = false
-      if (!cover && !values.art?.size && lookup?.selected()) {
+      if (!cover && !manualFile && lookup?.selected()) {
         try {
           const original = await lookup?.artworkBlob()
           if (original) cover = await fitImage(original)
@@ -1076,6 +1158,13 @@ function openAlbumForm(pick) {
       return true
     }
   })
+  if (draft) {
+    for (const field of ['manualSpotify', 'manualAppleMusic']) {
+      const input = $('#form-fields [name="' + field + '"]')
+      if (input) input.value = initial[field] || ''
+    }
+    $('#form-fields').insertAdjacentHTML('afterbegin', draftsUi.restoreNotice?.(draft) || '')
+  }
   lookup = installAlbumSearch($('#form-fields'), {
     search: ({artist, title}) => {
       const params = new URLSearchParams()
@@ -1103,9 +1192,31 @@ function openAlbumForm(pick) {
     },
     releaseLookup: releaseId => request('album-release/' + encodeURIComponent(releaseId)),
     initialReleaseId: details?.releaseId || '',
+    restoredSelection: draft?.selection || null,
     titleField: $('#album-title-field'),
     artistField: $('#album-artist-field'),
     artField: $('#album-art-field')
+  })
+  const scope = draftScope()
+  if (scope && draftsUi.register) registerDraft({
+    scope, kind: 'album',
+    inspect() {
+      const current = draftValues('album', {
+        title: $('#album-title-field')?.value,
+        artist: $('#album-artist-field')?.value,
+        link: $('#album-link-field')?.value,
+        note: $('#album-note-field')?.value,
+        manualSpotify: $('[name="manualSpotify"]')?.value,
+        manualAppleMusic: $('[name="manualAppleMusic"]')?.value
+      })
+      const changed = draftChanged('album', baselineValues, current)
+      const omitted = []
+      const selection = lookup?.selection?.() || null
+      if (formImageInput?.hasSelection?.()) omitted.push('image')
+      if (lookup?.selected?.() && !selection) omitted.push('edition')
+      return {handled: true, save: changed || Boolean(selection), scope, kind: 'album', values: current, omitted, selection,
+        warning: draftWarning('album', changed, omitted)}
+    }
   })
 }
 
@@ -1144,6 +1255,16 @@ function openCoverForm() {
   const requestId = newRequestId()
   const revision = state.club.revision
   let lookup = null
+  const coverField = imageUi.imageInputMarkup
+    ? imageUi.imageInputMarkup({
+        id: 'cover-art-field',
+        name: 'art',
+        label: 'Cover artwork',
+        hint: 'Optional · manual upload takes precedence · square center crop, 800 px under 400 KiB'
+      })
+    : `<label for="cover-art-field">Cover artwork <span class="field-hint">Optional · manual upload takes precedence · square center crop, 800 px under 400 KiB</span>
+        <input id="cover-art-field" name="art" type="file" accept="image/*">
+      </label>`
   openForm({
     eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
     title: 'Change cover',
@@ -1160,11 +1281,10 @@ function openCoverForm() {
         provider: 'MusicBrainz · Cover Art Archive',
         hint: 'Search MusicBrainz only. Nothing changes until you select an edition and confirm Save cover.'
       })}
-      <label for="cover-art-field">Cover artwork <span class="field-hint">Optional · manual upload takes precedence · square center crop, 800 px under 400 KiB</span>
-        <input id="cover-art-field" name="art" type="file" accept="image/*">
-      </label>`,
+      ${coverField}`,
     async onSubmit(values) {
-      let image = await fitImage(values.art)
+      const manualFile = formImageInput ? await formImageInput.getFile() : values.art
+      let image = await fitImage(manualFile)
       if (!image && lookup?.selected()) {
         try {
           const original = await lookup?.artworkBlob()
@@ -1215,13 +1335,31 @@ function openCoverForm() {
     previewTracks: false,
     artworkAction: 'replace'
   })
+  const scope = draftScope()
+  if (scope && draftsUi.register) registerDraft({
+    scope, kind: 'cover',
+    inspect() {
+      const omitted = []
+      if (formImageInput?.hasSelection?.()) omitted.push('image')
+      if (lookup?.selected?.()) omitted.push('edition')
+      return {handled: true, save: false, scope, kind: 'cover', values: {}, omitted,
+        warning: draftWarning('cover', false, omitted)}
+    }
+  })
 }
 
-function openReviewForm(review) {
+function openReviewForm(review, draft = null) {
   const editing = Boolean(review)
   const details = state.club.releaseDetails?.find(item => item.week === state.week)
   const requestId = newRequestId()
   const revision = state.club.revision
+  const seed = draft?.values || {}
+  const originalValues = draftValues('reaction', review)
+  const display = {
+    ...review,
+    reaction: seed.reaction ?? review?.reaction ?? '',
+    track: seed.track ?? review?.track ?? ''
+  }
   openForm({
     eyebrow: state.club.picks.find(entry => entry.week === state.week)?.title
       ? 'On ' + state.club.picks.find(entry => entry.week === state.week).title
@@ -1231,11 +1369,11 @@ function openReviewForm(review) {
     afterSuccess: '#edit-review',
     fields: `
       <label for="reaction-field">Your reaction
-        <textarea id="reaction-field" name="reaction" maxlength="4000" required>${esc(review?.reaction || '')}</textarea>
+        <textarea id="reaction-field" name="reaction" maxlength="4000" required>${esc(display.reaction)}</textarea>
       </label>
-      ${releaseUi.favoriteTrackMarkup ? releaseUi.favoriteTrackMarkup(review, details) : `
+      ${releaseUi.favoriteTrackMarkup ? releaseUi.favoriteTrackMarkup(display, details) : `
       <label for="track-field">Favorite track <span class="field-hint">Optional</span>
-        <input id="track-field" name="track" type="text" maxlength="180" value="${esc(review?.track || '')}" placeholder="What should we play again?">
+        <input id="track-field" name="track" type="text" maxlength="180" value="${esc(display.track)}" placeholder="What should we play again?">
       </label>`}`,
     async onSubmit(values) {
       const reaction = String(values.reaction || '').trim()
@@ -1249,6 +1387,39 @@ function openReviewForm(review) {
     }
   })
   releaseUi.installFavoritePicker?.($('#form-fields'))
+  if (draft) $('#form-fields').insertAdjacentHTML('afterbegin', draftsUi.restoreNotice?.(draft) || '')
+  const scope = draftScope()
+  if (scope && draftsUi.register) registerDraft({
+    scope, kind: 'reaction',
+    inspect() {
+      const current = draftValues('reaction', {
+        reaction: $('[name="reaction"]')?.value,
+        track: $('[name="track"]')?.value
+      })
+      const changed = draftChanged('reaction', originalValues, current)
+      return {handled: true, save: changed, scope, kind: 'reaction', values: current, omitted: [], warning: ''}
+    }
+  })
+}
+
+function restorePendingDraft() {
+  const scope = draftScope()
+  if (!scope || !draftsUi.newest) return
+  const club = state.club
+  const week = state.week
+  const pick = club.picks.find(entry => entry.week === week)
+  const reviews = club.reviews.filter(entry => entry.week === week)
+  const editable = Boolean(club.editableWeeks?.includes(week))
+  const owner = selector(club, week)
+  const canManage = editable && (club.me === 0 || club.me === owner)
+  const canEditAlbum = canManage && !reviews.length
+  const allowed = []
+  if (canEditAlbum) allowed.push('album')
+  if (pick && editable) allowed.push('reaction')
+  const draft = draftsUi.newest(scope, {to: 'bar', kinds: allowed})
+  if (!draft) return
+  if (draft.kind === 'album') openAlbumForm(pick, draft)
+  else if (draft.kind === 'reaction') openReviewForm(reviews.find(entry => entry.member === club.me), draft)
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -1279,9 +1450,11 @@ async function boot() {
     state.entrySpeaker = ''
     state.notice = ''
     render()
+    restorePendingDraft()
     announce('Welcome back, ' + state.club.members[state.club.me] + '. What can I do for you?')
   } catch (error) {
     if (error.status === 401 || error.status === 403 || error.code === 'empty') {
+      draftsUi.clearAll?.()
       if (error.status === 401 && localStorage.getItem('clubKey') === state.key) localStorage.removeItem('clubKey')
       state.key = ''
       state.entryMessage = error.code === 'empty'

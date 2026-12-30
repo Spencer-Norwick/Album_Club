@@ -151,6 +151,7 @@
     groupArtwork,
     releaseLookup,
     initialReleaseId = '',
+    restoredSelection = null,
     titleField,
     artistField,
     artField,
@@ -193,9 +194,11 @@
     const stillInitial = () => Boolean(initial.id) &&
       norm(title.value) === initial.title &&
       norm(artist.value) === initial.artist
-    const stillMatches = (selectedTitle, selectedArtist, currentTitle, currentArtist) =>
-      currentTitle.includes(selectedTitle) || selectedTitle.includes(currentTitle) ||
-      currentArtist === selectedArtist
+    const stillMatches = (selectedTitle, selectedArtist, currentTitle, currentArtist) => {
+      const related = (selectedValue, currentValue) => Boolean(selectedValue && currentValue) &&
+        (currentValue === selectedValue || currentValue.includes(selectedValue) || selectedValue.includes(currentValue))
+      return related(selectedTitle, currentTitle) && related(selectedArtist, currentArtist)
+    }
 
     const hidePreview = () => {
       if (!previewNode) return
@@ -587,8 +590,14 @@
         runSearch()
       })
     }
-    art?.addEventListener('change', () => {
-      if (!art.files?.length) return
+    const manualArtStatus = manual => {
+      if (!manual) {
+        if (status.dataset.kind === 'manual-art') {
+          delete status.dataset.kind
+          status.textContent = ''
+        }
+        return
+      }
       selectionRun += 1
       status.dataset.kind = 'manual-art'
       status.textContent = selected
@@ -596,12 +605,51 @@
           ? 'Manual cover selected. It will replace the selected MusicBrainz image when you save.'
           : 'Manual cover selected. It will be used instead of automatic artwork when you save.'
         : 'Manual cover selected. It will be uploaded when you save.'
+    }
+    art?.addEventListener('change', () => {
+      manualArtStatus(Boolean(art.files?.length || art.dataset.imageSelected === 'true'))
+    })
+    art?.addEventListener('album-image-change', event => {
+      manualArtStatus(event.detail?.selected ?? Boolean(art.files?.length || art.dataset.imageSelected === 'true'))
     })
     const dialog = root.closest?.('dialog')
     dialog?.addEventListener('close', revokeThumbnails, { once: true })
 
+    if (restoredSelection?.id && restoredSelection?.title && restoredSelection?.artist &&
+        stillMatches(norm(restoredSelection.title), norm(restoredSelection.artist), norm(title.value), norm(artist.value))) {
+      selected = {
+        ...restoredSelection,
+        groupIndex: -1,
+        editionIndex: -1
+      }
+      searchStarted = true
+      status.dataset.kind = 'restored'
+      const restoredFallback = restoredSelection.provider && restoredSelection.provider !== 'musicbrainz'
+      status.textContent = restoredSelection.title + ' by ' + restoredSelection.artist +
+        (restoredFallback
+          ? ' was restored with this draft. Its available tracklist and provider link will be kept when you save; preview artwork is not copied.'
+          : ' was restored with this draft. Automatic artwork will be used when you save unless you choose a manual image.')
+      if (previewTracks) loadPreview(selected)
+    }
+
     return {
       selected: () => selected,
+      selection: () => selected ? {
+        id: selected.id,
+        title: selected.title,
+        artist: selected.artist,
+        releaseGroupId: selected.releaseGroupId || '',
+        provider: selected.provider || 'musicbrainz',
+        date: selected.date || '',
+        year: selected.year || '',
+        country: selected.country || '',
+        formats: Array.isArray(selected.formats) ? selected.formats.slice(0, 8) : [],
+        disambiguation: selected.disambiguation || '',
+        primaryType: selected.primaryType || '',
+        trackCount: Number.isInteger(selected.trackCount) ? selected.trackCount : 0,
+        label: selected.label || '',
+        catalogNumber: selected.catalogNumber || ''
+      } : null,
       releaseId: () => selected?.id || (stillInitial() || (!searchStarted && !manualMismatch) ? initial.id : ''),
       artworkBlob: () => selected && (!selected.provider || selected.provider === 'musicbrainz')
         ? coverFor(selected).then(result => result.blob)

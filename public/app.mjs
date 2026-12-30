@@ -3,10 +3,41 @@ const $=s=>document.querySelector(s)
 const historyUi=globalThis.AlbumHistory||{}
 const {albumSearchMarkup,installAlbumSearch}=globalThis.AlbumSearch||{}
 const releaseUi=globalThis.AlbumRelease||{}
+const imageUi=globalThis.AlbumImageInput||{}
+const draftsUi=globalThis.AlbumDrafts||{}
 const main=$('main'),dialog=$('dialog'),form=$('form')
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const nameKey=value=>String(value??'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
 const num=w=>String(w).padStart(2,'0')
+const draftFields=kind=>kind==='album'
+ ?['title','artist','link','note','manualSpotify','manualAppleMusic']
+ :['reaction','track']
+function draftValues(kind,source={}){
+ return Object.fromEntries(draftFields(kind).map(field=>[field,String(source[field]??'')]))
+}
+function draftChanged(kind,start,current){
+ return draftFields(kind).some(field=>String(start[field]??'')!==String(current[field]??''))
+}
+function draftWarning(kind,changed,omitted){
+ const missing=[]
+ if(omitted.includes('image'))missing.push('attached cover image')
+ if(omitted.includes('edition'))missing.push('selected MusicBrainz edition')
+ if(!missing.length)return ''
+ const what=missing.join(' and ')
+ return kind==='album'
+  ? 'Switch views? '+(changed?'Your typed album details will be saved, but the ':'The ')+what+' won’t transfer. '+
+    (omitted.includes('image')?'Reattach the image':'Choose the edition again')+
+    (omitted.includes('edition')&&omitted.includes('image')?' and choose the edition again':'')+
+    ' after switching. Choose Cancel to stay.'
+  : 'Switch views? The '+what+' won’t transfer. '+
+    (omitted.includes('image')?'Reattach the image':'Choose the edition again')+
+    (omitted.includes('edition')&&omitted.includes('image')?' and choose the edition again':'')+
+    ' after switching. Choose Cancel to stay.'
+}
+function registerDraft(provider){
+ activeDraftProvider=provider
+ draftsUi.register?.(provider)
+}
 function rememberSimpleLocation(){
  if(typeof campaignId==='undefined'||!club||!Number.isSafeInteger(campaignId)||!Number.isSafeInteger(w)||!globalThis.history?.replaceState)return
  const url=new URL(location.href)
@@ -377,6 +408,7 @@ async function api(action='club',body){
  }:undefined
  const res=await fetch('/api/'+action,{method:payload?'POST':'GET',headers:headers(),body:JSON.stringify(payload)})
  if(res.status===401&&localStorage.clubKey===key){
+  draftsUi.clearAll?.()
   localStorage.removeItem('clubKey')
   location.reload()
  }
@@ -390,6 +422,7 @@ async function api(action='club',body){
 }
 const brassKey='<svg class="brass" aria-hidden="true" viewBox="0 0 100 40"><path fill-rule="evenodd" d="M38 15A19 19 0 1 0 38 25H69V34H77V25H84V37H94V25H99V15ZM11 20a6 6 0 1 1 12 0a6 6 0 1 1-12 0"/></svg>'
 let editAfterSuccess=null,editReturnFocus=null,editSucceeded=false
+let editImageInput=null,activeDraftProvider=null,draftRestorePending=true
 function editFailureMessage(error){
  if(!error?.status&&error instanceof TypeError)return 'Could not reach the club. Your entries are still here. Try again.'
  return error?.message||'Something went wrong. Try again.'
@@ -398,6 +431,7 @@ function edit(title,fields,save,values={},extra='',{afterSuccess=null,canSubmit=
  editReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:null
  editAfterSuccess=typeof afterSuccess==='function'?afterSuccess:afterSuccess?()=>document.querySelector(afterSuccess):null
  editSucceeded=false
+ editImageInput?.destroy?.();editImageInput=null
  const attempt={requestId:newRequestId(),coverRequestId:newRequestId(),revision:Number.isInteger(club?.revision)?club.revision:undefined}
  $('form .solid').disabled=false
  $('form .solid').textContent='Save'
@@ -405,15 +439,20 @@ function edit(title,fields,save,values={},extra='',{afterSuccess=null,canSubmit=
  $('#fields').innerHTML=fields.map(([name,label,type='text',required=false])=>{
   const attrs='name="'+name+'" '+(required?'required':'')+(name==='reaction'?' maxlength="4000"':'')
   if(type==='select')return '<label>'+label+'<select '+attrs+'>'+lineupFor(club,w).map(i=>'<option value="'+i+'" '+(i===values[name]?'selected':'')+'>'+esc(club.members[i])+'</option>').join('')+'</select></label>'
-  if(type==='file')return '<label>'+label+'<input type="file" accept="image/*" '+attrs+'></label>'
+  if(type==='file')return imageUi.imageInputMarkup
+   ?imageUi.imageInputMarkup({id:name+'-field',name,label})
+   :'<label>'+label+'<input type="file" accept="image/*" '+attrs+'></label>'
   return '<label>'+label+(type==='area'?'<textarea '+attrs+'>'+esc(values[name])+'</textarea>':'<input '+attrs+' type="'+type+'" value="'+esc(values[name])+'">')+'</label>'
  }).join('')+extra
+ const imageRoot=$('#fields [data-album-image-input]')
+ if(imageRoot&&imageUi.enhance)editImageInput=imageUi.enhance(imageRoot,{dialog})
  $('[role=alert]').textContent=''
  form.onsubmit=async e=>{
   e.preventDefault()
   $('form .solid').disabled=true
   try{
    const redraw=await save(Object.fromEntries(new FormData(form)),attempt)
+   if(activeDraftProvider)draftsUi.clear?.(activeDraftProvider.scope,activeDraftProvider.kind)
    editSucceeded=true
    const after=editAfterSuccess
    dialog.close()
@@ -430,12 +469,25 @@ function edit(title,fields,save,values={},extra='',{afterSuccess=null,canSubmit=
  }
  dialog.showModal()
 }
-$('#cancel').onclick=()=>dialog.close()
+$('#cancel').onclick=()=>{
+ if(activeDraftProvider){
+  draftsUi.clear?.(activeDraftProvider.scope,activeDraftProvider.kind)
+  draftsUi.unregister?.(activeDraftProvider)
+  activeDraftProvider=null
+ }
+ dialog.close()
+}
 dialog.onclose=()=>{
  if(dialog.open)return
  $('#fields').replaceChildren()
  form.onsubmit=null
  const succeeded=editSucceeded,returnFocus=editReturnFocus
+ const provider=activeDraftProvider
+ if(!succeeded&&provider)draftsUi.clear?.(provider.scope,provider.kind)
+ draftsUi.unregister?.(provider)
+ activeDraftProvider=null
+ editImageInput?.destroy?.()
+ editImageInput=null
  editSucceeded=false;editAfterSuccess=null;editReturnFocus=null
  if(succeeded)return
  const active=document.activeElement
@@ -631,18 +683,35 @@ function show(){
   $('#assign').onclick=()=>edit('Choose selector',[['member','Week '+num(w),'select']],(data,attempt)=>save('assign')({member:Number(data.member)},attempt),{member:owner},'',{afterSuccess:'#assign'})
   $('#theme').onclick=()=>edit(month+' theme',[['theme','Leave blank for free choice']],(data,attempt)=>save('theme')(data,attempt),{theme:themeFor(club,w)},'',{afterSuccess:'#theme'})
  }
- if(manage)$('#pick').onclick=()=>{
+ const draftScope=Number.isSafeInteger(campaignId)&&Number.isSafeInteger(club?.me)&&Number.isSafeInteger(w)
+  ?{campaign:campaignId,user:club.me,week:w}:null
+ let openAlbumEditor=null,openReactionEditor=null
+ if(manage)openAlbumEditor=(draft=null)=>{
   let lookup=null
   const existingDetails=releaseDetails
   const locked=reviews.length>0
+  const seed=draft?.values||{}
+  const savedSpotify=existingDetails?.streaming?.spotify?.source==='manual'?existingDetails.streaming.spotify.url||'':''
+  const savedAppleMusic=existingDetails?.streaming?.appleMusic?.source==='manual'?existingDetails.streaming.appleMusic.url||'':''
+  const baselineValues=draftValues('album',{...pick,manualSpotify:savedSpotify,manualAppleMusic:savedAppleMusic})
+  const initial={
+   ...pick,
+   title:seed.title??pick?.title??'',
+   artist:seed.artist??pick?.artist??'',
+   link:seed.link??pick?.link??'',
+   note:seed.note??pick?.note??'',
+   manualSpotify:seed.manualSpotify??savedSpotify,
+   manualAppleMusic:seed.manualAppleMusic??savedAppleMusic
+  }
   edit(locked?'Change cover':'Week '+num(w),[
   ...locked?[]:[['link','Listening link · optional','url'],['note','Why this one? · optional','area']],
   ['art',locked?'Cover artwork · optional · manual upload takes precedence':'Cover · square center crop, 800 px','file',false]],async ({art,manualSpotify='',manualAppleMusic='',...data},attempt)=>{
-  const manual=await fit(art)
+  const manualFile=editImageInput?await editImageInput.getFile():art
+  const manual=await fit(manualFile)
   let result=null
   if(!locked)result=await save('pick')({...data,releaseId:lookup?.releaseId?.()??'',manualSpotify,manualAppleMusic},attempt)
   let cover=manual
-  if(!cover&&lookup?.selected()){
+  if(!cover&&!manualFile&&lookup?.selected()){
    try{
     const original=await lookup?.artworkBlob()
     if(original)cover=await fit(original)
@@ -656,14 +725,21 @@ function show(){
   else $('#clubStatus').textContent=result?.metadataStatus==='unavailable'
    ?'Album saved. MusicBrainz tracklist and streaming links were unavailable; edit the album to retry or type a favorite track.'
    :cover?'Album and cover saved.':'Album saved.'
-  },pick,!locked&&releaseUi.manualLinksMarkup?releaseUi.manualLinksMarkup(existingDetails):'',{afterSuccess:'#pick'})
+  },initial,!locked&&releaseUi.manualLinksMarkup?releaseUi.manualLinksMarkup(existingDetails):'',{afterSuccess:'#pick'})
   $('#fields').insertAdjacentHTML('afterbegin',albumSearchMarkup({
-   title:pick?.title||'',artist:pick?.artist||'',required:!locked,
+   title:initial.title,artist:initial.artist,required:!locked,
    ...(locked?{
     heading:'Find Cover Art Archive artwork',provider:'MusicBrainz · Cover Art Archive',
     hint:'Search MusicBrainz only. Nothing changes until you select an edition and confirm Save cover. A manual upload takes precedence.'
    }:{})
   }))
+  if(draft){
+   for(const field of ['manualSpotify','manualAppleMusic']){
+    const input=$('[name="'+field+'"]')
+    if(input)input.value=initial[field]||''
+   }
+   $('#fields').insertAdjacentHTML('afterbegin',draftsUi.restoreNotice?.(draft)||'')
+  }
   lookup=installAlbumSearch($('#fields'),{
    search:({artist,title})=>{
     const params=new URLSearchParams()
@@ -675,6 +751,7 @@ function show(){
    groupArtwork:albumGroupArt,
    releaseLookup:releaseId=>api('album-release/'+encodeURIComponent(releaseId)),
    initialReleaseId:existingDetails?.releaseId||'',
+   restoredSelection:draft?.selection||null,
    titleField:$('#album-title-field'),
    artistField:$('#album-artist-field'),
    artField:$('[name=art]'),
@@ -682,11 +759,49 @@ function show(){
    previewTracks:!locked,
    artworkAction:locked?'replace':'add'
   })
+  if(draftScope&&draftsUi.register){
+   if(locked){
+    registerDraft({
+     scope:draftScope,kind:'cover',
+     inspect(){
+      const omitted=[]
+      if(editImageInput?.hasSelection?.())omitted.push('image')
+      if(lookup?.selected?.())omitted.push('edition')
+      return {handled:true,save:false,scope:draftScope,kind:'cover',values:{},omitted,warning:draftWarning('cover',false,omitted)}
+     }
+    })
+   }else{
+    registerDraft({
+     scope:draftScope,kind:'album',
+     inspect(){
+      const current=draftValues('album',{
+       title:$('[name=title]')?.value,
+       artist:$('[name=artist]')?.value,
+       link:$('[name=link]')?.value,
+       note:$('[name=note]')?.value,
+       manualSpotify:$('[name=manualSpotify]')?.value,
+       manualAppleMusic:$('[name=manualAppleMusic]')?.value
+      })
+      const changed=draftChanged('album',baselineValues,current)
+      const omitted=[]
+      const selection=lookup?.selection?.()||null
+      if(editImageInput?.hasSelection?.())omitted.push('image')
+      if(lookup?.selected?.()&&!selection)omitted.push('edition')
+      return {handled:true,save:changed||Boolean(selection),scope:draftScope,kind:'album',values:current,omitted,selection,
+       warning:draftWarning('album',changed,omitted)}
+     }
+    })
+   }
+  }
   if(locked){$('form .solid').textContent='Save cover';$('[name=art]').focus()}
   else $('[name=title]').focus()
  }
- if(pick&&editable)$('#review').onclick=()=>{
+ if(manage)$('#pick').onclick=()=>openAlbumEditor()
+ if(pick&&editable)openReactionEditor=(draft=null)=>{
   const existing=Boolean(mine)
+  const seed=draft?.values||{}
+  const originalValues=draftValues('reaction',mine)
+  const display={...mine,reaction:seed.reaction??mine?.reaction??'',track:seed.track??mine?.track??''}
   const saveReaction=async(data,attempt)=>{
    const reaction=String(data.reaction??'').trim()
    if(!reaction)throw Error('Write a reaction first.')
@@ -697,15 +812,39 @@ function show(){
    $('#clubStatus').textContent=existing?'Reaction updated.':'Reaction saved.'
    return result
   }
-  edit('Your reaction',[['reaction','Your reaction','area',true]],saveReaction,mine,
-   releaseUi.favoriteTrackMarkup?releaseUi.favoriteTrackMarkup(mine,releaseDetails):'',{afterSuccess:'#review'})
+  edit('Your reaction',[['reaction','Your reaction','area',true]],saveReaction,display,
+   releaseUi.favoriteTrackMarkup?releaseUi.favoriteTrackMarkup(display,releaseDetails):'',{afterSuccess:'#review'})
   releaseUi.installFavoritePicker?.($('#fields'))
+  if(draft)$('#fields').insertAdjacentHTML('afterbegin',draftsUi.restoreNotice?.(draft)||'')
+  if(draftScope&&draftsUi.register)registerDraft({
+   scope:draftScope,kind:'reaction',
+   inspect(){
+    const current=draftValues('reaction',{
+     reaction:$('[name=reaction]')?.value,
+     track:$('[name=track]')?.value
+    })
+    const changed=draftChanged('reaction',originalValues,current)
+    return {handled:true,save:changed,scope:draftScope,kind:'reaction',values:current,omitted:[],warning:''}
+   }
+  })
  }
+ if(pick&&editable)$('#review').onclick=()=>openReactionEditor()
  historyUi.installAlbumHistory?.(main,{fetchPage:({week:historyWeek,before,limit})=>{
   const params=new URLSearchParams({week:String(historyWeek),limit:String(limit)})
   if(before)params.set('before',String(before))
   return api('history?'+params)
  }})
+ if(draftRestorePending){
+  draftRestorePending=false
+  if(draftScope&&draftsUi.newest){
+   const allowed=[]
+   if(manage&&!reviews.length)allowed.push('album')
+   if(pick&&editable)allowed.push('reaction')
+   const draft=draftsUi.newest(draftScope,{to:'simple',kinds:allowed})
+   if(draft?.kind==='album')openAlbumEditor?.(draft)
+   else if(draft?.kind==='reaction')openReactionEditor?.(draft)
+  }
+ }
 }
 function download(ext,text){
  const a=document.createElement('a')
@@ -758,7 +897,7 @@ async function load(view){
  if(!key)return login()
  try{if(!club)await enter();else club=await api();club?view():show()}catch(e){main.textContent=e.message+' — try again.'}
 }
-$('#account').onclick=()=>{if(!key)return login();localStorage.removeItem('clubKey');location.reload()}
+$('#account').onclick=()=>{if(!key)return login();draftsUi.clearAll?.();localStorage.removeItem('clubKey');location.reload()}
 $('#now').onclick=()=>{$('#clubStatus').textContent='';w=current(new Date(),club);rememberSimpleLocation();load(show)}
 $('#archive').onclick=()=>load(archive)
 if(key)load(show);else show()
