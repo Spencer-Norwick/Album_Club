@@ -51,12 +51,27 @@ CREATE TABLE IF NOT EXISTS track_likes(
  updated TEXT NOT NULL,
  PRIMARY KEY(campaign,week,member,track_id)
 );
+CREATE TABLE IF NOT EXISTS track_like_marks(
+ campaign INTEGER NOT NULL,
+ week INTEGER NOT NULL CHECK(week BETWEEN 1 AND 52),
+ pick_id TEXT NOT NULL,
+ member INTEGER NOT NULL CHECK(member>=0),
+ track_id TEXT NOT NULL CHECK(length(track_id) BETWEEN 1 AND 80),
+ label TEXT NOT NULL DEFAULT '' CHECK(length(label)<=240),
+ updated TEXT NOT NULL,
+ PRIMARY KEY(campaign,week,pick_id,member,track_id)
+);
 CREATE TABLE IF NOT EXISTS pick_heads(
  campaign INTEGER NOT NULL,
  week INTEGER NOT NULL CHECK(week BETWEEN 1 AND 52),
  pick_id TEXT NOT NULL UNIQUE,
  PRIMARY KEY(campaign,week)
 );
+INSERT OR IGNORE INTO track_like_marks(campaign,week,pick_id,member,track_id,label,updated)
+ SELECT l.campaign,l.week,h.pick_id,l.member,l.track_id,'',l.updated
+ FROM track_likes l JOIN pick_heads h ON h.campaign=l.campaign AND h.week=l.week
+ WHERE NOT EXISTS(SELECT 1 FROM schema_migrations WHERE id='track-like-pick-scope');
+INSERT OR IGNORE INTO schema_migrations(id) VALUES('track-like-pick-scope');
 CREATE TABLE IF NOT EXISTS album_history_coverage(
  campaign INTEGER PRIMARY KEY,
  coverage_start TEXT,

@@ -37,16 +37,17 @@
   }
 
   function stableTrackKeys(tracks=[]){
-    const seen=new Map()
-    return (Array.isArray(tracks)?tracks:[]).map((track,index)=>{
-      const base=rawTrackKey(track,index)
-      const occurrence=(seen.get(base)||0)+1
-      seen.set(base,occurrence)
-      return occurrence===1?base:base+'~'+occurrence
-    })
+    return (Array.isArray(tracks)?tracks:[]).map((track,index)=>rawTrackKey(track,index))
   }
 
   const validTrackKey=value=>typeof value==='string'&&value.length<=80&&TRACK_KEY.test(value)
+
+  function trackLabel(track,tracks=[]){
+    const multiDisc=new Set((Array.isArray(tracks)?tracks:[]).map(item=>item?.discNumber||1)).size>1
+    const number=String(track?.number||track?.position||'').trim()
+    return (multiDisc?'Disc '+(track?.discNumber||1)+' · ':'')+
+      (number?number+'. ':'')+String(track?.title||'').trim()
+  }
 
   function memberName(members,member){
     const name=Array.isArray(members)?members[member]:''
@@ -67,13 +68,15 @@
   const memberHue=member=>Math.round((38+Math.max(0,Number(member)||0)*137.508)%360)
 
   function marksFor(club,week,{editable=false}={}){
+    const pickId=(Array.isArray(club?.pickIds)?club.pickIds:[]).find(row=>row?.week===week)?.id??null
     return {
       week:Number(week),
+      pickId,
       editable:Boolean(editable),
       viewer:Number.isInteger(club?.me)?club.me:null,
       members:Array.isArray(club?.members)?[...club.members]:[],
       likes:(Array.isArray(club?.trackLikes)?club.trackLikes:[])
-        .filter(row=>row?.week===week)
+        .filter(row=>row?.week===week&&(!pickId||!row.pickId||row.pickId===pickId))
         .map(row=>({...row})),
       reactions:(Array.isArray(club?.reviews)?club.reviews:[])
         .filter(row=>row?.week===week)
@@ -113,7 +116,7 @@
         if(!['like','favorite'].includes(action))return
         const status=rootNode.querySelector('[data-track-mark-status]')
         const reaction=(activeClub.reviews??[]).find(row=>row.week===week&&row.member===viewer)
-        if(action==='favorite'&&(!reaction||!String(reaction.reaction??'').trim())){
+        if(action==='favorite'&&!reaction){
           chooseFavorite?.({week,trackId,trackLabel:label})
           return
         }
@@ -125,16 +128,23 @@
           status.dataset.state='saving'
         }
         const revision=Number.isInteger(activeClub.revision)?activeClub.revision:undefined
+        const pickId=button.dataset.pickId
+          ||(Array.isArray(activeClub.pickIds)?activeClub.pickIds:[]).find(row=>row?.week===week)?.id
+          ||undefined
         try{
           let result,message
           if(action==='like'){
             const likes=activeClub.trackLikes??=[]
-            const existing=likes.findIndex(row=>row.week===week&&row.member===viewer&&row.trackId===trackId)
+            const existing=likes.findIndex(row=>row.week===week&&row.member===viewer&&row.trackId===trackId
+              &&(!pickId||!row.pickId||row.pickId===pickId))
             const liked=existing<0
-            result=await submitLike({week,trackId,liked,requestId:requestId(),revision})
+            result=await submitLike({week,pickId,trackId,liked,requestId:requestId(),revision})
             activeClub.trackLikes=likes
             if(liked){
-              if(existing<0)likes.push({week,trackId,member:viewer,updated:result?.updated??''})
+              if(existing<0)likes.push({
+                week,pickId:result?.pickId??pickId,trackId,label:button.dataset.trackLabel||result?.label||'',
+                member:viewer,updated:result?.updated??''
+              })
               message='Liked '+label+'.'
             }else{
               if(existing>=0)likes.splice(existing,1)
@@ -151,13 +161,14 @@
           try{
             onChange?.({type:action,week,viewer,track:action==='favorite'?reaction.track:undefined})
           }catch{}
-          const scroll=rootNode.querySelector('.tracklist-scroll')
           const details=(activeClub.releaseDetails??[]).find(item=>item.week===week)
-          const render=rootNode.ownerDocument?.defaultView?.AlbumRelease?.tracklistMarkup
-          if(scroll&&details&&typeof render==='function'){
-            const scrollTop=scroll.scrollTop
-            scroll.innerHTML=render(details.tracks,{marks:marksFor(activeClub,week,{editable:true})})
-            scroll.scrollTop=scrollTop
+          const content=rootNode.querySelector('[data-track-marks-content]')
+          const render=rootNode.ownerDocument?.defaultView?.AlbumRelease?.trackMarksContentMarkup
+          if(content&&details&&typeof render==='function'){
+            const scrollTop=content.querySelector('.tracklist-scroll')?.scrollTop??0
+            content.innerHTML=render(details.tracks,{marks:marksFor(activeClub,week,{editable:true})})
+            const scroll=content.querySelector('.tracklist-scroll')
+            if(scroll)scroll.scrollTop=scrollTop
           }
           rootNode.dataset.trackMarksBusy='false'
           rootNode.setAttribute('aria-busy','false')
@@ -167,7 +178,8 @@
           }
           const focused=Array.from(rootNode.querySelectorAll('[data-track-mark]'))
             .find(control=>control.dataset.trackMark===action&&control.dataset.trackId===trackId)
-          focused?.focus?.({preventScroll:true})
+          const nextFocus=focused||rootNode.querySelector('[data-track-mark]')
+          nextFocus?.focus?.({preventScroll:true})
         }catch(error){
           rootNode.dataset.trackMarksBusy='false'
           rootNode.setAttribute('aria-busy','false')
@@ -188,6 +200,7 @@
     memberName,
     memberInitials,
     memberHue,
+    trackLabel,
     marksFor,
     installTrackMarks
   })

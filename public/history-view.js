@@ -160,6 +160,7 @@
    case 'reaction':
     if((event.changes||[]).some(change=>change.field==='trackLike')){
      const like=(event.changes||[]).find(change=>change.field==='trackLike')
+     if(like?.change==='removed'&&!own&&contributor)return actor+' removed '+contributor+'’s track heart.'
      return actor+(like?.change==='removed'?' removed a heart from a track.':' liked a track on the album.')
     }
     if(event.action==='created')return actor+' added '+(own?'their own reaction':contributor+'’s reaction')+'.'

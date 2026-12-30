@@ -213,6 +213,13 @@ textarea.privateKey{margin:18px 0 0}
 .track-mark-button:disabled{opacity:.55;cursor:progress}
 .track-mark-status{display:block;min-height:1.35em;margin:6px 2px 0;color:#59465b;font-size:12px;line-height:1.4}
 .track-mark-status[data-state="error"]{color:#9b1c31}
+.track-orphans{margin-top:8px;padding:10px 12px;border:1px dashed #8e6b2e80;border-radius:14px;background:#fff8}
+.track-orphans h4{margin:0;color:#765400;font:700 11px/1.4 ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}
+.track-orphans-note{margin:3px 0 6px;color:#59465b;font-size:12px;line-height:1.45}
+.track-orphans ul{list-style:none;margin:0;padding:0}
+.track-orphan-item{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:8px 0;border-top:1px solid #29162a1f}
+.track-orphan-title{flex:1 1 140px;min-width:0;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.track-orphan-meta{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto}
 .streaming-fields{margin:14px 0;padding:14px;border:1px solid #29162a26;border-radius:14px;background:#fff8}
 .streaming-fields h3{margin:0 0 8px;font:700 18px/1.2 var(--display);letter-spacing:-.02em}
 .streaming-field-help{margin:-8px 0 13px;color:#59465b;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
