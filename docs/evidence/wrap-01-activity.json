@@ -1,7 +1,7 @@
 {
   "requirement": "WRAP-01",
   "criterion": "WRAP-01.activity",
-  "revision": "3407b0550629025a1ed919457c28d7098dfc7712",
+  "revision": "2f38ff2e3e62ac500fc0f1966911e96dcefbd139",
   "procedure": "Compare counts, individual event categories and filters against checked-in fictional input. Inspect the midyear, year-end, restricted and v2 cases.",
   "environment": "Offline HTML and fictional Archive downloads, Node 26.9.0 and headless Chrome on macOS at 375 and 1280px.",
   "outcome": "pass",
@@ -9,7 +9,7 @@
   "evidence": "The full-year fixture showed 12 picks, 25 reactions, 53 contribution events, 10 edits, three removals and seven clicks. Midyear showed six picks, 12 reactions and 43 events including five clicks. The restricted fixture showed four picks, eight reactions and 26 events with hidden-week coverage. The v2 output showed six picks and unknown earlier activity. In the ledger a reaction with two edits retained one contribution. Glass Orchard appeared in separate weeks 1 and 9. Removed media appeared in activity. The inclusive date boundary put the same click on July 1 in Tokyo and June 30 in UTC. Checked reordered roster attribution, accepted legacy click targets, and verified private text and provider destinations were excluded.",
   "fallbackReview": "2026-12-30: Reran the fictional WRAP-01 activity suite after the META-02 fixes and rechecked the fresh 1280 px chart capture. The full-year fixture still reported 12 picks, 25 reactions, 53 contributions, 10 edits, three removals and seven clicks; midyear, restricted, legacy, repeat-album, removed-media, timezone, reordered-roster and private-field cases all passed. Offline deterministic data only.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: the full deterministic contribution, edit, removal, click and date-window tests passed. Navigation-only UI changes do not alter exported event attribution or totals; fresh offline recap captures were reviewed separately for legibility.",
-  "digest": "e0f6edaadc341c86eb711f45b4bc1fb0237f4219b6f237cda07f016378dbd4df",
-  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
-  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 3407b0550629025a1ed919457c28d7098dfc7712 and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. The combined v3 export passed recap modeling with Track hearts separated from private reaction edits and the activity ledger remaining privacy-safe. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
+  "thirdPrReview": "2026-12-30 combined refresh: Reran the deterministic fictional WRAP-01 activity suite on the merged revision and rechecked the fresh 1280 px chart capture under /tmp/album-third-evidence/recap. Counts remained 12 picks, 25 reactions, 53 contributions, 10 edits, three removals and seven clicks for full-year; midyear, restricted and legacy totals, inclusive date filtering, repeat albums, removed media and private-field exclusion all passed. Offline fictional inputs only.",
+  "digest": "6c61120bb4d149dbcf01005b79781fb5dedb627c0cb6ab6cc592320966dc3ed2",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
 }

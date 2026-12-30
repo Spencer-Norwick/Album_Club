@@ -1,7 +1,7 @@
 {
   "requirement": "JOIN-01",
   "criterion": "JOIN-01.flow",
-  "revision": "3407b0550629025a1ed919457c28d7098dfc7712",
+  "revision": "2f38ff2e3e62ac500fc0f1966911e96dcefbd139",
   "procedure": "Run a fictional owner and member onboarding session at both widths through issue, sign-in, return, suspend/resume, reissue, owner recovery and club joining. Verify each person keeps one stable identity and capture the result.",
   "environment": "Headless Google Chrome on macOS at 375x812 and 1280x800 CSS px with fictional in-memory Album Club data on isolated ephemeral loopback ports. Agent visual review of fresh screenshots, not physical iPhone Safari or an independent human trial.",
   "outcome": "pass",
@@ -14,7 +14,7 @@
   "mobileReview": "2026-12-29. Reviewed freshly captured duplicate-name warning, namesake confirmation, key slips and Key Cabinet at 375 and 1280px. The full fictional suite exercised opening keys, sign-in, reissue, recovery and next steps. The refresh used headless Chrome and fictional data.",
   "writeIntegrityReview": "2026-12-29. Reviewed fresh fictional namesake confirmation, key handoff and Cabinet captures after the Worker changes. Both widths kept the name and key status visible, and reissue kept member identity and club access. Headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reran duplicate-name, reissue and namesake flows and reviewed fresh issue, warning, confirmation and replacement captures at 375 and 1280 px. Dialogs stay centered and scrollable over the updated card, with no new overflow or focus regression.",
-  "digest": "04aae703408d6f82a0e3d0f9f2464d4b40c165a8af24df71e1a304180940644e",
-  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
-  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 3407b0550629025a1ed919457c28d7098dfc7712 and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Fresh owner/cabinet and namesake dialog captures remained usable with no overflow and preserved member identity behavior. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
+  "thirdPrReview": "2026-12-30 combined refresh: Reran the fictional onboarding, namesake, suspension, reissue and recovery flow at 375 and 1280 px and inspected a fresh 375 px duplicate-name capture under /tmp/album-third-evidence/join. Issue key remained disabled pending the separate-person namesake confirmation, stable identities and club permissions passed, and the updated background controls caused no dialog overlap. Headless Chrome and fictional data only.",
+  "digest": "abecaf9f6ae79e16280e5ecd5b15c67e2e2374ba04afef55bef04d0179eadc19",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
 }

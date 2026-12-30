@@ -3,70 +3,78 @@
 Last updated: 2026-12-30 UTC
 Repository: Album Club
 Branch: codex/shared-track-marks
-Last known-good base: 1dcd072 (origin/main; navigation #63 and search #62 merged)
+Last known-good base: 1dcd072 (origin/main; PR #63 iPhone navigation merged)
 
 ## Current Objective
 
-The complete local demo combining search #62, navigation #63, cover recovery,
-reaction history and LINK-02 is built and green. It is ready for a local demo
-while the third PR finishes its own final integration. Once that real PR merges
-to `origin/main`, fetch, merge any remaining commits, rerun the same gates,
-push and finish the fourth PR. Keep exact heart versus star labels, explicit
-shared-heart consent/privacy wording and pick-scoped marks so replacement or
-edition changes cannot leave stale hearts.
+Integrate the delivered PR #64 cover-recovery/reaction-history head with
+LINK-02 shared track hearts, preserving the code, ART-04 evidence and ledger
+criteria already delivered by the third workstream. PR #64 remains the third
+PR; this branch prepares the fourth LINK-02 delivery and waits for the actual
+third merge to `origin/main` before final push and merge.
 
-## iPhone navigation · VIS-21 / ART-03 / UX-04
+## Cover recovery, reaction editor and History presentation · ART-04
 
-Deliver the requested iPhone navigation revision while keeping the existing
-selected-week continuity, tilted square artwork and streaming alignment fixes.
-Bar and Simple now share one compact matched **Previous / current week /
-Next** row at the very top of the album card, before the artwork. The row is
-capped at 440 px on desktop, contains the only Previous/Next chevrons, reaches
-empty and upcoming accessible weeks, skips hidden membership-gap weeks and
-leaves focus and open drafts intact.
+- `ART-04` lets an owner or selector recover artwork after reactions by
+  explicitly searching and selecting a MusicBrainz edition from the locked
+  cover editor. Only Cover Art Archive images are accepted, nothing changes
+  until Save cover, manual upload remains available and takes precedence, and
+  picks, reactions, release details and provider links stay unchanged.
+- `REV-01.editor` replaces the old reaction prompts and placeholder with the
+  concise **Your reaction** editor. Keyboard-entered multiline text remains
+  escaped and pre-wrapped through save, reload, edit, Club notes and CSV.
+- `HIST-02.presentation` reduces repeated privacy wording, highlights the
+  actor beside the local time and summary, uses concise private-change
+  labels, renders the heading in normal case and visually hides completed load
+  status while retaining status semantics.
 
-`public/data.mjs` now owns `weekNavigationMarkup` alongside
-`adjacentVisibleWeek`, so both views render the same labels, target week
-numbers, accessible target dates and boundary messages. Bar's prior floating
-**Previous ↗** tab is removed. Its dialog remains accessible through a plain
-**Previous pick** details action with the secondary record links; the dialog
-still opens locally, preserves its History, leaves the selected week
-unchanged and returns focus to that action. Simple's **Last week ↗** tile is
-replaced by a static **Previous pick** informational card with no arrow, while
-the top Previous control reaches the earlier full card and its History.
-Short-phone Bar spacing is compressed only below 720 px height so core actions
-remain visible together.
+The third workstream delivered its pushed head at
+`665d3e2fe37a527a3eb2af11f42ddc52c73b2043`, adding `ART-04.recovery`,
+`REV-01.editor` and `HIST-02.presentation` plus reviewed evidence. Those
+criteria and evidence remain authoritative. Its `ci` checks and explicit merge
+to `origin/main` are still pending; this branch merged the pushed head locally
+to prepare the combined fourth delivery without rewriting the third branch.
 
-Acceptance coverage in `tests/iphone-ux.test.mjs` now verifies the matched
-top-of-card row in Bar and Simple at 375, 414 and 1280 px, including gaps,
-empty/upcoming weeks, focus at boundaries, draft retention and removal of
-duplicate arrows. `tests/home.test.mjs` verifies the static previous card;
-`tests/bar-previous.test.mjs`, `tests/mobile.test.mjs`, `tests/link-01.test.mjs`,
-`tests/bar-modes.test.mjs`, `tests/archive.test.mjs`, `tests/history.test.mjs`
-and `tests/prototype.test.mjs` cover the shared interactions. `ART-03` and
-`UX-04` remain unchanged and their fresh captures are rechecked at all three
-widths. Automated browser checks pass with fictional in-memory data. Physical
-iPhone Safari, screen-reader and independent human review remain outstanding.
+## Shared track marks · LINK-02
 
-Fresh 2026-12-30 capture sets were generated under `/tmp/album-iphone-top-review`,
-`/tmp/album-home-review`, `/tmp/album-bar-previous-review` and
-`/tmp/album-ux-evidence`; no production data, deployment, tunnel or committed
-artwork was used. After integrating merged search PR #62 (`origin/main`
-`4a6cca4`), `node tools/run-tests.mjs` passed all 154 tests on Node 26.9.0
-against combined revision `9c8d706` plus the CI follow-up `bbda138` (week
-navigation labels wrap inside their controls at enlarged text) in evidence
-commit `7367366`. Fresh combined captures under
-`/tmp/album-ux-combined-evidence` were reviewed for the shared iPhone/search
-surfaces, and the Linux-font 200% text-zoom regression now passes locally as
-part of the full suite. `node tools/evidence.mjs validate`, `node project.mjs build`,
-`node check.mjs`, `node project.mjs check` and `node project.mjs next` passed.
-The rebuilt 53-row ledger has 51 tested and 2 open (`MSG-01` and `BOOK-01`);
-all new and refreshed manual records were reviewed from current captures and
-carry fresh combined digests.
+Objective: let each authorized member heart multiple tracks and keep one
+reaction favorite while preserving pick occurrences, edition choices, member
+permissions, history, archive restore and offline recap privacy.
 
-Navigation PR #63 merged into `origin/main` at `1dcd072` and was merged into
-`codex/shared-track-marks`; its previous-next review record and navigation
-behavior remain intact.
+`track_like_marks` stores hearts by campaign, week, current pick ID, member and
+stable track key, plus the bounded public track label captured when liked.
+Replacement cannot inherit an old occurrence's hearts. Edition edits retain
+removed tracks under **Not on this edition**, attributed and removable.
+MusicBrainz recording IDs survive disc and track reorders; duplicate
+appearances deliberately share a key. Provider fallback tracks without
+recording IDs use a provider-neutral disc, position and normalized
+number/title key.
+
+`reactions.track` remains the only favorite field. Stars move or clear that
+existing reaction, while members without a reaction open the normal reaction
+form prefilled. Existing legacy blank reactions may move or clear a favorite;
+new blank reactions remain invalid. Direct changes refresh Club notes and keep
+`data-club-notes`, `simple-reaction-text`, `favoriteReview` and the new
+**Your reaction** prompt. Hearts and the star are distinct circular and
+rounded-square 44px controls. The tracklist discloses that hearts are shared
+with club members and names actions **with a heart** and **single favorite
+star**.
+
+Heart changes append atomic, idempotent reaction history events containing
+only the safe track reference and added/removed state. Compact History says it
+omits private text while link clicks and shared track hearts are recorded.
+Offline recap reports Track hearts separately with added/removed counts.
+Archive snapshots preserve current pick-scoped labels and marks; restore maps
+older v3 rows to the current occurrence, assigns v2 rows an occurrence per
+week, and rejects malformed or duplicate rows. The guarded one-time
+`track-like-pick-scope` migration cannot resurrect a removed heart on schema
+reapplication.
+
+The pushed PR #64 evidence/ledger head was merged into this branch. ART-04
+keeps order 54; LINK-02 uses order 55, and the combined ledger has 55 rows.
+The final combined validation, evidence refresh and gates are recorded below
+after the merged tree is tested. Physical iPhone, screen reader and
+independent human review limits remain separate.
 
 ## Search integration · META-02
 
@@ -86,75 +94,6 @@ Search PR #62 merged into `origin/main` at `4a6cca4`. Its reviewed head
 altering search implementation or tests. Shared `public/app.mjs` and
 `public/prototype.mjs` auto-merged; the combined 154-test browser suite,
 evidence digests and generated ledger are green together.
-
-## Shared track marks · LINK-02
-
-Objective: let each authorized member heart multiple tracks and keep one
-reaction favorite while preserving pick occurrences, edition choices, member
-permissions, history, archive restore and offline recap privacy.
-
-`track_like_marks` stores hearts by campaign, week, current pick ID, member and
-stable track key, plus the bounded public track label captured when liked.
-Hearts cannot flow from a replaced pick occurrence into its replacement.
-Edition edits retain removed tracks under **Not on this edition**, where they
-remain attributed and removable instead of becoming hidden. MusicBrainz
-recording IDs keep a track stable across discs and reorders; duplicate
-appearances of one recording deliberately share a key. Tracks from iTunes,
-Deezer or manual editions without recording IDs use a provider-neutral disc,
-position and normalized number/title fallback. A normalized iTunes-to-Deezer
-edition change keeps the same mark, while a renamed or moved fallback track
-cannot inherit another mark.
-
-`reactions.track` remains the only favorite field. Stars update or clear that
-existing reaction, while members without a reaction open the normal reaction
-form prefilled rather than creating blank prose. Existing legacy blank
-reactions may move or clear their favorite; new blank reactions remain
-invalid. Direct star changes refresh Club notes. Hearts and the single star use
-distinct circular and rounded-square native controls with member-colored
-initials, role glyphs, accessible group labels, keyboard focus retention and
-44 px targets. Bar's previous pick stays read-only and shows attribution.
-
-Heart additions and removals use atomic, idempotent reaction history events
-with an allowlisted `trackLike` state and stable track reference. Offline recap
-retains only that safe fact and reports a separate Track hearts category with
-added/removed counts. Archive JSON carries current pick-scoped labels and
-marks; restore accepts new v3 rows, maps older v3 rows lacking a pick ID to the
-current occurrence, assigns legacy v2 rows one occurrence per week and rejects
-malformed or duplicate data. The guarded `track-like-pick-scope` migration
-copies any earlier `track_likes` rows once, so later reapplication cannot
-resurrect a removed heart. The deprecated table remains for rollback.
-
-The guarded migration, pick replacement, edition-orphan removal, duplicate
-recording identity, provider handle compatibility and recap classification all
-have focused `LINK-02` regressions. The reconciled combined integration 4be9e86
-was merged locally after search #62 and navigation #63, preserving
-`data-club-notes`, `class="simple-reaction-text"` on initial and refreshed
-Simple notes, `favoriteReview`, the new **Your reaction** label/title and the
-compact private History notice. The visible tracklist now states **Hearts are
-shared with club members** before the controls, accessible names explicitly
-say **with a heart** and **single favorite star**, and the compact History
-disclosure says it omits private text while link clicks and shared track
-hearts are recorded.
-
-At combined code revision `3407b0550629025a1ed919457c28d7098dfc7712`,
-`node tools/run-tests.mjs` passed all 168 tests on Node 26.9.0 with fictional
-in-memory data and headless Chrome. Fresh captures under
-`/private/tmp/link02-combined-evidence` were reviewed across Bar, Simple,
-Archive, recap, dialogs, navigation, travel/scene and Wrapped states. A
-dedicated combined 375x667 History capture confirmed the shared-heart privacy
-notice, highlighted actors, Track liked details, multiline-friendly notes and
-explicit heart/star labels with zero horizontal overflow. Twenty-three manual
-records were refreshed and reviewed, and `docs/evidence/link-02-flow.json`
-records `LINK-02.ui`. `node tools/evidence.mjs validate`,
-`node project.mjs build`, `node project.mjs check`, `node check.mjs` and
-`node project.mjs next` passed. The rebuilt 54-row ledger has 52 requirements
-tested; only MSG-01 and BOOK-01 remain open.
-
-Remaining delivery after the third PR merges: fetch real `origin/main`, merge
-any commits newer than 4be9e86, preserve the reconciled markup, rerun full
-gates, push this branch, open the LINK-02 PR, wait for green checks, explicitly
-merge, verify remote main and fast-forward the original checkout. Physical
-iPhone, screen-reader and independent human review limits remain separate.
 
 ## Earlier objective · HIST-01 archive integrity
 Repair the audited HIST-01 archive restore, rollback and identity-integrity
@@ -240,7 +179,8 @@ earlier Simple cards, show newest first with local date/time and UTC
 `<time datetime>`, actor, action, affected contributor or pick, and safe
 before/after or added/removed/replaced differences. Private note, reaction,
 favorite-track, caption and credit prose is never in the event payload and the
-UI states that only a private text change or removal is retained. Artwork uses
+UI uses one compact notice that private text is omitted and link clicks are
+shared. Artwork uses
 fixed references and link changes use safe host or source labels. Explicit
 interaction events say click and never play.
 
@@ -276,6 +216,19 @@ tap opened History and Enter on the focused Load older button fetched the
 older page whose final item then received focus. Thirteen existing manual
 evidence records whose shared app, style, prototype or Preview inputs changed
 were rerun and annotated for HIST-02 after reviewing the fresh captures.
+
+The combined third-PR presentation tightens each feed entry: the actor is
+highlighted safely, local time sits beside the summary with the UTC instant
+preserved in `<time>`, private-change labels no longer repeat an explanation
+on every row, and the heading uses normal case. Completed load-status copy is
+visually hidden after success while the status role is retained. The reaction
+editor uses the concise **Your reaction** label with no example placeholder;
+keyboard-entered multiline reactions remain escaped and `pre-wrap` in Bar
+Club notes and Simple's `simple-reaction-text`, survive reload/edit, and stay
+intact in CSV. Actual CDP Enter and text entry are exercised in
+`tests/reaction-history-beta.test.mjs`. Fresh 375/1280 review captures and the
+current-revision evidence digest are recorded in the combined evidence
+refresh.
 
 Validation on 2026-12-29 against the combined tree at `89ae67a`, after
 META-02 reliability merged at `0d04545`: `node tools/run-tests.mjs` passed all

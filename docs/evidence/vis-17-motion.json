@@ -1,7 +1,7 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "3407b0550629025a1ed919457c28d7098dfc7712",
+  "revision": "2f38ff2e3e62ac500fc0f1966911e96dcefbd139",
   "procedure": "Reviewed bar-motion captures of full and reduced entry, OS-reduced dialogue, preference failure, reduced bar and missing scene artwork. Repeated motion toggle and simulated visibility return checks.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
@@ -12,7 +12,7 @@
   "fallbackReview": "2026-12-30: Reran all four fictional motion checks at 375 and 1280 px after the META-02 fixes and reviewed fresh reduced-motion Bar captures. Rain and character animation stopped while the resting bartender, cat and right sleeve stayed visible; the missing-art fallback kept Enter, Motion, Menu and Add album usable; failed preference writes and restart-on-restore checks passed. No new frame-timing series or physical-device result is claimed.",
   "mobileReview": "2026-12-29. Repeated full and reduced motion, persistence, simulated visibility and art-failure checks at both widths. Reviewed the reduced Bar and the dark scene fallback with usable controls. The refresh used headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh normal, OS-reduced, manual-reduced, failed-preference and failed-art captures. The top week row remains legible and operable inside empty/fallback Bar states, while reduced exteriors and interiors stay static and the existing fallback behavior is preserved.",
-  "digest": "6a46c7fc2f7d25567aae83b2f028885ca9b31bc2325b35ef9f7cfe96cda6260e",
-  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
-  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 3407b0550629025a1ed919457c28d7098dfc7712 and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Normal and reduced-motion landing/interior states remained stable and usable in the fresh combined captures. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
+  "thirdPrReview": "2026-12-30 combined refresh: Reran normal, OS-reduced, manual-reduced, failed-preference and missing-scene checks at 375 and 1280 px after merging the album-card changes and inspected a fresh reduced 375 px Bar capture under /tmp/album-third-evidence/bar. The matched top navigation stayed readable, rain and characters settled, motion controls remained usable, and no new History/reaction/cover detail animated under reduced motion.",
+  "digest": "9982dcbbde86be152252c64ffac77c6f992421a1202f8366d2f100fde09fdde6",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
 }

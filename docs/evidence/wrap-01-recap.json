@@ -1,7 +1,7 @@
 {
   "requirement": "WRAP-01",
   "criterion": "WRAP-01.recap",
-  "revision": "3407b0550629025a1ed919457c28d7098dfc7712",
+  "revision": "2f38ff2e3e62ac500fc0f1966911e96dcefbd139",
   "procedure": "Generate HTML from fictional fixtures and newly downloaded owner and member exports. Open the local file at both widths and inspect filters, charts and coverage.",
   "environment": "Offline HTML and fictional Archive downloads, Node 26.9.0 and headless Chrome on macOS at 375 and 1280px.",
   "outcome": "pass",
@@ -9,7 +9,7 @@
   "evidence": "Generated standalone HTML from full-year, midyear, restricted and v2 fixtures and from two actual fictional Archive downloads. Reviewed local-file renders and took fresh captures at 375 and 1280px. The Browser test recorded zero external resources and 44px controls, with date filters and keyboard interaction. The actual owner Archive showed three picks, four reactions, 28 events and five clicks with an earlier-activity warning.",
   "fallbackReview": "2026-12-30: Reran the offline recap browser flow with fresh temporary 375 and 1280 px captures after the META-02 fixes and inspected the 375 px full-year opening and 1280 px chart panels. Date filters, current contributions, edits/removals/click separation and month bars rendered from the fictional export; the test again recorded no external resources and 44 px controls. No production or private data was used.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh 375 and 1280 px offline recap charts, ledgers, date filters, full-year and restricted states. The standalone recap remains self-contained and unaffected by the Album Club week navigation revision.",
-  "digest": "1d14d4539a74acd8f606aed43ee8c7e19216d18a01669cd81a4b90b2ec6bd7c1",
-  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
-  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 3407b0550629025a1ed919457c28d7098dfc7712 and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Fresh offline recap captures at 375 and 1280 px showed the new Track hearts metric and charts, distinct from contributions, edits, removals and clicks. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
+  "thirdPrReview": "2026-12-30 combined refresh: Reran the offline recap/browser suite and inspected a fresh 1280 px chart capture under /tmp/album-third-evidence/recap. Current contributions, edits, removals, clicks and monthly bars rendered from fictional exports with zero external resources and no reliance on the album-card UI changes. No production or private data was used.",
+  "digest": "eb605e52bc5d8fbe694b7b4806a0563a26b605ec467527bd9c1927efe89d0150",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
 }
