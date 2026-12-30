@@ -1,7 +1,7 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "efc9ec8856a5b9f791a48a19eb7ad61c910cc48b",
+  "revision": "2f38ff2e3e62ac500fc0f1966911e96dcefbd139",
   "procedure": "Reviewed the fictional prototype captures for empty and waiting weeks, Blue Hour before and after saving, long titles, expanded notes and the end of Club notes. Included the 375×667 saved record.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
@@ -12,6 +12,7 @@
   "fallbackReview": "2026-12-30: Reran the VIS-01 prototype browser checks at 375 and 1280 px with fresh temporary Bar captures after the META-02 fixes. Inspected the saved Blue Hour renders at both widths: Listen, Write a reaction, Edit album, Club notes, Streaming actions and collapsed History remained reachable, the counter and figures stayed above the phone dialogue and clear of the desktop record, and the long-content and notes-end checks reported no horizontal overflow. Headless Chrome and fictional art only; physical Safari and human review remain separate.",
   "mobileReview": "2026-12-29. Reviewed fresh fictional empty, saved, long-title and expanded-notes Bar screenshots, including the 375x667 record. The standard check exercised both widths and the scroll to end of notes. The refresh used headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh 375 and 1280 px Bar captures for empty, populated, saved and saved-focus states plus the short-phone regression. The week row is inside the top of the frame, bartender and counter remain clear, and current record/actions stay visible together without overflow.",
-  "digest": "45ada5fb734f0c1efe7cc8e0c4c27e8efdb236ee83ef434be29055fab2fb50e5",
+  "thirdPrReview": "2026-12-30 combined refresh: Reran VIS-03 at 375 and 1280 px after aligning the empty Club notes assertion with the intentional No reactions yet copy. Inspected fresh populated 1280, saved 375, long-content and reduced captures under /tmp/album-third-evidence/bar: matched top navigation, counter figures, square smooth art, aligned streaming actions, compact normal-case History heading and actions stayed in view without overflow.",
+  "digest": "3e462fbe7a200fb632deae6303e26a698dd5cd196e145d1dd44955beb1a6b363",
   "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
 }

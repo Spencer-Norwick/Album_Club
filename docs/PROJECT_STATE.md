@@ -2,60 +2,47 @@
 
 Last updated: 2026-12-30 UTC
 Repository: Album Club
-Branch: codex/iphone-ux
-Last known-good base: 4a6cca4 (origin/main; PR #62 search merged)
+Branch: codex/cover-art-recovery
+Last known-good base: 1dcd072 (origin/main; PR #63 iPhone navigation merged)
 
 ## Current Objective
 
-Deliver the requested iPhone navigation revision while keeping the existing
-selected-week continuity, tilted square artwork and streaming alignment fixes.
-Bar and Simple now share one compact matched **Previous / current week /
-Next** row at the very top of the album card, before the artwork. The row is
-capped at 440 px on desktop, contains the only Previous/Next chevrons, reaches
-empty and upcoming accessible weeks, skips hidden membership-gap weeks and
-leaves focus and open drafts intact.
+Deliver the third combined album-card PR with three related improvements while
+preserving the merged PR #62 search path and PR #63 iPhone navigation:
 
-`public/data.mjs` now owns `weekNavigationMarkup` alongside
-`adjacentVisibleWeek`, so both views render the same labels, target week
-numbers, accessible target dates and boundary messages. Bar's prior floating
-**Previous ↗** tab is removed. Its dialog remains accessible through a plain
-**Previous pick** details action with the secondary record links; the dialog
-still opens locally, preserves its History, leaves the selected week
-unchanged and returns focus to that action. Simple's **Last week ↗** tile is
-replaced by a static **Previous pick** informational card with no arrow, while
-the top Previous control reaches the earlier full card and its History.
-Short-phone Bar spacing is compressed only below 720 px height so core actions
-remain visible together.
+- `ART-04` lets an owner or selector recover artwork after reactions by
+  explicitly searching and selecting a MusicBrainz edition from the locked
+  cover editor. Only Cover Art Archive images are accepted, nothing changes
+  until Save cover, manual upload remains available and takes precedence, and
+  picks, reactions, release details and provider links stay unchanged.
+- `REV-01.editor` replaces the old reaction prompts and placeholder with the
+  concise **Your reaction** editor. Keyboard-entered multiline text remains
+  escaped and pre-wrapped through save, reload, edit, Club notes and CSV.
+- `HIST-02.presentation` reduces repeated privacy wording, highlights the
+  actor beside the local time and summary, uses concise private-change
+  labels, renders the heading in normal case and visually hides completed load
+  status while retaining status semantics.
 
-Acceptance coverage in `tests/iphone-ux.test.mjs` now verifies the matched
-top-of-card row in Bar and Simple at 375, 414 and 1280 px, including gaps,
-empty/upcoming weeks, focus at boundaries, draft retention and removal of
-duplicate arrows. `tests/home.test.mjs` verifies the static previous card;
-`tests/bar-previous.test.mjs`, `tests/mobile.test.mjs`, `tests/link-01.test.mjs`,
-`tests/bar-modes.test.mjs`, `tests/archive.test.mjs`, `tests/history.test.mjs`
-and `tests/prototype.test.mjs` cover the shared interactions. `ART-03` and
-`UX-04` remain unchanged and their fresh captures are rechecked at all three
-widths. Automated browser checks pass with fictional in-memory data. Physical
-iPhone Safari, screen-reader and independent human review remain outstanding.
+The branch normally merged `origin/main` at `1dcd072` after PR #63 and the
+reaction/history checkpoints through `861f882`. PR #63 continues to own the one
+matched top-of-card Previous/current/Next row, enlarged-text wrapping, tilted
+square artwork and aligned streaming states. Search PR #62 remains unchanged
+except for the new explicit locked-cover picker configuration. Focused
+cover/reaction/history/navigation browser checks pass with fictional data,
+including actual CDP keyboard entry, selection, cancellation, submission and
+focus return at 375 and 1280 px. The single combined evidence refresh updated
+22 existing manual records and added `ART-04`, all bound to implementation
+revision `2f38ff2e3e62ac500fc0f1966911e96dcefbd139`; fresh captures live under
+`/tmp/album-third-review` and `/tmp/album-third-evidence`. Final validation
+passed all 157 tests on Node 26.9.0, `node project.mjs build`, `node check.mjs`,
+`node project.mjs check`, `node project.mjs next` and
+`node tools/evidence.mjs validate`. The rebuilt 54-row ledger is 52 tested and
+2 open (`MSG-01`, `BOOK-01`). Physical iPhone Safari, screen readers and
+independent human review remain outside automated claims.
 
-Fresh 2026-12-30 capture sets were generated under `/tmp/album-iphone-top-review`,
-`/tmp/album-home-review`, `/tmp/album-bar-previous-review` and
-`/tmp/album-ux-evidence`; no production data, deployment, tunnel or committed
-artwork was used. After integrating merged search PR #62 (`origin/main`
-`4a6cca4`), `node tools/run-tests.mjs` passed all 154 tests on Node 26.9.0
-against combined revision `9c8d706` plus the CI follow-up `bbda138` (week
-navigation labels wrap inside their controls at enlarged text) in evidence
-commit `7367366`. Fresh combined captures under
-`/tmp/album-ux-combined-evidence` were reviewed for the shared iPhone/search
-surfaces, and the Linux-font 200% text-zoom regression now passes locally as
-part of the full suite. `node tools/evidence.mjs validate`, `node project.mjs build`,
-`node check.mjs`, `node project.mjs check` and `node project.mjs next` passed.
-The rebuilt 53-row ledger has 51 tested and 2 open (`MSG-01` and `BOOK-01`);
-all new and refreshed manual records were reviewed from current captures and
-carry fresh combined digests.
-
-Next action: push the combined branch, open the iPhone navigation PR, wait for
-required green checks and merge explicitly.
+Next action: push the combined branch, open the third PR with the three
+focused scopes, wait for required green checks and merge explicitly at the
+reviewed head.
 
 ## Search integration · META-02
 
@@ -160,7 +147,8 @@ earlier Simple cards, show newest first with local date/time and UTC
 `<time datetime>`, actor, action, affected contributor or pick, and safe
 before/after or added/removed/replaced differences. Private note, reaction,
 favorite-track, caption and credit prose is never in the event payload and the
-UI states that only a private text change or removal is retained. Artwork uses
+UI uses one compact notice that private text is omitted and link clicks are
+shared. Artwork uses
 fixed references and link changes use safe host or source labels. Explicit
 interaction events say click and never play.
 
@@ -196,6 +184,19 @@ tap opened History and Enter on the focused Load older button fetched the
 older page whose final item then received focus. Thirteen existing manual
 evidence records whose shared app, style, prototype or Preview inputs changed
 were rerun and annotated for HIST-02 after reviewing the fresh captures.
+
+The combined third-PR presentation tightens each feed entry: the actor is
+highlighted safely, local time sits beside the summary with the UTC instant
+preserved in `<time>`, private-change labels no longer repeat an explanation
+on every row, and the heading uses normal case. Completed load-status copy is
+visually hidden after success while the status role is retained. The reaction
+editor uses the concise **Your reaction** label with no example placeholder;
+keyboard-entered multiline reactions remain escaped and `pre-wrap` in Bar
+Club notes and Simple's `simple-reaction-text`, survive reload/edit, and stay
+intact in CSV. Actual CDP Enter and text entry are exercised in
+`tests/reaction-history-beta.test.mjs`. Fresh 375/1280 review captures and the
+current-revision evidence digest are recorded in the combined evidence
+refresh.
 
 Validation on 2026-12-29 against the combined tree at `89ae67a`, after
 META-02 reliability merged at `0d04545`: `node tools/run-tests.mjs` passed all

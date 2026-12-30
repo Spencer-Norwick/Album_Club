@@ -403,7 +403,7 @@ function edit(title,fields,save,values={},extra='',{afterSuccess=null,canSubmit=
  $('form .solid').textContent='Save'
  $('dialog h2').textContent=title
  $('#fields').innerHTML=fields.map(([name,label,type='text',required=false])=>{
-  const attrs='name="'+name+'" '+(required?'required':'')
+  const attrs='name="'+name+'" '+(required?'required':'')+(name==='reaction'?' maxlength="4000"':'')
   if(type==='select')return '<label>'+label+'<select '+attrs+'>'+lineupFor(club,w).map(i=>'<option value="'+i+'" '+(i===values[name]?'selected':'')+'>'+esc(club.members[i])+'</option>').join('')+'</select></label>'
   if(type==='file')return '<label>'+label+'<input type="file" accept="image/*" '+attrs+'></label>'
   return '<label>'+label+(type==='area'?'<textarea '+attrs+'>'+esc(values[name])+'</textarea>':'<input '+attrs+' type="'+type+'" value="'+esc(values[name])+'">')+'</label>'
@@ -588,7 +588,7 @@ function show(){
  ${pick?.link?'<p class="history-click-note">'+historyClickNote+'</p>':''}
  ${pick&&releaseUi.releaseExtrasMarkup?releaseUi.releaseExtrasMarkup(releaseDetails,{canAddLinks:!!editable}):''}
  <span class="history-click-status" data-history-click-status role="status" aria-live="polite"></span>
- ${reviews.length?'<details><summary>Club notes ('+reviews.length+')</summary>'+reviews.map(r=>'<aside><b>'+esc(club.members[r.member])+'</b><p>'+esc(r.reaction)+'</p>'+esc(r.track)+'</aside>').join('')+'</details>':''}
+ ${reviews.length?'<details><summary>Club notes ('+reviews.length+')</summary>'+reviews.map(r=>'<aside><b>'+esc(club.members[r.member])+'</b><p class="simple-reaction-text">'+esc(r.reaction)+'</p>'+esc(r.track)+'</aside>').join('')+'</details>':''}
  ${pick&&historyUi.albumHistoryMarkup?historyUi.albumHistoryMarkup({week:w,hasPick:true,context:'simple'}):''}
  </section></article>
  ${club?`<div class="tiles"><button id="theme" ${admin?'':'disabled'}><small>${month} theme ${admin?' ↗':''}</small><strong>${esc(themeFor(club,w)||'Free choice')}</strong></button>
@@ -634,43 +634,56 @@ function show(){
  if(manage)$('#pick').onclick=()=>{
   let lookup=null
   const existingDetails=releaseDetails
-  edit('Week '+num(w),[
-  ...reviews.length?[]:[['link','Listening link · optional','url'],['note','Why this one? · optional','area']],
-  ['art','Cover · square center crop, 800 px','file',!!reviews.length]],async ({art,manualSpotify='',manualAppleMusic='',...data},attempt)=>{
+  const locked=reviews.length>0
+  edit(locked?'Change cover':'Week '+num(w),[
+  ...locked?[]:[['link','Listening link · optional','url'],['note','Why this one? · optional','area']],
+  ['art',locked?'Cover artwork · optional · manual upload takes precedence':'Cover · square center crop, 800 px','file',false]],async ({art,manualSpotify='',manualAppleMusic='',...data},attempt)=>{
   const manual=await fit(art)
   let result=null
-  if(!reviews.length)result=await save('pick')({...data,releaseId:lookup?.releaseId?.()??'',manualSpotify,manualAppleMusic},attempt)
+  if(!locked)result=await save('pick')({...data,releaseId:lookup?.releaseId?.()??'',manualSpotify,manualAppleMusic},attempt)
   let cover=manual
-  if(!reviews.length&&!cover&&!art?.size&&lookup?.selected()){
+  if(!cover&&lookup?.selected()){
    try{
     const original=await lookup?.artworkBlob()
     if(original)cover=await fit(original)
    }catch{}
   }
+  if(!cover&&locked)throw Error(lookup?.selected()
+   ?'Cover Art Archive artwork is unavailable for that edition. Choose another edition or upload a cover.'
+   :'Choose a cover image to upload, or select a MusicBrainz edition with Cover Art Archive artwork.')
   if(cover){await upload(w,cover,attempt.coverRequestId,club?.revision);club=await api()}
-  if(!reviews.length)$('#clubStatus').textContent=result?.metadataStatus==='unavailable'
+  if(locked)$('#clubStatus').textContent='Cover updated.'
+  else $('#clubStatus').textContent=result?.metadataStatus==='unavailable'
    ?'Album saved. MusicBrainz tracklist and streaming links were unavailable; edit the album to retry or type a favorite track.'
    :cover?'Album and cover saved.':'Album saved.'
-  },pick,releaseUi.manualLinksMarkup?releaseUi.manualLinksMarkup(existingDetails):'',{afterSuccess:'#pick'})
-  if(!reviews.length){
-   $('#fields').insertAdjacentHTML('afterbegin',albumSearchMarkup({title:pick?.title,artist:pick?.artist}))
-   lookup=installAlbumSearch($('#fields'),{
-    search:({artist,title})=>{
-     const params=new URLSearchParams()
-     if(artist)params.set('artist',artist)
-     if(title)params.set('title',title)
-     return api('album-search?'+params)
-    },
-    artwork:albumArt,
-    groupArtwork:albumGroupArt,
-    releaseLookup:releaseId=>api('album-release/'+encodeURIComponent(releaseId)),
-    initialReleaseId:existingDetails?.releaseId||'',
-    titleField:$('[name=title]'),
-    artistField:$('[name=artist]'),
-    artField:$('[name=art]')
-   })
-   $('[name=title]').focus()
-  }
+  },pick,!locked&&releaseUi.manualLinksMarkup?releaseUi.manualLinksMarkup(existingDetails):'',{afterSuccess:'#pick'})
+  $('#fields').insertAdjacentHTML('afterbegin',albumSearchMarkup({
+   title:pick?.title||'',artist:pick?.artist||'',required:!locked,
+   ...(locked?{
+    heading:'Find Cover Art Archive artwork',provider:'MusicBrainz · Cover Art Archive',
+    hint:'Search MusicBrainz only. Nothing changes until you select an edition and confirm Save cover. A manual upload takes precedence.'
+   }:{})
+  }))
+  lookup=installAlbumSearch($('#fields'),{
+   search:({artist,title})=>{
+    const params=new URLSearchParams()
+    if(artist)params.set('artist',artist)
+    if(title)params.set('title',title)
+    return api('album-search?'+params)
+   },
+   artwork:albumArt,
+   groupArtwork:albumGroupArt,
+   releaseLookup:releaseId=>api('album-release/'+encodeURIComponent(releaseId)),
+   initialReleaseId:existingDetails?.releaseId||'',
+   titleField:$('#album-title-field'),
+   artistField:$('#album-artist-field'),
+   artField:$('[name=art]'),
+   musicBrainzOnly:locked,
+   previewTracks:!locked,
+   artworkAction:locked?'replace':'add'
+  })
+  if(locked){$('form .solid').textContent='Save cover';$('[name=art]').focus()}
+  else $('[name=title]').focus()
  }
  if(pick&&editable)$('#review').onclick=()=>{
   const existing=Boolean(mine)
@@ -684,7 +697,7 @@ function show(){
    $('#clubStatus').textContent=existing?'Reaction updated.':'Reaction saved.'
    return result
   }
-  edit('Your reaction',[['reaction','What stayed with you?','area',true]],saveReaction,mine,
+  edit('Your reaction',[['reaction','Your reaction','area',true]],saveReaction,mine,
    releaseUi.favoriteTrackMarkup?releaseUi.favoriteTrackMarkup(mine,releaseDetails):'',{afterSuccess:'#review'})
   releaseUi.installFavoritePicker?.($('#fields'))
  }

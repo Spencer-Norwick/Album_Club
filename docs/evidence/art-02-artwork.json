@@ -1,7 +1,7 @@
 {
   "requirement": "ART-02",
   "criterion": "ART-02.upload",
-  "revision": "efc9ec8856a5b9f791a48a19eb7ad61c910cc48b",
+  "revision": "2f38ff2e3e62ac500fc0f1966911e96dcefbd139",
   "procedure": "Opened the real Album Club app in headless Google Chrome at a 375x812 mobile viewport with a fictional campaign and unreviewed pick Blue Hour. Through the edit dialog file input, uploaded a synthetic 600x1200 portrait PNG with red, green and blue horizontal bands, then a synthetic 1200x600 landscape PNG with red, teal and blue vertical bands. Waited for the app's centre crop, canvas conversion and cover upload to complete; fetched the stored cover and confirmed an 800x800 JPEG under 400 KiB whose centre and corners sample only the middle band, and inspected screenshots of the rendered square covers inside the phone-width sleeve with no horizontal overflow.",
   "environment": "Headless Google Chrome on macOS at a 375x812 mobile CSS px viewport with fictional in-memory Album Club data and synthetic generated PNG source images; browser emulation, not physical iPhone Safari.",
   "outcome": "pass",
@@ -14,6 +14,7 @@
   "mobileReview": "2026-12-29. Uploaded the two synthetic image orientations in fictional Chrome at 375px. The reviewed covers remain square and show just the green portrait or teal landscape band. JPEG size, dimensions, crop samples and overflow checks passed. The refresh used headless Chrome and fictional data.",
   "writeIntegrityReview": "2026-12-29. Reviewed fresh 375px portrait and landscape JPEG results after the Worker write changes. The synthetic green and teal bands remained centered and square. Headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reran portrait and landscape uploads and reviewed both fresh 375 px captures. The matched row stays above the square, tilted, automatically rendered cover; saved artwork, Listen, Edit album and React remain contained without horizontal overflow.",
-  "digest": "3358051c87ffec42bd21a23b6ee0a308a348de54f9a600f9a7998f134f88b779",
+  "thirdPrReview": "2026-12-30 combined refresh: Reran synthetic portrait and landscape uploads at 375 px and inspected the fresh portrait capture under /tmp/album-third-evidence/art. The green center crop remained square and smooth beneath the merged top week navigation; both orientations decoded as 800×800 JPEGs under 400 KiB in the test, Streaming stayed aligned and no horizontal overflow appeared. Physical Safari remains separate.",
+  "digest": "4552c61f17d156ba339e8ef8f9f3deb427da02647797b5c1eccdeab0afd8fe5a",
   "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
 }

@@ -40,6 +40,25 @@ GET /api/club returns version 3, viewer index, display names, picks, reviews, me
 
 The secondary providers are Apple iTunes Search at fixed `https://itunes.apple.com/search` and `/lookup` paths, then Deezer at fixed `https://api.deezer.com/search/album` and `/album/{id}` paths, all with the project User-Agent and JSON Accept header. Healthy MusicBrainz results never start them. After 2.5 seconds without a completed nonempty primary, or immediately after a primary error or empty result, the Worker's search call queries Apple using `artistTerm` or `albumTerm` and filters to phrase-relevant albums. When a combined query returns relevant Apple variants but no exact studio title, it uses the matching `artistId` already present in those public rows for one fixed `/lookup?id=…&entity=album&limit=200` discography request and merges relevant rows before ranking. This recovers Tame Impala / Currents as the standard 13-track album even though Apple's artist-term search omits it and returns only the B-sides EP first. Exact normalized artist matches sort ahead of exact-title tribute or cover acts, and an exact standard by that artist still leads both. Deezer is queried when Apple fails, has no relevant album, or still lacks an exact title. A concrete match ranks before variants, variant-only fallback results short-cache for 30 seconds with `degraded: true`, and the browser excludes them from persistent storage. Complete public metadata caches for 30 minutes in the process and in at most twelve browser-storage entries; selected detail caches for six hours. Primary work may settle in the background and cache normally while the request returns the first usable result. Cached fallback metadata can answer a still-slow primary after 250 ms. A rolling gate spaces distinct iTunes starts by three seconds and Deezer starts by 200 ms. Each retries one 429 or 5xx with `Retry-After`. Browser caching contains normalized public groups and provider labels only, with no credentials, member data or form fields. Fallback rows use portable `itunes:<collectionId>` or `deezer:<id>` handles and never MusicBrainz UUIDs. Selecting one loads normalized tracks through `/api/album-release/itunes%3A…` or `/api/album-release/deezer%3A…` and a fixed-provider preview image through the corresponding album-art path. Preview artwork is never copied into the club artwork table. After reload, Bar and Simple may render a saved `deezer:<id>` preview dynamically from that handle, without stored bytes or member data in the provider request. Apple promotional artwork is not displayed on the saved card; its validated Apple Music destination remains linked. Saving uses the normal pick, history, export and restore path with the provider handle in `release_id`, persists normalized tracks, and retains a validated `music.apple.com` collection URL when available while leaving Spotify and unavailable Apple links empty. The URL uses the existing manual-source bucket because no schema change is introduced. Restore accepts MusicBrainz UUIDs and `itunes:<digits>` or `deezer:<digits>` handles. Provider failures preserve typed fields, manual entry and manual uploads, and explicit uploads take precedence over dynamic previews.
 
+### ART-04 locked cover recovery
+
+After the first reaction locks album metadata, the existing **Change cover**
+editor in Bar and Simple reuses `public/album-search.js` with
+`musicBrainzOnly` enabled. Its search fields begin with the saved artist and
+title as editable terms, but opening the editor, searching or selecting does
+not update the pick, reactions, release details, streaming links or saved
+search text. A fallback-provider response is rejected before results render,
+so no Apple or Deezer preview artwork is requested or offered. Only a selected
+MusicBrainz release or release-group image through the authenticated Cover
+Art Archive routes can populate the recovery preview. The artwork is not
+written until the owner or selector explicitly activates **Save cover**; that
+path center-crops and uploads an 800px JPEG through the existing
+`PUT /api/cover/{week}` authorization and artwork activity event. Cancel
+creates no revision or event. Manual upload remains available, takes
+precedence when both are chosen, and ordinary listeners receive neither the
+control nor a writable cover endpoint. The existing Bar form focus-return
+path covers keyboard submission as well as pointer submission.
+
 ## Tracklists, favorites and streaming links · LINK-01
 
 `album-catalog.mjs` also owns fixed MusicBrainz release and release-group lookups. `GET /api/album-release/{releaseId}` and the Worker's pick-save path accept a MusicBrainz UUID for `release/{id}` with `recordings+artist-credits+labels+url-rels+release-groups`, or an `itunes:<collectionId>` handle for fixed iTunes lookup metadata. Ordered `media` and `tracks` become normalized `{discNumber, position, number, title, recordingId, lengthMs}` rows. Provider relationships are read only from returned `relations[].url.resource` values that pass the album-URL allowlist below. When the release itself lacks a provider link and has a release-group ID, the catalog makes one best-effort `release-group/{id}?inc=url-rels` lookup through the same 1.2-second gate and shared 15-second operation budget; a busy or missing group lookup does not discard imported tracks. Release metadata uses the same bounded retries, in-flight deduplication and bounded cache pattern as search, with a 24-hour TTL. No browser-provided provider URL is fetched or trusted as a relationship.
@@ -391,20 +410,25 @@ and retries in place. Hidden weeks return 403, and a 401 or 403 clears any stale
 entries already on screen. Changing clubs re-renders the card and discards its
 old controller.
 
-Each entry shows the local date and time with its UTC instant in `<time>`,
-then names the actor, action and affected contributor or pick. The text
+Each entry highlights the actor safely and places the local date and time next
+to the summary, with the UTC instant retained in `<time>`. The text
 distinguishes an owner correcting someone else's pick from a member editing
 their own contribution. Public differences show readable before/after values
-for titles, artists, themes, selectors, track counts and source states. Notes,
-reactions, favorite tracks, captions and credits appear only as private text
-that was added, changed or removed. Images are represented by fixed references
+for titles, artists, themes, selectors, track counts and source states. One
+compact card notice says History omits private text and shared clicks; notes,
+reactions, favorite tracks, captions and credits appear only as concise
+added, changed or removed labels. Images are represented by fixed references
 and listening links only by safe service or hostname labels. Click events say
-they are clicks and are never described as plays. The section explains this
-privacy limit. Empty histories explain that no changes were recorded; legacy
-or restored snapshots with `unknownBefore` also state that earlier activity is
-unknown. The normal record actions remain above the collapsed section, and a
-history response updates only its own panel, leaving an open reaction draft
-intact.
+they are clicks and are never described as plays. Empty histories explain that
+no changes were recorded; legacy or restored snapshots with `unknownBefore`
+also state that earlier activity is unknown. The History heading renders in
+normal case, and completed load-status text is visually hidden while remaining
+available to status semantics. The normal record actions remain above the
+collapsed section, and a history response updates only its own panel, leaving
+an open reaction draft intact. Reaction editors use one concise **Your
+reaction** label without a placeholder, preserve keyboard-entered multiline
+text with markup escaping and pre-wrapped Club notes rendering, and retain the
+4000-character validation and CSV output.
 
 ### Archive and reporting
 
