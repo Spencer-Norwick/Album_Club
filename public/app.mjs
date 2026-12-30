@@ -587,6 +587,15 @@ function show(){
    const url=URL.createObjectURL(blob)
    img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url
   }).catch(()=>{img.alt='Cover unavailable'})
+  else{
+   const releaseId=club.releaseDetails?.find(item=>item.week===n)?.releaseId||''
+   if(!/^deezer:\d{1,15}$/i.test(releaseId))continue
+   albumArt(releaseId).then(blob=>{
+    if(!blob||!img.isConnected)return
+    const url=URL.createObjectURL(blob)
+    img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;img.alt='Album cover'
+   }).catch(()=>{})
+  }
  }
  const save=action=>async(data,attempt={})=>{
   const result=await api(action,{week:w,...data,requestId:attempt.requestId,revision:attempt.revision})

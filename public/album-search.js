@@ -2,7 +2,7 @@
   'use strict'
 
   const MAX_VISIBLE_GROUPS = 8
-  const SEARCH_CACHE_PREFIX = 'albumClub.search.v2:'
+  const SEARCH_CACHE_PREFIX = 'albumClub.search.v3:'
   const SEARCH_CACHE_LIMIT = 12
   const SEARCH_CACHE_TTL_MS = 30 * 60 * 1000
   const FALLBACK_NOTICE_MS = 2600
@@ -37,7 +37,7 @@
     try {
       const entry = JSON.parse(storage.getItem(key) || 'null')
       if (!entry || !Number.isFinite(entry.expires) || entry.expires <= Date.now() ||
-          !Array.isArray(entry.payload?.groups)) {
+          entry.payload?.degraded === true || !Array.isArray(entry.payload?.groups)) {
         if (entry) storage.removeItem(key)
         return null
       }
@@ -50,7 +50,7 @@
 
   function writeCachedSearch(artist, title, payload) {
     const storage = cacheStorage()
-    if (!storage || !Array.isArray(payload?.groups) || !payload.groups.length) return
+    if (!storage || payload?.degraded === true || !Array.isArray(payload?.groups) || !payload.groups.length) return
     const key = cacheKey(artist, title)
     try {
       const entries = []

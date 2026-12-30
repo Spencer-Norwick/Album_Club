@@ -1,19 +1,22 @@
 # Project State
 
-Last updated: 2026-12-29 UTC
+Last updated: 2026-12-30 UTC
 Repository: Album Club
 Branch: codex/search-secondary-provider
 Last known-good base: 1f37215 (overnight launch work merged)
 
 ## Current Objective
-Add bounded, provider-agnostic album-search fallback for observed real-device
-MusicBrainz slowness. Healthy primary searches keep their existing behavior.
-A slow, failed or empty primary starts free Apple iTunes Search metadata after
-2.5 seconds and returns useful normalized results without manual retries.
+Finish the bounded, provider-agnostic album-search fallback for observed
+real-device MusicBrainz slowness and its beta regressions. Healthy primary
+searches keep their existing behavior. A slow, failed or empty primary starts
+free Apple iTunes Search metadata after 2.5 seconds, enriches omitted artist
+albums, and cascades to Deezer when no exact Apple studio album is available.
 Fallback selections preview tracks and artwork progressively and preserve
 valid metadata on save/reload without copying provider art, inventing links or
-changing the schema. Navigation, sleeve CSS, streaming-row alignment and the
-final LAN demo belong to the separate UI workstream.
+changing the schema. Saved Deezer previews remain provider-hosted and dynamic;
+restricted Apple promotional images are not shown on the saved card.
+Navigation, sleeve CSS, streaming-row alignment and the final LAN demo belong
+to the separate UI workstream.
 
 ## HIST-01 archive integrity remediation
 
@@ -383,71 +386,79 @@ the five-second individual timeout clipped by the remaining budget. Settled
 complete searches cache for ten minutes, partial fallbacks for 30 seconds and
 artwork for 24 hours in bounded per-process maps.
 
-Search now has a provider-neutral secondary path. Healthy MusicBrainz results
+Search has a provider-neutral secondary path. Healthy MusicBrainz results
 return normally and never call a fallback provider. If the primary is still
 pending after 2.5 seconds, rejects, or returns no groups, `album-catalog.mjs`
 starts a targeted Apple iTunes Search album query using `artistTerm` or
-`albumTerm`, filters to phrase-relevant albums, and calls Deezer only when
-Apple fails or has no relevant album. Primary work may finish and cache in the
+`albumTerm` and filters to phrase-relevant albums. When a combined query
+returns relevant variants but no exact Apple studio album, it uses the matching
+`artistId` from the public response for one `/lookup` artist-album request and
+merges relevant rows before ranking. Exact normalized artist matches sort
+ahead of exact-title tribute or cover acts, and an exact standard by that
+artist leads both. Deezer is queried when Apple fails, has no relevant album or
+still lacks an exact title. Primary work may finish and cache in the
 background while the request returns the first usable fallback result. A
 still-slow primary uses cached fallback metadata after 250 ms. The iTunes
 provider has a separate three-second start gate and Deezer has a 200 ms gate.
-Each retries one 429/5xx honoring `Retry-After`. Successful fallback search
-metadata caches for 30 minutes and selected detail for six hours. Bar and
-Simple persist at most twelve successful public result sets for 30 minutes in
-browser storage, without credentials or form data, so reloads and new sessions
-can reuse warm metadata.
+Each retries one 429/5xx honoring `Retry-After`. Complete fallback search
+metadata caches for 30 minutes and selected detail for six hours. Variant-only
+fallback results set `degraded: true` and cache for only 30 seconds on the
+server. Bar and Simple persist at most twelve complete public result sets for
+30 minutes in browser storage, without degraded rows, credentials or form
+data.
 
 Fallback rows use `itunes:<collectionId>` or `deezer:<id>` provider handles,
 never fake MusicBrainz UUIDs. Selecting loads normalized tracks from the fixed
 provider path and preview artwork through the corresponding route. Preview
-images are not copied into club storage. Saving a fallback selection uses the
-existing pick/history/export/restore path, persists its tracklist and keeps a
-valid `music.apple.com` collection link when present, leaving Spotify and
-unavailable links empty. The Apple link uses the existing manual-source bucket
-because no schema change is introduced. Restore accepts MusicBrainz UUIDs and
-both provider handles. Manual typing, uploads and older provider failures
-remain available.
+images are not copied into club storage. After save and reload, Bar and Simple
+render a saved Deezer handle's provider-hosted preview dynamically through the
+authenticated app proxy; the provider request carries no member key or
+campaign data. Restricted Apple promotional artwork is not displayed on the
+saved card; its validated `music.apple.com` destination remains linked.
+Explicit uploads take precedence over dynamic previews. Saving a fallback
+selection uses the existing pick/history/export/restore path, persists its
+tracklist and keeps a valid Apple Music collection link only when it belongs to
+that selected collection, leaving Spotify and unavailable links empty. The
+Apple link uses the existing manual-source bucket because no schema change is
+introduced. Restore accepts MusicBrainz UUIDs and both provider handles.
+Manual typing, uploads and older provider failures remain available.
 
 Evidence: `tests/search-fallback.test.mjs` provides deterministic offline fake
 provider regressions for slow-primary parallel fallback, targeted iTunes
-normalization, Apple-to-Deezer cascade and provider-neutral detail, provider
-start spacing and cache expiry, no fake MusicBrainz IDs, progressive
-tracks/artwork, valid Apple link retention, save, history, export/restore,
-manual artwork non-copy, warm browser cache across reload, Bar and Simple,
-stale selection isolation and total provider failure. Existing
-catalog, metadata-preservation, LINK-01 and export suites remain part of the
-release gate. Live cold/warm measurements are recorded on the final handoff.
+normalization, Currents artist-discography enrichment, exact-artist versus
+tribute ordering, degraded cache expiry and browser non-persistence,
+Apple-to-Deezer cascade and provider-neutral detail, provider start spacing,
+no fake MusicBrainz IDs, progressive tracks/artwork, valid Apple link
+retention, save, history, export/restore for both iTunes and Deezer handles,
+provider-safe saved Deezer preview display without copying, manual-upload
+precedence, warm browser cache across reload, Bar and Simple, stale selection
+isolation and total provider failure.
 
-Live measurement on 2026-12-29 used a fresh local catalog. Healthy primary
-results returned Cameron Winter / Heavy Metal in 2.28 s with its ten-track
-MusicBrainz album, The Beatles / Revolver in 0.46 s with the 14-track album,
-Radiohead / In Rainbows in 2.28 s, and Miles Davis / Kind of Blue in 0.34 s
-with the five-track album. Dear Nora / Mountain Rock took 3.11 s on the slow
-primary and returned the exact 17-track fallback. Direct cold Apple metadata
-returned the relevant normal album rows for Revolver, In Rainbows, Kind of
-Blue and Mountain Rock; sequential measurements were 2.51 s, 3.26 s, 3.35 s
-and 3.19 s including the three-second gate wait when applicable. Warm calls
-returned from cache in 0 ms. Apple had no relevant Cameron Winter / Heavy
-Metal album, so the final Apple-to-Deezer cascade returned the exact ten-track
-Deezer album in 0.59 s cold and 0 ms warm. With a slow primary, the 2.5 s
-fallback trigger makes that path approximately 3.1 s before progressive track
-and artwork loading. Selected detail lookups measured about 2.6-2.8 s
-sequentially, including provider spacing. No production or paid service was
-used.
+Live checks on 2026-12-30 used fresh local catalogs and an ephemeral loopback
+Worker; no production database, deployment, paid service or provider artwork
+was committed. Cold `searchWithFallback` results were Currents / Tame Impala
+on MusicBrainz in 1.013 s with the standard 13-track album, Cameron Winter /
+Heavy Metal on MusicBrainz in 0.409 s with the 10-track album, The Beatles /
+Revolver on MusicBrainz in 1.225 s with the 14-track album, Radiohead / In
+Rainbows fallback to iTunes in 2.723 s with the 10-track album, and Sibylle
+Baier / Colour Green fallback to iTunes in 2.825 s with the 14-track album.
+Forced real fallback returned Currents first as `itunes:1440838039` (2015,
+13-track Album) with the five-track B-sides EP second, Heavy Metal as
+`deezer:639620481` (Deezer Album, 10 tracks), Revolver as
+`itunes:1441164670`, In Rainbows as `itunes:1109714933`, and Colour Green as
+`itunes:722298531`. A 503-forced browser run saved Heavy Metal with
+`deezer:639620481` at 375 px Bar and 1280 px Simple; both reloads displayed a
+500 px provider-hosted cover, stored `covers: []`, and issued no member data to
+the provider. A live MusicBrainz direct selection saved and reloaded 800×800
+JPEG covers for Cameron Winter / Heavy Metal in 375 px Bar and The Beatles /
+Revolver in 1280 px Simple, including the Cover Art Archive release-group
+fallback for Revolver. Reviewed captures were temporary and are not committed.
 
-Validation on the checkpoint: `tests/search-fallback.test.mjs` passed all five
-deterministic provider/browser regressions, and the focused catalog, LINK-01,
-export and metadata-preservation run passed all 25 tests. The full suite on
-`e159e21` passed 143 of 146 tests. Its two generated-artifact failures
-(`VIS-13` Preview and `IOS-01` Home Screen) were fixed by keeping browser
-storage APIs out of generated offline `Preview.html`; both focused checks pass
-on `9e344e0`. The remaining gate failure is `MAP-02` stale manual evidence for
-ten existing records whose declared implementation inputs include the changed
-catalog, Worker, restore or album-search script: `ARCH-02`, `ART-02`, both
-`HIST-01` manual records, `HIST-02`, `JOIN-01`, `LINK-01`, `MOBILE-01`, and
-both `WRAP-01` manual records. Fresh reviewed records are required before PR
-integration. No production or running demo data was changed.
+Validation on the beta fix: all eight focused fallback/browser regressions
+passed, as did the catalog, metadata-preservation and LINK-01 focused run.
+Fresh fictional captures for every stale manual-evidence flow were reviewed at
+375 and 1280 px and their records refreshed before the final full-suite gate.
+No production or running 4321–4327 demo data was changed.
 
 Evidence: `tests/search-quality.test.mjs` adds deterministic fictional
 regressions for 25/100-row query limits, canonical supplement merging,

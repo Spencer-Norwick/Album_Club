@@ -217,6 +217,8 @@ function normalizeItunesRelease(result) {
   const trackCount = Number.isInteger(result.trackCount) && result.trackCount > 0 ? result.trackCount : 0
   const artworkUrl = itunesArtworkUrl(result.artworkUrl100 ?? result.artworkUrl60 ?? result.artworkUrl30)
   const collectionViewUrl = parseStreamingUrl(result.collectionViewUrl ?? '', 'appleMusic')
+  const titleType = title.match(/(?:^|\s|-\s*)(EP|Single)\s*$/i)?.[1]?.toLowerCase()
+  const primaryType = titleType === 'ep' ? 'EP' : titleType === 'single' ? 'Single' : 'Album'
   return {
     id: 'itunes:' + collectionId,
     provider: 'itunes',
@@ -230,7 +232,7 @@ function normalizeItunesRelease(result) {
     country: typeof result.country === 'string' ? result.country.toUpperCase() : '',
     status: 'Official',
     disambiguation: 'Apple iTunes Search',
-    primaryType: 'Album',
+    primaryType,
     secondaryTypes: [],
     formats: ['Digital Media'],
     trackCount,
@@ -296,6 +298,8 @@ function normalizeDeezerRelease(result) {
   if (!Number.isSafeInteger(id) || id <= 0 || !title || !artist) return null
   const date = typeof result.release_date === 'string' ? result.release_date.slice(0, 10) : ''
   const artworkUrl = deezerArtworkUrl(result.cover_big ?? result.cover_medium ?? result.cover)
+  const recordType = normalizedText(result.record_type)
+  const primaryType = recordType === 'ep' ? 'EP' : recordType === 'single' ? 'Single' : 'Album'
   return {
     id: 'deezer:' + id,
     provider: 'deezer',
@@ -309,7 +313,7 @@ function normalizeDeezerRelease(result) {
     country: '',
     status: 'Official',
     disambiguation: 'Deezer catalog',
-    primaryType: 'Album',
+    primaryType,
     secondaryTypes: [],
     formats: ['Digital Media'],
     trackCount: Number.isInteger(result.nb_tracks) && result.nb_tracks > 0 ? result.nb_tracks : 0,
@@ -505,6 +509,12 @@ function normalizedText(value) {
     .trim()
 }
 
+function isExactFallbackAlbum(release, structured) {
+  if (!structured.title) return true
+  if (normalizedText(release.title) !== normalizedText(structured.title)) return false
+  return !structured.artist || normalizedText(release.artist) === normalizedText(structured.artist)
+}
+
 function dateValue(date) {
   if (!/^\d{4}/.test(date ?? '')) return Number.POSITIVE_INFINITY
   const [year, month = '01', day = '01'] = date.split('-')
@@ -600,12 +610,12 @@ export function groupAlbumReleases(releases, { artist = '', title = '' } = {}) {
   })
 
   groups.sort((left, right) => {
-    if (context.title) {
-      const exact = Number(right._sort.exactTitle) - Number(left._sort.exactTitle)
-      if (exact) return exact
-    }
     if (context.artist) {
       const exact = Number(right._sort.exactArtist) - Number(left._sort.exactArtist)
+      if (exact) return exact
+    }
+    if (context.title) {
+      const exact = Number(right._sort.exactTitle) - Number(left._sort.exactTitle)
       if (exact) return exact
     }
     return right._sort.score - left._sort.score ||
@@ -1166,6 +1176,15 @@ export function createAlbumCatalog({
       const pending = (async () => {
         let value = null
         let firstError = null
+        let appleReleases = []
+        const makeValue = (releases, provider, degraded = false) => ({
+          releases,
+          groups: groupAlbumReleases(releases, structured).map(group => ({ ...group, provider })),
+          query: structured.query,
+          provider,
+          fallback: true,
+          ...(degraded ? { degraded: true } : {})
+        })
         try {
           const target = new URL(ITUNES_SEARCH_ENDPOINT)
           target.searchParams.set('term', structured.legacy ? structured.query : structured.artist || structured.title)
@@ -1179,16 +1198,38 @@ export function createAlbumCatalog({
           if (!Array.isArray(payload?.results)) {
             throw new AlbumCatalogError('Apple iTunes Search returned an unexpected response.', 'upstream')
           }
-          const releases = payload.results.map(normalizeItunesRelease).filter(release => release && relevant(release))
-          for (const release of releases) rememberItunesCollection(release)
-          if (releases.length) {
-            value = {
-              releases,
-              groups: groupAlbumReleases(releases, structured).map(group => ({ ...group, provider: 'itunes' })),
-              query: structured.query,
-              provider: 'itunes',
-              fallback: true
+          appleReleases = payload.results.map(normalizeItunesRelease).filter(release => release && relevant(release))
+          for (const release of appleReleases) rememberItunesCollection(release)
+          if (structured.artist && structured.title && appleReleases.length &&
+              !appleReleases.some(release => isExactFallbackAlbum(release, structured))) {
+            const wantedArtist = normalizedText(structured.artist)
+            const artistId = payload.results.find(result => {
+              const id = Number(result?.artistId)
+              return Number.isSafeInteger(id) && id > 0 && normalizedText(result?.artistName) === wantedArtist
+            })?.artistId
+            if (artistId) {
+              try {
+                const lookup = new URL(ITUNES_LOOKUP_ENDPOINT)
+                lookup.searchParams.set('id', String(artistId))
+                lookup.searchParams.set('entity', 'album')
+                lookup.searchParams.set('country', 'US')
+                lookup.searchParams.set('limit', '200')
+                const albumPayload = await fetchItunesJson(lookup)
+                if (Array.isArray(albumPayload?.results)) {
+                  const albums = albumPayload.results
+                    .map(normalizeItunesRelease)
+                    .filter(release => release && relevant(release))
+                  for (const release of albums) rememberItunesCollection(release)
+                  appleReleases = mergeReleases(appleReleases, albums)
+                }
+              } catch {
+                // Keep the relevant search rows and ask Deezer for a clearer exact match.
+              }
             }
+          }
+          if (appleReleases.length &&
+              (!structured.title || appleReleases.some(release => isExactFallbackAlbum(release, structured)))) {
+            value = makeValue(appleReleases, 'itunes')
           }
         } catch (error) {
           firstError = error
@@ -1202,19 +1243,22 @@ export function createAlbumCatalog({
             if (!Array.isArray(payload?.data)) throw new AlbumCatalogError('Deezer returned an unexpected response.', 'upstream')
             const releases = payload.data.map(normalizeDeezerRelease).filter(release => release && relevant(release))
             for (const release of releases) rememberDeezerCollection(release)
-            value = {
-              releases,
-              groups: groupAlbumReleases(releases, structured).map(group => ({ ...group, provider: 'deezer' })),
-              query: structured.query,
-              provider: 'deezer',
-              fallback: true
+            if (releases.length) {
+              value = makeValue(releases, 'deezer',
+                Boolean(structured.title) && !releases.some(release => isExactFallbackAlbum(release, structured)))
+            } else if (appleReleases.length) {
+              value = makeValue(appleReleases, 'itunes', true)
             }
           } catch (deezerError) {
-            if (firstError && !value) throw firstError
-            value = {releases: [], groups: [], query: structured.query, provider: 'fallback', fallback: true}
+            if (appleReleases.length) value = makeValue(appleReleases, 'itunes', true)
+            else if (firstError) throw firstError
+            else value = {releases: [], groups: [], query: structured.query, provider: 'fallback', fallback: true}
           }
         }
-        writeCache(itunesSearches, key, value, value.groups.length ? itunesSearchTtlMs : 60 * 1000)
+        if (!value) value = {releases: [], groups: [], query: structured.query, provider: 'fallback', fallback: true}
+        writeCache(itunesSearches, key, value, value.groups.length
+          ? value.degraded ? Math.min(itunesSearchTtlMs, degradedSearchTtlMs) : itunesSearchTtlMs
+          : 60 * 1000)
         return value
       })()
         .finally(() => inflightItunesSearches.delete(key))
