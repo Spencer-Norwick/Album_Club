@@ -2,31 +2,16 @@
 
 Last updated: 2026-12-30 UTC
 Repository: Album Club
-Branch: codex/shared-track-marks
-Last known-good base: 1dcd072 (origin/main; PR #63 iPhone navigation merged)
+Branch: codex/catalog-provider-reliability
+Last known-good base: 8a7154d (origin/main; PR #65 LINK-02 merged)
 
 ## Current Objective
 
-Finish the fourth LINK-02 delivery after PR #64 merged to `origin/main` at
-`af1d1af`. The combined branch preserves ART-04, REV-01.editor,
-HIST-02.presentation, search #62 and navigation #63, fixes the iPhone
-sticky-hover underline on selected track stars, and is ready for reviewed PR
-delivery.
+Finish `META-03` provider-agnostic automatic album fill after the observed
+Dec 30 beta report that 4328 searches returned no MusicBrainz selections and
+fell to Deezer or an unavailable result.
 
-## Cover recovery, reaction editor and History presentation · ART-04
-
-- `ART-04` lets an owner or selector recover artwork after reactions by
-  explicitly searching and selecting a MusicBrainz edition from the locked
-  cover editor. Only Cover Art Archive images are accepted, nothing changes
-  until Save cover, manual upload remains available and takes precedence, and
-  picks, reactions, release details and provider links stay unchanged.
-- `REV-01.editor` replaces the old reaction prompts and placeholder with the
-  concise **Your reaction** editor. Keyboard-entered multiline text remains
-  escaped and pre-wrapped through save, reload, edit, Club notes and CSV.
-- `HIST-02.presentation` reduces repeated privacy wording, highlights the
-  actor beside the local time and summary, uses concise private-change
-  labels, renders the heading in normal case and visually hides completed load
-  status while retaining status semantics.
+## Delivery history · merged ART-04 and LINK-02
 
 The third workstream delivered its pushed head at
 `665d3e2fe37a527a3eb2af11f42ddc52c73b2043`, adding `ART-04.recovery`,
@@ -80,6 +65,75 @@ At code revision `9776aeae6d10d3fbca26c4a59f515a0a3163b1bb`, the official full
 suite passed all 168 tests on Node 26.9.0. Evidence validation, the rebuilt
 55-row ledger, project checks and queue validation passed. Physical iPhone,
 screen reader and independent human review limits remain separate.
+
+## META-03 provider-agnostic automatic album fill
+
+The actual 4328 launcher snapshot at
+`/private/tmp/album-club-final-9difw3pm/source` contained byte-identical
+`album-catalog.mjs` and `public/album-search.js` files to the starting
+`af1d1af` tree. Its older `worker.mjs` called the same
+`/api/album-search` route with the same 2.5-second fallback delay. The demo
+process was no longer reachable and was not restarted.
+
+Live reproduction found the MusicBrainz global rate limiter returning JSON
+503 responses with `Retry-After: 1` and
+`x-ratelimit-zone: global`. A healthy primary sometimes still succeeded on
+its second attempt in 1.6-3.0 seconds, while sustained waves exhausted all
+attempts. The old fixed 2.5-second timer could displace that healthy primary,
+and once a fast Apple or Deezer answer won, MusicBrainz kept retrying in the
+background. Direct fallback reproduction for Cameron Winter / Heavy Metal
+took 1.68 seconds to reach Deezer without an Apple lookup because Apple's
+initial rows normalized as a single and hid the exact artist ID. Deezer's
+album endpoint also embedded only 25 rows for the 63-track Revolver Super
+Deluxe release.
+
+The catalog now gives an in-flight primary a four-second priority window,
+measured from the slowest healthy live response at 3.0 seconds. A first
+transient failure starts an early backup hedge while still letting a
+recovering primary win. A second failure, primary settlement or the priority
+deadline selects the readier alternative within a six-second fallback
+budget. Losing primary retries and unused Apple enrichment are aborted with
+their request signals. Fallback search inspects the raw Apple artist ID,
+runs Deezer alongside the gated exact-artist lookup when that lookup is
+needed, avoids a second Apple attempt while Deezer already has a useful
+answer, ranks the modal standard Album track count and explicitly marks
+variant types. Deezer track details now follow every declared page and
+reject rather than cache an incomplete list. Browser cache keys normalize
+case and whitespace consistently with the server.
+
+The restrained live matrix used one shared catalog instance with provider
+gate spacing between cases. The measured environment was unstable: every
+case saw at least one MusicBrainz 503, and the final two-case confirmation
+saw MusicBrainz remain unavailable. After the orchestration change, Radiohead
+/ In Rainbows returned from MusicBrainz in 1.69 seconds with the standard
+10-track single-disc list; The Beatles / Revolver in 1.62 seconds with 14
+tracks on one vinyl medium (`A1` through `B7`); Miles Davis / Kind of Blue in
+1.65 seconds with 5 tracks on one disc; and Dear Nora / Mountain Rock in 1.59
+seconds with 17 tracks on one disc. Tame Impala / Currents returned as the
+standard 13-track single-disc iTunes album with a validated Apple Music link
+in 3.88-4.29 seconds when MusicBrainz stayed unavailable. Cameron Winter /
+Heavy Metal returned from recovering MusicBrainz in 2.03 seconds with 10
+tracks plus Apple Music and Spotify links, and from iTunes when MusicBrainz
+remained down in 4.05 seconds with the same 10-track single-disc list and a
+validated Apple Music link. The final confirmation had no provider request
+still active after the answer and showed no post-answer fallback lookup.
+
+Automated coverage in `tests/catalog-provider-reliability.test.mjs` makes
+cold, slow, recovering, stalled, empty, Apple-down and all-provider-failure
+behavior deterministic with fictional fixtures. It also covers exact-artist
+recovery, standard-variant ranking, complete Deezer paging, cache stability
+and Worker defaults. Live provider checks remain observations, not a
+repeatable CI test. When MusicBrainz is unavailable, an Apple fallback cannot
+supply Spotify links without synthesizing them, which remains forbidden.
+Deezer supplies no streaming link. MusicBrainz selected-detail lookups can
+still receive a temporary 503 after a successful search, so the existing
+retry/unavailable tracklist behavior remains. Apple's detail lookup is
+limited to 200 songs. Physical iPhone Safari and the four live demo ports
+were not exercised or restarted.
+
+Next action: finish the full validation run, refresh affected manual evidence
+on the merged LINK-02 base, review the integrated diff and deliver the
+catalog branch through a green pull request.
 
 ## Search integration · META-02
 

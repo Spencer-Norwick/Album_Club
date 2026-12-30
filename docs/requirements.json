@@ -1613,6 +1613,69 @@
       "legacy": {"status": "open"}
     },
     {
+      "id": "META-03",
+      "title": "Provider-agnostic automatic album fill",
+      "requirement": "Keep healthy MusicBrainz searches first, use bounded adaptive Apple iTunes Search and Deezer alternatives when the primary is slow, failing or empty, rank accurate standard variants, preserve complete provider metadata and avoid orphaned or redundant provider requests",
+      "verification": "Verify deterministic cold, transient, slow, stalled, empty and unavailable provider cases plus a restrained live matrix with fictional fixtures for code behavior and recorded real provider observations; inspect Currents track numbers and medium, variants, cache stability, cancellation, paging and retained links",
+      "capability": "Listening and artwork",
+      "component": "api",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 56,
+      "dependencies": ["META-02"],
+      "decisions": [
+        "Give an in-flight MusicBrainz search a four-second priority window measured from healthy live responses, whose slowest successful case took 3.0 seconds. A retryable failure starts the backup hedge early, but a first transient failure still allows the recovering primary to win; a second failure, primary settlement or the priority deadline lets the ready alternative answer.",
+        "Bound total fallback work to six seconds, abort a losing MusicBrainz chain after the alternative wins, and abort unused Apple enrichment when the primary recovers. This avoids background provider quota use and prevents a late primary from replacing an already answered fallback.",
+        "Treat providers as recovery paths rather than a fixed choice. Return an Apple result immediately when it already contains an exact standard album. When Apple needs an exact-artist lookup, inspect the raw artist ID even if initial rows normalize as singles, run a Deezer hedge alongside the gated lookup, and choose the useful exact standard result within the bounded budget. When Apple fails, query Deezer without first spending another Apple retry; retry Apple only if Deezer also fails.",
+        "Rank fallback variants using the modal standard Album track count across the requested title family and exact artist, while retaining expanded, remastered, legacy, oversized and tribute rows. Mark Apple singles, EPs, live records, compilations, remixes and soundtracks explicitly so they do not displace the standard album.",
+        "Paginate fixed Deezer album-tracks responses beyond the embedded 25 rows and refuse to mark or cache an incomplete declared tracklist. Keep complete fallback metadata for 30 minutes, short-cache variant-only results for 30 seconds, normalize browser cache keys, preserve Apple Music collection links and preview artwork rules, and never synthesize Spotify links or copy provider artwork."
+      ],
+      "paths": [
+        "album-catalog.mjs",
+        "worker.mjs",
+        "public/album-search.js",
+        "tests/catalog-provider-reliability.test.mjs",
+        "tests/search-fallback.test.mjs",
+        "tests/search-quality.test.mjs",
+        "README.md",
+        "docs/architecture.md",
+        "docs/PROJECT_STATE.md"
+      ],
+      "implementation": [
+        "album-catalog.mjs",
+        "worker.mjs",
+        "public/album-search.js"
+      ],
+      "inputs": [
+        "tests/catalog-provider-reliability.test.mjs",
+        "tests/search-fallback.test.mjs",
+        "tests/search-quality.test.mjs"
+      ],
+      "criteria": [
+        {
+          "key": "META-03.fill",
+          "method": "automated",
+          "expect": "A healthy slow MusicBrainz search retains an explicit four-second priority window and wins when it recovers from a first transient failure. A retryable failure starts a bounded hedge; a second failure or an expired window returns the readier free alternative and aborts the losing primary chain. A stalled primary is bounded, an empty one falls through immediately, a recovered primary cancels unused Apple enrichment without caching an aborted result, and repeated failures avoid redundant provider starts. Apple raw artist IDs trigger exact-album lookup even when initial rows normalize as singles, artist-only results avoid needless lookups, and fallback ranking chooses modal standard variants while retaining other editions. Deezer track details fetch every declared page and never cache a partial tracklist.",
+          "tests": [
+            {"file": "tests/catalog-provider-reliability.test.mjs", "name": "META-03 slow healthy primary keeps priority over an earlier fallback hedge"},
+            {"file": "tests/catalog-provider-reliability.test.mjs", "name": "META-03 transient primary retry starts a hedge but still wins when it recovers"},
+            {"file": "tests/catalog-provider-reliability.test.mjs", "name": "META-03 a recovered primary cancels avoidable fallback enrichment requests"},
+            {"file": "tests/catalog-provider-reliability.test.mjs", "name": "META-03 sustained primary failures return the alternative and cancel remaining retries"},
+            {"file": "tests/catalog-provider-reliability.test.mjs", "name": "META-03 a stalled primary is bounded, cancelled and yields the fallback"},
+            {"file": "tests/catalog-provider-reliability.test.mjs", "name": "META-03 an empty primary reaches fallback immediately without waiting for the grace window"},
+            {"file": "tests/catalog-provider-reliability.test.mjs", "name": "META-03 an Apple outage reaches Deezer without an avoidable second Apple request"},
+            {"file": "tests/catalog-provider-reliability.test.mjs", "name": "META-03 artist-only fallback uses the Apple rows it already received"},
+            {"file": "tests/catalog-provider-reliability.test.mjs", "name": "META-03 worker search gives the measured primary priority window by default"},
+            {"file": "tests/catalog-provider-reliability.test.mjs", "name": "META-03 iTunes artist lookup recovers a standard album when search rows normalize as singles"},
+            {"file": "tests/catalog-provider-reliability.test.mjs", "name": "META-03 fallback ranking uses the family standard track count instead of a bonus-laden edition"},
+            {"file": "tests/catalog-provider-reliability.test.mjs", "name": "META-03 Deezer fallback fetches every page of a long tracklist and never caches a partial result"}
+          ]
+        }
+      ],
+      "legacy": {"status": "open"}
+    },
+    {
       "id": "HIST-01",
       "title": "Durable album activity",
       "requirement": "Preserve timestamped album actions, interactions and revisions with the actor, affected contributor and field changes through Archive export and restore",
