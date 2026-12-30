@@ -1,7 +1,7 @@
 {
   "requirement": "HOME-01",
   "criterion": "HOME-01.layout",
-  "revision": "2f38ff2e3e62ac500fc0f1966911e96dcefbd139",
+  "revision": "41f377a238323e1d3f95a0e1ddc5312695073d8a",
   "procedure": "Rendered the current-week home screen in headless Google Chrome at 375x812 and 1280x800 CSS px for a fictional campaign: current pick Blue Hour by The Dusk Ensemble, December theme Night drive, and previous-week pick High Country by The First Ensemble. Inspected rendered screenshots at both widths and asserted the current sleeve, theme tile and secondary Last week tile are visible, ordered, non-overlapping and contain no horizontal overflow or clipped tile text.",
   "environment": "Headless Google Chrome on macOS at 375x812 mobile and 1280x800 desktop CSS px viewports with fictional in-memory Album Club data; browser emulation, not physical iPhone Safari.",
   "outcome": "pass",
@@ -13,6 +13,7 @@
   "mobileReview": "2026-12-29. Reviewed the fresh fictional Blue Hour current sleeve, Night drive tile and High Country previous tile at 375 and 1280px. The tighter mobile sleeve keeps its actions above the stream links, and the previous and theme tiles remain visible and separate. The refresh used headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh full-page 375 and 1280 px captures. The compact matched week row sits at the top of the sleeve, the previous High Country record is a static Previous pick card without an arrow, both tiles keep clear spacing, and the tilted cover and aligned streaming states do not overflow.",
   "thirdPrReview": "2026-12-30 combined refresh: Reran HOME-01 at 375 and 1280 px after merging search, navigation and the album-card beta changes, and inspected fresh captures under /tmp/album-third-evidence/home. Blue Hour, the matched top navigation, aligned Streaming controls, Night drive and the static previous-pick card stayed ordered and readable with no clipping or overflow. Physical devices remain separate.",
-  "digest": "69fd3e38bce5e8b1d05d0cc37d364f5c803913db43dec89e01313f4411709b21",
-  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
+  "digest": "362ff06b6ca9ee3c9e496e9a921bd0e7d8df99d9508683e30617dedd0c68cbee",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 41f377a238323e1d3f95a0e1ddc5312695073d8a and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Bar and Simple kept the current pick, theme, static Previous pick card and matched week navigation inside 375 and 1280 px viewports. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }

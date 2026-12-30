@@ -1,11 +1,12 @@
 {
   "requirement": "ART-04",
   "criterion": "ART-04.recovery",
-  "revision": "2f38ff2e3e62ac500fc0f1966911e96dcefbd139",
+  "revision": "41f377a238323e1d3f95a0e1ddc5312695073d8a",
   "procedure": "In headless Chrome with fictional in-memory data at 375 px Bar and 1280 px Simple, open the locked cover editor by keyboard as the selector or owner, reject a fallback-provider result, search again, select a MusicBrainz edition by keyboard, cancel once, then reopen and save with Enter. Inspect the rendered and stored CAA cover, activity event and unchanged pick, reactions, release details and links. Confirm manual upload after reactions still replaces the cover, and that an ordinary listener has no control and receives 403 on a direct PUT.",
   "environment": "Node 26.9.0 and headless Google Chrome on macOS with fictional in-memory Album Club data, synthetic MusicBrainz/CAA and saved Apple-only fixture responses, actual CDP Enter and text-input events, and reviewed temporary captures under /tmp/album-third-review/art04. No live provider, personal data, production database or physical-device claim.",
   "outcome": "pass",
   "date": "2026-12-30",
   "evidence": "The owner/selector cover recovery path opened by keyboard in both views with saved artist and album prefilled only as editable search terms. A forced Apple fallback response was rejected with no image request or rendered row; the subsequent MusicBrainz result was selected by keyboard and clearly stated that its Cover Art Archive image would replace the cover only on save. Cancel stored no cover, kept revision/events and pick/reactions/release details/Apple links unchanged. Reopening and saving by Enter stored a distinct 800×800 JPEG sampled from the fictional CAA image, added exactly one artwork event and returned focus to Change cover. Manual upload after reactions still replaced the stored CAA cover without altering metadata or reactions. An ordinary listener saw no recovery control and a direct cover PUT returned 403 with no state change. Inspected fresh selected/saved captures at 375 and 1280 px; the long-string viewport regression also kept the added recovery block inside the phone dialog.",
-  "digest": "caedd813e7daaaa785293cb9db9e784703a9993b5d8203a70be8b9d884ba4823"
+  "digest": "e699c3719134045141d2785b11f8f661eb7fc861d3169dd7c1227f44ed8585ba",
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 41f377a238323e1d3f95a0e1ddc5312695073d8a and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. The pushed ART-04 evidence was preserved; explicit locked cover recovery, keyboard selection, cancel, manual-upload precedence, non-owner denial and unchanged album/reaction data remained green after LINK-02 integration. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }

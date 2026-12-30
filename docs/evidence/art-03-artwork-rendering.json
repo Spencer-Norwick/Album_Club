@@ -1,13 +1,14 @@
 {
   "requirement": "ART-03",
   "criterion": "ART-03.rendering",
-  "revision": "2f38ff2e3e62ac500fc0f1966911e96dcefbd139",
+  "revision": "41f377a238323e1d3f95a0e1ddc5312695073d8a",
   "procedure": "Inspect Simple and Bar album artwork at 375, 414 and 1280 px with fictional covers. Confirm the main sleeve remains tilted about three degrees with square corners, smooth edges and no pixelated image-rendering on the art, including the earlier-week sleeve and Previous pick.",
   "environment": "Headless Google Chrome on macOS at 375x812, 414x812 and 1280x800 CSS px with fictional in-memory Album Club covers. Agent screenshot and computed-style review, not physical-device pixel inspection.",
   "evidence": "Reviewed fresh Bar and Simple artwork captures at /tmp/album-iphone-top-review for all three widths from revision 2ed1524, including main and previous covers. Simple main art remains rotated about minus three degrees and the static previous-pick sleeve four degrees, with square zero-radius corners and object-fit cover. Computed styles stayed image-rendering auto underneath an intentionally pixelated ancestor, with hidden backfaces/composited transforms. Bar main and previous covers kept automatic rendering and square corners. The top week row and aligned streaming controls did not overlap or distort the art. Combined review at 9c8d706 after merging PR #62: reviewed fresh artwork captures under /tmp/album-ux-combined-evidence at 375, 414 and 1280 px; search fallback additions did not alter this behavior.",
   "outcome": "pass",
   "date": "2026-12-30",
   "thirdPrReview": "2026-12-30 combined refresh: Reran ART-03 at 375, 414 and 1280 px on the merged cover/reaction/HIST-02/navigation revision and inspected fresh Bar and Simple captures under /tmp/album-third-evidence/iphone. Main and Previous covers kept automatic rendering, square corners and their tilt beneath the top navigation, with no horizontal overflow or pixelated art under the still-pixelated scene.",
-  "digest": "4f5db094736d4664851ff1cc160b101289683ccacd0ae0744025db0c6135b7d0",
-  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
+  "digest": "a8c5e5c70c4bb2a345a5730d4618529d5698a3a20e8e6f455ac12620c738aabf",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 41f377a238323e1d3f95a0e1ddc5312695073d8a and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Combined cover recovery showed explicit Change cover and MusicBrainz-only artwork search without altering the locked record. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }
