@@ -7,6 +7,6 @@
   "outcome": "pass",
   "date": "2026-12-29",
   "evidence": "Generated standalone HTML from full-year, midyear, restricted and v2 fixtures and from two actual fictional Archive downloads. Reviewed local-file renders and took fresh captures at 375 and 1280px. The Browser test recorded zero external resources and 44px controls, with date filters and keyboard interaction. The actual owner Archive showed three picks, four reactions, 28 events and five clicks with an earlier-activity warning.",
-  "digest": "d965a5c64d5640cda21f9ea2d639c3ec469fc12e1983856306592c8ddeb68115",
-  "iphoneUxReview": "2026-12-29 iPhone UX checkpoint: reran the full browser suite with fictional data after the VIS-21 week continuity/navigation, ART-03 tilted artwork rendering and UX-04 streaming alignment changes. Twenty-one fresh 375, 414 and 1280 px captures were reviewed for the changed shared UI. Headless Chrome only; prior physical-device and independent-human limits remain."
+  "digest": "63e526e90df932cd36fa79c57b7c79ff2ba2de4ec3bcde1f30d41fa2744b132b",
+  "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh 375 and 1280 px offline recap charts, ledgers, date filters, full-year and restricted states. The standalone recap remains self-contained and unaffected by the Album Club week navigation revision."
 }

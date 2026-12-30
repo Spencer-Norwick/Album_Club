@@ -1,0 +1,11 @@
+{
+  "requirement": "UX-04",
+  "criterion": "UX-04.alignment",
+  "revision": "2ed152453dad1655cb92de9ff4862b5ea0a88cc5",
+  "procedure": "Inspect Bar and Simple streaming panels at 375, 414 and 1280 px for both missing, Spotify only, Apple Music only and both linked states. Confirm Spotify and Apple Music status labels align, actions share the same right-aligned size and row center, buttons wrap nowhere under labels, and no horizontal overflow appears.",
+  "environment": "Headless Google Chrome on macOS at 375x812, 414x812 and 1280x800 CSS px in both Bar and Simple with fictional linked and missing provider fixtures. Agent geometry and screenshot review only; no live Spotify or Apple Music call.",
+  "evidence": "At revision 2ed1524, automated geometry checked both missing, Spotify only, Apple Music only and both linked states in both views at 375, 414 and 1280 px. Reviewed fresh mixed-state captures at /tmp/album-iphone-top-review for all widths. Statuses shared a left edge and actions a fixed right-aligned 84x44 target on one centered line, with no button wrapping beneath its label, no overlap and no horizontal overflow. Linked actions read Open with provider-specific accessible names; missing actions read Add link with Add Spotify link or Add Apple Music link accessible names. The top week row did not disturb the streaming panel.",
+  "outcome": "pass",
+  "date": "2026-12-30",
+  "digest": "0ea6130da518999b4573e909d4337a3071d1227e6c13288c6ce461bc2d8861bd"
+}

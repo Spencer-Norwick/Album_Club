@@ -1,0 +1,11 @@
+{
+  "requirement": "ART-03",
+  "criterion": "ART-03.rendering",
+  "revision": "2ed152453dad1655cb92de9ff4862b5ea0a88cc5",
+  "procedure": "Inspect Simple and Bar album artwork at 375, 414 and 1280 px with fictional covers. Confirm the main sleeve remains tilted about three degrees with square corners, smooth edges and no pixelated image-rendering on the art, including the earlier-week sleeve and Previous pick.",
+  "environment": "Headless Google Chrome on macOS at 375x812, 414x812 and 1280x800 CSS px with fictional in-memory Album Club covers. Agent screenshot and computed-style review, not physical-device pixel inspection.",
+  "evidence": "Reviewed fresh Bar and Simple artwork captures at /tmp/album-iphone-top-review for all three widths from revision 2ed1524, including main and previous covers. Simple main art remains rotated about minus three degrees and the static previous-pick sleeve four degrees, with square zero-radius corners and object-fit cover. Computed styles stayed image-rendering auto underneath an intentionally pixelated ancestor, with hidden backfaces/composited transforms. Bar main and previous covers kept automatic rendering and square corners. The top week row and aligned streaming controls did not overlap or distort the art.",
+  "outcome": "pass",
+  "date": "2026-12-30",
+  "digest": "acabf5dd3ed8a3a51a23185c74286eb71ae5a41ead476e0d7b0c9ed760b64bcb"
+}

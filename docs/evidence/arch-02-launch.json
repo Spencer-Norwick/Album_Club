@@ -7,6 +7,6 @@
   "date": "2026-12-29",
   "outcome": "pass",
   "environment": "Local fictional SQLite, Node 26.9.0 and headless Chrome at 375 and 1280px, with controlled provider fixtures.",
-  "digest": "8c0af7add634c4b967967c0941017c80cd1d943e60251bf1e08b24dd266b16e8",
-  "iphoneUxReview": "2026-12-29 iPhone UX checkpoint: reran the full browser suite with fictional data after the VIS-21 week continuity/navigation, ART-03 tilted artwork rendering and UX-04 streaming alignment changes. Twenty-one fresh 375, 414 and 1280 px captures were reviewed for the changed shared UI. Headless Chrome only; prior physical-device and independent-human limits remain."
+  "digest": "41a7404aae0721b9fdf6adb14f146d84de426526a0ce271cc53ce4e90c7af236",
+  "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: the full fictional Archive export, 52-week restore and launch suites passed. Fresh Simple and Bar captures show the new top week row and static previous-pick card without covering Archive recovery or record actions. No production, live D1 or physical-device result was claimed."
 }

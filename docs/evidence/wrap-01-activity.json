@@ -7,6 +7,6 @@
   "outcome": "pass",
   "date": "2026-12-29",
   "evidence": "The full-year fixture showed 12 picks, 25 reactions, 53 contribution events, 10 edits, three removals and seven clicks. Midyear showed six picks, 12 reactions and 43 events including five clicks. The restricted fixture showed four picks, eight reactions and 26 events with hidden-week coverage. The v2 output showed six picks and unknown earlier activity. In the ledger a reaction with two edits retained one contribution. Glass Orchard appeared in separate weeks 1 and 9. Removed media appeared in activity. The inclusive date boundary put the same click on July 1 in Tokyo and June 30 in UTC. Checked reordered roster attribution, accepted legacy click targets, and verified private text and provider destinations were excluded.",
-  "digest": "0bf1638b305e0d8b5376cece2c9b1ceb24d496a208d9ee328649167403fe53ea",
-  "iphoneUxReview": "2026-12-29 iPhone UX checkpoint: reran the full browser suite with fictional data after the VIS-21 week continuity/navigation, ART-03 tilted artwork rendering and UX-04 streaming alignment changes. Twenty-one fresh 375, 414 and 1280 px captures were reviewed for the changed shared UI. Headless Chrome only; prior physical-device and independent-human limits remain."
+  "digest": "a577751083228b23ec990c4714614e4980502f416974a4750e634dfbeafa04ae",
+  "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: the full deterministic contribution, edit, removal, click and date-window tests passed. Navigation-only UI changes do not alter exported event attribution or totals; fresh offline recap captures were reviewed separately for legibility."
 }
