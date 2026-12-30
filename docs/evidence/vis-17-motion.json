@@ -1,7 +1,7 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "9776aeae6d10d3fbca26c4a59f515a0a3163b1bb",
+  "revision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
   "procedure": "Reviewed bar-motion captures of full and reduced entry, OS-reduced dialogue, preference failure, reduced bar and missing scene artwork. Repeated motion toggle and simulated visibility return checks.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
@@ -13,7 +13,8 @@
   "mobileReview": "2026-12-29. Repeated full and reduced motion, persistence, simulated visibility and art-failure checks at both widths. Reviewed the reduced Bar and the dark scene fallback with usable controls. The refresh used headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh normal, OS-reduced, manual-reduced, failed-preference and failed-art captures. The top week row remains legible and operable inside empty/fallback Bar states, while reduced exteriors and interiors stay static and the existing fallback behavior is preserved.",
   "thirdPrReview": "2026-12-30 combined refresh: Reran normal, OS-reduced, manual-reduced, failed-preference and missing-scene checks at 375 and 1280 px after merging the album-card changes and inspected a fresh reduced 375 px Bar capture under /tmp/album-third-evidence/bar. The matched top navigation stayed readable, rain and characters settled, motion controls remained usable, and no new History/reaction/cover detail animated under reduced motion.",
-  "digest": "c9c714aafa91d9d22fe0594d67b5d0e9e96217d96d1969cf770e5ade776d206a",
+  "vis22Review": "VIS-22 combined refresh at revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0: the full suite reran normal, OS-reduced, manual-reduced, denied-storage and failed-art checks on merged #65/#66 code and all passed. Fresh VIS-22 Bar captures at 375, 414, 1280 and zoomed sizes showed the Motion control unchanged and all new card controls usable; inline previews add no animation under reduced motion and do not move scroll. Headless Chrome only; prior physical-device limits remain.",
+  "digest": "52aae3d4773fd477b7d3007a71770572f498cb6edf85cf6a5b0a3777f6aa9b6d",
   "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
   "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 9776aeae6d10d3fbca26c4a59f515a0a3163b1bb and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Normal and reduced-motion landing/interior states remained stable and usable in the fresh combined captures. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }

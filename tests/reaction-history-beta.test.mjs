@@ -6,13 +6,15 @@ import {runInNewContext} from 'node:vm'
 import {csv} from '../public/data.mjs'
 import {launchChrome, skipWithoutChrome, startAlbumClub} from './browser.mjs'
 
-test('HIST-02 beta history uses compact privacy copy and safely highlights the actor',()=>{
+test('HIST-02 beta Activity uses plain privacy copy and safely highlights the actor',()=>{
  const context={Intl,Date,Map}
  runInNewContext(readFileSync('public/history-view.js','utf8'),context)
  const ui=context.AlbumHistory
  const markup=ui.albumHistoryMarkup({week:2})
  assert.doesNotMatch(markup,/They are not plays or listening counts/)
- assert.match(markup,/History omits private text/)
+ assert.match(markup,/<summary>Activity<\/summary>/)
+ assert.match(markup,/Notes, reactions, and favorite text stay private\. Activity records edits, link clicks, and shared track hearts\./)
+ assert.doesNotMatch(markup,/History omits private text/)
  const html=ui.renderHistoryEvent({sequence:2,occurredAt:'2027-01-12T20:15:30Z',
   actor:{type:'person',id:'1'},contributorId:'2',entityType:'reaction',action:'updated',
   changes:[{field:'reaction',change:'changed',visibility:'private'}]}, {1:'<Alex>',2:'Lee'})
@@ -88,7 +90,7 @@ test('REV-01 beta multiline reactions survive both editors, reload and CSV expor
   await waitFor(`Boolean(document.querySelector(${JSON.stringify(action)}))`,view+' reloaded')
   await evaluate(view==='bar'
    ?"document.querySelector('#club-notes').click()"
-   :"[...document.querySelectorAll('summary')].find(s=>s.textContent.includes('Club notes')).click()")
+   :"[...document.querySelectorAll('summary')].find(s=>s.textContent.includes('Reactions')).click()")
   const rendered=await evaluate(`(()=>{const p=document.querySelector(${JSON.stringify(view==='bar'?'.note-text':'.simple-reaction-text')});
    return {text:p.textContent,whiteSpace:getComputedStyle(p).whiteSpace,children:p.children.length}})()`)
   assert.equal(rendered.text,value)
@@ -114,7 +116,7 @@ test('REV-01 beta multiline reactions survive both editors, reload and CSV expor
     changes:[...document.querySelectorAll('.album-history .history-change')].map(item=>item.textContent)
    }
   })()`)
-  assert.equal(history.privacy,'History omits private text. Link clicks and shared track hearts are recorded.')
+  assert.equal(history.privacy,'Notes, reactions, and favorite text stay private. Activity records edits, link clicks, and shared track hearts.')
   assert.ok(history.actors.length>0,'the actor is highlighted in each opened History feed')
   assert.ok(history.times.length>0 && history.times.every(value=>/^\d{4}-\d{2}-\d{2}T/.test(value)),'History keeps UTC instants in time elements')
   assert.equal(history.transform,'none','History heading keeps normal case')

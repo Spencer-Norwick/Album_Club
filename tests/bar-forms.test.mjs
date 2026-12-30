@@ -398,7 +398,6 @@ test('VIS-12 selector album and cover dialogs keep fields, restrictions and shor
     assert.deepEqual(albumFields, [
       {id: 'album-artist-field', name: 'artist', type: 'text', maxLength: 180, required: true, accept: null, label: 'Artist'},
       {id: 'album-title-field', name: 'title', type: 'text', maxLength: 180, required: true, accept: null, label: 'Album'},
-      {id: 'album-link-field', name: 'link', type: 'url', maxLength: 1000, required: false, accept: null, label: 'Listening link Optional · must be an https:// address'},
       {id: 'album-note-field', name: 'note', type: 'textarea', maxLength: 2000, required: false, accept: null, label: 'Why this one? Optional'},
       {id: 'manualSpotify', name: 'manualSpotify', type: 'url', maxLength: 1000, required: false, accept: null, label: 'Spotify link Optional · album link'},
       {id: 'manualAppleMusic', name: 'manualAppleMusic', type: 'url', maxLength: 1000, required: false, accept: null, label: 'Apple Music link Optional · album link'},
@@ -455,7 +454,6 @@ test('VIS-12 selector album and cover dialogs keep fields, restrictions and shor
       }
       set('#album-title-field', 'Blue Hour')
       set('#album-artist-field', 'The Kiso Trio')
-      set('#album-link-field', 'https://example.org/blue-hour')
       set('#album-note-field', 'For the blue side of evening.')
       document.querySelector('#card-form').requestSubmit()
     })()`)
@@ -464,6 +462,7 @@ test('VIS-12 selector album and cover dialogs keep fields, restrictions and shor
     assert.equal(await evaluate("document.querySelector('.notice').textContent"), 'Album and cover saved.')
     const added = await app.call('B', 'club')
     assert.equal(added.picks.find(pick => pick.week === 2).title, 'Blue Hour')
+    assert.equal(added.picks.find(pick => pick.week === 2).link, '', 'new albums do not submit a generic listening link')
     assert.deepEqual(added.covers, [2])
 
     await evaluate("document.querySelector('#edit-album').click()")
@@ -471,13 +470,13 @@ test('VIS-12 selector album and cover dialogs keep fields, restrictions and shor
     assert.deepEqual(await evaluate(`({
       title: document.querySelector('#album-title-field').value,
       artist: document.querySelector('#album-artist-field').value,
-      link: document.querySelector('#album-link-field').value,
+      link: document.querySelector('#album-link-field')?.value ?? null,
       note: document.querySelector('#album-note-field').value,
       submit: document.querySelector('#form-submit').textContent.trim()
     })`), {
       title: 'Blue Hour',
       artist: 'The Kiso Trio',
-      link: 'https://example.org/blue-hour',
+      link: null,
       note: 'For the blue side of evening.',
       submit: 'Save album'
     })
@@ -501,7 +500,7 @@ test('VIS-12 selector album and cover dialogs keep fields, restrictions and shor
     const editedPick = edited.picks.find(pick => pick.week === 2)
     assert.equal(editedPick.title, 'Blue Hour · Revised')
     assert.equal(editedPick.artist, 'The Dusk Ensemble')
-    assert.equal(editedPick.link, 'https://example.org/blue-hour')
+    assert.equal(editedPick.link, '')
     assert.deepEqual(edited.covers, [2])
 
     await setViewport(browser, 375, 812)

@@ -184,7 +184,6 @@ test('VIS-21 top-of-card Previous and Next controls work in Bar and Simple acros
           return {left:rect.left, right:rect.right, top:rect.top, bottom:rect.bottom, width:rect.width, height:rect.height}
         }
         const art = card.querySelector(${JSON.stringify(view === 'bar' ? '#album-cover, #album-title' : '.print')})
-        const previousPick = card.querySelector('#previous-pick')
         return {
           first: card.firstElementChild === nav,
           nav: box(nav),
@@ -197,8 +196,7 @@ test('VIS-21 top-of-card Previous and Next controls work in Bar and Simple acros
           oldArrows: card.querySelectorAll('.previous-arrow').length,
           directionWhiteSpace: directionStyle.whiteSpace,
           directionOverflowWrap: directionStyle.overflowWrap,
-          previousPickPosition: previousPick ? getComputedStyle(previousPick).position : null,
-          previousPickInLinks: previousPick ? Boolean(previousPick.closest('.record-links')) : null,
+          previousDialogParts: card.querySelectorAll('#previous-pick, #previous-record, .previous-pick-dialog').length,
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
         }
       })()`)
@@ -231,10 +229,9 @@ test('VIS-21 top-of-card Previous and Next controls work in Bar and Simple acros
       assert.equal(await evaluate("document.querySelector('#week-next').dataset.weekTarget"), '4')
       assert.equal(await evaluate("document.querySelector('#week-previous').dataset.weekTarget"), '1')
       assert.equal(await evaluate("document.querySelector('#app').innerText.includes('Hidden Bloom') || document.querySelector('#app').innerText.includes('Secret Artist')"), false, 'hidden week text is never rendered')
-      assert.equal(await evaluate("Boolean(document.querySelector('#previous-pick'))"), true, 'existing Previous pick trigger survives')
+      assert.equal(await evaluate("Boolean(document.querySelector('#previous-pick, #previous-record, .previous-pick-dialog'))"), false, 'empty weeks use only the matched top Previous control')
       layout = await assertTopNavigation('bar', 'Bar empty ' + width + 'px')
-      assert.equal(layout.previousPickPosition, 'static')
-      assert.equal(layout.previousPickInLinks, true)
+      assert.equal(layout.previousDialogParts, 0)
 
       await evaluate("document.querySelector('#week-next').click()")
       await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='4' && document.querySelector('#album-title')?.textContent==='Second Visible'", 'visible week after gap')
@@ -245,14 +242,10 @@ test('VIS-21 top-of-card Previous and Next controls work in Bar and Simple acros
 
       await evaluate("document.querySelector('#week-next').click()")
       await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='5' && document.querySelector('#album-title')?.textContent==='No record on the turntable yet'", 'empty upcoming week 5')
-      await waitFor("document.querySelector('#previous-pick') && document.activeElement?.id==='week-next'", 'week 5 with earlier pick')
-      await evaluate("document.querySelector('#previous-pick').click()")
-      await waitFor("document.querySelector('#previous-record')?.open && document.querySelector('#previous-album-title')?.textContent==='Second Visible' && document.activeElement?.id==='back-to-current'", 'existing Previous pick dialog')
-      await evaluate("document.querySelector('#back-to-current').click()")
-      await waitFor("!document.querySelector('#previous-record')?.open && document.activeElement?.id==='previous-pick'", 'Previous dialog focus return')
+      await waitFor("document.activeElement?.id==='week-next' && !document.querySelector('#previous-pick, #previous-record')", 'week 5 with earlier pick reachable through top navigation')
 
       await evaluate("document.querySelector('#week-previous').click()")
-      await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='4' && document.activeElement?.id==='week-previous'", 'previous week navigation and focus')
+      await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='4' && document.querySelector('#album-title')?.textContent==='Second Visible' && document.activeElement?.id==='week-previous'", 'previous week navigation and focus')
       for (const target of [5, 6, 7, 8]) {
         await evaluate("document.querySelector('#week-next').click()")
         await waitFor(`document.querySelector('article.bar-frame')?.dataset.week==='${target}'`, 'upcoming week ' + target)
@@ -364,39 +357,40 @@ test('ART-03 tilted album artwork keeps square corners and automatic image rende
       await capture(browser, 'artwork-simple-' + width)
 
       await signIn(browser, app, 'A', `/?club=${campaign.id}&week=2`)
-      await waitFor("document.querySelector('#app')?.dataset.screen==='bar' && document.querySelector('#album-cover') && Boolean(document.querySelector('#previous-pick'))", 'Bar artwork')
+      await waitFor("document.querySelector('#app')?.dataset.screen==='bar' && document.querySelector('#album-title')?.textContent==='Current Cover' && Boolean(document.querySelector('#week-previous'))", 'Bar artwork')
       const bar = await evaluate(`(() => {
         document.documentElement.style.imageRendering = 'pixelated'
         const cover = document.querySelector('#album-cover')
-        document.querySelector('#previous-pick').click()
-        const previous = document.querySelector('#previous-cover')
-        const style = getComputedStyle(cover), previousStyle = getComputedStyle(previous)
+        const style = getComputedStyle(cover)
         return {
           coverRendering: style.imageRendering,
-          previousRendering: previousStyle.imageRendering,
           coverRadius: style.borderRadius,
-          previousRadius: previousStyle.borderRadius,
           coverBackface: style.backfaceVisibility,
-          previousBackface: previousStyle.backfaceVisibility
+          duplicatePrevious: Boolean(document.querySelector('#previous-pick, #previous-record, #previous-cover'))
         }
       })()`)
       assert.equal(bar.coverRendering, 'auto', width + 'px Bar main cover is not pixelated')
-      assert.equal(bar.previousRendering, 'auto', width + 'px Bar previous cover is not pixelated')
       assert.equal(bar.coverRadius, '0px')
-      assert.equal(bar.previousRadius, '0px')
       assert.equal(bar.coverBackface, 'hidden')
-      assert.equal(bar.previousBackface, 'hidden')
-      await waitFor("document.querySelector('#previous-record')?.open", 'Bar previous cover visible')
+      assert.equal(bar.duplicatePrevious, false, width + 'px Bar uses top Previous instead of a duplicate previous-cover dialog')
+      await evaluate("document.querySelector('#week-previous').click()")
+      await waitFor("document.querySelector('#album-title')?.textContent==='Earlier Cover' && document.querySelector('#album-cover')?.naturalWidth===800", 'Bar earlier cover through top Previous')
+      const earlierBar = await evaluate(`(() => {
+        const style = getComputedStyle(document.querySelector('#album-cover'))
+        return {rendering:style.imageRendering, radius:style.borderRadius, backface:style.backfaceVisibility}
+      })()`)
+      assert.equal(earlierBar.rendering, 'auto', width + 'px Bar earlier cover is not pixelated')
+      assert.equal(earlierBar.radius, '0px')
+      assert.equal(earlierBar.backface, 'hidden')
       await capture(browser, 'artwork-bar-' + width)
-      await evaluate("document.querySelector('#back-to-current').click()")
     }
   })
 
-test('UX-04 streaming provider statuses and actions align for every state in both views at 375, 414 and 1280 px',
+test('UX-04 provider icons stay accessible in the album art block for every state in both views at 375, 414 and 1280 px',
   {skip: skipWithoutChrome}, async t => {
     const {app, browser, send, evaluate, waitFor} = await browserFixture(t)
     const campaign = await app.call('A', 'campaigns', {
-      name: 'Fictional Streaming Layout Lab',
+      name: 'Fictional Streaming Icon Lab',
       start: mondayStart({upcoming: true}),
       weeks: 4,
       members: [1]
@@ -430,75 +424,78 @@ test('UX-04 streaming provider statuses and actions align for every state in bot
           const titleReady = view === 'bar'
             ? `document.querySelector('#album-title')?.textContent===${JSON.stringify(scenario.title)}`
             : `document.querySelector('.sleeve h2')?.textContent===${JSON.stringify(scenario.title)}`
-          const panelSelector = view === 'bar'
-            ? 'main article.bar-frame > .release-extras .streaming-links'
-            : 'main .sleeve .release-extras .streaming-links'
-          await waitFor(`${titleReady} && document.querySelectorAll(${JSON.stringify(panelSelector + ' .streaming-provider')}).length===2`, view + ' week ' + scenario.week + ' streaming layout')
+          await waitFor(`${titleReady} && document.querySelectorAll('.album-art-block .album-service[data-streaming-provider]').length===2`, view + ' week ' + scenario.week + ' icon layout')
           const layout = await evaluate(`(() => {
-            const root = document.querySelector(${JSON.stringify(panelSelector)})
-            const list = root.querySelector('.streaming-provider-list')
-            const rows = [...root.querySelectorAll('.streaming-provider')].map(row => {
-              const status = row.querySelector('.streaming-provider-status')
-              const action = row.querySelector('.streaming-link, .streaming-add-button')
-              const statusRect = status.getBoundingClientRect()
-              const actionRect = action?.getBoundingClientRect()
+            const art = document.querySelector('.album-art-block')
+            const wrap = art.querySelector('.album-service-wrap')
+            const wrapRect = wrap.getBoundingClientRect()
+            const artRect = art.getBoundingClientRect()
+            const icons = [...wrap.querySelectorAll('.album-service[data-streaming-provider]')].map(icon => {
+              const rect = icon.getBoundingClientRect()
+              const image = icon.querySelector('.album-service-icon')
               return {
-                provider: row.dataset.streamingRow,
-                statusText: status.textContent.replace(/\\s+/g, ' ').trim(),
-                status: {left: statusRect.left, right: statusRect.right, top: statusRect.top, bottom: statusRect.bottom, height: statusRect.height},
-                action: action ? {
-                  tag: action.tagName,
-                  text: action.textContent.replace(/\\s+/g, ' ').trim(),
-                  label: action.getAttribute('aria-label'),
-                  left: actionRect.left,
-                  right: actionRect.right,
-                  top: actionRect.top,
-                  bottom: actionRect.bottom,
-                  width: actionRect.width,
-                  height: actionRect.height
-                } : null
+                provider: icon.dataset.streamingProvider,
+                tag: icon.tagName,
+                state: icon.dataset.state,
+                href: icon.getAttribute('href'),
+                target: icon.getAttribute('target'),
+                rel: icon.getAttribute('rel'),
+                label: icon.getAttribute('aria-label'),
+                title: icon.getAttribute('title'),
+                mark: icon.querySelector('.album-service-mark')?.textContent || '',
+                filter: image ? getComputedStyle(image).filter : '',
+                opacity: image ? Number(getComputedStyle(image).opacity) : 0,
+                imageWidth: image?.naturalWidth || 0,
+                width: rect.width,
+                height: rect.height,
+                left: rect.left,
+                right: rect.right,
+                top: rect.top,
+                bottom: rect.bottom
               }
             })
             return {
-              rows,
-              listDisplay: getComputedStyle(list).display,
-              rootOverflow: root.scrollWidth - root.clientWidth,
+              icons,
+              art: {left:artRect.left, right:artRect.right, top:artRect.top, bottom:artRect.bottom},
+              wrap: {left:wrapRect.left, right:wrapRect.right, top:wrapRect.top, bottom:wrapRect.bottom, width:wrapRect.width, height:wrapRect.height},
+              largePanels: document.querySelectorAll('main .release-extras .streaming-links, main .release-extras .streaming-provider-status').length,
+              wrapOverflow: wrap.scrollWidth - wrap.clientWidth,
               documentOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
             }
           })()`)
           const label = view + ' ' + width + 'px ' + scenario.title
-          assert.equal(layout.rows.length, 2, label + ' shows both providers')
-          assert.deepEqual(layout.rows.map(row => row.provider), ['spotify', 'appleMusic'], label + ' keeps provider order')
-          const [spotifyRow, appleRow] = layout.rows
-          assert.ok(Math.abs(spotifyRow.status.left - appleRow.status.left) <= .75, label + ' statuses share a left edge')
-          for (const [provider, row, filled] of [
-            ['spotify', spotifyRow, Boolean(scenario.spotify)],
-            ['appleMusic', appleRow, Boolean(scenario.apple)]
+          assert.equal(layout.icons.length, 2, label + ' shows both provider icons')
+          assert.deepEqual(layout.icons.map(icon => icon.provider), ['spotify', 'appleMusic'], label + ' keeps provider order')
+          assert.equal(layout.largePanels, 0, label + ' has no legacy streaming status section')
+          assert.ok(layout.wrap.left >= layout.art.left - 1 && layout.wrap.right <= layout.art.right + 1, label + ' keeps the icon dock in the album art block')
+          assert.ok(layout.wrap.top >= layout.art.top - 1 && layout.wrap.bottom <= layout.art.bottom + 1, label + ' keeps the icon dock inside the artwork block height')
+          assert.ok(layout.wrapOverflow <= 1, label + ' icon dock does not overflow')
+          assert.ok(layout.documentOverflow <= 1, label + ' document does not overflow')
+          for (const [provider, icon, filled, expectedHref] of [
+            ['spotify', layout.icons[0], Boolean(scenario.spotify), spotify],
+            ['appleMusic', layout.icons[1], Boolean(scenario.apple), apple]
           ]) {
-            assert.ok(row.action, label + ' ' + provider + ' has a consistent action slot')
-            assert.equal(row.action.tag, filled ? 'A' : 'BUTTON', label + ' ' + provider + ' action reflects linked state')
-            assert.ok(row.action.height >= 44 && row.action.width >= 44, label + ' ' + provider + ' action is a touch target')
-            assert.match(row.statusText, filled ? new RegExp('Spotify|Apple Music') : /not linked|unavailable|not added/i, label + ' ' + provider + ' explains its state')
-            assert.equal(row.statusText.includes('Spotify'), provider === 'spotify', label + ' status names the right provider')
-            assert.ok(row.status.right <= row.action.left - 6, label + ' ' + provider + ' status never overlaps its action')
-            assert.ok(Math.abs((row.status.top + row.status.bottom) / 2 - (row.action.top + row.action.bottom) / 2) <= 1.5,
-              label + ' ' + provider + ' status and action share a centered line')
+            const providerLabel = provider === 'spotify' ? 'Spotify' : 'Apple Music'
+            assert.ok(icon.width >= 44 && icon.height >= 44, label + ' ' + provider + ' icon is a 44px target')
+            assert.ok(icon.left >= layout.wrap.left - 1 && icon.right <= layout.wrap.right + 1, label + ' ' + provider + ' stays in the dock')
+            assert.ok(icon.imageWidth > 0, label + ' ' + provider + ' official icon loads')
             if (filled) {
-              assert.match(row.action.text, /Open/, label + ' ' + provider + ' renders an open action')
-              assert.match(row.action.label, new RegExp('Open (Spotify|Apple Music) album'), label + ' ' + provider + ' action is named')
+              assert.deepEqual([icon.tag, icon.state, icon.href, icon.target, icon.rel, icon.mark], ['A', 'linked', expectedHref, '_blank', 'noreferrer', '↗'], label + ' ' + provider + ' is the only linked/open state')
+              assert.equal(icon.filter, 'none', label + ' ' + provider + ' linked icon keeps normal brand color')
+              assert.equal(icon.opacity, 1)
+              assert.equal(icon.label, 'Open ' + providerLabel + ' album in a new tab')
+              assert.match(icon.title, new RegExp('Open album in ' + providerLabel))
             } else {
-              assert.equal(row.action.text, 'Add link', label + ' ' + provider + ' uses the compact aligned label')
-              assert.equal(row.action.label, provider === 'spotify' ? 'Add Spotify link' : 'Add Apple Music link', label + ' ' + provider + ' keeps a specific accessible name')
+              assert.deepEqual([icon.tag, icon.state, icon.href, icon.mark], ['BUTTON', 'missing', null, '+'], label + ' ' + provider + ' is the gray Add link action')
+              assert.match(icon.filter, /grayscale\(1\)/, label + ' ' + provider + ' missing icon is gray')
+              assert.ok(icon.opacity < .8, label + ' ' + provider + ' missing icon is subdued')
+              assert.equal(icon.label, 'Add ' + providerLabel + ' link')
+              assert.match(icon.title, new RegExp(providerLabel + ' not linked'))
             }
           }
-          assert.ok(Math.abs(spotifyRow.action.left - appleRow.action.left) <= .75, label + ' action left edges align')
-          assert.ok(Math.abs(spotifyRow.action.right - appleRow.action.right) <= .75, label + ' action right edges align')
-          assert.ok(Math.abs(spotifyRow.action.width - appleRow.action.width) <= .75, label + ' action widths match across mixed states')
-          assert.ok(layout.rootOverflow <= 1, label + ' streaming panel does not overflow')
-          assert.ok(layout.documentOverflow <= 1, label + ' document does not overflow')
           if (scenario.week === 2) {
-            await evaluate(`document.querySelector(${JSON.stringify(panelSelector)}).scrollIntoView({block:'center'})`)
-            await capture(browser, 'streaming-' + view + '-' + width)
+            await evaluate("document.querySelector('.album-art-block').scrollIntoView({block:'center'})")
+            await capture(browser, 'provider-icons-' + view + '-' + width)
           }
         }
       }

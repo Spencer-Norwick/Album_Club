@@ -92,7 +92,7 @@
       "order": 4,
       "dependencies": [],
       "decisions": [
-        "Reaction editors use one concise Your reaction label with no example placeholder, enforce the existing 4000-character limit, and preserve intentional multiline text while escaping markup in Club notes and exports."
+        "Reaction editors use one concise Your reaction label with no example placeholder, enforce the existing 4000-character limit, and preserve intentional multiline text while escaping markup in Reactions and exports."
       ],
       "paths": [
         "worker.mjs",
@@ -122,7 +122,7 @@
         {
           "key": "REV-01.editor",
           "method": "automated",
-          "expect": "In Bar at 375 px and Simple at 1280 px, the reaction dialog uses concise prompts without a placeholder, preserves keyboard-entered multiline text through save, reload, editing, Club notes rendering and CSV export, escapes markup, reports whitespace-only input, and keeps the 4000-character limit.",
+          "expect": "In Bar at 375 px and Simple at 1280 px, the reaction dialog uses concise prompts without a placeholder, preserves keyboard-entered multiline text through save, reload, editing, Reactions rendering and CSV export, escapes markup, reports whitespace-only input, and keeps the 4000-character limit.",
           "tests": [
             {
               "file": "tests/reaction-history-beta.test.mjs",
@@ -131,7 +131,10 @@
           ]
         }
       ],
-      "legacy": {"status": "tested"}
+      "criterionChanges": {
+        "REV-01.editor": "User beta feedback renamed the reaction-only Club notes view to Reactions without changing reaction editing, storage, escaping or export behavior."
+      },
+      "legacy": {"status": "open"}
     },
     {
       "id": "EXP-01",
@@ -218,10 +221,13 @@
           "key": "IOS-01.install",
           "method": "manual",
           "expect": "Album Club launches from the iPhone Home Screen as a standalone app with its club icon.",
-          "procedure": "On iPhone Safari over the demo network use Share, Add to Home Screen and enable Open as Web App if offered. Close Safari, launch Album Club, confirm Blue Hour opens without browser controls or a key prompt, react, save, check Club notes and record the outcome under docs/evidence/."
+          "procedure": "On iPhone Safari over the demo network use Share, Add to Home Screen and enable Open as Web App if offered. Close Safari, launch Album Club, confirm Blue Hour opens without browser controls or a key prompt, react, save, check Reactions and record the outcome under docs/evidence/."
         }
       ],
-      "legacy": {"status": "tested"}
+      "criterionChanges": {
+        "IOS-01.install": "User beta feedback renamed the reaction-only Club notes view to Reactions; the manual installation check now looks for Reactions."
+      },
+      "legacy": {"status": "open"}
     },
     {
       "id": "UX-01",
@@ -960,7 +966,7 @@
     {
       "id": "VIS-01",
       "title": "Art-backed immersive landing and bar prototype",
-      "requirement": "Provide an art-backed prototype for a game-style exterior entry flow and the guest's bar view, with a floating landing dialogue and overlaid record and Club notes views backed by the existing member and campaign API",
+      "requirement": "Provide an art-backed prototype for a game-style exterior entry flow and the guest's bar view, with a floating landing dialogue and overlaid record and Reactions views backed by the existing member and campaign API",
       "verification": "Check dialogue entry, album and reaction controls, permissions and responsive layouts",
       "capability": "Listening and artwork",
       "component": "ui",
@@ -983,20 +989,20 @@
         {
           "key": "VIS-01.cards",
           "method": "automated",
-          "expect": "The bar screen shows the interior artwork with an overlaid record dialogue and a counted Club notes button that opens attributed reactions and favorite tracks. An authorized selector can add an album with cover artwork and save and edit a reaction; saved content survives reload; a non-selector listener can add a reaction but sees no album editing controls.",
+          "expect": "The bar screen shows the interior artwork with an overlaid record dialogue and a counted Reactions button that opens attributed reactions and favorite tracks. An authorized selector can add an album with cover artwork and save and edit a reaction; saved content survives reload; a non-selector listener can add a reaction but sees no album editing controls.",
           "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-01 bar controls add albums and save reactions through the existing member API"}]
         },
         {
           "key": "VIS-01.layout",
           "method": "automated",
-          "expect": "At 375x812 and 1280x800 the exterior artwork fills the viewport behind the dialogue box, the dialogue box stays inside the viewport without horizontal overflow, and the interior record, menu and Club notes fit without horizontal overflow when album titles, notes, themes and reactions are long. All content and controls remain reachable vertically.",
+          "expect": "At 375x812 and 1280x800 the exterior artwork fills the viewport behind the dialogue box, the dialogue box stays inside the viewport without horizontal overflow, and the interior record, menu and Reactions fit without horizontal overflow when album titles, notes, themes and reactions are long. All content and controls remain reachable vertically.",
           "tests": [{"file": "tests/prototype.test.mjs", "name": "VIS-01 exterior dialogue and bar panels fit at 375 and 1280 px with long content"}]
         }
       ],
       "criterionChanges": {
         "VIS-01.entry": "Visual review moved the landing entry from a paper card to a full-scene game dialogue box with pixel-styled text and sequential choices.",
-        "VIS-01.cards": "VIS-03 replaces simultaneous paper cards because they hide the bartender and counter after saving. A counted notes dialog preserves the attributed content and all existing edit permissions.",
-        "VIS-01.layout": "Keep the full-viewport landing and anchored entry dialogue. VIS-03 replaces the desktop column beside the painting with an overlapping record dialogue, checks each open panel at both widths and verifies vertical access to long content."
+        "VIS-01.cards": "VIS-03 replaces simultaneous paper cards because they hide the bartender and counter after saving. A counted reactions dialog preserves the attributed content and all existing edit permissions; user beta feedback renamed the reaction-only Club notes view to Reactions.",
+        "VIS-01.layout": "Keep the full-viewport landing and anchored entry dialogue. VIS-03 replaces the desktop column beside the painting with an overlapping record dialogue, checks each open panel at both widths and verifies vertical access to long content; user beta feedback renamed the reaction-only notes view to Reactions."
       },
       "legacy": {"status": "tested"}
     },
@@ -1035,7 +1041,7 @@
     {
       "id": "VIS-03",
       "title": "Signed-in listening bar",
-      "requirement": "Keep the bartender and counter in view with the current record and its actions before and after saving, with counted Club notes and a useful empty week",
+      "requirement": "Keep the bartender and counter in view with the current record and its actions before and after saving, with counted Reactions and a useful empty week",
       "verification": "Exercise the bar at 375 and 1280 px and inspect fictional empty, populated, saved and long-content screenshots",
       "capability": "Listening and artwork",
       "component": "ui",
@@ -1052,16 +1058,19 @@
         {
           "key": "VIS-03.seat",
           "method": "both",
-          "expect": "At 375x812 and 1280x800 the bartender’s face and a strip of reflected counter remain visible with the sleeve, title, artist, selector, theme, available Listen link, reaction action and counted Club notes before and after saving. The dialogue overlaps the undistorted room. Empty weeks guide both roles. Notes return focus, Menu preserves club and account access, and long content remains reachable.",
+          "expect": "At 375x812 and 1280x800 the bartender’s face and a strip of reflected counter remain visible with the sleeve, title, artist, selector, theme, available legacy Listen link, reaction action, counted Reactions and unobtrusive click disclosure before and after saving. The dialogue overlaps the undistorted room. Empty weeks guide both roles. The Reactions viewer returns focus, Menu preserves club and account access, and long content remains reachable.",
           "tests": [
             {"file": "tests/prototype.test.mjs", "name": "VIS-03 the room, record and notes stay usable before and after saving at both widths"},
             {"file": "tests/prototype.test.mjs", "name": "VIS-01 bar controls add albums and save reactions through the existing member API"},
             {"file": "tests/prototype.test.mjs", "name": "VIS-01 exterior dialogue and bar panels fit at 375 and 1280 px with long content"}
           ],
-          "procedure": "Inspect the fictional Chrome screenshots at both widths as described in docs/bar-interface.md. Compare the face, counter and controls before and after saving and read the empty prompts, expanded text and end of Club notes."
+          "procedure": "Inspect the fictional Chrome screenshots at both widths as described in docs/bar-interface.md. Compare the face, counter and controls before and after saving and read the empty prompts, expanded text and end of Reactions."
         }
       ],
-      "legacy": {"status": "tested"}
+      "criterionChanges": {
+        "VIS-03.seat": "User beta feedback renamed Club notes to Reactions and moved streaming links into the album art block, while preserving the bartender, counter, legacy Listen link, focus return and long-content reach."
+      },
+      "legacy": {"status": "open"}
     },
     {
       "id": "VIS-12",
@@ -1083,16 +1092,19 @@
         {
           "key": "VIS-12.forms",
           "method": "both",
-          "expect": "At 375x812 and 1280x800, native reaction, album and cover dialogs use the midnight-and-amber bar frame, cream text, ordinary readable sans-serif input text, visible field labels, and clear primary and Cancel actions with 44 px targets. The current album opens writing in one action, all existing fields and limits remain, and a 375x480 viewport scrolls to a reachable submit button. Failed saves preserve entered values and show an alert while allowing retry, concurrent submits issue one request, Cancel and Escape restore opener focus, and successful re-renders focus the equivalent action. Review create/edit, locked album details with permitted cover replacement, and selector album create/edit retaining its uploaded cover all remain available.",
+          "expect": "At 375x812 and 1280x800, native reaction, album and cover dialogs use the midnight-and-amber bar frame, cream text, ordinary readable sans-serif input text, visible field labels, and clear primary and Cancel actions with 44 px targets. The current album opens writing in one action, retained fields and limits remain, and a 375x480 viewport scrolls to a reachable submit button. Failed saves preserve entered values and show an alert while allowing retry, concurrent submits issue one request, Cancel and Escape restore opener focus, and successful re-renders focus the equivalent action. Review create/edit, locked album details with permitted cover replacement, and selector album create/edit retaining its uploaded cover all remain available; new and linkless albums omit the redundant generic Listening link field.",
           "tests": [
             {"file": "tests/bar-forms.test.mjs", "name": "VIS-12 reaction dialogs carry the bar design and open for writing in one action at both widths"},
             {"file": "tests/bar-forms.test.mjs", "name": "VIS-12 reaction saves block duplicates, retain text on failure and restore focus after retry and Escape"},
             {"file": "tests/bar-forms.test.mjs", "name": "VIS-12 selector album and cover dialogs keep fields, restrictions and short-viewport scrolling"}
           ],
-          "procedure": "Run tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set to a temporary path. Review the fictional screenshots at 375x812, 375x480 and 1280x800 for reaction create, failed edit, album create/edit with cover, the saved locked record and cover replacement. Confirm the bar palette, readable text, visible labels and actions, error feedback and scrolled submit visibility. Physical iPhone keyboard behavior and the 30-second human UX-01 trial remain separate."
+          "procedure": "Run tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set to a temporary path. Review the fictional screenshots at 375x812, 375x480 and 1280x800 for reaction create, failed edit, album create/edit with cover, the saved locked record and cover replacement. Confirm the bar palette, readable text, visible labels and actions, error feedback, scrolled submit visibility and absence of the generic Listening link field for new albums. Physical iPhone keyboard behavior and the 30-second human UX-01 trial remain separate."
         }
       ],
-      "legacy": {"status": "tested"}
+      "criterionChanges": {
+        "VIS-12.forms": "User beta feedback removed the redundant generic Listening link field for new and linkless albums; existing legacy links remain editable when present and all other fields and limits stay."
+      },
+      "legacy": {"status": "open"}
     },
     {
       "id": "VIS-17",
@@ -1192,9 +1204,9 @@
     },
     {
       "id": "VIS-14",
-      "title": "Previous pick inside the listening bar",
-      "requirement": "Show the preceding visible pick in a local Bar dialog without changing the current record, redirecting edits, exposing hidden weeks, or leaking a stale club record",
-      "verification": "Exercise the previous pick as owner and listener across normal, first-week, missing-pick, missing-cover, membership-gap, club-switch and long-title cases at 375 and 1280 px",
+      "title": "Earlier-week access without a duplicate Bar dialog",
+      "requirement": "Reach earlier permitted weeks through the shared top Previous control with the full cover, links, reactions, track controls, streaming icons and Activity, without a redundant Bar previous-pick button or local dialog, exposed hidden weeks or stale club data",
+      "verification": "Exercise earlier weeks as owner and listener across normal, first-week, missing-pick, membership-gap, streaming, reaction, Activity and long-content cases at 375, 414 and 1280 px",
       "capability": "Listening and artwork",
       "component": "ui",
       "priority": "should",
@@ -1202,38 +1214,45 @@
       "scope": "approved",
       "order": 36,
       "dependencies": ["VIS-03", "VIS-13"],
-      "decisions": [],
+      "decisions": [
+        "The shared top-of-card Previous and Next row is the only week-navigation path. Bar no longer renders a separate Previous pick button or local dialog; earlier permitted weeks open as the full record. Simple keeps its static previous-pick memory tile."
+      ],
       "paths": ["public/prototype.mjs", "public/prototype.css", "tests/bar-previous.test.mjs", "docs/bar-interface.md", "README.md"],
       "implementation": ["public/prototype.mjs", "public/prototype.css"],
-      "inputs": ["tests/bar-previous.test.mjs", "docs/art/blue.jpg"],
+      "inputs": ["tests/bar-previous.test.mjs"],
       "criteria": [
         {
           "key": "VIS-14.previous",
           "method": "automated",
-          "expect": "From the signed-in Bar, the compact Previous control opens the preceding visible pick in a local native dialog with its cover, week, title, artist, selector, theme, selector note, accessible listening link when present, and attributed notes. Back to this week, Escape and keyboard Tab/Enter keep focus meaningful; the URL, authorized current week, current record and edit target remain unchanged, and the previous dialog offers no edit controls.",
+          "expect": "From a signed-in Bar week, top Previous opens the earlier permitted week as the full record with its cover, title, artist, selector, theme, selector note, legacy listening link, Reactions, track controls, streaming icons and Activity. No separate Previous pick button, dialog or previous-cover element exists; boundary focus moves to the album heading and the route reflects the selected week.",
           "tests": [
-            {"file": "tests/bar-previous.test.mjs", "name": "VIS-14 previous pick opens locally with album details and attributed notes"}
+            {"file": "tests/bar-previous.test.mjs", "name": "VIS-14 Bar top Previous reaches the full earlier card without a duplicate dialog"}
           ]
         },
         {
           "key": "VIS-14.visibility",
           "method": "automated",
-          "expect": "The previous pick uses the last visible week before the current week, hides the control on week 1 or a missing earlier pick, never renders hidden week data or requests a hidden cover, falls back to club artwork without a cover request or Link when the previous pick has neither, and discards delayed cover responses and album data after a club switch.",
+          "expect": "Top Previous and Next use only visible weeks, skip hidden membership gaps, disable at boundaries, never render hidden week text, and expose no local previous-pick shortcut that bypasses access.",
           "tests": [
-            {"file": "tests/bar-previous.test.mjs", "name": "VIS-14 previous pick respects visibility, missing data and club switches"}
+            {"file": "tests/bar-previous.test.mjs", "name": "VIS-14 hidden and gapped earlier weeks stay unavailable through top navigation"}
           ]
         },
         {
           "key": "VIS-14.view",
           "method": "both",
-          "expect": "At 375x812 and 1280x800 the Previous trigger keeps a 44 px target without covering the bartender, counter, week tab, or current record actions at rest. The previous dialog stays inside the viewport without horizontal overflow, wraps normal and long titles, themes, notes and tracks, keeps Listen reachable, and leaves the sticky return control and last attributed track visible at the end of scrolled content.",
+          "expect": "At 375, 414 and 1280 px the earlier week fits without horizontal overflow, keeps top week controls, Listen, Reactions and Activity at 44px targets, shows linked provider icons in normal brand color and missing ones gray, and keeps all earlier content reachable on the real album card.",
           "tests": [
-            {"file": "tests/bar-previous.test.mjs", "name": "VIS-14 previous pick fits normal and long titles at 375 and 1280 px"}
+            {"file": "tests/bar-previous.test.mjs", "name": "VIS-14 Bar top Previous reaches the full earlier card without a duplicate dialog"}
           ],
-          "procedure": "Run tests/bar-previous.test.mjs with BAR_PREVIOUS_SCREENSHOT_DIR set to a temporary directory and inspect the fictional 375x812 and 1280x800 captures for the resting Bar and normal and long previous records. Confirm the trigger is understated and clear of the bartender and current record, the dialog keeps the bar palette and readable wrapping, Listen and attributed notes are reachable, and Back to this week stays visible through the end of long notes."
+          "procedure": "At 375x812, 414x812 and 1280x800 in a fictional Bar, use top Previous to open an earlier record. Confirm the duplicate Previous pick button and dialog are absent, the earlier card shows its cover, links, Reactions, streaming icons and Activity without overflow, and top Next returns to the current week with focus and access intact."
         }
       ],
-      "legacy": {"status": "tested"}
+      "criterionChanges": {
+        "VIS-14.previous": "User beta feedback removed the redundant Bar Previous pick button and dialog because top Previous already opens the earlier week directly with all history and controls.",
+        "VIS-14.visibility": "User beta feedback replaced the separate local dialog path with the shared accessible week navigation so one access-checked path reaches earlier weeks.",
+        "VIS-14.view": "User beta feedback asked for 414 px coverage and the full earlier album card instead of a modal, including the simplified provider icons and Activity."
+      },
+      "legacy": {"status": "open"}
     },
     {
       "id": "VIS-15",
@@ -1264,10 +1283,10 @@
         {
           "key": "VIS-15.handoff",
           "method": "automated",
-          "expect": "At 375 and 1280 px, switching keeps the member and selected joined club, protects drafts in either editor, restores a visible return week on reload and retains management and Archive exports. Previous opens the earlier authorized week in Simple. The selector cover and exactly one attributed reaction survive a Bar save, Simple edit and return.",
+          "expect": "At 375 and 1280 px, switching keeps the member and selected joined club, protects drafts in either editor, restores a visible return week on reload and retains management and Archive exports. Top Previous opens the earlier authorized week in Bar and preserves it in Simple. The selector cover and exactly one attributed reaction survive a Bar save, Simple edit and return.",
           "tests": [
             {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 switches protect drafts and preserve joined club and visible return week"},
-            {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 switching from Previous opens the visible earlier record in Simple"},
+            {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 switching from an earlier week keeps the visible record in Simple"},
             {"file": "tests/bar-modes.test.mjs", "name": "VIS-15 one attributed reaction and the selector cover survive a Bar Simple round trip"}
           ]
         },
@@ -1281,7 +1300,7 @@
         }
       ],
       "criterionChanges": {
-        "VIS-15.handoff": "After integrating VIS-14, verify the actual previous record, selector cover and a reaction edited across both views.",
+        "VIS-15.handoff": "After integrating VIS-14, verify the actual previous record, selector cover and a reaction edited across both views. User beta feedback later removed the redundant Bar previous-pick dialog, so the earlier authorized week is opened with top Previous before switching to Simple.",
         "VIS-15.routes": "The owner directed the listening bar to become the canonical root alpha entry on 2026-12-23; /simple remains directly linked in the UI and legacy links redirect."
       },
       "legacy": {"status": "tested"}
@@ -1994,7 +2013,7 @@
     {
       "id": "HIST-02",
       "title": "Album card history",
-      "requirement": "Let each authorized member open a chronological History section on current and past album cards and see who changed whose contribution, when and how",
+      "requirement": "Let each authorized member open a chronological Activity section on current and past album cards and see who changed whose contribution, when and how",
       "verification": "Check both views at 375 and 1280 px with long histories, edits, removals and revoked access",
       "capability": "Listening and artwork",
       "component": "ui",
@@ -2061,11 +2080,11 @@
         {
           "key": "HIST-02.presentation",
           "method": "automated",
-          "expect": "History uses compact privacy wording without repeated private-text explanations, highlights the actor safely, keeps local time beside the summary with a UTC datetime attribute, shows concise private-change labels without exposing text, renders its heading in normal case, and keeps the completed load status in the status role while visually hidden.",
+          "expect": "The visible section is named Activity and explains plainly that notes, reactions and favorite text stay private while edits, link clicks and shared track hearts are recorded. It avoids cryptic private-text wording and repeated private-change explanations, highlights the actor safely, keeps local time beside the summary with a UTC datetime attribute, shows concise private-change labels without exposing text, and keeps the completed load status in the status role while visually hidden.",
           "tests": [
             {
               "file": "tests/reaction-history-beta.test.mjs",
-              "name": "HIST-02 beta history uses compact privacy copy and safely highlights the actor"
+              "name": "HIST-02 beta Activity uses plain privacy copy and safely highlights the actor"
             },
             {
               "file": "tests/reaction-history-beta.test.mjs",
@@ -2074,6 +2093,9 @@
           ]
         }
       ],
+      "criterionChanges": {
+        "HIST-02.presentation": "Visible History is renamed Activity and the privacy note now states plainly what stays private and what shared activity records, following the Dec 30 beta feedback."
+      },
       "legacy": {
         "status": "tested"
       }
@@ -2110,10 +2132,13 @@
             {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 provider controls and New club listener choices meet 44px targets at both widths"},
             {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 Simple keeps Listen and React within the first 375x812 screen"},
             {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 successful saves restore focus and Simple errors keep drafts recoverable"},
-            {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 Previous listening failure feedback stays visible inside its dialog"}
+            {"file": "tests/mobile.test.mjs", "name": "MOBILE-01 failed listening click feedback stays visible on the earlier week reached by Previous"}
           ]
         }
       ],
+      "criterionChanges": {
+        "MOBILE-01.regression": "User beta feedback removed the Bar previous-pick dialog, so failed click feedback is now checked in the earlier week card reached through top Previous."
+      },
       "legacy": {"status": "open"}
     },
     {
@@ -2146,7 +2171,7 @@
       "id": "VIS-21",
       "title": "Week continuity and top-of-card week navigation",
       "requirement": "Preserve the selected permitted club and week across Bar and Simple switches, saves and reloads, and show one compact matched Previous, current-week and Next row at the top of the album card in both views including empty or upcoming accessible weeks",
-      "verification": "Exercise Week 2 continuity, reloads, saves, top-of-card controls, hidden gaps, upcoming weeks, focus, unsaved edits and previous-pick details and History at 375, 414 and 1280 px",
+      "verification": "Exercise Week 2 continuity, reloads, saves, top-of-card controls, hidden gaps, upcoming weeks, focus, unsaved edits, earlier-week records and Activity at 375, 414 and 1280 px",
       "capability": "Listening and artwork",
       "component": "ui",
       "priority": "must",
@@ -2157,7 +2182,7 @@
       "decisions": [
         "Explicit numeric club and week hints select state only when the signed-in member may read that club and week. Missing, mismatched or hidden hints fall back to the current visible week.",
         "Bar and Simple share one top-of-card Previous, current-week and Next row built from weeksFor in order, including empty and upcoming slots. It never enters or reveals a hidden week.",
-        "The Bar previous-pick dialog moves behind a separate Previous pick details action without a second arrow. Simple shows its prior record as a static informational card and reaches earlier History through the top Previous control."
+        "Top Previous and Next are the only week navigation in Bar, opening earlier or later permitted weeks directly with their full records and Activity. Simple keeps its static previous-pick memory tile and reaches earlier Activity through the same top Previous control."
       ],
       "paths": [
         "public/data.mjs",
@@ -2190,7 +2215,7 @@
         {
           "key": "VIS-21.continuity",
           "method": "both",
-          "expect": "At 375, 414 and 1280 px, a permitted selected club and week survive Bar and Simple switches, saves and reloads. One matched Previous/current/Next row sits at the top of each album card in both views, reaches adjacent empty and upcoming accessible weeks, skips hidden weeks, keeps useful focus, preserves open drafts, exposes Simple’s previous card without duplicate arrows and retains the Bar previous-pick dialog and focus return.",
+          "expect": "At 375, 414 and 1280 px, a permitted selected club and week survive Bar and Simple switches, saves and reloads. One matched Previous/current/Next row sits at the top of each album card in both views, reaches adjacent empty and upcoming accessible weeks, skips hidden weeks, keeps useful focus, preserves open drafts, exposes Simple’s previous card without duplicate arrows, opens earlier Bar weeks directly with their complete records and Activity, and renders no duplicate Bar previous-pick button or dialog.",
           "tests": [
             {
               "file": "tests/iphone-ux.test.mjs",
@@ -2201,9 +2226,12 @@
               "name": "VIS-21 top-of-card Previous and Next controls work in Bar and Simple across empty, upcoming and gapped weeks"
             }
           ],
-          "procedure": "In Bar and Simple at 375, 414 and 1280 px with fictional data, select a permitted non-current week, save a reaction in each view, open and cancel a draft, switch views, reload, and use the single top-of-card Previous/Next row through empty, upcoming and gapped weeks. Verify matched control geometry, no duplicate arrows, focus, hidden-week denial, Simple’s static previous card, and the Bar Previous pick details dialog and History."
+          "procedure": "In Bar and Simple at 375, 414 and 1280 px with fictional data, select a permitted non-current week, save a reaction in each view, open and cancel a draft, switch views, reload, and use the single top-of-card Previous/Next row through empty, upcoming and gapped weeks. Verify matched control geometry, no duplicate arrows, focus, hidden-week denial, Simple’s static previous card, earlier Bar weeks opening directly with Activity, and no duplicate Bar previous-pick dialog."
         }
       ],
+      "criterionChanges": {
+        "VIS-21.continuity": "User beta feedback removed the redundant Bar Previous pick button and dialog because the shared top Previous control already reaches earlier permitted weeks."
+      },
       "legacy": {"status": "open"}
     },
     {
@@ -2306,9 +2334,9 @@
     },
     {
       "id": "UX-04",
-      "title": "Aligned streaming provider states",
-      "requirement": "Align Spotify and Apple Music statuses and actions consistently in Bar and Simple for mixed, missing and linked provider states at phone and desktop widths",
-      "verification": "Inspect every filled and missing provider combination in both views at 375, 414 and 1280 px for alignment, touch targets and overflow",
+      "title": "Provider icons in the album art block",
+      "requirement": "Show small recognizable official Spotify and Apple Music icons in the Bar and Simple album art block, with only linked icons in normal brand color opening the app, gray missing icons opening Add link for eligible members, and succinct status for every mixed, missing and linked state",
+      "verification": "Inspect every filled and missing provider combination in both views at 375, 414 and 1280 px for brand assets, non-color state, touch targets, labels, focus, overflow and restricted access",
       "capability": "Phone experience",
       "component": "ui",
       "priority": "must",
@@ -2317,37 +2345,57 @@
       "order": 53,
       "dependencies": [],
       "decisions": [
-        "Each provider owns one status column and one right-aligned action column in a shared grid. Linked providers show a compact Open action and missing providers show Add link with a provider-specific accessible name."
+        "Use the unmodified official Spotify primary green icon from the 2024 Spotify developer logo package and Apple’s official default Apple Music icon artwork, each recorded with source and checksum in the brand notice. Linked icons keep normal brand color; missing icons use grayscale and reduced opacity only in their unavailable state.",
+        "Each provider slot has a 44px target, a provider-specific accessible name and a non-color mark: an external-link arrow for a linked anchor and a plus for a missing Add link action. Missing controls open only the provider-specific link form for eligible writers; read-only members receive a noninteractive icon."
       ],
       "paths": [
         "public/release-display.js",
+        "public/prototype.mjs",
+        "public/app.mjs",
         "public/style.css",
         "public/prototype.css",
+        "public/brand/spotify-icon.svg",
+        "public/brand/apple-music-icon.png",
         "tests/iphone-ux.test.mjs",
+        "tests/beta-card-third.test.mjs",
+        "docs/brand-assets.md",
         "docs/PROJECT_STATE.md"
       ],
       "implementation": [
         "public/release-display.js",
+        "public/prototype.mjs",
+        "public/app.mjs",
         "public/style.css",
-        "public/prototype.css"
+        "public/prototype.css",
+        "public/brand/spotify-icon.svg",
+        "public/brand/apple-music-icon.png"
       ],
       "inputs": [
-        "tests/iphone-ux.test.mjs"
+        "tests/iphone-ux.test.mjs",
+        "tests/beta-card-third.test.mjs",
+        "docs/brand-assets.md"
       ],
       "criteria": [
         {
           "key": "UX-04.alignment",
           "method": "both",
-          "expect": "At 375, 414 and 1280 px in Bar and Simple, both missing, Spotify-only, Apple-only and both-linked states keep provider statuses on a shared left edge and equally sized right-aligned actions on one centered line, with 44px targets and no overflow.",
+          "expect": "At 375, 414 and 1280 px in Bar and Simple, both missing, Spotify-only, Apple-only and both-linked states show two official provider icons inside the album art block with 44px targets, provider-specific accessible names and non-color plus or external-arrow marks. Only linked anchors keep normal brand color and open the app; gray missing icons open Add link for eligible writers, remain noninteractive for read-only members, and neither state causes overflow.",
           "tests": [
             {
               "file": "tests/iphone-ux.test.mjs",
-              "name": "UX-04 streaming provider statuses and actions align for every state in both views at 375, 414 and 1280 px"
+              "name": "UX-04 provider icons stay accessible in the album art block for every state in both views at 375, 414 and 1280 px"
+            },
+            {
+              "file": "tests/beta-card-third.test.mjs",
+              "name": "VIS-22 restricted read-only members see Activity and links without writing controls"
             }
           ],
-          "procedure": "Inspect Bar and Simple streaming panels at 375, 414 and 1280 px for both missing, Spotify only, Apple Music only and both linked states. Confirm Spotify and Apple Music status labels align, actions share the same right-aligned size and row center, buttons wrap nowhere under labels, and no horizontal overflow appears."
+          "procedure": "Inspect Bar and Simple album art blocks at 375, 414 and 1280 px for both missing, Spotify only, Apple Music only and both linked states. Confirm the official icons are recognizable and contained in the art block, linked icons alone keep brand color and external-arrow state, missing icons are gray with plus state, eligible missing icons open Add link without becoming app links, read-only missing icons do not act, and no horizontal overflow appears."
         }
       ],
+      "criterionChanges": {
+        "UX-04.alignment": "User beta feedback replaced the two-column streaming status panel with small official provider icons in the album art block and explicit non-color linked and Add link states."
+      },
       "legacy": {"status": "open"}
     },
     {
@@ -2450,12 +2498,132 @@
         {
           "key": "LINK-02.ui",
           "method": "both",
-          "expect": "At 375 and 1280 px in Bar and Simple, hearts and the single star show distinct circular and rounded-square controls with member-coded colors, initials, explicit accessible labels, consent/privacy disclosure, 44px targets and keyboard focus retention. Current, selected-week, previous and orphaned hearts remain attributable, and favorite changes keep Club notes synchronized.",
+          "expect": "At 375 and 1280 px in Bar and Simple, hearts and the single star show distinct circular and rounded-square controls with member-coded colors, initials, explicit accessible labels, 44px targets and keyboard focus retention, without a redundant hearts-and-stars instruction. Current, earlier-week via top Previous, selected-week and orphaned hearts remain attributable, and favorite changes keep Reactions synchronized.",
           "tests": [
             {"file": "tests/track-marks.test.mjs", "name": "LINK-02 Bar and Simple show attributed hearts and one favorite with keyboard and tap controls at both widths"},
             {"file": "tests/track-marks.test.mjs", "name": "LINK-02 edition-orphan hearts render with attribution and can be removed from the tracklist"}
           ],
-          "procedure": "With fictional in-memory albums at 375x812 and 1280x800 in Bar and Simple, inspect current, previous, selected-week and Not on this edition hearts. Confirm the shared-heart consent/privacy disclosure and explicit heart versus favorite names. Use mouse/touch-equivalent and keyboard Enter/Space to like multiple tracks, choose and move one favorite, unset hearts and favorites, reload and switch weeks; confirm member badges, glyph shapes/colors, Club notes, focus, 44px targets and no horizontal overflow. Review fresh captures separately from automated assertions. Record headless-Chrome limits and do not claim physical-device or assistive-technology testing."
+          "procedure": "With fictional in-memory albums at 375x812 and 1280x800 in Bar and Simple, inspect current, earlier-week through top Previous, selected-week and Not on this edition hearts. Confirm explicit heart versus favorite names without the removed redundant instruction. Use mouse/touch-equivalent and keyboard Enter/Space to like multiple tracks, choose and move one favorite, unset hearts and favorites, reload and switch weeks; confirm member badges, glyph shapes/colors, Reactions, focus, 44px targets and no horizontal overflow. Review fresh captures separately from automated assertions. Record headless-Chrome limits and do not claim physical-device or assistive-technology testing."
+        }
+      ],
+      "criterionChanges": {
+        "LINK-02.ui": "User beta feedback removed the redundant hearts-and-stars instruction, renamed Club notes to Reactions, and replaced the Bar previous-pick dialog with the shared top Previous navigation while preserving attributed track controls and privacy."
+      },
+      "legacy": {"status": "open"}
+    },
+    {
+      "id": "VIS-22",
+      "title": "Beta album card simplification and inline tracklist preview",
+      "requirement": "Simplify Bar and Simple album cards around official service icons in the artwork block, a directly placed Change cover action, Reactions and Activity wording, unobtrusive click disclosure and legacy-link preservation, while presenting selected search-result tracklists in one accessible inline accordion with explicit loading and missing-link states",
+      "verification": "Verify official brand assets, linked and missing service states, click disclosure, Reactions and Activity copy, earlier-week access, Change cover placement, legacy and new album forms, inline tracklist selection and out-of-order responses, missing tracks, manual entry, restricted access and 200% zoom in Bar and Simple at 375, 414 and 1280 px",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 57,
+      "dependencies": ["META-01", "META-03", "LINK-01", "LINK-02", "HIST-02", "UX-04", "VIS-21"],
+      "decisions": [
+        "Use only the official Spotify 2024 green primary icon and Apple’s supplied default Apple Music icon, stored unmodified with source URLs and checksums in docs/brand-assets.md. Linked icons keep normal brand color and open the approved provider URL; missing icons are gray, carry a plus rather than an external arrow, and never open a provider.",
+        "Eligible weekly writers can open the existing provider-specific Add link form from a gray missing icon. Read-only restricted members see a noninteractive missing icon. Every service target is 44px with provider-specific accessible text, focus styling, recorded deliberate clicks and a compact disclosure that clicks are shared in Activity and are not plays.",
+        "Place Change cover directly below the sleeve in both views. Remove the redundant generic Listening link field for new and linkless albums, keep a prefilled field for existing legacy URLs, and preserve those URLs and legacy Listen links through ordinary edits and clicks.",
+        "Use Reactions for reaction-only views and Activity for the visible history section. The privacy note plainly says notes, reactions and favorite text stay private while edits, link clicks and shared track hearts are recorded. Remove the redundant hearts-and-stars instruction while retaining explicit heart and favorite-star accessible names.",
+        "Remove the redundant Bar Previous pick button and local dialog. The shared top Previous and Next controls open permitted earlier and later weeks directly, with the complete earlier record, links, Reactions, track controls, streaming icons and Activity.",
+        "Render one stable preview panel per search result, directly beneath that result. Only the selected panel opens; choosing another result or edition replaces it, activating the open result collapses it without another lookup, manual mismatch closes it, and late responses cannot populate another album. Loading and populated states keep artwork and explicit streaming availability, selected missing links say to add them below, and missing-track copy names the actual MusicBrainz, Apple iTunes or Deezer source. No completion scroll or motion is added."
+      ],
+      "paths": [
+        "public/release-display.js",
+        "public/album-search.js",
+        "public/prototype.mjs",
+        "public/app.mjs",
+        "public/history-view.js",
+        "public/data.mjs",
+        "public/style.css",
+        "public/prototype.css",
+        "public/brand/spotify-icon.svg",
+        "public/brand/apple-music-icon.png",
+        "tests/beta-card-third.test.mjs",
+        "tests/bar-previous.test.mjs",
+        "tests/iphone-ux.test.mjs",
+        "tests/link-01.test.mjs",
+        "tests/track-marks.test.mjs",
+        "tests/history.test.mjs",
+        "tests/mobile.test.mjs",
+        "tests/bar-forms.test.mjs",
+        "tests/prototype.test.mjs",
+        "tests/search-fallback.test.mjs",
+        "tests/reaction-history-beta.test.mjs",
+        "docs/brand-assets.md",
+        "docs/architecture.md",
+        "docs/bar-interface.md",
+        "README.md",
+        "docs/PROJECT_STATE.md",
+        "docs/requirements.json"
+      ],
+      "implementation": [
+        "public/release-display.js",
+        "public/album-search.js",
+        "public/prototype.mjs",
+        "public/app.mjs",
+        "public/history-view.js",
+        "public/data.mjs",
+        "public/style.css",
+        "public/prototype.css",
+        "public/brand/spotify-icon.svg",
+        "public/brand/apple-music-icon.png"
+      ],
+      "inputs": [
+        "tests/beta-card-third.test.mjs",
+        "tests/bar-previous.test.mjs",
+        "tests/iphone-ux.test.mjs",
+        "tests/link-01.test.mjs",
+        "tests/track-marks.test.mjs",
+        "tests/history.test.mjs",
+        "tests/mobile.test.mjs",
+        "tests/bar-forms.test.mjs",
+        "tests/prototype.test.mjs",
+        "tests/search-fallback.test.mjs",
+        "tests/reaction-history-beta.test.mjs",
+        "docs/brand-assets.md"
+      ],
+      "criteria": [
+        {
+          "key": "VIS-22.icons",
+          "method": "both",
+          "expect": "At 375, 414 and 1280 px in Bar and Simple, the official Spotify and Apple Music icons sit inside the album art block as 44px controls. Only a linked icon keeps normal brand color, carries the external-arrow mark and opens the approved provider while recording a click in Activity. A missing icon is gray with a plus mark; eligible writers open the provider-specific Add link form, restricted readers receive no action, and clicking a linked icon never opens Add link. Change cover sits directly below the sleeve, legacy Listen links remain intact, the disclosure stays small and explicit, Reactions and Activity replace older labels, the privacy note is plain, and no redundant Bar previous-pick dialog or large streaming section remains.",
+          "tests": [
+            {"file": "tests/beta-card-third.test.mjs", "name": "VIS-22 provider icons use official assets and compact accessible missing and linked states"},
+            {"file": "tests/beta-card-third.test.mjs", "name": "VIS-22 Bar and Simple simplify the card, Activity and Reactions at 375, 414 and 1280 px"},
+            {"file": "tests/beta-card-third.test.mjs", "name": "VIS-22 restricted read-only members see Activity and links without writing controls"},
+            {"file": "tests/bar-previous.test.mjs", "name": "VIS-14 Bar top Previous reaches the full earlier card without a duplicate dialog"}
+          ],
+          "procedure": "With fictional in-memory albums in Bar and Simple at 375x812, 414x812 and 1280x800, inspect both-linked, mixed and both-missing provider states and a restricted read-only member. Confirm official marks, normal color only on linked anchors, gray plus state on missing controls, Add link behavior only for eligible writers, compact click disclosure, Change cover directly below the sleeve, Reactions and Activity labels, plain privacy wording, no large streaming panel or redundant Bar dialog, and no horizontal overflow. Confirm a linked click records Activity rather than a play. Record headless-Chrome limits and do not claim physical-device or assistive-technology testing."
+        },
+        {
+          "key": "VIS-22.forms",
+          "method": "both",
+          "expect": "New and linkless album forms in Bar and Simple omit the generic Listening link field while existing legacy URLs remain prefilled and unchanged through edits. After a release query the selected result expands its own inline tracklist panel directly beneath it, with artwork and streaming status retained; only one panel is open, re-activating it collapses without a new lookup, changing result or edition hides the prior tracks, late responses never populate another album, missing-track copy names the actual fallback catalog rather than MusicBrainz, manual entry is explicit, keyboard focus stays on the responsible control, long phone lists scroll inside the panel, and reduced motion opens it without animation.",
+          "tests": [
+            {"file": "tests/beta-card-third.test.mjs", "name": "VIS-22 album forms keep legacy links and show release-query link states"},
+            {"file": "tests/beta-card-third.test.mjs", "name": "VIS-22 inline tracklist accordion follows the selected result in Bar and Simple"}
+          ],
+          "procedure": "In Bar and Simple album add/edit forms at 375 and 1280 px with fictional releases, confirm the generic Listening link field is absent for a new album, appears prefilled for an existing legacy URL and preserves that URL after an unrelated edit. Select results and editions to inspect the inline panel directly under the chosen album, its loading and populated streaming states, explicit missing-link status, one-open behavior, collapse and reopen, out-of-order responses, missing tracks and manual mismatch. Use keyboard activation, a long tracklist at 375 px and reduced motion. Record headless-Chrome limits and do not claim physical-device or assistive-technology testing."
+        },
+        {
+          "key": "VIS-22.inline",
+          "method": "automated",
+          "expect": "Each result owns a stable labelled preview target. One panel opens at a time, selection and edition changes populate the correct panel, re-activating the open result collapses it without a lookup, out-of-order responses are ignored, missing tracks remain explained, manual entry clears every inline tracklist, keyboard focus is retained, and no async completion scrolls the user or writes into another result.",
+          "tests": [
+            {"file": "tests/beta-card-third.test.mjs", "name": "VIS-22 inline tracklist accordion follows the selected result in Bar and Simple"}
+          ]
+        },
+        {
+          "key": "VIS-22.zoom",
+          "method": "automated",
+          "expect": "Card controls and reaction dialogs in Bar and Simple fit a 375px viewport at 200% text zoom and a 188px viewport representing 200% page zoom without horizontal overflow, while provider icon targets remain at least 44px.",
+          "tests": [
+            {"file": "tests/beta-card-third.test.mjs", "name": "VIS-22 card controls and forms fit 200% zoom without horizontal overflow"}
+          ]
         }
       ],
       "legacy": {"status": "open"}

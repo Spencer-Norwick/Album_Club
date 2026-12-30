@@ -8,7 +8,7 @@
  }
  const STREAMING_LABELS={spotify:'Spotify',appleMusic:'Apple Music'}
  const PRIVATE_FIELDS=new Set(['note','reaction','favoriteTrack'])
- const PRIVACY_NOTE='History omits private text. Link clicks and shared track hearts are recorded.'
+ const PRIVACY_NOTE='Notes, reactions, and favorite text stay private. Activity records edits, link clicks, and shared track hearts.'
  const PAGE_SIZE=6
 
  const esc=value=>String(value??'')
@@ -244,12 +244,12 @@
  function albumHistoryMarkup({week,hasPick=true,context=''}={}){
   const suffix=(context?context+'-':'')+String(week)
   return `<details class="album-history" data-history-week="${Number(week)}"${hasPick?'':' data-history-empty'}>
-   <summary>History</summary>
+   <summary>Activity</summary>
    <div class="history-panel">
     <p class="history-privacy">${esc(PRIVACY_NOTE)}</p>
     <div class="history-feed" data-history-feed aria-busy="false">
      <p class="history-status" id="history-status-${esc(suffix)}" data-history-status role="status" aria-live="polite" tabindex="-1"></p>
-     <ol class="history-list" data-history-list aria-label="Album history, newest first" hidden></ol>
+     <ol class="history-list" data-history-list aria-label="Album activity, newest first" hidden></ol>
      <p class="history-note" data-history-note hidden></p>
      <button class="history-older" data-history-older type="button" hidden>Load older</button>
     </div>
@@ -287,7 +287,7 @@
     feed.setAttribute('aria-busy','true')
     status.classList.remove('is-complete')
     status.removeAttribute('role')
-    status.textContent=initial?'Loading history…':'Loading older history…'
+    status.textContent=initial?'Loading activity…':'Loading older activity…'
     older.setAttribute('aria-disabled','true')
     try{
      const page=await fetchPage({week,before,limit:PAGE_SIZE})
@@ -340,15 +340,15 @@
       older.hidden=true
       older.setAttribute('aria-disabled','false')
       status.setAttribute('role','alert')
-      status.textContent='History is unavailable. Access to this album may have changed.'
+      status.textContent='Activity is unavailable. Access to this album may have changed.'
       if(wasFocused&&!modalOpen())status.focus({preventScroll:true})
       onAccessLost?.(error)
      }else{
       const retryInitial=!state.loaded
       status.setAttribute('role','alert')
       status.textContent=retryInitial
-       ?'History could not be loaded. Check your connection and try again.'
-       :'Could not load older history. Your place is preserved.'
+       ?'Activity could not be loaded. Check your connection and try again.'
+       :'Could not load older activity. Your place is preserved.'
       older.hidden=false
       older.textContent=retryInitial?'Retry':'Retry older'
       older.setAttribute('aria-disabled','false')
