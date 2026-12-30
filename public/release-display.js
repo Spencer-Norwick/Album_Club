@@ -52,7 +52,10 @@
       const url = typeof item === 'string' ? item : item?.url || ''
       if (url) {
         hasLink = true
-        return `<a class="streaming-link" data-streaming-provider="${provider}" data-history-link="${provider}" data-history-week="${esc(details?.week ?? '')}" href="${esc(url)}" target="_blank" rel="noreferrer">${label} ↗</a>`
+        return `<div class="streaming-provider" data-streaming-row="${provider}">
+          <span class="streaming-provider-status"><strong>${label}</strong> · available</span>
+          <a class="streaming-link" data-streaming-provider="${provider}" data-history-link="${provider}" data-history-week="${esc(details?.week ?? '')}" href="${esc(url)}" target="_blank" rel="noreferrer" aria-label="Open ${label} album in a new tab">Open ↗</a>
+        </div>`
       }
       const reason = details?.status === 'ready'
         ? 'not linked on MusicBrainz'
@@ -60,9 +63,12 @@
           ? 'MusicBrainz unavailable'
           : 'link not added yet'
       const action = canAddLinks
-        ? `<button type="button" class="streaming-add-button" data-add-streaming-link="${provider}">Add ${label} link</button>`
+        ? `<button type="button" class="streaming-add-button" data-add-streaming-link="${provider}" aria-label="Add ${label} link">Add link</button>`
         : ''
-      return `<span class="streaming-missing" data-streaming-provider="${provider}">${label} · ${reason}</span>${action}`
+      return `<div class="streaming-provider" data-streaming-row="${provider}">
+        <span class="streaming-provider-status streaming-missing" data-streaming-provider="${provider}"><strong>${label}</strong> · ${reason}</span>
+        ${action}
+      </div>`
     }
     const providers = link('spotify', 'Spotify') + link('appleMusic', 'Apple Music')
     return `<div class="streaming-links" role="group" aria-label="Streaming links">

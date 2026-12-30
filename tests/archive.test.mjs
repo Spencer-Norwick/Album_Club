@@ -63,12 +63,12 @@ test('ARCH-01 archive artist search returns only the matching seeded week',
  await waitFor("document.querySelector('.sleeve h2')?.textContent==='Blue Hour'",'matching week view')
  await capture('arch-01-opened-375.png')
  const opened=await evaluate(`({
-  week:document.querySelector('.sleeve small').textContent,
+  week:document.querySelector('.week-navigation-current small').textContent,
   title:document.querySelector('.sleeve h2').textContent,
   artist:document.querySelector('.sleeve h3').textContent,
   archiveCurrent:document.querySelector('#archive').getAttribute('aria-current')
  })`)
- assert.match(opened.week,/^Week 02 ·/)
+ assert.equal(opened.week,'Week 02')
  assert.equal(opened.title,'Blue Hour')
  assert.equal(opened.artist,'The Kiso Trio')
  assert.equal(opened.archiveCurrent,'false')
