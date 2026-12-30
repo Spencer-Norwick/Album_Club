@@ -8,5 +8,6 @@
   "outcome": "pass",
   "environment": "Local fictional SQLite, Node 26.9.0 and headless Chrome at 375 and 1280px, with controlled provider fixtures.",
   "fallbackReview": "2026-12-30: Repeated a fictional Jan 4 rotation in a fresh in-memory SQLite store at the META-02 fixes: owner A chose week 1, Listener B week 2 and Listener C week 3 with a Deezer fallback handle and two normalized tracks. Listener B's off-turn week-1 pick returned 403. Three reactions, the fictional monthly theme and a valid 800px JPEG cover committed at revision 8 with eight ordered events. Restoring the owner snapshot into an empty SQLite database retained three picks, three reactions, eight stable event IDs, the theme, identical 260,897-byte cover data, and the ready deezer:639620481 detail with two tracks and no invented provider links. The rerun full history suite also preserved the audited 52-week, 540-event, 44-cover archive round trip. No production database, live provider or running demo was touched.",
-  "digest": "b986a248b84ac29bdd649d298c02053aca846ee1f60f98375f500480fb17131d"
+  "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: the full fictional Archive export, 52-week restore and launch suites passed. Fresh Simple and Bar captures show the new top week row and static previous-pick card without covering Archive recovery or record actions. No production, live D1 or physical-device result was claimed.",
+  "digest": "17450a9a52b28247eb95d6fa35ee7da4023b60064bb08c88e9675e29bac42f37"
 }

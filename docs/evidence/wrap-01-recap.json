@@ -8,5 +8,7 @@
   "date": "2026-12-30",
   "evidence": "Generated standalone HTML from full-year, midyear, restricted and v2 fixtures and from two actual fictional Archive downloads. Reviewed local-file renders and took fresh captures at 375 and 1280px. The Browser test recorded zero external resources and 44px controls, with date filters and keyboard interaction. The actual owner Archive showed three picks, four reactions, 28 events and five clicks with an earlier-activity warning.",
   "fallbackReview": "2026-12-30: Reran the offline recap browser flow with fresh temporary 375 and 1280 px captures after the META-02 fixes and inspected the 375 px full-year opening and 1280 px chart panels. Date filters, current contributions, edits/removals/click separation and month bars rendered from the fictional export; the test again recorded no external resources and 44 px controls. No production or private data was used.",
-  "digest": "8f5afc06c9d8d80545144abce496b12e5fd3dabf2786d264c086ec94758f65b9"
+  "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh 375 and 1280 px offline recap charts, ledgers, date filters, full-year and restricted states. The standalone recap remains self-contained and unaffected by the Album Club week navigation revision.",
+  "digest": "94ce33634b1829bbfa0dbb8b0dd56d1fe215cae5e85e29d3abf79922401f54f4",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
 }

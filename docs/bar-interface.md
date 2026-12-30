@@ -77,12 +77,14 @@ line height for reactions. Keep prose in sentence case.
 - After the core record actions, show separate Spotify and Apple Music
   destinations when available and explicit missing states otherwise. A link
   opens in a new tab only when the Worker supplied a validated album URL.
-  Missing provider text is not a dead link. Any member who can write that week
-  sees **Add Spotify link** or **Add Apple Music link** beside a missing state,
-  including after reactions; this action fills only the empty provider slot
-  and leaves the record and notes intact. Ordinary members still see no album
-  editing controls. Selectors and owners keep **Edit album** until the first
-  reaction, including manual provider overrides there.
+  Missing provider text is not a dead link. Each provider row keeps its status
+  on the left and its action on the right in both views: linked providers show
+  **Open ↗**, and writers see **Add link** with an accessible **Add Spotify
+  link** or **Add Apple Music link** name, including after reactions. This
+  action fills only the empty provider slot and leaves the record and notes
+  intact. Ordinary members still see no album editing controls. Selectors and
+  owners keep **Edit album** until the first reaction, including manual
+  provider overrides there.
 - Club notes shows the count. Use native modal dialogs for notes and Menu.
   Keep Back to bar in view, support Escape and return focus to the opener.
   Menu holds the account, full club name, switcher, Full controls and Exit.
@@ -178,10 +180,11 @@ line height for reactions. Keep prose in sentence case.
 ## Previous pick · VIS-14
 
 - In the signed-in Bar, find the greatest week in `visibleWeeks` that is less
-  than the current selected week. If that week has a pick, show one compact
-  **Previous ↗** tab opposite the week tab. Hide it on the first visible week, when the
-  earlier visible week has no pick, or when that week is not visible.
-- Opening the tab is local UI state only. It opens a native modal in the same
+  than the current selected week. If that week has a pick, show one
+  **Previous pick** details action with the secondary record links. It has no
+  navigation arrow and is hidden on the first visible week, when the earlier
+  visible week has no pick, or when that week is not visible.
+- Opening the action is local UI state only. It opens a native modal in the same
   double-edged midnight-and-amber frame and leaves `state.week`, the URL, the
   current record, and all edit targets untouched. Offer no album, cover, or
   reaction editing controls in the previous-record dialog. Open Week in Simple carries the earlier
@@ -190,13 +193,36 @@ line height for reactions. Keep prose in sentence case.
   selector’s note when present, an accessible **Listen ↗** link only when the
   pick has one, and the attributed Club notes. Long prose and unbroken titles
   wrap. **Back to this week** stays in the sticky dialog heading and returns
-  focus to the Previous tab; Escape does the same.
+  focus to the Previous pick action; Escape does the same.
 - Use `/club.jpg` until a listed cover loads, never request a cover for a week
   missing from `club.covers`, and discard late responses after close, rerender,
   or a club switch. Missing covers and listening links need no placeholder
   action.
+- Keep the artwork square, tilted and free of pixelated image rendering. The
+  main and previous covers explicitly use automatic image rendering so the
+  pixel-art scene treatment does not make their edges jagged.
 - Other Bar modes can inspect the main displayed week through
   `#app[data-viewed-week]` or `article.bar-frame[data-week]`. While the previous
   record is present, `#previous-record[data-week]` identifies its week and the
   dialog’s native `open` state reports whether it is being viewed; the main
   attributes stay on the authorized current week.
+
+## Week navigation · VIS-21
+
+- Put one compact matched **Previous**, current-week and **Next** row at the
+  top of the album card in both Bar and Simple, before the artwork. The row is
+  capped at 440 px and centers the two equal-direction controls around the
+  current oxblood/butter week tab. Each target shows its week number and its
+  accessible name includes the date. Disable the missing direction at a
+  boundary and label it **No earlier accessible week** or **No later
+  accessible week**.
+- Moving weeks updates the main displayed week, selected week query and live
+  announcement. Focus remains on the same direction control for repeated
+  moves, or moves to the album heading when that direction reaches a boundary.
+  Hidden weeks in membership gaps are skipped and never rendered or requested.
+- The row contains the only Previous/Next chevrons. Bar's **Previous pick**
+  details action and Simple's static previous-pick card have no arrow. The Bar
+  dialog still leaves the selected week and URL unchanged and returns focus to
+  its details action. Simple reaches the earlier full card and History with the
+  top Previous control. An open editor keeps its draft: changing weeks does not
+  re-render or discard it.

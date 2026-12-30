@@ -3,14 +3,88 @@
 Last updated: 2026-12-30 UTC
 Repository: Album Club
 Branch: codex/shared-track-marks
-Last known-good base: 4a6cca4 (search #62 merged)
+Last known-good base: 1dcd072 (origin/main; navigation #63 and search #62 merged)
 
 ## Current Objective
-Integrate LINK-02 shared track hearts and the single reaction favorite with
-current main and the pending navigation and reaction-history branches. The
-search #62 fallback is already merged at `4a6cca4`; track marks preserve its
-real `itunes:<id>` and `deezer:<id>` release handles, empty recording IDs and
-provider-neutral fallback tracks without inventing MusicBrainz metadata.
+
+Integrate final LINK-02 shared track hearts with merged search #62 and
+navigation #63, then with the pending cover-recovery/reaction-history PR.
+Prepare combined evidence, ledger and final gates so the fourth PR can merge
+without another feature pass. Keep exact heart versus star labels, explicit
+shared-heart consent/privacy wording and pick-scoped marks so replacement or
+edition changes cannot leave stale hearts.
+
+## iPhone navigation · VIS-21 / ART-03 / UX-04
+
+Deliver the requested iPhone navigation revision while keeping the existing
+selected-week continuity, tilted square artwork and streaming alignment fixes.
+Bar and Simple now share one compact matched **Previous / current week /
+Next** row at the very top of the album card, before the artwork. The row is
+capped at 440 px on desktop, contains the only Previous/Next chevrons, reaches
+empty and upcoming accessible weeks, skips hidden membership-gap weeks and
+leaves focus and open drafts intact.
+
+`public/data.mjs` now owns `weekNavigationMarkup` alongside
+`adjacentVisibleWeek`, so both views render the same labels, target week
+numbers, accessible target dates and boundary messages. Bar's prior floating
+**Previous ↗** tab is removed. Its dialog remains accessible through a plain
+**Previous pick** details action with the secondary record links; the dialog
+still opens locally, preserves its History, leaves the selected week
+unchanged and returns focus to that action. Simple's **Last week ↗** tile is
+replaced by a static **Previous pick** informational card with no arrow, while
+the top Previous control reaches the earlier full card and its History.
+Short-phone Bar spacing is compressed only below 720 px height so core actions
+remain visible together.
+
+Acceptance coverage in `tests/iphone-ux.test.mjs` now verifies the matched
+top-of-card row in Bar and Simple at 375, 414 and 1280 px, including gaps,
+empty/upcoming weeks, focus at boundaries, draft retention and removal of
+duplicate arrows. `tests/home.test.mjs` verifies the static previous card;
+`tests/bar-previous.test.mjs`, `tests/mobile.test.mjs`, `tests/link-01.test.mjs`,
+`tests/bar-modes.test.mjs`, `tests/archive.test.mjs`, `tests/history.test.mjs`
+and `tests/prototype.test.mjs` cover the shared interactions. `ART-03` and
+`UX-04` remain unchanged and their fresh captures are rechecked at all three
+widths. Automated browser checks pass with fictional in-memory data. Physical
+iPhone Safari, screen-reader and independent human review remain outstanding.
+
+Fresh 2026-12-30 capture sets were generated under `/tmp/album-iphone-top-review`,
+`/tmp/album-home-review`, `/tmp/album-bar-previous-review` and
+`/tmp/album-ux-evidence`; no production data, deployment, tunnel or committed
+artwork was used. After integrating merged search PR #62 (`origin/main`
+`4a6cca4`), `node tools/run-tests.mjs` passed all 154 tests on Node 26.9.0
+against combined revision `9c8d706` plus the CI follow-up `bbda138` (week
+navigation labels wrap inside their controls at enlarged text) in evidence
+commit `7367366`. Fresh combined captures under
+`/tmp/album-ux-combined-evidence` were reviewed for the shared iPhone/search
+surfaces, and the Linux-font 200% text-zoom regression now passes locally as
+part of the full suite. `node tools/evidence.mjs validate`, `node project.mjs build`,
+`node check.mjs`, `node project.mjs check` and `node project.mjs next` passed.
+The rebuilt 53-row ledger has 51 tested and 2 open (`MSG-01` and `BOOK-01`);
+all new and refreshed manual records were reviewed from current captures and
+carry fresh combined digests.
+
+Navigation PR #63 merged into `origin/main` at `1dcd072` and was merged into
+`codex/shared-track-marks`; its previous-next review record and navigation
+behavior remain intact.
+
+## Search integration · META-02
+
+PR #62 finishes the bounded, provider-agnostic album-search fallback for
+observed real-device MusicBrainz slowness and its beta regressions. Healthy
+primary searches keep their existing behavior. A slow, failed or empty primary
+starts free Apple iTunes Search metadata after 2.5 seconds, enriches omitted
+artist albums, and cascades to Deezer when no exact Apple studio album is
+available. Fallback selections preview tracks and artwork progressively and
+preserve valid metadata on save/reload without copying provider art,
+inventing links or changing the schema. Saved Deezer previews remain
+provider-hosted and dynamic; restricted Apple promotional images are not shown
+on the saved card.
+
+Search PR #62 merged into `origin/main` at `4a6cca4`. Its reviewed head
+`20f71d4` and merged-main commit were both integrated into this branch without
+altering search implementation or tests. Shared `public/app.mjs` and
+`public/prototype.mjs` auto-merged; the combined 154-test browser suite,
+evidence digests and generated ledger are green together.
 
 ## Shared track marks · LINK-02
 
@@ -49,25 +123,29 @@ malformed or duplicate data. The guarded `track-like-pick-scope` migration
 copies any earlier `track_likes` rows once, so later reapplication cannot
 resurrect a removed heart. The deprecated table remains for rollback.
 
-At checkpoint `cae532b`, `origin/main` (`4a6cca4`, search PR #62) was merged
-into `codex/shared-track-marks` with no textual conflicts. The combined
-search-fallback, LINK-02, WRAP-01 recap and LINK-01 focused run passed all 34
-tests on Node 26.9.0 with fictional fixtures and headless Chrome at 375 and
-1280 px. The provider integration case uses actual normalized iTunes and Deezer
-handles, raw provider track IDs, empty normalized recording IDs and archive
-round-trip. Fresh fictitious screenshots in `/tmp/album-track-marks-shots`
-were inspected for Bar and Simple controls and the 375 px orphan section.
+The guarded migration, pick replacement, edition-orphan removal, duplicate
+recording identity, provider handle compatibility and recap classification all
+have focused `LINK-02` regressions. The combined search-fallback, LINK-02,
+WRAP-01 recap and LINK-01 focused run passed all 34 tests on Node 26.9.0 with
+fictional fixtures and headless Chrome at 375 and 1280 px. Navigation PR #63
+was merged at `1dcd072`; the full combined browser run and evidence refresh
+remain pending the third workstream's reaction/cover-recovery merge.
 
-Pending: navigation PR #63 was still in CI and `origin/main` had not yet
-advanced when this checkpoint was written. Reaction-history branch `861f882`
-must integrate after navigation, preserving `data-club-notes`,
+The later integration must preserve `data-club-notes`,
 `class="simple-reaction-text"` on initial and refreshed Simple notes,
-`favoriteReview`, the new **Your reaction** label/title and compact private
-history notice. After that merge, rerun the combined rehearsal, refresh the
-manual evidence affected by shared UI inputs, add reviewed `LINK-02.ui`
-evidence at the tested revision, build the ledger, run full gates, push and
-open the PR, wait for green checks, explicitly merge, verify remote main and
-fast-forward the original checkout.
+`favoriteReview`, the new **Your reaction** label/title and the compact private
+History notice. After the third PR merges, rerun the combined rehearsal,
+refresh evidence affected by shared UI inputs, add reviewed `LINK-02.ui`
+evidence at the final tested revision, build the ledger, run full gates, push
+and open the PR, wait for green checks, explicitly merge, verify remote main
+and fast-forward the original checkout.
+
+## Earlier objective · HIST-01 archive integrity
+Repair the audited HIST-01 archive restore, rollback and identity-integrity
+defects without changing the UI, live databases, production deployment,
+paid-provider policy or running demos. Preserve the 52-week owner archive,
+legacy v2 compatibility, current club and week permissions, and honest manual
+review requirements before selecting the next launch item.
 
 ## HIST-01 archive integrity remediation
 
@@ -436,80 +514,6 @@ backoff growing from 1.2 seconds to a 1.8-second cap. Provider attempts retain
 the five-second individual timeout clipped by the remaining budget. Settled
 complete searches cache for ten minutes, partial fallbacks for 30 seconds and
 artwork for 24 hours in bounded per-process maps.
-
-Search has a provider-neutral secondary path. Healthy MusicBrainz results
-return normally and never call a fallback provider. If the primary is still
-pending after 2.5 seconds, rejects, or returns no groups, `album-catalog.mjs`
-starts a targeted Apple iTunes Search album query using `artistTerm` or
-`albumTerm` and filters to phrase-relevant albums. When a combined query
-returns relevant variants but no exact Apple studio album, it uses the matching
-`artistId` from the public response for one `/lookup` artist-album request and
-merges relevant rows before ranking. Exact normalized artist matches sort
-ahead of exact-title tribute or cover acts, and an exact standard by that
-artist leads both. Deezer is queried when Apple fails, has no relevant album or
-still lacks an exact title. Primary work may finish and cache in the
-background while the request returns the first usable fallback result. A
-still-slow primary uses cached fallback metadata after 250 ms. The iTunes
-provider has a separate three-second start gate and Deezer has a 200 ms gate.
-Each retries one 429/5xx honoring `Retry-After`. Complete fallback search
-metadata caches for 30 minutes and selected detail for six hours. Variant-only
-fallback results set `degraded: true` and cache for only 30 seconds on the
-server. Bar and Simple persist at most twelve complete public result sets for
-30 minutes in browser storage, without degraded rows, credentials or form
-data.
-
-Fallback rows use `itunes:<collectionId>` or `deezer:<id>` provider handles,
-never fake MusicBrainz UUIDs. Selecting loads normalized tracks from the fixed
-provider path and preview artwork through the corresponding route. Preview
-images are not copied into club storage. After save and reload, Bar and Simple
-render a saved Deezer handle's provider-hosted preview dynamically through the
-authenticated app proxy; the provider request carries no member key or
-campaign data. Restricted Apple promotional artwork is not displayed on the
-saved card; its validated `music.apple.com` destination remains linked.
-Explicit uploads take precedence over dynamic previews. Saving a fallback
-selection uses the existing pick/history/export/restore path, persists its
-tracklist and keeps a valid Apple Music collection link only when it belongs to
-that selected collection, leaving Spotify and unavailable links empty. The
-Apple link uses the existing manual-source bucket because no schema change is
-introduced. Restore accepts MusicBrainz UUIDs and both provider handles.
-Manual typing, uploads and older provider failures remain available.
-
-Evidence: `tests/search-fallback.test.mjs` provides deterministic offline fake
-provider regressions for slow-primary parallel fallback, targeted iTunes
-normalization, Currents artist-discography enrichment, exact-artist versus
-tribute ordering, degraded cache expiry and browser non-persistence,
-Apple-to-Deezer cascade and provider-neutral detail, provider start spacing,
-no fake MusicBrainz IDs, progressive tracks/artwork, valid Apple link
-retention, save, history, export/restore for both iTunes and Deezer handles,
-provider-safe saved Deezer preview display without copying, manual-upload
-precedence, warm browser cache across reload, Bar and Simple, stale selection
-isolation and total provider failure.
-
-Live checks on 2026-12-30 used fresh local catalogs and an ephemeral loopback
-Worker; no production database, deployment, paid service or provider artwork
-was committed. Cold `searchWithFallback` results were Currents / Tame Impala
-on MusicBrainz in 1.013 s with the standard 13-track album, Cameron Winter /
-Heavy Metal on MusicBrainz in 0.409 s with the 10-track album, The Beatles /
-Revolver on MusicBrainz in 1.225 s with the 14-track album, Radiohead / In
-Rainbows fallback to iTunes in 2.723 s with the 10-track album, and Sibylle
-Baier / Colour Green fallback to iTunes in 2.825 s with the 14-track album.
-Forced real fallback returned Currents first as `itunes:1440838039` (2015,
-13-track Album) with the five-track B-sides EP second, Heavy Metal as
-`deezer:639620481` (Deezer Album, 10 tracks), Revolver as
-`itunes:1441164670`, In Rainbows as `itunes:1109714933`, and Colour Green as
-`itunes:722298531`. A 503-forced browser run saved Heavy Metal with
-`deezer:639620481` at 375 px Bar and 1280 px Simple; both reloads displayed a
-500 px provider-hosted cover, stored `covers: []`, and issued no member data to
-the provider. A live MusicBrainz direct selection saved and reloaded 800×800
-JPEG covers for Cameron Winter / Heavy Metal in 375 px Bar and The Beatles /
-Revolver in 1280 px Simple, including the Cover Art Archive release-group
-fallback for Revolver. Reviewed captures were temporary and are not committed.
-
-Validation on the beta fix: all eight focused fallback/browser regressions
-passed, as did the catalog, metadata-preservation and LINK-01 focused run.
-Fresh fictional captures for every stale manual-evidence flow were reviewed at
-375 and 1280 px and their records refreshed before the final full-suite gate.
-No production or running 4321–4327 demo data was changed.
 
 Evidence: `tests/search-quality.test.mjs` adds deterministic fictional
 regressions for 25/100-row query limits, canonical supplement merging,
