@@ -530,9 +530,9 @@ test('VIS-12 selector album and cover dialogs keep fields, restrictions and shor
       return {type: field.type, required: field.required, accept: field.getAttribute('accept'), label: field.labels[0]?.innerText.replace(/\\s+/g, ' ').trim()}
     })()`), {
       type: 'file',
-      required: true,
+      required: false,
       accept: 'image/*',
-      label: 'Cover artwork Square center crop, saved at 800 px under 400 KiB'
+      label: 'Cover artwork Optional · manual upload takes precedence · square center crop, 800 px under 400 KiB'
     })
     await capture(browser, 'cover-375')
     await setViewport(browser, 1280, 800)
