@@ -1,7 +1,7 @@
 {
   "requirement": "HOME-01",
   "criterion": "HOME-01.layout",
-  "revision": "efc9ec8856a5b9f791a48a19eb7ad61c910cc48b",
+  "revision": "2f38ff2e3e62ac500fc0f1966911e96dcefbd139",
   "procedure": "Rendered the current-week home screen in headless Google Chrome at 375x812 and 1280x800 CSS px for a fictional campaign: current pick Blue Hour by The Dusk Ensemble, December theme Night drive, and previous-week pick High Country by The First Ensemble. Inspected rendered screenshots at both widths and asserted the current sleeve, theme tile and secondary Last week tile are visible, ordered, non-overlapping and contain no horizontal overflow or clipped tile text.",
   "environment": "Headless Google Chrome on macOS at 375x812 mobile and 1280x800 desktop CSS px viewports with fictional in-memory Album Club data; browser emulation, not physical iPhone Safari.",
   "outcome": "pass",
@@ -12,6 +12,7 @@
   "fallbackReview": "2026-12-30: Reran the HOME-01 fictional browser flow after the META-02 fixes and reviewed fresh 375×812 and 1280×800 captures. The current Blue Hour sleeve, Night drive theme tile and High Country previous tile stayed ordered and readable, with Streaming wrapped below the record actions and no overlap or horizontal overflow. No physical device or live provider claim is added.",
   "mobileReview": "2026-12-29. Reviewed the fresh fictional Blue Hour current sleeve, Night drive tile and High Country previous tile at 375 and 1280px. The tighter mobile sleeve keeps its actions above the stream links, and the previous and theme tiles remain visible and separate. The refresh used headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh full-page 375 and 1280 px captures. The compact matched week row sits at the top of the sleeve, the previous High Country record is a static Previous pick card without an arrow, both tiles keep clear spacing, and the tilted cover and aligned streaming states do not overflow.",
-  "digest": "a7860d6183c778c3a8c84cb94b2dc7c1c18ce605e825d7f689e7623592e93a62",
+  "thirdPrReview": "2026-12-30 combined refresh: Reran HOME-01 at 375 and 1280 px after merging search, navigation and the album-card beta changes, and inspected fresh captures under /tmp/album-third-evidence/home. Blue Hour, the matched top navigation, aligned Streaming controls, Night drive and the static previous-pick card stayed ordered and readable with no clipping or overflow. Physical devices remain separate.",
+  "digest": "69fd3e38bce5e8b1d05d0cc37d364f5c803913db43dec89e01313f4411709b21",
   "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
 }

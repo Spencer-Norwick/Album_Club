@@ -30,9 +30,19 @@ square artwork and aligned streaming states. Search PR #62 remains unchanged
 except for the new explicit locked-cover picker configuration. Focused
 cover/reaction/history/navigation browser checks pass with fictional data,
 including actual CDP keyboard entry, selection, cancellation, submission and
-focus return at 375 and 1280 px. Final evidence is refreshed once against the
-combined integration revision; physical iPhone Safari, screen readers and
+focus return at 375 and 1280 px. The single combined evidence refresh updated
+22 existing manual records and added `ART-04`, all bound to implementation
+revision `2f38ff2e3e62ac500fc0f1966911e96dcefbd139`; fresh captures live under
+`/tmp/album-third-review` and `/tmp/album-third-evidence`. Final validation
+passed all 157 tests on Node 26.9.0, `node project.mjs build`, `node check.mjs`,
+`node project.mjs check`, `node project.mjs next` and
+`node tools/evidence.mjs validate`. The rebuilt 54-row ledger is 52 tested and
+2 open (`MSG-01`, `BOOK-01`). Physical iPhone Safari, screen readers and
 independent human review remain outside automated claims.
+
+Next action: push the combined branch, open the third PR with the three
+focused scopes, wait for required green checks and merge explicitly at the
+reviewed head.
 
 ## Search integration · META-02
 
