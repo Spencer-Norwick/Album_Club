@@ -1,5 +1,5 @@
 import {arrangeScene} from './gestures.mjs'
-import {current, date, selector, themeFor, requestedClubId, chooseClub, visibleWeek, adjacentVisibleWeek, weeksFor, historyClickNote, newRequestId, reportHistoryClick} from './data.mjs'
+import {current, date, selector, themeFor, requestedClubId, chooseClub, visibleWeek, adjacentVisibleWeek, weekNavigationMarkup, weeksFor, historyClickNote, newRequestId, reportHistoryClick} from './data.mjs'
 
 const $ = selectorText => document.querySelector(selectorText)
 const historyUi = globalThis.AlbumHistory || {}
@@ -78,11 +78,6 @@ function currentWeek(club) {
 function previousVisibleWeek(club, week) {
   if (!Number.isInteger(week)) return null
   return adjacentVisibleWeek(club, week, -1)
-}
-
-function nextVisibleWeek(club, week) {
-  if (!Number.isInteger(week)) return null
-  return adjacentVisibleWeek(club, week, 1)
 }
 
 async function request(path, {method = 'GET', body, key = state.key, campaign = state.campaignId ?? 1, requestId, revision} = {}) {
@@ -466,12 +461,9 @@ function renderBar() {
   const canEditAlbum = canManage && !reviews.length
   const canChangeCover = canManage && Boolean(pick) && reviews.length > 0
   const theme = themeFor(club, week)
-  const iso = date(week, club)
-  const stamp = new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'})
   const viewer = club.members[club.me] || 'member'
   const selectorName = club.members[owner] || 'a club member'
   const earlierWeek = previousVisibleWeek(club, week)
-  const laterWeek = nextVisibleWeek(club, week)
   const earlierPick = earlierWeek == null ? null : club.picks.find(entry => entry.week === earlierWeek) ?? null
   let earlier = null
   if (earlierPick) {
@@ -512,21 +504,10 @@ function renderBar() {
   const selectorNote = pick?.note && (pick.note.length > 100 || pick.note.includes('\n'))
     ? `<details><summary>Selector’s note</summary>${note}</details>`
     : note
-  const weekDate = target => new Date(date(target, club) + 'T00:00:00Z')
-    .toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'})
-  const weekButton = (direction, target) => {
-    const previous = direction < 0
-    const id = previous ? 'previous-week' : 'next-week'
-    const disabled = target == null
-    const accessible = disabled
-      ? previous ? 'No earlier accessible week' : 'No later accessible week'
-      : `${previous ? 'Previous' : 'Next'} accessible week: Week ${num(target)}, ${weekDate(target)}`
-    const content = previous
-      ? `<span aria-hidden="true">‹</span> Previous <small>${disabled ? 'Start' : 'Week ' + num(target)}</small>`
-      : `Next <small>${disabled ? 'End' : 'Week ' + num(target)}</small> <span aria-hidden="true">›</span>`
-    return `<button id="${id}" type="button" data-week-target="${target ?? ''}" aria-label="${accessible}"${disabled ? ' disabled' : ''}>${content}</button>`
-  }
-  const weekNavigation = `<nav class="week-navigation" aria-label="Browse weeks">${weekButton(-1, earlierWeek)}${weekButton(1, laterWeek)}</nav>`
+  const weekNavigation = weekNavigationMarkup(club, week)
+  const previousTrigger = earlier
+    ? `<button id="previous-pick" type="button" aria-haspopup="dialog" aria-controls="previous-record" aria-label="View previous pick from week ${num(earlier.pick.week)}: ${esc(earlier.pick.title)}">Previous pick</button>`
+    : ''
   const themeLine = `<p class="theme"><span>Theme</span> ${esc(theme || 'Free choice')}</p>`
   const record = pick
     ? `<div class="record">
@@ -543,10 +524,10 @@ function renderBar() {
        </div>` : ''}
        <div class="record-links">
          <button id="club-notes" aria-haspopup="dialog">Club notes <span class="note-count">${noteCount}</span> <span aria-hidden="true">▸</span></button>
+         ${previousTrigger}
          ${canEditAlbum ? '<button id="edit-album">Edit album</button>' : ''}
          ${canChangeCover ? '<button id="change-cover">Change cover</button>' : ''}
        </div>
-       ${weekNavigation}
        ${pick.link ? `<p class="history-click-note">${historyClickNote}</p>` : ''}
        <span class="history-click-status" data-history-click-status role="status" aria-live="polite"></span>
        ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(releaseDetails, {canAddLinks: canReact}) : ''}
@@ -557,13 +538,7 @@ function renderBar() {
          ? 'It’s your turn to choose. Add a record for the club.'
          : `${esc(selectorName)} picks this week. ${canManage ? 'You can add the record as club owner.' : 'Come back here to listen and read the club’s notes once the record is up.'}`}</p>
        ${canManage ? '<div class="record-actions"><button id="add-album">Add album</button></div>' : ''}
-       ${weekNavigation}`
-
-  const previousTrigger = earlier
-    ? `<button id="previous-pick" type="button" aria-haspopup="dialog" aria-controls="previous-record" aria-label="View previous pick from week ${num(earlier.pick.week)}: ${esc(earlier.pick.title)}">
-         <span class="previous-tab">Previous <span class="previous-arrow" aria-hidden="true">↗</span></span>
-       </button>`
-    : ''
+       ${previousTrigger ? `<div class="record-links">${previousTrigger}</div>` : ''}`
   const earlierNote = earlier?.pick.note ? `<p class="album-note">${esc(earlier.pick.note)}</p>` : ''
   const earlierSelectorNote = earlier?.pick.note && (earlier.pick.note.length > 100 || earlier.pick.note.includes('\n'))
     ? `<details class="previous-selector-note"><summary>Selector’s note</summary>${earlierNote}</details>`
@@ -640,8 +615,7 @@ function renderBar() {
         </div>
       </header>
       <article class="bar-frame" data-week="${week}" aria-labelledby="album-title">
-        <p class="dialogue-speaker">Week ${num(week)} · <time datetime="${iso}">${esc(stamp)}, ${iso.slice(0, 4)}</time></p>
-        ${previousTrigger}
+        ${weekNavigation}
         ${record}
       </article>
       ${previousDialog}
@@ -725,8 +699,8 @@ function renderBar() {
     announce('You step back outside into the rain.')
   }
   if ($('#club-select')) $('#club-select').onchange = event => changeClub(Number(event.target.value))
-  if ($('#previous-week')) $('#previous-week').onclick = () => moveWeek(-1)
-  if ($('#next-week')) $('#next-week').onclick = () => moveWeek(1)
+  if ($('#week-previous')) $('#week-previous').onclick = () => moveWeek(-1)
+  if ($('#week-next')) $('#week-next').onclick = () => moveWeek(1)
   if ($('#write-review')) $('#write-review').onclick = () => openReviewForm()
   if ($('#edit-review')) $('#edit-review').onclick = () => openReviewForm(mine)
   if ($('#add-album')) $('#add-album').onclick = () => openAlbumForm()
@@ -845,7 +819,7 @@ function moveWeek(direction) {
   state.notice = ''
   syncSessionLocation()
   render()
-  const button = direction < 0 ? $('#previous-week') : $('#next-week')
+  const button = direction < 0 ? $('#week-previous') : $('#week-next')
   const focusTarget = button && !button.disabled ? button : $('#album-title')
   focusSoon(focusTarget?.id ? '#' + focusTarget.id : '#album-title')
   const pick = state.club.picks.find(entry => entry.week === target)

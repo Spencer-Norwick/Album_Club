@@ -76,10 +76,12 @@ their current pages.
 Simple includes Manage, member keys, owner recovery, Archive and exports.
 In the Previous dialog, **Open Week in Simple** takes you to that record.
 Switching either direction keeps the selected club and permitted week,
-including after a save or reload. Bar's **Previous** and **Next** controls
-browse accessible empty or upcoming weeks without revealing hidden ones; the
-existing **Previous ↗** tab still opens its local previous-pick dialog. Save
-your edits before switching or choose Cancel to stay in the form.
+including after a save or reload. Both Bar and Simple put one compact matched
+**Previous**, current-week and **Next** row at the top of the album card. It
+browses accessible empty or upcoming weeks without revealing hidden ones.
+Bar's **Previous pick** details action still opens its local dialog, and
+Simple keeps its prior record as an informational card. Save your edits before
+switching or choose Cancel to stay in the form.
 
 ## Wrapped showcase
 
@@ -115,7 +117,7 @@ The landing fills the viewport with the rainy exterior artwork. Stylized masked 
 
 At the counter, the selector or owner can **Add album** and upload a sleeve. Other listeners see who picks next. The record shows the week, sleeve, title, artist, selector and theme. Open **Selector’s note** for longer introductions. **Listen ↗** opens the supplied link when available. Members with write access can write or edit their own reaction. **Club notes** shows the count and opens attributed reactions and favorite tracks. Choose **Back to bar** or press Escape to return. The first reaction locks album details. The selector or owner can still change the cover.
 
-When the preceding visible week has a pick, **Previous ↗** opens that record in a local dialog with its sleeve, album details, listening link and attributed notes. **Back to this week** or Escape returns focus to the current record without changing its week or edit targets. Hidden weeks and unavailable covers are never requested; missing covers use the club artwork, and the control is absent on your first visible week or when that earlier week has no pick.
+When the preceding visible week has a pick, **Previous pick** opens that record in a local dialog with its sleeve, album details, listening link and attributed notes. **Back to this week** or Escape returns focus to the details action without changing its week or edit targets. Hidden weeks and unavailable covers are never requested; missing covers use the club artwork, and the action is absent on your first visible week or when that earlier week has no pick.
 
 Reaction, album and cover editors open as native dialogs in the same midnight-and-amber bar frame. **Write a reaction** goes straight to the focused reaction field. A failed save keeps entered text in place for retry, saving ignores duplicate submits, and Cancel, Escape or a successful re-render restores focus to the relevant bar action.
 

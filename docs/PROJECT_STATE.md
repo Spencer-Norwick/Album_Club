@@ -1,53 +1,54 @@
 # Project State
 
-Last updated: 2026-12-29 UTC
+Last updated: 2026-12-30 UTC
 Repository: Album Club
 Branch: codex/iphone-ux
 Last known-good base: 1f37215 (origin/main)
 
 ## Current Objective
 
-Close three related iPhone UX regressions without touching the parallel search
-provider files: preserve a permitted club and week across Bar, Simple, saves
-and reloads; add accessible Bar Previous/Next week browsing across empty,
-upcoming and gapped weeks; keep rotated square album art smooth; and align
-Spotify and Apple Music statuses and actions for every linked/missing state.
+Deliver the requested iPhone navigation revision while keeping the existing
+selected-week continuity, tilted square artwork and streaming alignment fixes.
+Bar and Simple now share one compact matched **Previous / current week /
+Next** row at the very top of the album card, before the artwork. The row is
+capped at 440 px on desktop, contains the only Previous/Next chevrons, reaches
+empty and upcoming accessible weeks, skips hidden membership-gap weeks and
+leaves focus and open drafts intact.
 
-`VIS-21` adds `adjacentVisibleWeek` in `public/data.mjs`, permission-checked week
-restoration in Bar, URL-preserving selection in Simple, and Bar week controls
-that show target week numbers, announce moves, retain direction focus and
-preserve open drafts. The existing Previous pick dialog and focus return remain
-separate. `ART-03` explicitly applies automatic image rendering, square corners
-and a composited hidden-backface transform to tilted Simple artwork and Bar
-covers. `UX-04` renders each streaming provider as a two-column status/action
-row in both views; linked providers show Open and missing providers show a
-compact Add link with a provider-specific accessible name.
+`public/data.mjs` now owns `weekNavigationMarkup` alongside
+`adjacentVisibleWeek`, so both views render the same labels, target week
+numbers, accessible target dates and boundary messages. Bar's prior floating
+**Previous ↗** tab is removed. Its dialog remains accessible through a plain
+**Previous pick** details action with the secondary record links; the dialog
+still opens locally, preserves its History, leaves the selected week
+unchanged and returns focus to that action. Simple's **Last week ↗** tile is
+replaced by a static **Previous pick** informational card with no arrow, while
+the top Previous control reaches the earlier full card and its History.
+Short-phone Bar spacing is compressed only below 720 px height so core actions
+remain visible together.
 
-Acceptance coverage is in `tests/iphone-ux.test.mjs`: all four top-level tests
-exercise 375, 414 and 1280 px with fictional in-memory data, including Week 2
-save/switch/reload, Archive selection, Simple/Bar round trips, gapped and
-upcoming weeks, focus at boundaries, draft safety, inherited pixel rendering,
-and all four streaming linked/missing combinations in both views. Existing
-`VIS-15` assertions were updated to the requested selected-week behavior.
-Twenty-one fresh headless Chrome captures were reviewed from the temporary
-`/tmp/album-iphone-review` run; no private data, production database or
-committed artwork was used. Physical iPhone Safari and independent human
-usability review remain outstanding.
+Acceptance coverage in `tests/iphone-ux.test.mjs` now verifies the matched
+top-of-card row in Bar and Simple at 375, 414 and 1280 px, including gaps,
+empty/upcoming weeks, focus at boundaries, draft retention and removal of
+duplicate arrows. `tests/home.test.mjs` verifies the static previous card;
+`tests/bar-previous.test.mjs`, `tests/mobile.test.mjs`, `tests/link-01.test.mjs`,
+`tests/bar-modes.test.mjs`, `tests/archive.test.mjs`, `tests/history.test.mjs`
+and `tests/prototype.test.mjs` cover the shared interactions. `ART-03` and
+`UX-04` remain unchanged and their fresh captures are rechecked at all three
+widths. Automated browser checks pass with fictional in-memory data. Physical
+iPhone Safari, screen-reader and independent human review remain outstanding.
 
-The full suite ran 145 tests on Node 26.9.0; 144 passed and the sole failure was
-the ledger-count assertion in MAP-02 after adding three requirements, corrected
-to 53. Final full-suite, evidence and generated-ledger validation are recorded
-in the PR handoff. An isolated combined demo of this UI checkpoint plus search
-commit `e159e21` is running at the private LAN address on port 4327 with
-fictional club `Fictional Lantern Room · iPhone Demo`, key `A`, populated weeks
-1 and 3, and an empty current week 2. Existing demo ports 4321–4326 were not
-touched.
+Fresh 2026-12-30 capture sets were generated under `/tmp/album-iphone-top-review`,
+`/tmp/album-home-review`, `/tmp/album-bar-previous-review` and
+`/tmp/album-ux-evidence`; no production data, deployment, tunnel or committed
+artwork was used. Final full-suite counts and refreshed evidence revision are
+recorded after evidence validation and the PR handoff. The search branch has
+not landed on `origin/main` yet, so this branch remains an isolated checkpoint.
 
-Next action: rerun the full suite after the MAP-02 fixture correction, refresh
-stale shared-input evidence records after reviewing the fresh captures, then
-push and merge after the search branch lands.
+Next action: integrate the search PR/main when available, rerun the full gate
+after evidence refresh, then push and deliver through a reviewed PR.
 
-## Current Objective
+## Earlier objective · HIST-01 archive integrity
 Repair the audited HIST-01 archive restore, rollback and identity-integrity
 defects without changing the UI, live databases, production deployment,
 paid-provider policy or running demos. Preserve the 52-week owner archive,

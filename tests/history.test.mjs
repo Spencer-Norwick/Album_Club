@@ -1828,7 +1828,7 @@ test('HIST-02 current and past album cards expose paged private history with rec
   }
 
   if(scenario.view==='simple'){
-   await evaluate("document.querySelector('#last').click()")
+   await evaluate("document.querySelector('#week-previous').click()")
    await waitFor("document.body?.innerText.includes('Winter Static Revised')",label+' earlier card')
    await evaluate(`document.querySelector('.album-history[data-history-week="1"] summary').click()`)
    await waitFor("document.querySelectorAll('.album-history[data-history-week=\"1\"] .history-item').length===2",

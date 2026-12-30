@@ -32,7 +32,7 @@ test('HOME-01 current pick, theme and previous pick render at 375 and 1280 px',
   if (screenshots) mkdirSync(screenshots, {recursive:true})
   browser = await launchChrome()
   const {send, evaluate, wait, waitFor, resize} = browser
-  const waitForHome = "document.querySelector('h2')?.textContent==='Blue Hour' && Boolean(document.querySelector('#last'))"
+  const waitForHome = "document.querySelector('h2')?.textContent==='Blue Hour' && Boolean(document.querySelector('#last')) && document.querySelector('.week-navigation-current')?.textContent.includes('Week 02')"
   const inspect = ()=>evaluate(`(()=>{
     const q = selector=>document.querySelector(selector)
     const text = el=>el?.textContent.replace(/\\s+/g,' ').trim() ?? ''
@@ -40,7 +40,7 @@ test('HOME-01 current pick, theme and previous pick render at 375 and 1280 px',
       const r = el.getBoundingClientRect()
       return {left:r.left, right:r.right, top:r.top, bottom:r.bottom, width:r.width, height:r.height}
     }
-    const sleeve = q('.sleeve'), tiles = q('.tiles'), themeTile = q('#theme'), last = q('#last')
+    const sleeve = q('.sleeve'), tiles = q('.tiles'), themeTile = q('#theme'), last = q('#last'), weekNav = q('.week-navigation')
     const vw = document.documentElement.clientWidth
     const outside = [...document.querySelectorAll('body *')].filter(el=>{
       const style = getComputedStyle(el)
@@ -71,12 +71,17 @@ test('HOME-01 current pick, theme and previous pick render at 375 and 1280 px',
       lastTitle:text(q('#last strong')),
       lastText:text(q('#last')),
       lastImage:Boolean(q('#last img[data-week="1"]')),
-      lastEnabled:last ? !last.disabled : false,
+      lastTag:last?.tagName ?? '',
+      lastRole:last?.getAttribute('role') ?? '',
+      lastAria:last?.getAttribute('aria-label') ?? '',
+      lastHasArrow:last ? /[↗›‹]/.test(last.textContent) : null,
       lastInsideSleeve:Boolean(sleeve && last && sleeve.contains(last)),
+      weekNavFirst:Boolean(sleeve && weekNav && sleeve.firstElementChild === weekNav),
+      weekNavText:text(weekNav),
       themeInTiles:Boolean(tiles && themeTile && tiles.contains(themeTile)),
       lastInTiles:Boolean(tiles && last && tiles.contains(last)),
       nowCurrent:q('#now')?.getAttribute('aria-current'),
-      rects:sleeve && themeTile && last ? {sleeve:rect(sleeve), tiles:rect(tiles), theme:rect(themeTile), last:rect(last)} : null,
+      rects:sleeve && themeTile && last ? {sleeve:rect(sleeve), tiles:rect(tiles), theme:rect(themeTile), last:rect(last), weekNav:rect(weekNav)} : null,
       outside,
       clipped
     }
@@ -88,11 +93,16 @@ test('HOME-01 current pick, theme and previous pick render at 375 and 1280 px',
     assert.equal(state.themeLabel, month+' theme ↗', label+' theme label')
     assert.equal(state.themeDisabled, false, label+' owner can edit theme')
     assert.equal(state.lastTitle, previous.title, label+' previous title')
-    assert.equal(state.lastLabel, 'Last week ↗', label+' previous label')
+    assert.equal(state.lastLabel, 'Previous pick', label+' previous label')
     assert.ok(state.lastText.includes(previous.artist), label+' previous artist')
     assert.equal(state.lastImage, true, label+' previous artwork')
-    assert.equal(state.lastEnabled, true, label+' previous tile is interactive')
+    assert.equal(state.lastTag, 'ASIDE', label+' previous card is informational instead of a duplicate navigation control')
+    assert.equal(state.lastRole, 'note', label+' previous card exposes a note role')
+    assert.match(state.lastAria, /^Previous pick from Week 01:/, label+' previous card labels its source week and title')
+    assert.equal(state.lastHasArrow, false, label+' previous card has no duplicate arrow')
     assert.equal(state.lastInsideSleeve, false, label+' previous pick is secondary, outside the current sleeve')
+    assert.equal(state.weekNavFirst, true, label+' matched week controls sit at the top of the sleeve')
+    assert.match(state.weekNavText, /Previous.*Week 01.*Week 02.*Next.*Week 03/, label+' top row exposes Previous, current and Next weeks')
     assert.equal(state.themeInTiles, true, label+' theme tile')
     assert.equal(state.lastInTiles, true, label+' previous tile')
     assert.equal(state.nowCurrent, 'true', label+' current week navigation')
@@ -125,6 +135,7 @@ test('HOME-01 current pick, theme and previous pick render at 375 and 1280 px',
   assert.ok(phone.rects.last.top>=phone.rects.sleeve.bottom-0.5, '375px previous tile follows the current sleeve')
   assert.ok(phone.rects.last.width<=phone.rects.sleeve.width+0.5, '375px previous tile is not wider than the current sleeve')
   assert.ok(phone.rects.last.height<phone.rects.sleeve.height, '375px previous tile is visually secondary to the current sleeve')
+  assert.ok(phone.rects.weekNav.top>=phone.rects.sleeve.top-0.5 && phone.rects.weekNav.top-phone.rects.sleeve.top<=28, '375px week controls sit at the top of the card')
 
   await send('Emulation.setDeviceMetricsOverride', {width:1280, height:800, deviceScaleFactor:1, mobile:false, screenWidth:1280, screenHeight:800})
   await wait()

@@ -1,4 +1,4 @@
-import {current,date,csv,rows,selector,themeFor,weeksFor,lineupFor,clubPhase,requestedClubId,chooseClub,visibleWeek,historyClickNote,newRequestId,reportHistoryClick} from './data.mjs'
+import {current,date,csv,rows,selector,themeFor,weeksFor,lineupFor,clubPhase,requestedClubId,chooseClub,visibleWeek,adjacentVisibleWeek,weekNavigationMarkup,historyClickNote,newRequestId,reportHistoryClick} from './data.mjs'
 const $=s=>document.querySelector(s)
 const historyUi=globalThis.AlbumHistory||{}
 const {albumSearchMarkup,installAlbumSearch}=globalThis.AlbumSearch||{}
@@ -13,6 +13,20 @@ function rememberSimpleLocation(){
  url.searchParams.set('club',String(campaignId))
  url.searchParams.set('week',String(w))
  history.replaceState(null,'',url.pathname+url.search)
+}
+function moveSimpleWeek(direction){
+ if(!club||!Number.isSafeInteger(w)||dialog.open)return
+ const target=adjacentVisibleWeek(club,w,direction)
+ if(target==null)return
+ w=target
+ rememberSimpleLocation()
+ const pick=club.picks.find(entry=>entry.week===w)
+ $('#clubStatus').textContent='Week '+num(w)+(pick?' · '+pick.title:' · No album yet')
+ show()
+ scrollTo(0,0)
+ const control=$(direction<0?'#week-previous':'#week-next')
+ const focusTarget=control&&!control.disabled?control:$('#album-title')
+ requestAnimationFrame(()=>{if(focusTarget?.isConnected)focusTarget.focus({preventScroll:true})})
 }
 let key=localStorage.clubKey||'',club,w=current()
 let listing,campaignId
@@ -558,12 +572,12 @@ function show(){
  const editable=club&&(!club.editableWeeks||club.editableWeeks.includes(w))
  const manage=editable&&(admin||club.me===owner)
  const month=new Date(date(w,club)).toLocaleString('en-US',{month:'long',timeZone:'UTC'})
- const stamp=new Date(date(w,club)).toLocaleString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
  const sleeve=n=>'<img data-week="'+n+'" src="/club.jpg" alt="'+(club?.covers.includes(n)?'Album cover':'Club artwork')+'">'
  main.innerHTML=`<article class="sleeve">
+ ${club?weekNavigationMarkup(club,w):''}
  <div class="print">${sleeve(w)}</div><section class="info">
- <small>Week ${num(w)} · ${stamp}, ${date(w,club).slice(0,4)}${club&&!editable?' · Read only':''}</small>
- <h2>${esc(pick?.title||(club?'Your next listen':'Album Club'))}</h2>
+ ${club&&!editable?'<small>Read only</small>':''}
+ <h2 id="album-title" tabindex="-1">${esc(pick?.title||(club?'Your next listen':'Album Club'))}</h2>
  <h3>${esc(pick?.artist||(club?'No album yet':'One record a week.'))}</h3>
  ${club?`<button id="assign" ${admin?'':'disabled'}>Selected by <b>${esc(club.members[owner])}</b> ${admin?'⌄':''}</button>`:'<button class="solid" id="enter">Enter club ↗</button>'}
  ${pick?.note?'<p>'+esc(pick.note)+'</p>':''}
@@ -578,8 +592,10 @@ function show(){
  ${pick&&historyUi.albumHistoryMarkup?historyUi.albumHistoryMarkup({week:w,hasPick:true,context:'simple'}):''}
  </section></article>
  ${club?`<div class="tiles"><button id="theme" ${admin?'':'disabled'}><small>${month} theme ${admin?' ↗':''}</small><strong>${esc(themeFor(club,w)||'Free choice')}</strong></button>
- ${last&&w===current(new Date(),club)?`<button id="last">${sleeve(w-1)}<span><small>Last week ↗</small><strong>${esc(last.title)}</strong>${esc(last.artist)}</span></button>`:''}</div>`:''}`
+ ${last&&w===current(new Date(),club)?`<aside id="last" role="note" aria-label="Previous pick from Week ${num(w-1)}: ${esc(last.title)}">${sleeve(w-1)}<span><small>Previous pick</small><strong>${esc(last.title)}</strong>${esc(last.artist)}</span></aside>`:''}</div>`:''}`
  if(!club){$('#enter').onclick=login;return}
+ if($('#week-previous'))$('#week-previous').onclick=()=>moveSimpleWeek(-1)
+ if($('#week-next'))$('#week-next').onclick=()=>moveSimpleWeek(1)
  for(const button of document.querySelectorAll('[data-add-streaming-link]'))button.onclick=()=>addStreamingLink(button.dataset.addStreamingLink)
  for(const link of document.querySelectorAll('[data-history-link]')){
   link.addEventListener('click',()=>reportHistoryClick({
@@ -602,7 +618,6 @@ function show(){
   club=await api()
   return result
  }
- if($('#last'))$('#last').onclick=()=>{w--;rememberSimpleLocation();$('#clubStatus').textContent='';show();scrollTo(0,0)}
  if(admin){
   $('#assign').onclick=()=>edit('Choose selector',[['member','Week '+num(w),'select']],(data,attempt)=>save('assign')({member:Number(data.member)},attempt),{member:owner},'',{afterSuccess:'#assign'})
   $('#theme').onclick=()=>edit(month+' theme',[['theme','Leave blank for free choice']],(data,attempt)=>save('theme')(data,attempt),{theme:themeFor(club,w)},'',{afterSuccess:'#theme'})

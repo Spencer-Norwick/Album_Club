@@ -79,7 +79,7 @@ test('VIS-21 selected week and club survive view switches, saves and reloads at 
     for (const width of [375, 414, 1280]) {
       await setViewport(browser, width)
       await signIn(browser, app, 'A', `/simple?club=${campaign.id}&week=2`)
-      await waitFor("document.querySelector('.info h2')?.textContent==='Heavy Metal Morning' && document.querySelector('.info small')?.textContent.includes('Week 02')", 'Simple selected Week 2')
+      await waitFor("document.querySelector('.info h2')?.textContent==='Heavy Metal Morning' && document.querySelector('.week-navigation-current')?.textContent.includes('Week 02')", 'Simple selected Week 2')
 
       await evaluate("document.querySelector('#review').click()")
       await waitFor("document.querySelector('dialog[open] [name=reaction]')", 'reaction editor')
@@ -113,21 +113,29 @@ test('VIS-21 selected week and club survive view switches, saves and reloads at 
       await capture(browser, 'selected-week-bar-' + width)
 
       await switchView('#switch-simple')
-      await waitFor("document.querySelector('.info h2')?.textContent==='Heavy Metal Morning' && document.querySelector('.info small')?.textContent.includes('Week 02')", 'Simple keeps selected week from Bar')
+      await waitFor("document.querySelector('.info h2')?.textContent==='Heavy Metal Morning' && document.querySelector('.week-navigation-current')?.textContent.includes('Week 02')", 'Simple keeps selected week from Bar')
       assert.equal(await evaluate('location.pathname'), '/simple')
       assert.equal(await evaluate("new URL(location.href).searchParams.get('club')"), String(campaign.id))
       assert.equal(await evaluate("new URL(location.href).searchParams.get('week')"), '2')
       await send('Page.reload')
-      await waitFor("document.querySelector('.info h2')?.textContent==='Heavy Metal Morning' && document.querySelector('.info small')?.textContent.includes('Week 02')", 'reloaded Simple selected week')
+      await waitFor("document.querySelector('.info h2')?.textContent==='Heavy Metal Morning' && document.querySelector('.week-navigation-current')?.textContent.includes('Week 02')", 'reloaded Simple selected week')
       await capture(browser, 'selected-week-simple-' + width)
+
+      await evaluate("document.querySelector('#week-next').click()")
+      await waitFor("document.querySelector('.info h2')?.textContent==='Lantern Static' && document.querySelector('.week-navigation-current')?.textContent.includes('Week 03') && document.activeElement?.id==='week-next'", 'Simple top Next control')
+      assert.equal(await evaluate("new URL(location.href).searchParams.get('week')"), '3')
+      await send('Page.reload')
+      await waitFor("document.querySelector('.info h2')?.textContent==='Lantern Static' && document.querySelector('.week-navigation-current')?.textContent.includes('Week 03')", 'Simple top navigation survives reload')
+      await evaluate("document.querySelector('#week-previous').click()")
+      await waitFor("document.querySelector('.info h2')?.textContent==='Heavy Metal Morning' && document.querySelector('.week-navigation-current')?.textContent.includes('Week 02') && document.activeElement?.id==='week-previous'", 'Simple top Previous control')
 
       await evaluate("document.querySelector('#archive').click()")
       await waitFor("document.querySelectorAll('.entry').length===6", 'Simple archive entries')
       await evaluate("[...document.querySelectorAll('.entry')].find(button=>button.textContent.includes('Paper Moons')).click()")
-      await waitFor("document.querySelector('.info h2')?.textContent==='Paper Moons' && document.querySelector('.info small')?.textContent.includes('Week 01')", 'Simple archive selection')
+      await waitFor("document.querySelector('.info h2')?.textContent==='Paper Moons' && document.querySelector('.week-navigation-current')?.textContent.includes('Week 01')", 'Simple archive selection')
       assert.equal(await evaluate("new URL(location.href).searchParams.get('week')"), '1')
       await send('Page.reload')
-      await waitFor("document.querySelector('.info h2')?.textContent==='Paper Moons' && document.querySelector('.info small')?.textContent.includes('Week 01')", 'reloaded Simple archive selection')
+      await waitFor("document.querySelector('.info h2')?.textContent==='Paper Moons' && document.querySelector('.week-navigation-current')?.textContent.includes('Week 01')", 'reloaded Simple archive selection')
       await switchView('#switch-bar')
       await waitFor("document.querySelector('#app')?.dataset.screen==='bar' && document.querySelector('#album-title')?.textContent==='Paper Moons' && document.querySelector('article.bar-frame')?.dataset.week==='1'", 'Bar keeps Simple archive week')
       assert.equal(await evaluate("new URL(location.href).searchParams.get('club')"), String(campaign.id))
@@ -135,7 +143,7 @@ test('VIS-21 selected week and club survive view switches, saves and reloads at 
     }
   })
 
-test('VIS-21 Bar previous and next controls reach visible empty and upcoming weeks with focus and draft safety',
+test('VIS-21 top-of-card Previous and Next controls work in Bar and Simple across empty, upcoming and gapped weeks',
   {skip: skipWithoutChrome}, async t => {
     const {app, browser, send, evaluate, waitFor} = await browserFixture(t)
     const directory = (await app.call('A', 'campaigns')).directory
@@ -165,62 +173,138 @@ test('VIS-21 Bar previous and next controls reach visible empty and upcoming wee
       await setViewport(browser, width)
       await signIn(browser, app, 'C', `/?club=${gapped.id}&week=1`)
       await waitFor("document.querySelector('#app')?.dataset.screen==='bar' && document.querySelector('#album-title')?.textContent==='First Visible'", 'first visible week')
-      assert.equal(await evaluate("document.querySelector('#previous-week').disabled"), true)
-      assert.equal(await evaluate("document.querySelector('#previous-week').getAttribute('aria-label')"), 'No earlier accessible week')
-      assert.equal(await evaluate("document.querySelector('#next-week').dataset.weekTarget"), '2')
+      const navLayout = view => evaluate(`(() => {
+        const card = document.querySelector(${JSON.stringify(view === 'bar' ? 'main article.bar-frame' : 'main article.sleeve')})
+        const nav = card.querySelector(':scope > .week-navigation')
+        const previous = nav.querySelector('#week-previous')
+        const next = nav.querySelector('#week-next')
+        const box = element => {
+          const rect = element.getBoundingClientRect()
+          return {left:rect.left, right:rect.right, top:rect.top, bottom:rect.bottom, width:rect.width, height:rect.height}
+        }
+        const art = card.querySelector(${JSON.stringify(view === 'bar' ? '#album-cover, #album-title' : '.print')})
+        const previousPick = card.querySelector('#previous-pick')
+        return {
+          first: card.firstElementChild === nav,
+          nav: box(nav),
+          card: box(card),
+          previous: box(previous),
+          next: box(next),
+          artTop: art ? box(art).top : null,
+          current: nav.querySelector('.week-navigation-current')?.textContent.replace(/\\s+/g, ' ').trim(),
+          arrows: nav.querySelectorAll('[aria-hidden="true"]').length,
+          oldArrows: card.querySelectorAll('.previous-arrow').length,
+          previousPickPosition: previousPick ? getComputedStyle(previousPick).position : null,
+          previousPickInLinks: previousPick ? Boolean(previousPick.closest('.record-links')) : null,
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
+        }
+      })()`)
+      const assertTopNavigation = async (view, label) => {
+        const layout = await navLayout(view)
+        assert.equal(layout.first, true, label + ' navigation is the first card content')
+        assert.ok(layout.nav.top >= layout.card.top - 0.5 && layout.nav.top - layout.card.top <= 56, label + ' navigation sits at the top of the card')
+        assert.ok(layout.nav.bottom <= layout.artTop + 0.5, label + ' navigation stays above the artwork')
+        assert.ok(layout.previous.height >= 44 && layout.next.height >= 44, label + ' week controls meet the touch target')
+        assert.ok(Math.abs(layout.previous.top - layout.next.top) <= .75 && Math.abs(layout.previous.height - layout.next.height) <= .75, label + ' Previous and Next form one matched row')
+        assert.ok(layout.previous.left >= layout.nav.left - .5 && layout.next.right <= layout.nav.right + .5, label + ' controls stay inside the row')
+        assert.ok(layout.nav.top >= 0 && layout.nav.bottom <= 812, label + ' navigation is visible at rest')
+        assert.equal(layout.arrows, 2, label + ' row contains only the Previous and Next chevrons')
+        assert.equal(layout.oldArrows, 0, label + ' older duplicate arrows are removed')
+        assert.ok(layout.overflow <= 1, label + ' has no horizontal overflow')
+        return layout
+      }
+      let layout = await assertTopNavigation('bar', 'Bar ' + width + 'px')
+      assert.match(layout.current, /Week 01/)
+      assert.equal(await evaluate("document.querySelector('#week-previous').disabled"), true)
+      assert.equal(await evaluate("document.querySelector('#week-previous').getAttribute('aria-label')"), 'No earlier accessible week')
+      assert.equal(await evaluate("document.querySelector('#week-next').dataset.weekTarget"), '2')
 
-      await evaluate("document.querySelector('#next-week').click()")
+      await evaluate("document.querySelector('#week-next').click()")
       await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='2' && document.querySelector('#album-title')?.textContent==='No record on the turntable yet'", 'empty upcoming week 2')
-      await waitFor("document.activeElement?.id==='next-week'", 'focus stays on next week')
+      await waitFor("document.activeElement?.id==='week-next'", 'focus stays on next week')
       assert.equal(await evaluate("new URL(location.href).searchParams.get('week')"), '2')
-      assert.equal(await evaluate("document.querySelector('#next-week').dataset.weekTarget"), '4')
-      assert.equal(await evaluate("document.querySelector('#previous-week').dataset.weekTarget"), '1')
+      assert.equal(await evaluate("document.querySelector('#week-next').dataset.weekTarget"), '4')
+      assert.equal(await evaluate("document.querySelector('#week-previous').dataset.weekTarget"), '1')
       assert.equal(await evaluate("document.querySelector('#app').innerText.includes('Hidden Bloom') || document.querySelector('#app').innerText.includes('Secret Artist')"), false, 'hidden week text is never rendered')
       assert.equal(await evaluate("Boolean(document.querySelector('#previous-pick'))"), true, 'existing Previous pick trigger survives')
+      layout = await assertTopNavigation('bar', 'Bar empty ' + width + 'px')
+      assert.equal(layout.previousPickPosition, 'static')
+      assert.equal(layout.previousPickInLinks, true)
 
-      await evaluate("document.querySelector('#next-week').click()")
+      await evaluate("document.querySelector('#week-next').click()")
       await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='4' && document.querySelector('#album-title')?.textContent==='Second Visible'", 'visible week after gap')
-      await waitFor("document.activeElement?.id==='next-week'", 'focus advances after gap')
-      assert.equal(await evaluate("document.querySelector('#next-week').dataset.weekTarget"), '5')
-      assert.equal(await evaluate("document.querySelector('#previous-week').dataset.weekTarget"), '2')
+      await waitFor("document.activeElement?.id==='week-next'", 'focus advances after gap')
+      assert.equal(await evaluate("document.querySelector('#week-next').dataset.weekTarget"), '5')
+      assert.equal(await evaluate("document.querySelector('#week-previous').dataset.weekTarget"), '2')
       assert.equal(await evaluate("new URL(location.href).searchParams.get('week')"), '4')
 
-      await evaluate("document.querySelector('#next-week').click()")
+      await evaluate("document.querySelector('#week-next').click()")
       await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='5' && document.querySelector('#album-title')?.textContent==='No record on the turntable yet'", 'empty upcoming week 5')
-      await waitFor("document.querySelector('#previous-pick') && document.activeElement?.id==='next-week'", 'week 5 with earlier pick')
+      await waitFor("document.querySelector('#previous-pick') && document.activeElement?.id==='week-next'", 'week 5 with earlier pick')
       await evaluate("document.querySelector('#previous-pick').click()")
       await waitFor("document.querySelector('#previous-record')?.open && document.querySelector('#previous-album-title')?.textContent==='Second Visible' && document.activeElement?.id==='back-to-current'", 'existing Previous pick dialog')
       await evaluate("document.querySelector('#back-to-current').click()")
       await waitFor("!document.querySelector('#previous-record')?.open && document.activeElement?.id==='previous-pick'", 'Previous dialog focus return')
 
-      await evaluate("document.querySelector('#previous-week').click()")
-      await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='4' && document.activeElement?.id==='previous-week'", 'previous week navigation and focus')
+      await evaluate("document.querySelector('#week-previous').click()")
+      await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='4' && document.activeElement?.id==='week-previous'", 'previous week navigation and focus')
       for (const target of [5, 6, 7, 8]) {
-        await evaluate("document.querySelector('#next-week').click()")
+        await evaluate("document.querySelector('#week-next').click()")
         await waitFor(`document.querySelector('article.bar-frame')?.dataset.week==='${target}'`, 'upcoming week ' + target)
       }
       await waitFor("document.activeElement?.id==='album-title'", 'focus settles on heading at final week')
-      assert.equal(await evaluate("document.querySelector('#next-week').disabled"), true)
-      assert.equal(await evaluate("document.querySelector('#next-week').getAttribute('aria-label')"), 'No later accessible week')
-      assert.equal(await evaluate("document.querySelector('#previous-week').dataset.weekTarget"), '7')
+      assert.equal(await evaluate("document.querySelector('#week-next').disabled"), true)
+      assert.equal(await evaluate("document.querySelector('#week-next').getAttribute('aria-label')"), 'No later accessible week')
+      assert.equal(await evaluate("document.querySelector('#week-previous').dataset.weekTarget"), '7')
       assert.equal(await evaluate("new URL(location.href).searchParams.get('week')"), '8')
       assert.equal(await evaluate("document.querySelector('#app').innerText.includes('Hidden Bloom') || document.querySelector('#app').innerText.includes('Secret Artist')"), false, 'hidden week never leaks while browsing')
-      await evaluate("document.querySelector('.week-navigation').scrollIntoView({block:'center'})")
       await capture(browser, 'week-navigation-bar-' + width)
-      await evaluate("document.querySelector('#previous-week').click()")
-      await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='7' && document.activeElement?.id==='previous-week'", 'previous focus at final boundary')
+      await evaluate("document.querySelector('#week-previous').click()")
+      await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='7' && document.activeElement?.id==='week-previous'", 'previous focus at final boundary')
 
       await signIn(browser, app, 'A', `/?club=${draft.id}&week=1`)
       await waitFor("document.querySelector('#app')?.dataset.screen==='bar' && Boolean(document.querySelector('#add-album'))", 'draft window')
       await evaluate("document.querySelector('#add-album').click()")
       await waitFor("document.querySelector('#form-card')?.open && Boolean(document.querySelector('#album-title-field'))", 'open album draft')
-      await evaluate("document.querySelector('#album-title-field').value='Unsaved Fictional Draft'; document.querySelector('#next-week').click()")
+      await evaluate("document.querySelector('#album-title-field').value='Unsaved Fictional Draft'; document.querySelector('#week-next').click()")
       await waitFor("Boolean(document.querySelector('#form-card')?.open)", 'draft dialog remains open')
       assert.equal(await evaluate("document.querySelector('#album-title-field').value"), 'Unsaved Fictional Draft')
       assert.equal(await evaluate("document.querySelector('article.bar-frame').dataset.week"), '1')
       assert.equal(await evaluate("new URL(location.href).searchParams.get('week')"), '1')
       await evaluate("document.querySelector('#form-cancel').click()")
       await waitFor("!document.querySelector('#form-card')?.open", 'close preserved draft')
+
+      await signIn(browser, app, 'C', `/simple?club=${gapped.id}&week=1`)
+      await waitFor("document.querySelector('.info h2')?.textContent==='First Visible' && document.querySelector('.week-navigation-current')?.textContent.includes('Week 01')", 'Simple first visible week')
+      await assertTopNavigation('simple', 'Simple ' + width + 'px')
+      assert.equal(await evaluate("document.querySelector('#week-previous').disabled"), true)
+      assert.equal(await evaluate("document.querySelector('#week-next').dataset.weekTarget"), '2')
+      await evaluate("document.querySelector('#week-next').click()")
+      await waitFor("document.querySelector('.info h2')?.textContent==='Your next listen' && document.querySelector('.week-navigation-current')?.textContent.includes('Week 02') && document.activeElement?.id==='week-next'", 'Simple empty upcoming week')
+      await assertTopNavigation('simple', 'Simple empty ' + width + 'px')
+      assert.equal(await evaluate("new URL(location.href).searchParams.get('week')"), '2')
+      assert.equal(await evaluate("document.querySelector('#app')?.innerText.includes('Hidden Bloom') || document.body.innerText.includes('Secret Artist')"), false, 'Simple never renders hidden week text')
+      for (const target of [4, 5, 6, 7, 8]) {
+        await evaluate("document.querySelector('#week-next').click()")
+        await waitFor(`new URL(location.href).searchParams.get('week')==='${target}'`, 'Simple upcoming week ' + target)
+      }
+      await waitFor("document.activeElement?.id==='album-title'", 'Simple focus settles on heading at final week')
+      assert.equal(await evaluate("document.querySelector('#week-next').disabled"), true)
+      assert.equal(await evaluate("document.querySelector('#week-next').getAttribute('aria-label')"), 'No later accessible week')
+      await capture(browser, 'week-navigation-simple-' + width)
+      assert.equal(await evaluate("document.body.innerText.includes('Hidden Bloom') || document.body.innerText.includes('Secret Artist')"), false, 'Simple hidden week stays unavailable')
+
+      await signIn(browser, app, 'A', `/simple?club=${draft.id}&week=1`)
+      await waitFor("document.querySelector('.sleeve') && Boolean(document.querySelector('#pick'))", 'Simple draft window')
+      await evaluate("document.querySelector('#pick').click()")
+      await waitFor("document.querySelector('dialog[open] [name=title]')", 'open Simple album draft')
+      await evaluate("document.querySelector('[name=title]').value='Unsaved Simple Draft'; document.querySelector('#week-next').click()")
+      await waitFor("Boolean(document.querySelector('dialog[open] [name=title]'))", 'Simple draft dialog remains open')
+      assert.equal(await evaluate("document.querySelector('[name=title]').value"), 'Unsaved Simple Draft')
+      assert.equal(await evaluate("document.querySelector('.week-navigation-current').textContent.includes('Week 01')"), true)
+      assert.equal(await evaluate("new URL(location.href).searchParams.get('week')"), '1')
+      await evaluate("document.querySelector('#cancel').click()")
+      await waitFor("!document.querySelector('dialog[open]')", 'close preserved Simple draft')
     }
   })
 

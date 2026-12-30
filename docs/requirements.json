@@ -1930,9 +1930,9 @@
     },
     {
       "id": "VIS-21",
-      "title": "Week continuity and Bar week navigation",
-      "requirement": "Preserve the selected permitted club and week across Bar and Simple switches, saves and reloads, and let Bar members browse adjacent accessible weeks including empty or upcoming slots",
-      "verification": "Exercise Week 2 continuity, reloads, saves, hidden gaps, upcoming weeks, focus, unsaved edits and the existing Previous pick dialog at 375, 414 and 1280 px",
+      "title": "Week continuity and top-of-card week navigation",
+      "requirement": "Preserve the selected permitted club and week across Bar and Simple switches, saves and reloads, and show one compact matched Previous, current-week and Next row at the top of the album card in both views including empty or upcoming accessible weeks",
+      "verification": "Exercise Week 2 continuity, reloads, saves, top-of-card controls, hidden gaps, upcoming weeks, focus, unsaved edits and previous-pick details and History at 375, 414 and 1280 px",
       "capability": "Listening and artwork",
       "component": "ui",
       "priority": "must",
@@ -1942,13 +1942,18 @@
       "dependencies": [],
       "decisions": [
         "Explicit numeric club and week hints select state only when the signed-in member may read that club and week. Missing, mismatched or hidden hints fall back to the current visible week.",
-        "Bar week buttons traverse weeksFor in order, including empty and upcoming slots. They never enter a hidden week. The existing Previous pick dialog remains a separate local preview of the nearest earlier visible pick."
+        "Bar and Simple share one top-of-card Previous, current-week and Next row built from weeksFor in order, including empty and upcoming slots. It never enters or reveals a hidden week.",
+        "The Bar previous-pick dialog moves behind a separate Previous pick details action without a second arrow. Simple shows its prior record as a static informational card and reaches earlier History through the top Previous control."
       ],
       "paths": [
         "public/data.mjs",
         "public/prototype.mjs",
         "public/app.mjs",
+        "public/style.css",
+        "public/prototype.css",
         "tests/iphone-ux.test.mjs",
+        "tests/home.test.mjs",
+        "tests/history.test.mjs",
         "docs/architecture.md",
         "docs/bar-interface.md",
         "README.md",
@@ -1957,17 +1962,21 @@
       "implementation": [
         "public/data.mjs",
         "public/prototype.mjs",
-        "public/app.mjs"
+        "public/app.mjs",
+        "public/style.css",
+        "public/prototype.css"
       ],
       "inputs": [
         "tests/iphone-ux.test.mjs",
+        "tests/home.test.mjs",
+        "tests/history.test.mjs",
         "public/modes.mjs"
       ],
       "criteria": [
         {
           "key": "VIS-21.continuity",
           "method": "both",
-          "expect": "At 375, 414 and 1280 px, a permitted selected club and week survive Bar and Simple switches, saves and reloads. Bar previous and next controls reach adjacent empty and upcoming accessible weeks, skip hidden weeks, keep useful focus, preserve open drafts and retain the Previous pick dialog and focus return.",
+          "expect": "At 375, 414 and 1280 px, a permitted selected club and week survive Bar and Simple switches, saves and reloads. One matched Previous/current/Next row sits at the top of each album card in both views, reaches adjacent empty and upcoming accessible weeks, skips hidden weeks, keeps useful focus, preserves open drafts, exposes Simple’s previous card without duplicate arrows and retains the Bar previous-pick dialog and focus return.",
           "tests": [
             {
               "file": "tests/iphone-ux.test.mjs",
@@ -1975,10 +1984,10 @@
             },
             {
               "file": "tests/iphone-ux.test.mjs",
-              "name": "VIS-21 Bar previous and next controls reach visible empty and upcoming weeks with focus and draft safety"
+              "name": "VIS-21 top-of-card Previous and Next controls work in Bar and Simple across empty, upcoming and gapped weeks"
             }
           ],
-          "procedure": "In Bar and Simple at 375, 414 and 1280 px with fictional data, select a permitted non-current week, save a reaction in each view, open and cancel a draft, switch views, reload, and use the Bar week buttons through empty, upcoming and gapped weeks. Verify focus, hidden-week denial and the existing Previous pick dialog."
+          "procedure": "In Bar and Simple at 375, 414 and 1280 px with fictional data, select a permitted non-current week, save a reaction in each view, open and cancel a draft, switch views, reload, and use the single top-of-card Previous/Next row through empty, upcoming and gapped weeks. Verify matched control geometry, no duplicate arrows, focus, hidden-week denial, Simple’s static previous card, and the Bar Previous pick details dialog and History."
         }
       ],
       "legacy": {"status": "open"}

@@ -174,35 +174,38 @@ snapshots without the list restore with no tool flags.
 
 `public/data.mjs` owns the pure decisions shared by the full app and the listening bar: local-day club phase (`Upcoming`, `Active`, `Past`), numeric `?club=` request parsing, requested → active → first club fallback, visible-week selection (the current or greatest earlier visible week, otherwise the first visible week), and adjacent accessible-week lookup. Zero visible weeks returns no week rather than week 1, and adjacent lookup never returns a hidden week. `public/app.mjs` keeps its phase-labeled club picker and renders an inline no-visible-weeks notice; `public/prototype.mjs` keeps its own dialogue/error presentation and refuses to enter the bar when no week is visible. `preview.mjs` still inlines `data.mjs` and `app.mjs` after stripping exports and imports into the standalone demo.
 
-## Week continuity and Bar navigation · VIS-21
+## Week continuity and top-of-card navigation · VIS-21
 
 `public/data.mjs` exposes `adjacentVisibleWeek(club, week, direction)` over a
 sorted copy of `weeksFor(club)`. It returns the next or previous permitted week
 or `null` at a boundary, so an empty or upcoming slot remains reachable while a
 hidden week in a membership gap is skipped.
 
-Bar renders a labeled **Previous** and **Next** control below the record links
-for every selected week, including an empty week. Each control shows its target
-week number and an accessible label with the target date, or reports that no
-earlier or later accessible week exists. Moving weeks updates `state.week`,
-replaces the numeric `club` and `week` query hints, announces the new week and
-focuses the same direction control. At a boundary the focus moves to the album
-heading instead. Empty weeks still show the selector's next-step copy and any
-Add album permission. Moving weeks never requests or renders a hidden week's
-pick, notes or cover.
+`weekNavigationMarkup` renders the same compact, accessible
+**Previous / current week / Next** row at the top of the album card in both
+views. It sits before the artwork, capped at 440 px so desktop controls do not
+stretch. Each direction shows its target week number and an accessible label
+with the target date, or reports that no earlier or later accessible week
+exists. Moving weeks updates the selected week and URL, replaces the album
+card, announces the new week and focuses the same direction control. At a
+boundary focus moves to the album heading instead. Empty weeks remain
+reachable and show the selector's next-step copy and any Add album permission.
+Moving weeks never requests or renders a hidden week's pick, notes or cover.
 
-The existing **Previous ↗** trigger and modal stay independent: they still
-preview the nearest earlier visible week that has a pick, leave the main week
-unchanged and return focus to the trigger. The Bar week buttons live outside
-that modal and preserve an open form draft instead of re-rendering. Saving in
-Bar refreshes club data without resetting the selected week when it remains
-visible. Simple remembers explicit Archive entry, Last week and This week
-selections in its query. An explicit club picker change still lands on the new
-club's current week.
+Bar's separate **Previous pick** action sits with the secondary record links,
+has no arrow and opens the existing local dialog for the nearest earlier
+visible week with a pick. That dialog leaves the main week unchanged and
+returns focus to the details action. Simple shows that prior record as a
+static informational card with no navigation arrow. Its earlier full card and
+History remain reachable with the top **Previous** control. The top controls
+preserve an open form draft instead of re-rendering. Saving in Bar refreshes
+club data without resetting the selected week when it remains visible. Simple
+remembers top navigation, Archive and This week selections in its query. An
+explicit club picker change still lands on the new club's current week.
 
 ## Tilted artwork rendering · ART-03
 
-Simple's main print and Last week sleeve keep their existing −3° and 4° tilts,
+Simple's main print and static previous-pick sleeve keep their existing −3° and 4° tilts,
 square `border-radius: 0`, and `object-fit: cover` crop. The artwork elements
 explicitly set `image-rendering: auto` so a pixel-art ancestor cannot make a
 cover inherit `image-rendering: pixelated`, and use hidden backfaces with a
