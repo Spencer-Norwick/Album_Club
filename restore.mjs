@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {squareJpeg} from './worker.mjs'
 import {normalizeStreamingUrl} from './album-catalog.mjs'
 import {isoUtc,isUuid,validateEvent} from './history.mjs'
+import trackMarks from './public/track-marks.js'
 
 const columns={
  picks:['week','title','artist','link','note','owner','updated'],
@@ -23,7 +24,7 @@ function coverBytes(url){
 export function restore(db,snapshot){
  if(![2,3].includes(snapshot?.version))throw Error('Expected snapshot version 2 or 3')
  const legacy=snapshot.version===2
- const {members,covers,artwork,media=[],tools=[],releaseDetails=[],events=[],identities=[],pickIds=[],
+ const {members,covers,artwork,media=[],tools=[],releaseDetails=[],trackLikes=[],events=[],identities=[],pickIds=[],
   historyCoverage=null,revision=events.length,id=1,weeks=52,start='2027-01-04',name='Album Club 2027'}=snapshot
  if(!Number.isSafeInteger(id)||id<1||typeof name!=='string'||typeof start!=='string'||new Date(start).getUTCDay()!==1||
     new Date(start).toISOString().slice(0,10)!==start||!Number.isInteger(weeks)||weeks<1||weeks>52||
@@ -71,6 +72,7 @@ export function restore(db,snapshot){
    }
   }
  }
+ if(!Array.isArray(trackLikes))throw Error('Invalid track likes')
  if(snapshot.visibleWeeks&&!snapshot.policies)throw Error('Use an owner export to restore membership')
  if(!legacy){
   if(!Array.isArray(events)||!Array.isArray(identities)||!Array.isArray(pickIds)||
@@ -123,14 +125,50 @@ export function restore(db,snapshot){
    }
    if(event.entityType==='reaction'){
     const separator=event.entityId.lastIndexOf(':')
+    const reactionMember=event.contributorId??(event.actor.type==='person'?event.actor.id:null)
     if(event.actor.type!=='person'||separator<1||event.entityId.slice(0,separator)!==event.pickId||
-       event.entityId.slice(separator+1)!==event.actor.id)
+       !reactionMember||event.entityId.slice(separator+1)!==reactionMember)
      throw Error('Invalid reaction identity reference')
    }
    if(!(event.entityType==='interaction'&&event.action==='clicked'))revisionEvents++
    sequence=event.sequence
   }
   if(revision!==revisionEvents)throw Error('Invalid history revision')
+ }
+ const resolvedTrackLikes=[],legacyPickByWeek=new Map()
+ const trackLikeKeys=new Set()
+ const currentTrackPick=new Map(legacy?[]:pickIds.map(entry=>[entry.week,entry.id]))
+ const currentTrackPickIds=new Set(currentTrackPick.values())
+ for(const like of trackLikes){
+  if(!like||typeof like!=='object'||Array.isArray(like)||!validWeek(like.week)||!storedPicks.has(like.week)||
+     !Number.isInteger(like.member)||like.member<0||like.member>=members.length||
+     !trackMarks.validTrackKey(like.trackId)||typeof like.updated!=='string'||!like.updated.trim()||
+     (like.label!==undefined&&like.label!==null&&(typeof like.label!=='string'||like.label.length>240)))
+   throw Error('Invalid track like')
+  const rawPickId=like.pickId
+  if(rawPickId!==undefined&&rawPickId!==null&&rawPickId!==''&&(typeof rawPickId!=='string'||!isUuid(rawPickId)))
+   throw Error('Invalid track like')
+  let pickId=typeof rawPickId==='string'?rawPickId.toLowerCase():''
+  if(!legacy){
+   const current=currentTrackPick.get(like.week)
+   if(!pickId)pickId=current
+   if(!pickId||!currentTrackPickIds.has(pickId)||pickId!==current)throw Error('Invalid track like')
+  }else{
+   const prior=legacyPickByWeek.get(like.week)
+   if(prior&&pickId&&prior!==pickId)throw Error('Invalid track like')
+   if(prior)pickId=prior
+   else{
+    pickId=pickId||crypto.randomUUID()
+    legacyPickByWeek.set(like.week,pickId)
+   }
+  }
+  const key=[like.week,pickId,like.member,like.trackId].join('\u0000')
+  if(trackLikeKeys.has(key))throw Error('Invalid track like')
+  trackLikeKeys.add(key)
+  resolvedTrackLikes.push({
+   week:like.week,pickId,member:like.member,trackId:like.trackId,
+   label:typeof like.label==='string'?like.label:'',updated:like.updated
+  })
  }
  if(policies){
   if(!Array.isArray(policies)||policies.length!==members.length)throw Error('Invalid membership')
@@ -149,7 +187,7 @@ export function restore(db,snapshot){
  db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE')
  try{
   db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
-  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','release_details','pick_heads','album_events','album_history_coverage','campaign_revisions','history_commits','media','campaign_tools','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
+  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','release_details','track_likes','track_like_marks','pick_heads','album_events','album_history_coverage','campaign_revisions','history_commits','media','campaign_tools','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
    if(db.prepare('SELECT 1 FROM '+table+' LIMIT 1').get())throw Error('Target club tables must be empty')
   }
   for(const [table,fields] of Object.entries(columns)){
@@ -179,6 +217,11 @@ export function restore(db,snapshot){
     detail.streaming.spotify.url,detail.streaming.spotify.source,detail.streaming.appleMusic.url,
     detail.streaming.appleMusic.source,detail.updated)
   }
+  const insertTrackLike=db.prepare(`INSERT INTO track_like_marks
+   (campaign,week,pick_id,member,track_id,label,updated) VALUES (?,?,?,?,?,?,?)`)
+  for(const like of resolvedTrackLikes)insertTrackLike.run(
+   id,like.week,like.pickId,like.member,like.trackId,like.label,like.updated
+  )
   // Legacy tables validate references before moving a non-original snapshot.
   // A club snapshot carries no credentials. Require fresh keys for original
   // listeners too, so an old configured key cannot return after recovery.
@@ -196,6 +239,8 @@ export function restore(db,snapshot){
   if(legacy){
    db.prepare('INSERT INTO album_history_coverage(campaign,coverage_start,unknown_before) VALUES(?,?,1)').run(id,null)
    db.prepare('INSERT INTO campaign_revisions(campaign,revision,request_id) VALUES(?,0,NULL)').run(id)
+   const insertPickId=db.prepare('INSERT INTO pick_heads(campaign,week,pick_id) VALUES (?,?,?)')
+   for(const [week,pickId] of legacyPickByWeek)insertPickId.run(id,week,pickId)
   }else{
    db.prepare('INSERT INTO album_history_coverage(campaign,coverage_start,unknown_before) VALUES(?,?,?)')
     .run(id,historyCoverage.coverageStart,historyCoverage.unknownBefore?1:0)
@@ -209,8 +254,11 @@ export function restore(db,snapshot){
    for(const event of events){
     const mappedActor=event.actor.type==='system'?'system':identityMap.get(event.actor.id)
     const mappedContributor=event.contributorId?identityMap.get(event.contributorId):null
+    const mappedReactionMember=event.entityType==='reaction'
+     ?(event.contributorId?identityMap.get(event.contributorId):mappedActor)
+     :null
     const mappedEntityId=event.entityType==='reaction'
-     ?event.entityId.slice(0,event.entityId.lastIndexOf(':')+1)+mappedActor
+     ?event.entityId.slice(0,event.entityId.lastIndexOf(':')+1)+mappedReactionMember
      :event.entityId
     const mappedChanges=event.changes.map(change=>change.field==='selector'
      ?{...change,from:identityMap.get(change.from),to:identityMap.get(change.to)}

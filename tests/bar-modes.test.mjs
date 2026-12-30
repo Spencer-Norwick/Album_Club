@@ -181,7 +181,7 @@ test('VIS-15 denied preference, blocked art, hidden weeks and revoked access', {
   assert.equal(await evaluate("!!document.querySelector('#switch')"),false)
 })
 
-test('VIS-15 switching from Previous opens the visible earlier record in Simple', {skip:skipWithoutChrome}, async t => {
+test('VIS-15 switching from an earlier week keeps the visible record in Simple', {skip:skipWithoutChrome}, async t => {
   for (const width of [375, 1280]) {
     const {call, setCampaign, go, click, switchView, view, evaluate, waitFor} = await fixture(t, width)
     const {id} = await call('A','campaigns',{name:'Through the gap', start:'2020-01-06', weeks:4, members:[1,2]})
@@ -195,14 +195,14 @@ test('VIS-15 switching from Previous opens the visible earlier record in Simple'
     await waitFor("document.querySelector('#switch-bar')", 'journal ready')
     await evaluate("localStorage.clubKey='C'")
     await go('/?club=' + id)
-    await waitFor("document.querySelector('#previous-pick')", 'previous available')
-    await click('#previous-pick')
-    assert.equal(await evaluate("document.querySelector('#previous-album-title').textContent"), 'Earlier Light')
-    assert.equal(await evaluate("document.querySelector('#app').dataset.viewedWeek"), '4')
-    assert.equal(await evaluate("!!document.querySelector('#previous-record[open] [data-switch]')"), true)
-    await view('#previous-simple', 'previous-switch')
-    await switchView('#previous-simple')
-    await waitFor("document.querySelector('.info h2')?.textContent === 'Earlier Light'", 'previous record in Simple')
+    await waitFor("document.querySelector('#album-title')?.textContent === 'Current Light' && Boolean(document.querySelector('#week-previous'))", 'current week ready')
+    assert.equal(await evaluate("Boolean(document.querySelector('#previous-pick, #previous-record'))"), false, 'no duplicate previous-pick dialog exists')
+    await click('#week-previous')
+    await waitFor("document.querySelector('#album-title')?.textContent === 'Earlier Light' && document.querySelector('#app').dataset.viewedWeek === '2'", 'earlier week reached by top Previous')
+    assert.equal(await evaluate("Boolean(document.querySelector('#previous-pick, #previous-record'))"), false, 'top Previous replaces the redundant dialog')
+    await click('#bar-menu')
+    await switchView('#full-controls')
+    await waitFor("document.querySelector('.info h2')?.textContent === 'Earlier Light'", 'earlier record in Simple')
     assert.equal(await evaluate('location.pathname'), '/simple')
     assert.equal(await evaluate("location.search"), '?club=' + id + '&week=2')
     await switchView('#switch-bar')

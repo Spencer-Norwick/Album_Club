@@ -433,7 +433,7 @@ test('Album image paste validates, previews, clears and saves in every album edi
         assert.equal((await app.call('A', 'club')).picks.find(item => item.week === 1).link, 'https://example.org/legacy-listen',
           view + ' pasted cover edit preserves the existing legacy listening link')
 
-        await openEdit(3, view === 'simple' ? '#pick' : '#change-cover')
+        await openEdit(3, '#change-cover')
         await pasteBytes(evaluate, RED, 'replacement-cover.png')
         await waitFor("document.querySelector('[data-image-preview]')?.hidden===false", 'cover recovery pasted preview')
         await evaluate("document.querySelector('dialog[open] form').requestSubmit()")
@@ -458,7 +458,7 @@ test('Pasted manual artwork overrides automatic CAA and clearing restores automa
         const base = view === 'simple' ? '/simple' : '/'
         await browser.send('Page.navigate', {url: app.origin + base + '?club=' + campaign.id + '&week=2'})
         const openCover = async () => {
-          const trigger = view === 'simple' ? '#pick' : '#change-cover'
+          const trigger = '#change-cover'
           await waitFor(`Boolean(document.querySelector(${JSON.stringify(trigger)}))`, view + ' cover action')
           await evaluate(`document.querySelector(${JSON.stringify(trigger)}).click()`)
           await waitFor("document.querySelector('dialog[open]') && Boolean(document.querySelector('#album-search-button'))", view + ' cover dialog')

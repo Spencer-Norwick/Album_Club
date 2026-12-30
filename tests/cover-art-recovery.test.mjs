@@ -295,7 +295,7 @@ test('ART-04 explicit MusicBrainz cover recovery works after reactions without c
     assert.match(await evaluate("document.querySelector('.album-result').innerText"), /Fictional MusicBrainz edition/)
     await chooseMusicBrainzResult()
     await waitFor("/Cover Art Archive image will replace this cover/i.test(document.querySelector('#album-search-status')?.textContent || '')", 'explicit CAA selection')
-    assert.equal(await evaluate("document.querySelector('#album-release-preview').hidden"), true, 'cover recovery does not open track or streaming metadata')
+    assert.equal(await evaluate("document.querySelectorAll('.release-preview:not([hidden])').length === 0"), true, 'cover recovery does not open track or streaming metadata')
     assert.equal(fixture.calls.includes('art:' + RELEASE_ID), true, 'selection previews only the CAA release image')
 
     await evaluate("document.querySelector('#form-cancel').click()")
@@ -347,8 +347,8 @@ test('ART-04 explicit MusicBrainz cover recovery works after reactions without c
       width: 1280, height: 800, deviceScaleFactor: 1, mobile: false, screenWidth: 1280, screenHeight: 800
     })
     await send('Page.navigate', {url: app.origin + '/simple?club=' + simpleCampaign.id + '&week=2'})
-    await waitFor("document.querySelector('.sleeve h2')?.textContent === 'Blue Hour' && Boolean(document.querySelector('#pick'))", 'locked Simple record as owner')
-    await evaluate("document.querySelector('#pick').focus()")
+    await waitFor("document.querySelector('.sleeve h2')?.textContent === 'Blue Hour' && Boolean(document.querySelector('#change-cover'))", 'locked Simple record as owner')
+    await evaluate("document.querySelector('#change-cover').focus()")
     await pressEnter()
     await waitFor("document.querySelector('dialog[open]') && Boolean(document.querySelector('#album-search-button'))", 'Simple cover recovery dialog')
     assert.equal(await evaluate("document.querySelector('dialog h2').textContent"), 'Change cover')
@@ -364,7 +364,7 @@ test('ART-04 explicit MusicBrainz cover recovery works after reactions without c
     await waitFor("document.querySelectorAll('.album-group').length === 1 && document.querySelector('#album-search-button')?.textContent === 'Search'", 'Simple cover search')
     await chooseMusicBrainzResult()
     await waitFor("/Cover Art Archive image will replace this cover/i.test(document.querySelector('#album-search-status')?.textContent || '')", 'Simple CAA selection')
-    assert.equal(await evaluate("document.querySelector('#album-release-preview').hidden"), true)
+    assert.equal(await evaluate("document.querySelectorAll('.release-preview:not([hidden])').length === 0"), true)
     await capture(browser, 'cover-recovery-simple-1280-selected')
     await evaluate("document.querySelector('dialog[open] form .solid').focus()")
     await pressEnter()
@@ -384,7 +384,7 @@ test('ART-04 explicit MusicBrainz cover recovery works after reactions without c
     assert.ok(Math.abs(simpleCover.pixel[0] - 230) < 28 && Math.abs(simpleCover.pixel[1] - 120) < 28 && Math.abs(simpleCover.pixel[2] - 30) < 28)
     assert.equal(fixture.calls.some(call => call.startsWith('fallback')), false)
 
-    await evaluate("document.querySelector('#pick').click()")
+    await evaluate("document.querySelector('#change-cover').click()")
     await waitFor("document.querySelector('dialog[open]') && Boolean(document.querySelector('#album-search-button'))", 'manual cover fallback in Simple')
     const manualInput = await send('Runtime.evaluate', {expression: "document.querySelector('dialog[open] [name=art]')"})
     assert.ok(manualInput.result.objectId)

@@ -4,11 +4,11 @@
  const FIELD_LABELS={
   title:'Title',artist:'Artist',link:'Listening link',note:'Note',releaseId:'Release edition',
   tracks:'Tracklist',releaseStatus:'Tracklist status',reaction:'Reaction',favoriteTrack:'Favorite track',
-  artwork:'Cover',media:'Club photo reference',selector:'Selector',theme:'Theme'
+  trackLike:'Track like',artwork:'Cover',media:'Club photo reference',selector:'Selector',theme:'Theme'
  }
  const STREAMING_LABELS={spotify:'Spotify',appleMusic:'Apple Music'}
  const PRIVATE_FIELDS=new Set(['note','reaction','favoriteTrack'])
- const PRIVACY_NOTE='History omits private text. Link clicks are shared.'
+ const PRIVACY_NOTE='Notes, reactions, and favorite text stay private. Activity records edits, link clicks, and shared track hearts.'
  const PAGE_SIZE=6
 
  const esc=value=>String(value??'')
@@ -81,6 +81,9 @@
   const field=String(change.field??'')
   const label=FIELD_LABELS[field]||field||'Change'
   if(PRIVATE_FIELDS.has(field))return privateChange(label,change.change)
+  if(field==='trackLike'){
+   return change.change==='removed'?'Track heart removed':'Track liked'
+  }
   if(field==='link'){
    if(change.change==='clicked'||change.action==='clicked'||change.target)return 'Recorded as a click, not a play'
    if(change.change==='added')return 'Listening link added'+(change.label?' · '+change.label:'')
@@ -155,6 +158,11 @@
     return actor+' corrected '+pick+'.'
    case 'release':return actor+' updated release details on '+pick+'.'
    case 'reaction':
+    if((event.changes||[]).some(change=>change.field==='trackLike')){
+     const like=(event.changes||[]).find(change=>change.field==='trackLike')
+     if(like?.change==='removed'&&!own&&contributor)return actor+' removed '+contributor+'’s track heart.'
+     return actor+(like?.change==='removed'?' removed a heart from a track.':' liked a track on the album.')
+    }
     if(event.action==='created')return actor+' added '+(own?'their own reaction':contributor+'’s reaction')+'.'
     if(event.action==='removed')return actor+' removed '+(own?'their own reaction':contributor+'’s reaction')+'.'
     return actor+' edited '+(own?'their own reaction':contributor+'’s reaction')+'.'
@@ -236,12 +244,12 @@
  function albumHistoryMarkup({week,hasPick=true,context=''}={}){
   const suffix=(context?context+'-':'')+String(week)
   return `<details class="album-history" data-history-week="${Number(week)}"${hasPick?'':' data-history-empty'}>
-   <summary>History</summary>
+   <summary>Activity</summary>
    <div class="history-panel">
     <p class="history-privacy">${esc(PRIVACY_NOTE)}</p>
     <div class="history-feed" data-history-feed aria-busy="false">
      <p class="history-status" id="history-status-${esc(suffix)}" data-history-status role="status" aria-live="polite" tabindex="-1"></p>
-     <ol class="history-list" data-history-list aria-label="Album history, newest first" hidden></ol>
+     <ol class="history-list" data-history-list aria-label="Album activity, newest first" hidden></ol>
      <p class="history-note" data-history-note hidden></p>
      <button class="history-older" data-history-older type="button" hidden>Load older</button>
     </div>
@@ -279,7 +287,7 @@
     feed.setAttribute('aria-busy','true')
     status.classList.remove('is-complete')
     status.removeAttribute('role')
-    status.textContent=initial?'Loading history…':'Loading older history…'
+    status.textContent=initial?'Loading activity…':'Loading older activity…'
     older.setAttribute('aria-disabled','true')
     try{
      const page=await fetchPage({week,before,limit:PAGE_SIZE})
@@ -332,15 +340,15 @@
       older.hidden=true
       older.setAttribute('aria-disabled','false')
       status.setAttribute('role','alert')
-      status.textContent='History is unavailable. Access to this album may have changed.'
+      status.textContent='Activity is unavailable. Access to this album may have changed.'
       if(wasFocused&&!modalOpen())status.focus({preventScroll:true})
       onAccessLost?.(error)
      }else{
       const retryInitial=!state.loaded
       status.setAttribute('role','alert')
       status.textContent=retryInitial
-       ?'History could not be loaded. Check your connection and try again.'
-       :'Could not load older history. Your place is preserved.'
+       ?'Activity could not be loaded. Check your connection and try again.'
+       :'Could not load older activity. Your place is preserved.'
       older.hidden=false
       older.textContent=retryInitial?'Retry':'Retry older'
       older.setAttribute('aria-disabled','false')

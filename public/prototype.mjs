@@ -5,6 +5,7 @@ const $ = selectorText => document.querySelector(selectorText)
 const historyUi = globalThis.AlbumHistory || {}
 const {albumSearchMarkup, installAlbumSearch} = globalThis.AlbumSearch || {}
 const releaseUi = globalThis.AlbumRelease || {}
+const trackMarksUi = globalThis.AlbumTrackMarks || {}
 const imageUi = globalThis.AlbumImageInput || {}
 const draftsUi = globalThis.AlbumDrafts || {}
 const app = $('#app')
@@ -32,14 +33,12 @@ const state = {
   campaignId: null,
   week: null,
   notice: '',
-  coverUrl: null,
-  previousCoverUrl: null
+  coverUrl: null
 }
 
 let formSubmit = null
 let returnFocus = null
 let dialogueTimer = null
-let previousCoverRequest = 0
 
 function motionReduced() {
   return window.prototypeRuntime?.isReduced?.()
@@ -75,11 +74,6 @@ function announce(message) {
 
 function currentWeek(club) {
   return visibleWeek(club, current(new Date(), club))
-}
-
-function previousVisibleWeek(club, week) {
-  if (!Number.isInteger(week)) return null
-  return adjacentVisibleWeek(club, week, -1)
 }
 
 async function request(path, {method = 'GET', body, key = state.key, campaign = state.campaignId ?? 1, requestId, revision} = {}) {
@@ -150,14 +144,6 @@ function revokeCover() {
   if (state.coverUrl) {
     URL.revokeObjectURL(state.coverUrl)
     state.coverUrl = null
-  }
-}
-
-function revokePreviousCover() {
-  previousCoverRequest += 1
-  if (state.previousCoverUrl) {
-    URL.revokeObjectURL(state.previousCoverUrl)
-    state.previousCoverUrl = null
   }
 }
 
@@ -288,7 +274,6 @@ function dialogueMarkup() {
 
 function renderLanding() {
   revokeCover()
-  revokePreviousCover()
   delete app.dataset.viewedWeek
   const keepScene = app.dataset.screen === 'landing'
     && document.querySelector('#dialogue-layer')
@@ -479,29 +464,8 @@ function renderBar() {
   const canChangeCover = canManage && Boolean(pick) && reviews.length > 0
   const theme = themeFor(club, week)
   const viewer = club.members[club.me] || 'member'
+  const marks = trackMarksUi.marksFor?.(club, week, {editable: canReact})
   const selectorName = club.members[owner] || 'a club member'
-  const earlierWeek = previousVisibleWeek(club, week)
-  const earlierPick = earlierWeek == null ? null : club.picks.find(entry => entry.week === earlierWeek) ?? null
-  let earlier = null
-  if (earlierPick) {
-    const earlierOwner = selector(club, earlierPick.week)
-    const earlierIso = date(earlierPick.week, club)
-    const earlierStamp = new Date(earlierIso + 'T00:00:00Z').toLocaleDateString('en-US', {
-      month: 'short', day: 'numeric', timeZone: 'UTC'
-    })
-    const earlierReviews = club.reviews.filter(entry => entry.week === earlierPick.week)
-    const earlierTheme = themeFor(club, earlierPick.week)
-    earlier = {
-      pick: earlierPick,
-      iso: earlierIso,
-      stamp: earlierStamp,
-      selectorName: club.members[earlierOwner] || 'a club member',
-      theme: earlierTheme,
-      reviews: earlierReviews,
-      notes: notesMarkup(club, earlierReviews, 'No notes from that week yet.'),
-      releaseDetails: club.releaseDetails?.find(item => item.week === earlierPick.week)
-    }
-  }
 
   app.dataset.screen = 'bar'
   app.dataset.scene = 'interior'
@@ -514,7 +478,7 @@ function renderBar() {
         `<option value="${campaign.id}" ${campaign.id === club.id ? 'selected' : ''}>${esc(campaign.name)}</option>`).join('')}</select></label>`
     : ''
 
-  const noteCount = `${reviews.length} ${reviews.length === 1 ? 'note' : 'notes'}`
+  const reactionCount = `${reviews.length} ${reviews.length === 1 ? 'reaction' : 'reactions'}`
   const notesBody = notesMarkup(club, reviews, 'No reactions yet.')
 
   const note = pick?.note ? `<p class="album-note">${esc(pick.note)}</p>` : ''
@@ -522,17 +486,27 @@ function renderBar() {
     ? `<details><summary>Selector’s note</summary>${note}</details>`
     : note
   const weekNavigation = weekNavigationMarkup(club, week)
-  const previousTrigger = earlier
-    ? `<button id="previous-pick" type="button" aria-haspopup="dialog" aria-controls="previous-record" aria-label="View previous pick from week ${num(earlier.pick.week)}: ${esc(earlier.pick.title)}">Previous pick</button>`
-    : ''
   const themeLine = `<p class="theme"><span>Theme</span> ${esc(theme || 'Free choice')}</p>`
+  const serviceLinks = releaseUi.streamingLinksMarkup
+    ? releaseUi.streamingLinksMarkup(releaseDetails, {canAddLinks: canReact, week})
+    : ''
+  const artBlock = `<div class="album-art-block">
+      <div class="album-art-frame">
+        <img id="album-cover" src="/club.jpg" alt="Club artwork for this record">
+        ${serviceLinks}
+      </div>
+      ${canChangeCover ? '<button id="change-cover" class="change-cover" type="button">Change cover</button>' : ''}
+    </div>`
+  const hasClickDisclosure = Boolean(pick && (pick.link || releaseUi.hasStreamingLinks?.(releaseDetails)))
   const record = pick
     ? `<div class="record">
-         <img id="album-cover" src="/club.jpg" alt="Club artwork for this record">
-         <h1 id="album-title" tabindex="-1" class="${pick.title.length > 45 ? 'long-title' : ''}">${esc(pick.title)}</h1>
-         <p class="artist">${esc(pick.artist)}</p>
-         <p class="selector-line">Selected by <strong>${esc(selectorName)}</strong></p>
-         ${themeLine}
+         ${artBlock}
+         <div class="record-copy">
+           <h1 id="album-title" tabindex="-1" class="${pick.title.length > 45 ? 'long-title' : ''}">${esc(pick.title)}</h1>
+           <p class="artist">${esc(pick.artist)}</p>
+           <p class="selector-line">Selected by <strong>${esc(selectorName)}</strong></p>
+           ${themeLine}
+         </div>
        </div>
        ${selectorNote}
        ${pick.link || canReact ? `<div class="record-actions">
@@ -540,63 +514,21 @@ function renderBar() {
          ${canReact ? `<button id="${mine ? 'edit-review' : 'write-review'}">${mine ? 'Edit reaction' : 'Write a reaction'}</button>` : ''}
        </div>` : ''}
        <div class="record-links">
-         <button id="club-notes" aria-haspopup="dialog">Club notes <span class="note-count">${noteCount}</span> <span aria-hidden="true">▸</span></button>
-         ${previousTrigger}
+         <button id="club-notes" aria-haspopup="dialog">Reactions <span class="note-count">${reactionCount}</span> <span aria-hidden="true">▸</span></button>
          ${canEditAlbum ? '<button id="edit-album">Edit album</button>' : ''}
-         ${canChangeCover ? '<button id="change-cover">Change cover</button>' : ''}
        </div>
-       ${pick.link ? `<p class="history-click-note">${historyClickNote}</p>` : ''}
+       ${hasClickDisclosure ? `<p class="history-click-note">${historyClickNote}</p>` : ''}
        <span class="history-click-status" data-history-click-status role="status" aria-live="polite"></span>
-       ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(releaseDetails, {canAddLinks: canReact}) : ''}
+       ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(releaseDetails, {marks}) : ''}
        ${historyUi.albumHistoryMarkup ? historyUi.albumHistoryMarkup({week,hasPick:true,context:'bar'}) : ''}`
     : `<h1 id="album-title" tabindex="-1">No record on the turntable yet</h1>
        ${themeLine}
        <p class="waiting">${canManage && owner === club.me
          ? 'It’s your turn to choose. Add a record for the club.'
-         : `${esc(selectorName)} picks this week. ${canManage ? 'You can add the record as club owner.' : 'Come back here to listen and read the club’s notes once the record is up.'}`}</p>
-       ${canManage ? '<div class="record-actions"><button id="add-album">Add album</button></div>' : ''}
-       ${previousTrigger ? `<div class="record-links">${previousTrigger}</div>` : ''}`
-  const earlierNote = earlier?.pick.note ? `<p class="album-note">${esc(earlier.pick.note)}</p>` : ''
-  const earlierSelectorNote = earlier?.pick.note && (earlier.pick.note.length > 100 || earlier.pick.note.includes('\n'))
-    ? `<details class="previous-selector-note"><summary>Selector’s note</summary>${earlierNote}</details>`
-    : earlierNote
-  const earlierCount = earlier
-    ? `${earlier.reviews.length} ${earlier.reviews.length === 1 ? 'note' : 'notes'}`
-    : ''
-  const previousDialog = earlier
-    ? `<dialog id="previous-record" class="bar-frame previous-pick-dialog" data-week="${earlier.pick.week}" aria-labelledby="previous-title" aria-describedby="previous-week">
-        <div class="bar-heading previous-heading">
-          <h2 id="previous-title">Previous pick</h2>
-          <button id="back-to-current" type="button" autofocus aria-label="Back to this week’s record">‹ Back to this week</button>
-        </div>
-        <p class="previous-week" id="previous-week">Week ${num(earlier.pick.week)} · <time datetime="${earlier.iso}">${esc(earlier.stamp)}, ${earlier.iso.slice(0, 4)}</time></p>
-        <div class="previous-record">
-          <img id="previous-cover" src="/club.jpg" alt="Club artwork for the previous pick">
-          <h3 id="previous-album-title" class="previous-album-title${earlier.pick.title.length > 45 ? ' long-title' : ''}">${esc(earlier.pick.title)}</h3>
-          <p class="artist">${esc(earlier.pick.artist)}</p>
-          <p class="selector-line">Selected by <strong>${esc(earlier.selectorName)}</strong></p>
-          <p class="theme"><span>Theme</span> ${esc(earlier.theme || 'Free choice')}</p>
-        </div>
-        ${earlierSelectorNote}
-        ${earlier.pick.link ? `<div class="record-actions previous-actions">
-          <a id="previous-listen" data-history-link="album" data-history-week="${earlier.pick.week}" href="${esc(earlier.pick.link)}" target="_blank" rel="noreferrer" aria-label="Listen to ${esc(earlier.pick.title)} ↗">Listen ↗</a>
-        </div>` : ''}
-        ${earlier.pick.link ? `<p class="history-click-note">${historyClickNote}</p>
-          <span class="history-click-status" data-history-click-status role="status" aria-live="polite"></span>` : ''}
-        <div class="record-links">
-          <a id="previous-simple" data-switch data-week="${earlier.pick.week}" href="/?view=simple&amp;club=${club.id}&amp;week=${earlier.pick.week}">Open Week ${num(earlier.pick.week)} in Simple ↗</a>
-        </div>
-        ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(earlier.releaseDetails) : ''}
-        ${historyUi.albumHistoryMarkup ? historyUi.albumHistoryMarkup({week:earlier.pick.week,hasPick:true,context:'bar-previous'}) : ''}
-        <section class="previous-notes" aria-labelledby="previous-notes-title">
-          <h3 id="previous-notes-title" class="previous-notes-title">Club notes <span class="note-count">${earlierCount}</span></h3>
-          ${earlier.notes}
-        </section>
-      </dialog>`
-    : ''
+         : `${esc(selectorName)} picks this week. ${canManage ? 'You can add the record as club owner.' : 'Come back here to listen and read reactions once the record is up.'}`}</p>
+       ${canManage ? '<div class="record-actions"><button id="add-album">Add album</button></div>' : ''}`
 
   revokeCover()
-  revokePreviousCover()
   clearSceneFallback()
   app.innerHTML = `
     <main class="bar">
@@ -635,13 +567,12 @@ function renderBar() {
         ${weekNavigation}
         ${record}
       </article>
-      ${previousDialog}
       <dialog id="notes" class="bar-frame" aria-labelledby="notes-title">
         <div class="bar-heading">
-          <h2 id="notes-title">Club notes</h2>
+          <h2 id="notes-title">Reactions</h2>
           <button id="back-to-bar" autofocus>‹ Back to bar</button>
         </div>
-        ${notesBody}
+        <div data-notes-body>${notesBody}</div>
       </dialog>
       <dialog id="account" class="bar-frame" aria-labelledby="account-title">
         <div class="bar-heading">
@@ -669,30 +600,6 @@ function renderBar() {
   }
   bindPanel($('#bar-menu'), $('#account'), $('#close-menu'))
   if (pick) bindPanel($('#club-notes'), $('#notes'), $('#back-to-bar'))
-  if (earlier) {
-    const previousTriggerButton = $('#previous-pick')
-    const previousDialogNode = $('#previous-record')
-    previousTriggerButton.onclick = () => {
-      previousTriggerButton.focus({preventScroll: true})
-      revokePreviousCover()
-      previousDialogNode.showModal()
-      previousDialogNode.scrollTop = 0
-      hydratePreviousCover(club, earlier.pick.week)
-    }
-    $('#back-to-current').onclick = () => previousDialogNode.close()
-    previousDialogNode.addEventListener('close', () => {
-      if (previousDialogNode.open || state.club !== club || !previousDialogNode.isConnected) return
-      revokePreviousCover()
-      const image = $('#previous-cover')
-      if (image) {
-        image.src = '/club.jpg'
-        image.alt = 'Club artwork for the previous pick'
-      }
-      if (state.screen === 'bar' && previousTriggerButton.isConnected) {
-        previousTriggerButton.focus({preventScroll: true})
-      }
-    })
-  }
 
   hydrateCover()
 
@@ -740,8 +647,8 @@ function renderBar() {
         key: state.key,
         campaign: club.id
       }, {
-        onRecorded: () => announceClick('Listening link click added to shared History.'),
-        onIncomplete: () => announceClick('Listening link opened, but this click was not added to History. Activity coverage is incomplete.')
+        onRecorded: () => announceClick('Listening link click added to shared Activity.'),
+        onIncomplete: () => announceClick('Listening link opened, but this click was not added to Activity. Activity coverage is incomplete.')
       })
     })
   }
@@ -750,6 +657,17 @@ function renderBar() {
    if(before)params.set('before',String(before))
    return request('history?'+params)
   }})
+  trackMarksUi.installTrackMarks?.(app,{
+   getClub:()=>state.club,
+   submitLike:body=>request('track-like',{method:'POST',body,campaign:state.campaignId}),
+   submitFavorite:body=>request('review',{method:'POST',body,campaign:state.campaignId}),
+   chooseFavorite:({trackLabel})=>openReviewForm(null,trackLabel),
+   onChange:({type,week})=>{
+    if(type!=='favorite')return
+    const notes=$('#notes [data-notes-body]')
+    if(notes)notes.innerHTML=notesMarkup(state.club,state.club.reviews.filter(review=>review.week===week),'No reactions yet.')
+   }
+  })
 }
 
 async function hydrateCover() {
@@ -773,31 +691,6 @@ async function hydrateCover() {
     state.coverUrl = URL.createObjectURL(blob)
     image.src = state.coverUrl
     image.alt = 'Album cover'
-  } catch {}
-}
-
-async function hydratePreviousCover(club, week) {
-  const image = $('#previous-cover')
-  const previousDialogNode = $('#previous-record')
-  if (!club || !image || !previousDialogNode) return
-  const requestId = previousCoverRequest
-  try {
-    let blob = null
-    if (coverWeekIds(club).has(week)) {
-      const response = await fetch('/api/cover/' + week, {
-        headers: {Authorization: 'Bearer ' + state.key, 'X-Campaign': String(club.id)}
-      })
-      if (!response.ok) return
-      blob = await response.blob()
-    } else {
-      blob = await safeSavedPreviewArtwork(club, week)
-      if (!blob) return
-    }
-    if (requestId !== previousCoverRequest || state.screen !== 'bar' || state.club !== club
-      || state.campaignId !== club.id || !image.isConnected || !previousDialogNode.open) return
-    state.previousCoverUrl = URL.createObjectURL(blob)
-    image.src = state.previousCoverUrl
-    image.alt = 'Album cover for the previous pick'
   } catch {}
 }
 
@@ -1064,6 +957,7 @@ async function fitImage(file) {
 
 function openAlbumForm(pick, draft = null) {
   const editing = Boolean(pick)
+  const legacyLink = String(draft?.values?.link || pick?.link || '')
   let lookup = null
   const details = state.club.releaseDetails?.find(item => item.week === state.week)
   const requestId = newRequestId()
@@ -1102,9 +996,9 @@ function openAlbumForm(pick, draft = null) {
     afterSuccess: '#edit-album',
     initialFocus: '#album-title-field',
     fields: albumSearchMarkup({title: initial.title, artist: initial.artist}) + `
-      <label for="album-link-field">Listening link <span class="field-hint">Optional · must be an https:// address</span>
+      ${legacyLink ? `<label for="album-link-field">Listening link <span class="field-hint">Existing legacy link</span>
         <input id="album-link-field" name="link" type="url" maxlength="1000" value="${esc(initial.link)}" placeholder="https://…">
-      </label>
+      </label>` : ''}
       <label for="album-note-field">Why this one? <span class="field-hint">Optional</span>
         <textarea id="album-note-field" name="note" maxlength="2000" placeholder="A line to set the scene.">${esc(initial.note)}</textarea>
       </label>
@@ -1113,7 +1007,7 @@ function openAlbumForm(pick, draft = null) {
     async onSubmit(values) {
       const title = String(values.title || '').trim()
       const artist = String(values.artist || '').trim()
-      const link = String(values.link || '').trim()
+      const link = editing ? String(values.link ?? legacyLink).trim() : ''
       const note = String(values.note || '').trim()
       if (!title || !artist) throw new Error('Album and artist are required.')
       checkLength(title, 180, 'Album')
@@ -1228,7 +1122,7 @@ function openStreamingLinkForm(provider) {
     eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
     title: 'Add ' + label + ' link',
     submitLabel: 'Add link',
-    afterSuccess: '#album-title',
+    afterSuccess: `[data-streaming-provider="${provider}"][href]`,
     initialFocus: '#streaming-link-url',
     fields: `
       <p class="form-note">Anyone with writing access for this week can add a missing ${label} link. This fills only the empty ${label} slot and does not change the album or reactions.</p>
@@ -1348,7 +1242,7 @@ function openCoverForm() {
   })
 }
 
-function openReviewForm(review, draft = null) {
+function openReviewForm(review, preselectedTrack = '', draft = null) {
   const editing = Boolean(review)
   const details = state.club.releaseDetails?.find(item => item.week === state.week)
   const requestId = newRequestId()
@@ -1358,12 +1252,12 @@ function openReviewForm(review, draft = null) {
   const display = {
     ...review,
     reaction: seed.reaction ?? review?.reaction ?? '',
-    track: seed.track ?? review?.track ?? ''
+    track: seed.track ?? review?.track ?? preselectedTrack
   }
   openForm({
     eyebrow: state.club.picks.find(entry => entry.week === state.week)?.title
       ? 'On ' + state.club.picks.find(entry => entry.week === state.week).title
-      : 'Club notes',
+      : 'Reactions',
     title: editing ? 'Edit your reaction' : 'Your reaction',
     submitLabel: editing ? 'Save reaction' : 'Leave reaction',
     afterSuccess: '#edit-review',
@@ -1419,7 +1313,7 @@ function restorePendingDraft() {
   const draft = draftsUi.newest(scope, {to: 'bar', kinds: allowed})
   if (!draft) return
   if (draft.kind === 'album') openAlbumForm(pick, draft)
-  else if (draft.kind === 'reaction') openReviewForm(reviews.find(entry => entry.member === club.me), draft)
+  else if (draft.kind === 'reaction') openReviewForm(reviews.find(entry => entry.member === club.me), '', draft)
 }
 
 document.addEventListener('visibilitychange', () => {

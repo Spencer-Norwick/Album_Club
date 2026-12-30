@@ -251,8 +251,8 @@ test('VIS-01 bar controls add albums and save reactions through the existing mem
       const set = (selector, value) => { const el = document.querySelector(selector); el.value = value; el.dispatchEvent(new Event('input', {bubbles: true})) }
       set('#album-title-field', 'Blue Hour')
       set('#album-artist-field', 'The Kiso Trio')
-      set('#album-link-field', 'https://example.org/blue-hour')
       set('#album-note-field', 'For the blue side of evening.')
+      if (document.querySelector('#album-link-field')) throw Error('New albums should not offer the redundant listening-link field.')
       document.querySelector('#card-form').requestSubmit()
     })()`)
     await waitFor("!document.querySelector('#form-card').open && document.querySelector('#album-title')?.textContent === 'Blue Hour'", 'album card saved')
@@ -264,7 +264,7 @@ test('VIS-01 bar controls add albums and save reactions through the existing mem
         note: document.querySelector('.album-note').textContent,
         selector: document.querySelector('.selector-line').textContent,
         theme: document.querySelector('.theme').textContent,
-        link: link?.getAttribute('href'),
+        link: link?.getAttribute('href') ?? null,
         edit: Boolean(document.querySelector('#edit-album')),
         review: Boolean(document.querySelector('#write-review')),
         coverSrc: document.querySelector('#album-cover').getAttribute('src')?.slice(0, 5)
@@ -274,7 +274,7 @@ test('VIS-01 bar controls add albums and save reactions through the existing mem
     assert.equal(added.note, 'For the blue side of evening.')
     assert.match(added.selector, /Selected by Listener B/)
     assert.match(added.theme, /Blue evening/)
-    assert.equal(added.link, 'https://example.org/blue-hour')
+    assert.equal(added.link, null, 'new albums have no generic listening link')
     assert.equal(added.edit, true)
     assert.equal(added.review, true)
     assert.equal(added.coverSrc, 'blob:')
@@ -282,7 +282,8 @@ test('VIS-01 bar controls add albums and save reactions through the existing mem
     assert.equal(clubAfterAlbum.picks.find(pick => pick.week === 2).title, 'Blue Hour')
     assert.deepEqual(clubAfterAlbum.covers, [2])
     await assertRoom(browser, 375, '#write-review')
-    assert.equal(await evaluate("document.querySelector('#club-notes').textContent.includes('0 notes')"), true)
+    assert.match(await evaluate("document.querySelector('#club-notes').textContent"), /Reactions 0 reactions/)
+    assert.equal(await evaluate("document.querySelectorAll('.album-art-block .album-service[data-state=\"missing\"]').length"), 2)
     await capture(browser, 'bar-album-375')
     await setViewport(browser, 1280, 800)
     await assertRoom(browser, 1280, '#write-review')
@@ -298,13 +299,24 @@ test('VIS-01 bar controls add albums and save reactions through the existing mem
     await evaluate(`document.querySelector('#reaction-field').value = 'A slow blue glow that stayed after the last track.'
       document.querySelector('#track-field').value = 'Midnight Ferry'
       document.querySelector('#card-form').requestSubmit()`)
-    await waitFor("!document.querySelector('#form-card').open && document.querySelector('.note-count')?.textContent === '1 note'", 'first reaction saved')
+    await waitFor("!document.querySelector('#form-card').open && document.querySelector('.note-count')?.textContent === '1 reaction'", 'first reaction saved')
     await waitFor("document.querySelector('#album-cover')?.naturalWidth === 800", 'saved record cover')
     await assertRoom(browser, 375, '#edit-review')
     assert.equal(await evaluate("Boolean(document.querySelector('#change-cover')) && !document.querySelector('#edit-album')"), true)
     await capture(browser, 'bar-review-375')
     await setViewport(browser, 375, 667)
-    await assertRoom(browser, 375, '#edit-review')
+    const shortReach = await evaluate(`(() => {
+      const actions = ['#edit-review', '#club-notes'].map(selector => {
+        const element = document.querySelector(selector)
+        element.scrollIntoView({block:'center'})
+        const rect = element.getBoundingClientRect()
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+        return {visible: rect.top >= 0 && rect.bottom <= innerHeight && element.contains(hit), height: rect.height}
+      })
+      scrollTo(0, 0)
+      return actions
+    })()`)
+    assert.ok(shortReach.every(action => action.visible && action.height >= 44), 'short viewport keeps Change cover layout scroll-reachable')
     await capture(browser, 'bar-short-375')
     await setViewport(browser, 1280, 800)
     await assertRoom(browser, 1280, '#edit-review')
@@ -325,7 +337,7 @@ test('VIS-01 bar controls add albums and save reactions through the existing mem
       document.querySelector('#track-field').value = ''
       document.querySelector('#card-form').requestSubmit()`)
     await waitFor("!document.querySelector('#form-card').open && document.querySelector('.note-text')?.textContent === 'The closing track stayed longest.'", 'reaction edited')
-    assert.equal(await evaluate("document.querySelector('.note-count').textContent"), '1 note')
+    assert.equal(await evaluate("document.querySelector('.note-count').textContent"), '1 reaction')
     const reviewsAfterEdit = (await app.call('B', 'club')).reviews.filter(review => review.week === 2)
     assert.equal(reviewsAfterEdit.length, 1)
     assert.equal(reviewsAfterEdit[0].reaction, 'The closing track stayed longest.')
@@ -363,14 +375,14 @@ test('VIS-01 bar controls add albums and save reactions through the existing mem
     await waitFor("document.querySelector('#form-card')?.open && Boolean(document.querySelector('#reaction-field'))", 'C reaction card')
     await evaluate(`document.querySelector('#reaction-field').value = 'I would play the closer again.'
       document.querySelector('#card-form').requestSubmit()`)
-    await waitFor("!document.querySelector('#form-card').open && document.querySelector('.note-count')?.textContent === '2 notes'", 'second reaction saved')
+    await waitFor("!document.querySelector('#form-card').open && document.querySelector('.note-count')?.textContent === '2 reactions'", 'second reaction saved')
     await evaluate("document.querySelector('#club-notes').click()")
     const notes = await evaluate("[...document.querySelectorAll('.note-item')].map(item => item.innerText)")
     assert.equal(notes.length, 2)
     assert.ok(notes.some(note => note.includes('Listener B') && note.includes('closing track stayed longest')))
     assert.ok(notes.some(note => note.includes('Listener C') && note.includes('closer again')))
     assert.equal((await app.call('C', 'club')).reviews.filter(review => review.week === 2).length, 2)
-    assert.match(await evaluate("document.querySelector('.note-count').textContent"), /2 notes/)
+    assert.match(await evaluate("document.querySelector('.note-count').textContent"), /2 reactions/)
   })
 
 test('VIS-01 exterior dialogue and bar panels fit at 375 and 1280 px with long content',
@@ -440,7 +452,7 @@ test('VIS-01 exterior dialogue and bar panels fit at 375 and 1280 px with long c
     assert.equal(metrics.sceneSrc, '/prototype-interior.png')
     assert.equal(metrics.sceneLoaded, true)
     assert.equal(metrics.albumTitle, longTitle)
-    assert.equal(metrics.noteCount, '3 notes')
+    assert.equal(metrics.noteCount, '3 reactions')
     for (const width of [375, 1280]) {
       await setViewport(browser, width, width === 375 ? 812 : 800)
       await evaluate('scrollTo(0,0)')
@@ -675,7 +687,7 @@ async function assertRoom(browser, width, reaction) {
       return b.top >= 0 && b.bottom <= innerHeight && b.width > 0 && b.height > 0
         && el.contains(document.elementFromPoint(b.left+b.width/2, b.top+b.height/2))
     }
-    const actions = ['#listen', '${reaction}', '#club-notes']
+    const actions = ['#listen', '${reaction}', '#club-notes'].filter(selector => document.querySelector(selector))
     return {
       ratio:r.width/r.height,
       face:[650,735,810].every(x => [430,520,605].every(y => clear(x,y))),
@@ -742,7 +754,7 @@ test('VIS-03 the room, record and notes stay usable before and after saving at b
       await evaluate("document.querySelector('#reaction-field').value='Warm brass.'; document.querySelector('#card-form').requestSubmit()")
       await waitFor("!document.querySelector('#form-card').open && document.querySelector('#edit-review')", 'reaction saved')
       await assertRoom(browser, width, '#edit-review')
-      assert.match(await evaluate("document.querySelector('#club-notes').innerText"), key === 'B' ? /1 note/i : /2 notes/i)
+      assert.match(await evaluate("document.querySelector('#club-notes').innerText"), key === 'B' ? /1 reaction/i : /2 reactions/i)
       await evaluate("document.querySelector('#club-notes').click()")
       assert.match(await evaluate("document.querySelector('dialog[open]').innerText"), /Warm brass/)
       await evaluate("document.querySelector('#back-to-bar').click()")

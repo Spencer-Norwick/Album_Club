@@ -1285,7 +1285,7 @@ test('HIST-01 link clicks preserve unrelated drafts and disclose incomplete cove
    link.addEventListener('click',event=>event.preventDefault(),{capture:true,once:true})
    link.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}))
   })()`)
-  await waitFor("document.querySelector('[data-history-click-status]')?.textContent.includes('shared History')",'successful click history status')
+  await waitFor("document.querySelector('[data-history-click-status]')?.textContent.includes('shared Activity')",'successful click Activity status')
   const after=(await app.call('A','club')).events
   assert.equal(after.length,before+1,scenario.view+' deliberate click appends one event')
   assert.equal(after.at(-1).action,'clicked')
@@ -1827,39 +1827,24 @@ test('HIST-02 current and past album cards expose paged private history with rec
     label+' hides private prose '+secret)
   }
 
-  if(scenario.view==='simple'){
-   await evaluate("document.querySelector('#week-previous').click()")
-   await waitFor("document.body?.innerText.includes('Winter Static Revised')",label+' earlier card')
-   await evaluate(`document.querySelector('.album-history[data-history-week="1"] summary').click()`)
-   await waitFor("document.querySelectorAll('.album-history[data-history-week=\"1\"] .history-item').length===2",
-    label+' earlier History')
-   result=await evaluate(`(()=>{
-    const history=document.querySelector('.album-history[data-history-week="1"]')
-    const button=history.querySelector('.history-older')
-    const bounds=[...history.querySelectorAll('summary,time,.history-summary,.history-change')]
-     .every(node=>{const rect=node.getBoundingClientRect();return rect.left>=-1&&rect.right<=innerWidth+1})
-    return {text:history.innerText,buttonHidden:button.hidden,bounds,
-     overflow:document.documentElement.scrollWidth>innerWidth+1}
-   })()`)
-  }else{
-   await evaluate("document.querySelector('#previous-pick').click()")
-   await waitFor("document.querySelector('#previous-record')?.open",label+' earlier dialog')
-   await evaluate(`document.querySelector('#previous-record .album-history[data-history-week="1"] summary').click()`)
-   await waitFor("document.querySelectorAll('#previous-record .album-history[data-history-week=\"1\"] .history-item').length===2",
-    label+' earlier History')
-   result=await evaluate(`(()=>{
-    const history=document.querySelector('#previous-record .album-history[data-history-week="1"]')
-    const button=history.querySelector('.history-older')
-    const bounds=[...history.querySelectorAll('summary,time,.history-summary,.history-change')]
-     .every(node=>{const rect=node.getBoundingClientRect();return rect.left>=-1&&rect.right<=innerWidth+1})
-    return {text:history.innerText,buttonHidden:button.hidden,bounds,
-     overflow:document.querySelector('#previous-record').scrollWidth>
-      document.querySelector('#previous-record').clientWidth+1}
-   })()`)
-  }
+  await evaluate("document.querySelector('#week-previous').click()")
+  await waitFor("document.body?.innerText.includes('Winter Static Revised')",label+' earlier card')
+  await evaluate(`document.querySelector('.album-history[data-history-week="1"] summary').click()`)
+  await waitFor("document.querySelectorAll('.album-history[data-history-week=\"1\"] .history-item').length===2",
+   label+' earlier Activity')
+  result=await evaluate(`(()=>{
+   const history=document.querySelector('.album-history[data-history-week="1"]')
+   const button=history.querySelector('.history-older')
+   const bounds=[...history.querySelectorAll('summary,time,.history-summary,.history-change')]
+    .every(node=>{const rect=node.getBoundingClientRect();return rect.left>=-1&&rect.right<=innerWidth+1})
+   return {text:history.innerText,buttonHidden:button.hidden,bounds,
+    overflow:document.documentElement.scrollWidth>innerWidth+1,
+    duplicatePrevious:Boolean(document.querySelector('#previous-pick, #previous-record'))}
+  })()`)
   assert.equal(result.buttonHidden,true,label+' earlier short history is complete')
   assert.equal(result.bounds,true,label+' earlier History stays within the viewport')
   assert.equal(result.overflow,false,label+' earlier card has no horizontal overflow')
+  assert.equal(result.duplicatePrevious,false,label+' earlier Activity uses the top Previous card directly')
   assert.match(result.text,/Listener A corrected their own pick/)
   assert.match(result.text,/Title changed from “Winter Static” to “Winter Static Revised”/)
   assert.match(result.text,/Note added/)
@@ -1923,5 +1908,5 @@ test('HIST-02 current and past album cards expose paged private history with rec
  assert.equal(revoked.listHidden,true)
  assert.equal(revoked.olderHidden,true)
  assert.equal(revoked.leak,false)
- assert.match(revoked.text,/History is unavailable/)
+ assert.match(revoked.text,/Activity is unavailable/)
 })

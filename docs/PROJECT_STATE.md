@@ -2,47 +2,242 @@
 
 Last updated: 2026-12-30 UTC
 Repository: Album Club
-Branch: codex/cover-art-recovery
-Last known-good base: 1dcd072 (origin/main; PR #63 iPhone navigation merged)
+Branch: codex/album-card-beta-3
+Last known-good base: 4e1b529 (origin/main; PR #66 META-03 merged)
 
 ## Current Objective
 
-Deliver the third combined album-card PR with three related improvements while
-preserving the merged PR #62 search path and PR #63 iPhone navigation:
+Deliver the third Dec 30 beta workstream on top of the merged LINK-02,
+ART-04, search #62, navigation #63 and META-03 search reliability work.
+`VIS-22` simplifies Bar and
+Simple album cards, moves official Spotify and Apple Music icons into the
+album art block, removes the redundant Bar previous-pick dialog and generic
+new-album listening-link field, renames reaction-only views to Reactions and
+History to Activity, and expands search-result tracklists inline in stable
+per-result accordion panels.
 
-- `ART-04` lets an owner or selector recover artwork after reactions by
-  explicitly searching and selecting a MusicBrainz edition from the locked
-  cover editor. Only Cover Art Archive images are accepted, nothing changes
-  until Save cover, manual upload remains available and takes precedence, and
-  picks, reactions, release details and provider links stay unchanged.
-- `REV-01.editor` replaces the old reaction prompts and placeholder with the
-  concise **Your reaction** editor. Keyboard-entered multiline text remains
-  escaped and pre-wrapped through save, reload, edit, Club notes and CSV.
-- `HIST-02.presentation` reduces repeated privacy wording, highlights the
-  actor beside the local time and summary, uses concise private-change
-  labels, renders the heading in normal case and visually hides completed load
-  status while retaining status semantics.
+## Beta album card simplification and inline previews · VIS-22
 
-The branch normally merged `origin/main` at `1dcd072` after PR #63 and the
-reaction/history checkpoints through `861f882`. PR #63 continues to own the one
-matched top-of-card Previous/current/Next row, enlarged-text wrapping, tilted
-square artwork and aligned streaming states. Search PR #62 remains unchanged
-except for the new explicit locked-cover picker configuration. Focused
-cover/reaction/history/navigation browser checks pass with fictional data,
-including actual CDP keyboard entry, selection, cancellation, submission and
-focus return at 375 and 1280 px. The single combined evidence refresh updated
-22 existing manual records and added `ART-04`, all bound to implementation
-revision `2f38ff2e3e62ac500fc0f1966911e96dcefbd139`; fresh captures live under
-`/tmp/album-third-review` and `/tmp/album-third-evidence`. Final validation
-passed all 157 tests on Node 26.9.0, `node project.mjs build`, `node check.mjs`,
-`node project.mjs check`, `node project.mjs next` and
-`node tools/evidence.mjs validate`. The rebuilt 54-row ledger is 52 tested and
-2 open (`MSG-01`, `BOOK-01`). Physical iPhone Safari, screen readers and
-independent human review remain outside automated claims.
+The third worktree started from LINK-02 and merged `origin/main` at `4e1b529`
+after PR #65 and PR #66 landed, preserving corrected sticky-hover star
+styles, ART-04 cover recovery, META-03 provider reliability, search #62,
+navigation #63 and all existing evidence. The combined branch keeps PR #64,
+#65 and #66 behavior intact.
 
-Next action: push the combined branch, open the third PR with the three
-focused scopes, wait for required green checks and merge explicitly at the
-reviewed head.
+`public/release-display.js` now renders official provider icons in a compact
+album-art dock. The exact Spotify 2024 green primary SVG and Apple default
+Apple Music PNG are recorded with source URLs and SHA-256 checksums in
+`docs/brand-assets.md`; no custom lookalike art was drawn. A linked provider
+alone keeps normal brand color, shows an external-arrow mark and opens the
+validated destination while recording a click in Activity. A missing provider
+is gray with a plus mark and, for eligible weekly writers, is a 44 px button
+that opens the existing provider-specific Add link form. Read-only members
+receive a noninteractive icon. The large streaming status block and the
+redundant hearts/stars instruction were removed. One compact disclosure says
+that a listening link click is shared in Activity and is not a play count.
+
+Both views put **Change cover** directly under the sleeve, rename
+reaction-only UI to **Reactions**, and render the visible history section as
+**Activity** with plain privacy wording. New and linkless album forms omit the
+generic Listening link field; a legacy URL remains prefilled when editing,
+and its legacy Listen link, click history and stored URL survive ordinary
+edits. The Bar Previous pick button and dialog and their cover-request/dead
+code paths were removed. Top Previous and Next open earlier or later permitted
+weeks directly as full cards with cover, legacy link, provider icons,
+Reactions, track controls and Activity. Simple keeps its static previous-pick
+tile.
+
+`public/album-search.js` now gives every visible result a stable preview
+panel and matching `aria-controls`/`aria-expanded` semantics. Selecting a
+result expands only its panel directly below the result; changing result or
+edition replaces it, re-activating the open result collapses it without a new
+lookup, manual mismatch closes all panels, and late responses are checked
+against both a request token and the selected target. Loading shows both
+provider slots, populated previews keep artwork and streaming availability,
+missing links tell the selector to add them below, missing-track messages
+remain inline, and no loading/completion callback scrolls the dialog.
+Keyboard focus stays on the result or edition control, reduced motion adds no
+animation, and long phone tracklists scroll vertically inside the panel.
+
+At code revision `03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0`, the full combined
+suite passed all 185 tests on Node 26.9.0, including META-03 provider
+reliability, LINK-02 star/track regressions, LINK-01, ART-04, VIS-21 and all
+six VIS-22 browser checks. Fresh fictional VIS-22 captures are under
+`/tmp/album-vis22-review` and `/tmp/album-vis22-track`; agent review was in
+headless Chrome at 375, 414 and 1280 px plus 200% zoom, with no physical
+iPhone, screen reader or independent human trial claimed. Manual evidence was
+refreshed for the 25 records invalidated by shared UI/docs inputs and two new
+VIS-22 records were added. `node tools/evidence.mjs validate`, the rebuilt
+57-row ledger (55 tested and only the two future could items open),
+`node project.mjs check`, `node check.mjs` and `node project.mjs next` pass.
+
+Cross-check on listening-link retention: the existing Worker/catalog tests
+confirm that a same-album edit keeps untouched automatic and manual links,
+an explicit edition change retains a saved manual override while dropping
+the old automatic link, and explicit clearing of manual fields works on a
+manual-source record. Those tests all passed on the combined code. One
+independent API-only concern remains outside this UI delivery: a client that
+sends `replace:true` makes a new pick occurrence, but the Worker reuses
+`mergeReleaseMetadata(existingDetail, ...)`, which can preserve the previous
+manual override. No UI currently exposes `replace:true`, so this branch did
+not alter Worker/catalog semantics; a separately scoped API decision and
+regression should define whether intentional replacement clears manual links.
+
+## Delivery history · merged ART-04 and LINK-02
+
+The third workstream delivered its pushed head at
+`665d3e2fe37a527a3eb2af11f42ddc52c73b2043`, adding `ART-04.recovery`,
+`REV-01.editor` and `HIST-02.presentation` plus reviewed evidence. PR #64
+merged to `origin/main` at `af1d1affdfa67f560731091e054d997ff1b08be2`, and
+that main was merged normally into this branch. ART-04 remains order 54 and
+LINK-02 uses order 55.
+
+## Shared track marks · LINK-02
+
+Objective: let each authorized member heart multiple tracks and keep one
+reaction favorite while preserving pick occurrences, edition choices, member
+permissions, history, archive restore and offline recap privacy.
+
+`track_like_marks` stores hearts by campaign, week, current pick ID, member and
+stable track key, plus the bounded public track label captured when liked.
+Replacement cannot inherit an old occurrence's hearts. Edition edits retain
+removed tracks under **Not on this edition**, attributed and removable.
+MusicBrainz recording IDs survive disc and track reorders; duplicate
+appearances deliberately share a key. Provider fallback tracks without
+recording IDs use a provider-neutral disc, position and normalized
+number/title key.
+
+`reactions.track` remains the only favorite field. Stars move or clear that
+existing reaction, while members without a reaction open the normal reaction
+form prefilled. Existing legacy blank reactions may move or clear a favorite;
+new blank reactions remain invalid. Direct changes refresh Reactions and keep
+`data-club-notes`, `simple-reaction-text`, `favoriteReview` and the new
+**Your reaction** prompt. Hearts and the star are distinct circular and
+rounded-square 44px controls. Actions are named **with a heart** and
+**single favorite star**; VIS-22 removed the redundant shared-hearts
+instruction from the saved tracklist.
+
+Heart changes append atomic, idempotent reaction history events containing
+only the safe track reference and added/removed state. Activity plainly says
+that notes, reactions and favorite text stay private while edits, link clicks
+and shared track hearts are recorded.
+Offline recap reports Track hearts separately with added/removed counts.
+Archive snapshots preserve current pick-scoped labels and marks; restore maps
+older v3 rows to the current occurrence, assigns v2 rows an occurrence per
+week, and rejects malformed or duplicate rows. The guarded one-time
+`track-like-pick-scope` migration cannot resurrect a removed heart on schema
+reapplication.
+
+The pushed PR #64 evidence/ledger head and merged `origin/main` were merged
+into this branch. ART-04 keeps order 54; LINK-02 uses order 55, and the
+combined ledger has 55 rows. The scoped Bar fix removes text decoration from
+track-mark buttons, their glyph spans and hover/active/focus-visible states
+while preserving the selected heart/star colors. The forced-pseudo browser
+regression verifies no underline or recoloring on iPhone-style sticky hover.
+At code revision `9776aeae6d10d3fbca26c4a59f515a0a3163b1bb`, the official full
+suite passed all 168 tests on Node 26.9.0. Evidence validation, the rebuilt
+55-row ledger, project checks and queue validation passed. Physical iPhone,
+screen reader and independent human review limits remain separate.
+
+## META-03 provider-agnostic automatic album fill
+
+The actual 4328 launcher snapshot at
+`/private/tmp/album-club-final-9difw3pm/source` contained byte-identical
+`album-catalog.mjs` and `public/album-search.js` files to the starting
+`af1d1af` tree. Its older `worker.mjs` called the same
+`/api/album-search` route with the same 2.5-second fallback delay. The demo
+process was no longer reachable and was not restarted.
+
+Live reproduction found the MusicBrainz global rate limiter returning JSON
+503 responses with `Retry-After: 1` and
+`x-ratelimit-zone: global`. A healthy primary sometimes still succeeded on
+its second attempt in 1.6-3.0 seconds, while sustained waves exhausted all
+attempts. The old fixed 2.5-second timer could displace that healthy primary,
+and once a fast Apple or Deezer answer won, MusicBrainz kept retrying in the
+background. Direct fallback reproduction for Cameron Winter / Heavy Metal
+took 1.68 seconds to reach Deezer without an Apple lookup because Apple's
+initial rows normalized as a single and hid the exact artist ID. Deezer's
+album endpoint also embedded only 25 rows for the 63-track Revolver Super
+Deluxe release.
+
+The catalog now gives an in-flight primary a four-second priority window,
+measured from the slowest healthy live response at 3.0 seconds. A first
+transient failure starts an early backup hedge while still letting a
+recovering primary win. A second failure, primary settlement or the priority
+deadline selects the readier alternative within a six-second fallback
+budget. Losing primary retries and unused Apple enrichment are aborted with
+their request signals. Fallback search inspects the raw Apple artist ID,
+runs Deezer alongside the gated exact-artist lookup when that lookup is
+needed, avoids a second Apple attempt while Deezer already has a useful
+answer, ranks the modal standard Album track count and explicitly marks
+variant types. Deezer track details now follow every declared page and
+reject rather than cache an incomplete list. Browser cache keys normalize
+case and whitespace consistently with the server.
+
+The restrained live matrix used one shared catalog instance with provider
+gate spacing between cases. The measured environment was unstable: every
+case saw at least one MusicBrainz 503, and the final two-case confirmation
+saw MusicBrainz remain unavailable. After the orchestration change, Radiohead
+/ In Rainbows returned from MusicBrainz in 1.69 seconds with the standard
+10-track single-disc list; The Beatles / Revolver in 1.62 seconds with 14
+tracks on one vinyl medium (`A1` through `B7`); Miles Davis / Kind of Blue in
+1.65 seconds with 5 tracks on one disc; and Dear Nora / Mountain Rock in 1.59
+seconds with 17 tracks on one disc. Tame Impala / Currents returned as the
+standard 13-track single-disc iTunes album with a validated Apple Music link
+in 3.88-4.29 seconds when MusicBrainz stayed unavailable. Cameron Winter /
+Heavy Metal returned from recovering MusicBrainz in 2.03 seconds with 10
+tracks plus Apple Music and Spotify links, and from iTunes when MusicBrainz
+remained down in 4.05 seconds with the same 10-track single-disc list and a
+validated Apple Music link. The final confirmation had no provider request
+still active after the answer and showed no post-answer fallback lookup.
+
+The Tame Impala / Currents numbering difference is an edition difference, not
+missing or reordered tracks. A healthy MusicBrainz search returned 19
+releases: 17 in the Currents album group with modal standard count 13 and two
+in the separate B-Sides & Remixes EP group (5 tracks). The top MusicBrainz
+edition by the existing common-format/earliest-date/ID tie-break was the 2015
+US Interscope 12-inch vinyl release
+`257f7236-874c-499d-93a1-bcd73bbbc493` (`B0023337-01`). Its two media contain
+6 tracks on medium 1 (`A1`, `A2`, `A3`, `B1`, `B2`, `B3`) and 7 on medium 2
+(`C1`, `C2`, `C3`, `C4`, `D1`, `D2`, `D3`), for 13 total. The normalized
+records retain `discNumber` 1 or 2 and the provider's printed `number`, so
+`A1`, `B2` and `D3` are MusicBrainz's side/position labels. The Apple
+fallback `itunes:1440838039` instead returned 13 tracks on one disc numbered
+`1` through `13`, with a validated Apple Music collection link and no
+Spotify link. Deezer `deezer:10709540` also returned the 13-track single-disc
+sequence with no streaming link. The inspected MusicBrainz release relation
+contained only Discogs, and its release-group relation lookup returned 503
+during that check, so no Spotify or Apple link was invented from the primary
+record.
+
+Automated coverage in `tests/catalog-provider-reliability.test.mjs` makes
+cold, slow, recovering, stalled, empty, Apple-down and all-provider-failure
+behavior deterministic with fictional fixtures. It also covers exact-artist
+recovery, standard-variant ranking, complete Deezer paging, cache stability
+and Worker defaults. Live provider checks remain observations, not a
+repeatable CI test. When MusicBrainz is unavailable, an Apple fallback cannot
+supply Spotify links without synthesizing them, which remains forbidden.
+Deezer supplies no streaming link. MusicBrainz selected-detail lookups can
+still receive a temporary 503 after a successful search, so the existing
+retry/unavailable tracklist behavior remains. Apple's detail lookup is
+limited to 200 songs. Physical iPhone Safari and the four live demo ports
+were not exercised or restarted.
+
+Validation at code revision
+`d4547baf75ee435b600114bcec1d1e6e4f8727ab` on Node 26.9.0 passed all 180
+tests, including the new deterministic catalog suite, the merged LINK-02
+flows and the full browser regressions at 375 and 1280 px. Twelve existing
+manual evidence records whose shared implementation inputs changed were
+rerun and annotated against that revision, and the rebuilt 56-row ledger has
+54 tested and two open (`MSG-01`, `BOOK-01`). `node project.mjs build`,
+`node project.mjs check`, `node check.mjs`,
+`node tools/evidence.mjs validate` and `node project.mjs next` passed. No Preview.html, schema,
+production data, deployment, demo process or third-party artwork was
+changed or restarted.
+
+Next action: push the reviewed catalog branch, open the PR with the measured
+provider evidence and local limits, wait for required checks, merge the
+reviewed head explicitly and fast-forward the original main worktree.
 
 ## Search integration · META-02
 
@@ -141,9 +336,9 @@ revocation permissions for every request, returns names only for actors,
 contributors and selector choices referenced by that page, and never joins
 events or related themes from hidden weeks or another campaign.
 
-`public/history-view.js` renders the collapsed History section used by both
-views. Current Bar cards and the previous-pick dialog, plus current and
-earlier Simple cards, show newest first with local date/time and UTC
+`public/history-view.js` renders the collapsed **Activity** section used by
+both views. Current Bar and Simple cards, plus earlier full cards reached
+through top Previous, show newest first with local date/time and UTC
 `<time datetime>`, actor, action, affected contributor or pick, and safe
 before/after or added/removed/replaced differences. Private note, reaction,
 favorite-track, caption and credit prose is never in the event payload and the

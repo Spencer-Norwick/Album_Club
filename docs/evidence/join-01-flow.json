@@ -1,7 +1,7 @@
 {
   "requirement": "JOIN-01",
   "criterion": "JOIN-01.flow",
-  "revision": "2f38ff2e3e62ac500fc0f1966911e96dcefbd139",
+  "revision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
   "procedure": "Run a fictional owner and member onboarding session at both widths through issue, sign-in, return, suspend/resume, reissue, owner recovery and club joining. Verify each person keeps one stable identity and capture the result.",
   "environment": "Headless Google Chrome on macOS at 375x812 and 1280x800 CSS px with fictional in-memory Album Club data on isolated ephemeral loopback ports. Agent visual review of fresh screenshots, not physical iPhone Safari or an independent human trial.",
   "outcome": "pass",
@@ -15,6 +15,9 @@
   "writeIntegrityReview": "2026-12-29. Reviewed fresh fictional namesake confirmation, key handoff and Cabinet captures after the Worker changes. Both widths kept the name and key status visible, and reissue kept member identity and club access. Headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reran duplicate-name, reissue and namesake flows and reviewed fresh issue, warning, confirmation and replacement captures at 375 and 1280 px. Dialogs stay centered and scrollable over the updated card, with no new overflow or focus regression.",
   "thirdPrReview": "2026-12-30 combined refresh: Reran the fictional onboarding, namesake, suspension, reissue and recovery flow at 375 and 1280 px and inspected a fresh 375 px duplicate-name capture under /tmp/album-third-evidence/join. Issue key remained disabled pending the separate-person namesake confirmation, stable identities and club permissions passed, and the updated background controls caused no dialog overlap. Headless Chrome and fictional data only.",
-  "digest": "abecaf9f6ae79e16280e5ecd5b15c67e2e2374ba04afef55bef04d0179eadc19",
-  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
+  "meta03Review": "2026-12-30 META-03 integration at d4547baf75ee435b600114bcec1d1e6e4f8727ab: reran the fictional JOIN-01 namesake confirmation, reissue continuation, one-time owner-recovery and phone key-handoff browser/API checks on the merged LINK-02 base. All passed. Catalog provider orchestration changed no membership, identity, key or onboarding code; prior reviewed visuals remain the visual reference.",
+  "vis22Review": "VIS-22 combined refresh at revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0: the full suite reran JOIN-01 namesake reissue and identity-preservation checks on merged #65/#66 code and passed. VIS-22 did not touch keys, membership, identity or recovery modules; fresh VIS-22 Bar/Simple header and restricted-member captures were reviewed and showed no credential exposure or horizontal overflow. Prior hosted-demo and physical-iPhone limits remain separate; no new invitation or key distribution occurred.",
+  "digest": "f2c9e1a99c837e9049dcfcaec11b7357b55f4169c32f20b06457782ba4d765b4",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 9776aeae6d10d3fbca26c4a59f515a0a3163b1bb and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Fresh owner/cabinet and namesake dialog captures remained usable with no overflow and preserved member identity behavior. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }

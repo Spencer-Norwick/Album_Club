@@ -38,7 +38,7 @@ GET /api/club returns version 3, viewer index, display names, picks, reviews, me
 
 `album-catalog.mjs` owns the only outbound provider calls. Release search always targets `https://musicbrainz.org/ws/2/release/` with `AlbumClub/0.1 (+https://github.com/Spencer-Norwick/Album_Club)` as the User-Agent and JSON Accept header. Edition artwork targets `https://coverartarchive.org/release/{releaseId}/front-500`. Canonical group thumbnails target `https://coverartarchive.org/release-group/{releaseGroupId}/front-500`. Both accept only validated MusicBrainz UUIDs, JPEG, PNG or WebP and at most 5 MiB. No request parameter, redirect target or cover URL is accepted from the browser. The catalog keeps an exact combined structured query at the standard 25-row limit. Title-only and artist-only searches issue the high-signal `primarytype:album AND status:official` query of up to 100 rows first, then request the 25-row broad query as optional enrichment and merge both result sets by release ID. The larger request is one rate-limited call, not a burst, and surfaces canonical albums hidden below MusicBrainz's tied-score first page. A failed broad enrichment keeps nonempty high-signal results. If the high-signal query fails, a nonempty broad response may still recover the search. Any partial result writes to the search cache with a 30-second TTL so a transient degradation cannot pin a noisy primary-only response for ten minutes. An empty combined exact result retries once at 25 rows with normalized relaxed fields. A shared rolling gate releases after reserving each start, so contending searches can overlap in flight while starts from the process remain at least 1.2 seconds apart. Any 429, 500, 502, 503 or 504 response extends the shared start cooldown by `Retry-After`. Each operation allows at most four transient retries inside a 15-second overall budget, with backoff growing from 1.2 seconds to a 1.8-second cap, and no attempt starts if its wait would pass the budget. Complete normalized searches cache for ten minutes and artwork for 24 hours in bounded per-process maps. In-flight identical requests share one provider call. This is best-effort per Worker isolate or local Node process, not a global cross-isolate quota. Each provider attempt has a five-second timeout further clipped by the remaining operation budget. The browser center-crops and compresses the returned blob through its existing cover path before authenticated upload. Third-party artwork is never stored in Git.
 
-The secondary providers are Apple iTunes Search at fixed `https://itunes.apple.com/search` and `/lookup` paths, then Deezer at fixed `https://api.deezer.com/search/album` and `/album/{id}` paths, all with the project User-Agent and JSON Accept header. Healthy MusicBrainz results never start them. After 2.5 seconds without a completed nonempty primary, or immediately after a primary error or empty result, the Worker's search call queries Apple using `artistTerm` or `albumTerm` and filters to phrase-relevant albums. When a combined query returns relevant Apple variants but no exact studio title, it uses the matching `artistId` already present in those public rows for one fixed `/lookup?id=…&entity=album&limit=200` discography request and merges relevant rows before ranking. This recovers Tame Impala / Currents as the standard 13-track album even though Apple's artist-term search omits it and returns only the B-sides EP first. Exact normalized artist matches sort ahead of exact-title tribute or cover acts, and an exact standard by that artist still leads both. Deezer is queried when Apple fails, has no relevant album, or still lacks an exact title. A concrete match ranks before variants, variant-only fallback results short-cache for 30 seconds with `degraded: true`, and the browser excludes them from persistent storage. Complete public metadata caches for 30 minutes in the process and in at most twelve browser-storage entries; selected detail caches for six hours. Primary work may settle in the background and cache normally while the request returns the first usable result. Cached fallback metadata can answer a still-slow primary after 250 ms. A rolling gate spaces distinct iTunes starts by three seconds and Deezer starts by 200 ms. Each retries one 429 or 5xx with `Retry-After`. Browser caching contains normalized public groups and provider labels only, with no credentials, member data or form fields. Fallback rows use portable `itunes:<collectionId>` or `deezer:<id>` handles and never MusicBrainz UUIDs. Selecting one loads normalized tracks through `/api/album-release/itunes%3A…` or `/api/album-release/deezer%3A…` and a fixed-provider preview image through the corresponding album-art path. Preview artwork is never copied into the club artwork table. After reload, Bar and Simple may render a saved `deezer:<id>` preview dynamically from that handle, without stored bytes or member data in the provider request. Apple promotional artwork is not displayed on the saved card; its validated Apple Music destination remains linked. Saving uses the normal pick, history, export and restore path with the provider handle in `release_id`, persists normalized tracks, and retains a validated `music.apple.com` collection URL when available while leaving Spotify and unavailable Apple links empty. The URL uses the existing manual-source bucket because no schema change is introduced. Restore accepts MusicBrainz UUIDs and `itunes:<digits>` or `deezer:<digits>` handles. Provider failures preserve typed fields, manual entry and manual uploads, and explicit uploads take precedence over dynamic previews.
+The secondary providers are Apple iTunes Search at fixed `https://itunes.apple.com/search` and `/lookup` paths, then Deezer at fixed `https://api.deezer.com/search/album`, `/album/{id}` and `/album/{id}/tracks` paths, all with the project User-Agent and JSON Accept header. Healthy MusicBrainz results never start them. An in-flight primary keeps a four-second priority window measured from healthy live responses. A retryable MusicBrainz failure starts a fallback hedge before that deadline, but a first transient failure still lets the recovering primary win. A second transient failure, a settled primary error or empty result, or the priority deadline lets the ready backup answer; the losing provider chain is aborted so it cannot replace the answer, starve later MusicBrainz starts or spend extra Apple quota. The fallback operation has a six-second total budget. Cached complete fallback metadata starts without network work but still yields to a primary that settles inside the priority window. A `4000 ms` default is passed by the Worker and can be shortened only through the explicit test/demo environment override. An Apple result that already contains an exact standard Album returns immediately. Otherwise Apple uses `artistTerm` or `albumTerm` and filters phrase-relevant rows. The raw public rows supply the exact artist ID even when collection rows normalize as singles; that ID drives one fixed `/lookup?id=…&entity=album&limit=200` discography request. When the gated Apple lookup has to wait, a Deezer search runs as a concurrent hedge and the bounded result selects the preferred exact standard from whichever provider supplies it, preferring Apple when it has the richer validated collection link. If Apple's initial search fails, Deezer is queried immediately and Apple is retried only if Deezer also fails. Exact normalized artist matches sort ahead of exact-title tribute or cover acts. Fallback ranking uses the modal standard Album track count across the requested title family and exact artist, explicitly marks singles, EPs, live records, compilations, remixes and soundtracks, and retains expanded, remastered, legacy, oversized and tribute groups. This recovers Tame Impala / Currents as the standard 13-track album even though Apple's artist-term search omits it and returns only the B-sides EP first. A concrete standard ranks before variants, variant-only fallback results short-cache for 30 seconds with `degraded: true`, and the browser excludes them from persistent storage. Complete public metadata caches for 30 minutes in the process and in at most twelve browser-storage entries; selected detail caches for six hours. Browser cache keys collapse case and whitespace the same way as server keys. A rolling gate spaces distinct iTunes starts by three seconds and Deezer starts by 200 ms. Initial iTunes and Deezer searches use one bounded request each per path, and `Retry-After` is respected when a retry is useful. Browser caching contains normalized public groups and provider labels only, with no credentials, member data or form fields. Fallback rows use portable `itunes:<collectionId>` or `deezer:<id>` handles and never MusicBrainz UUIDs. Selecting one loads normalized tracks through `/api/album-release/itunes%3A…` or `/api/album-release/deezer%3A…` and a fixed-provider preview image through the corresponding album-art path. Deezer track details follow every declared `/tracks` page after the embedded 25-track preview and reject rather than cache an incomplete declared list. Preview artwork is never copied into the club artwork table. After reload, Bar and Simple may render a saved `deezer:<id>` preview dynamically from that handle, without stored bytes or member data in the provider request. Apple promotional artwork is not displayed on the saved card; its validated Apple Music destination remains linked. Saving uses the normal pick, history, export and restore path with the provider handle in `release_id`, persists normalized tracks, and retains a validated `music.apple.com` collection URL when available while leaving Spotify and unavailable Apple links empty. The URL uses the existing manual-source bucket because no schema change is introduced. Restore accepts MusicBrainz UUIDs and `itunes:<digits>` or `deezer:<digits>` handles. Provider failures preserve typed fields, manual entry and manual uploads, and explicit uploads take precedence over dynamic previews.
 
 ### ART-04 locked cover recovery
 
@@ -67,13 +67,25 @@ path covers keyboard submission as well as pointer submission.
 
 `POST /api/pick` continues to own selector/owner album edits before the first reaction. When `releaseId` is supplied, the Worker imports details before saving the record. A provider failure never blocks the album save: a new or changed release is stored as `unavailable` with an empty tracklist and no stale automatic links. Re-saving the same release while the provider is busy keeps existing imported metadata. Manual fields on the album form accept only validated provider album URLs and are marked `manual`; a manual source overrides an automatic provider value for selector/owner edits. Existing API clients that omit all new fields keep saved metadata unchanged.
 
-`POST /api/streaming-link` implements the missing-link path for any active member with weekly write access, including after reactions. The caller supplies `week`, `provider` (`spotify` or `appleMusic`) and `url`. The Worker validates membership with the existing `canWrite` rule, checks that the pick exists, normalizes the URL, and conditionally fills only an empty provider column. It never updates `records`, `reactions`, album metadata or the other provider. A nonempty automatic or manual value is left untouched and the response is HTTP 409. Unjoined, suspended, revoked, read-only or out-of-week callers receive the existing authorization errors. The Shared UI adds the inline action only for weeks in `editableWeeks`, so ordinary writers can add a missing link but still see no album-edit controls.
+`POST /api/streaming-link` implements the missing-link path for any active member with weekly write access, including after reactions. The caller supplies `week`, `provider` (`spotify` or `appleMusic`) and `url`. The Worker validates membership with the existing `canWrite` rule, checks that the pick exists, normalizes the URL, and conditionally fills only an empty provider column. It never updates `records`, `reactions`, album metadata or the other provider. A nonempty automatic or manual value is left untouched and the response is HTTP 409. Unjoined, suspended, revoked, read-only or out-of-week callers receive the existing authorization errors. The shared album-art icon dock makes a missing provider a gray plus-marked `Add link` button only for weeks in `editableWeeks`; read-only viewers receive a noninteractive icon and still see no album-edit controls.
 
-Provider URL validation accepts HTTPS only, no credentials or custom ports, and exact album hosts. Spotify requires `open.spotify.com/album/{id}` (optionally with an `/intl-xx` prefix). Apple Music requires `music.apple.com`, an optional two-letter storefront, `/album/`, an optional slug and a numeric album ID. Query strings and fragments are discarded, and non-album paths such as Spotify tracks or Apple playlists are rejected. Missing links are rendered as text with their reason, distinct from anchors. A provider link is never synthesized from album or track names, and no audio bytes or paid catalog APIs are involved.
+Provider URL validation accepts HTTPS only, no credentials or custom ports, and exact album hosts. Spotify requires `open.spotify.com/album/{id}` (optionally with an `/intl-xx` prefix). Apple Music requires `music.apple.com`, an optional two-letter storefront, `/album/`, an optional slug and a numeric album ID. Query strings and fragments are discarded, and non-album paths such as Spotify tracks or Apple playlists are rejected. Missing links use a gray plus-marked icon with provider-specific accessible status and action text, distinct from linked anchors. Release previews explicitly say that missing links can be added below. A provider link is never synthesized from album or track names, and no audio bytes or paid catalog APIs are involved.
 
 `GET /api/club` adds top-level `releaseDetails` rows for visible weeks without changing the shape of `picks` or `reviews`. Both Bar and Simple render the same streaming anchors, missing-link controls, tracklist disclosures and previous-week history. The shared `public/release-display.js` renders the selected-edition preview, saved tracklist, provider states and optional favorite picker; `public/album-search.js` ignores late preview responses after a newer edition selection. Album form manual-link fields remain selector/owner editing controls, while ordinary writers use the missing-link dialog or form.
 
-Favorite selection reuses `reactions.track`. A chosen track is stored as a stable, human-readable label such as `Disc 2 · 1. After the Rain` or `2. Slow Orbit`; free text remains accepted and editable, and the picker clears when the member edits that text. Existing rows, legacy snapshots, Club notes and CSV track output need no transformation, and provider failure cannot block saving a reaction or free-text favorite. Archive JSON now spreads `releaseDetails` into the same version 2 snapshot. `restore.mjs` treats it as an optional array: old snapshots without it still restore, while new snapshots validate and insert normalized tracks and streaming sources into `release_details` inside the existing transaction. The populated-target guard includes `release_details`. CSV keeps its established column list; the chosen favorite stays in `track`.
+Favorite selection reuses `reactions.track`. A chosen track is stored as a stable, human-readable label such as `Disc 2 · 1. After the Rain` or `2. Slow Orbit`; free text remains accepted and editable, and the picker clears when the member edits that text. Existing rows, legacy snapshots, Reactions and CSV track output need no transformation, and provider failure cannot block saving a reaction or free-text favorite. Archive JSON now spreads `releaseDetails` into the same version 2 snapshot. `restore.mjs` treats it as an optional array: old snapshots without it still restore, while new snapshots validate and insert normalized tracks and streaming sources into `release_details` inside the existing transaction. The populated-target guard includes `release_details`. CSV keeps its established column list; the chosen favorite stays in `track`.
+
+## Shared track hearts and favorite marks · LINK-02
+
+`track_like_marks(campaign, week, pick_id, member, track_id, label, updated)` stores durable hearts, keyed to the current pick occurrence. `pick_id` prevents an explicit `replace:true` occurrence from inheriting the previous pick's hearts. The public `label` is the bounded track label captured when the heart was created so a later edition can still show what was liked. Reapplying `schema.sql` creates the table and performs one guarded copy of any earlier `track_likes` rows into the current occurrence; `schema_migrations` records `track-like-pick-scope`, so deleting a migrated heart and reapplying the schema cannot resurrect it. The deprecated `track_likes` table remains available for rollback.
+
+`POST /api/track-like` accepts `week`, `pickId`, `trackId`, boolean `liked`, and the usual optional request ID and album revision. With an existing pick head, the supplied pick ID must match it; a legacy restored pick without a head reserves the deterministic head inside the same batch. A new like must name a currently available track, while an existing heart can always be removed, including one orphaned by an edition edit. The Worker uses the same `canWrite` and campaign access rules as reactions. The revision claim, pick-head backfill, heart insert/delete and append-only history event commit atomically in one D1-compatible batch. Repeated request IDs are idempotent, payload reuse conflicts, stale revisions return 409, and roster changes or failed history roll back the entire batch.
+
+MusicBrainz tracks use `recording:<uuid>` as their identity, independent of disc, position, number, title or edition. If one recording appears more than once in a tracklist, those appearances deliberately share one key instead of acquiring order-dependent suffixes. Tracks without a recording ID, including normalized iTunes and Deezer detail rows, use `fallback:<disc>:<position>:<hash>` over the normalized number and title. This provider-neutral fallback survives an iTunes-to-Deezer edition change for the same track while preventing a renamed or moved fallback track from inheriting another track's heart. A current tracklist retains hearts whose keys still appear. Hearts whose keys no longer appear render in a separate **Not on this edition** section with their stored label, member attribution and a remove control for the viewer; they return to the normal tracklist if that stable key becomes available again without being deleted silently.
+
+`GET /api/club` returns `trackLikes` only for visible weeks whose `pick_id` still matches `pick_heads`, including `week`, `pickId`, `trackId`, bounded `label`, member index and UTC time. Member names are resolved through the authorized directory response; no names, credentials, private notes or raw provider payloads are stored in a heart row. Both shells render the tracklist through `public/release-display.js` and `public/track-marks.js`: hearts use circle controls, the single favorite uses a rounded-square control, and native buttons retain 44 px targets, accessible labels and focus across redraws. The redundant hearts-and-stars instruction was removed; accessible names still explicitly say **with a heart** or **single favorite star**. A member's initials appear in a stable hue derived from roster slot, paired with a heart or star glyph and grouped screen-reader text. Earlier weeks reached through top Previous render the complete card with the attribution and controls permitted for that week, and read-only weeks show attribution without edit controls. `reactions.track` remains the only favorite field. Pressing a star updates the existing reaction with the track label or clears it to an empty string; a member with no reaction opens the normal reaction form prefilled instead of creating blank prose. An existing legacy blank reaction may still change or clear its favorite, while new blank reactions remain invalid. Reactions refresh with direct favorite changes.
+
+Heart additions and removals append reaction history events with allowlisted `trackLike` `added` or `removed` changes and the stable track reference, never the written track label or private prose. Archive snapshots include current `trackLikes` rows with `pickId` and `label`; member exports remain filtered to readable weeks. Restore accepts v3 snapshots with pick-scoped hearts, maps older v3 rows without `pickId` to the snapshot's current pick, gives legacy v2 rows one restored occurrence per week, validates labels and pick references and rejects duplicates atomically. Offline recap retains only the `trackLike` added/removed fact, classifies those events as `heart`, and reports Track hearts separately from contributions, private reaction edits, removals and clicks.
 
 ## Living pixel-art scene · VIS-19 / VIS-20
 
@@ -213,12 +225,14 @@ boundary focus moves to the album heading instead. Empty weeks remain
 reachable and show the selector's next-step copy and any Add album permission.
 Moving weeks never requests or renders a hidden week's pick, notes or cover.
 
-Bar's separate **Previous pick** action sits with the secondary record links,
-has no arrow and opens the existing local dialog for the nearest earlier
-visible week with a pick. That dialog leaves the main week unchanged and
-returns focus to the details action. Simple shows that prior record as a
-static informational card with no navigation arrow. Its earlier full card and
-History remain reachable with the top **Previous** control. The top controls
+Top Previous and Next are the only week-navigation path in Bar. They open an
+earlier or later permitted week directly as the full album card, including its
+cover, legacy listening link, provider icons, Reactions, track controls and
+Activity. The redundant Bar **Previous pick** button and local dialog were
+removed, so there is no second route that bypasses week access. Simple keeps
+its prior record as a static informational card with no navigation arrow and
+reaches the earlier full card and Activity through the same top Previous
+control. The top controls
 preserve an open form draft instead of re-rendering. Saving in Bar refreshes
 club data without resetting the selected week when it remains visible. Simple
 remembers top navigation, Archive and This week selections in its query. An
@@ -230,24 +244,53 @@ Simple's main print and static previous-pick sleeve keep their existing −3° a
 square `border-radius: 0`, and `object-fit: cover` crop. The artwork elements
 explicitly set `image-rendering: auto` so a pixel-art ancestor cannot make a
 cover inherit `image-rendering: pixelated`, and use hidden backfaces with a
-translated transform layer for smoother rotated edges. Bar's main and Previous
-pick covers use the same automatic rendering and square-corner rule. Pixel
+translated transform layer for smoother rotated edges. Bar's current and
+earlier-week covers use the same automatic rendering and square-corner rule. Pixel
 rendering on the scene and dialogue decoration is unchanged.
 
-## Streaming provider alignment · UX-04
+## Provider icons in the album art block · UX-04
 
-`public/release-display.js` renders Spotify and Apple Music as two shared
-provider rows with a status cell and an optional action cell. Linked providers
-show `Open ↗` in the action cell. A missing provider shows its label and reason
-in the status cell; writers see a compact `Add link` action whose accessible
-name remains `Add Spotify link` or `Add Apple Music link`.
+`public/release-display.js` renders Spotify and Apple Music as two 44 px icon
+controls in an album-art dock. The unmodified official assets and their
+sources are recorded in [brand-assets.md](brand-assets.md). Only a linked
+provider is an anchor with normal brand color, an external-arrow mark and an
+accessible `Open … album in a new tab` name. A missing provider uses grayscale
+and reduced opacity with a plus mark. Eligible weekly writers get a button
+whose accessible name is `Add Spotify link` or `Add Apple Music link`; other
+viewers get a noninteractive `role="img"` status. Clicking a linked provider
+still records the explicit shared click through `/api/interaction`.
 
-Both `public/style.css` and `public/prototype.css` lay out the rows on the same
-two-column grid: flexible statuses share the left edge and every action is an
-84 px, right-aligned, 44 px target in the second column. Mixed linked and
-missing states therefore keep their labels and controls on one centered line
-without a button wrapping under its label, and the panel stays within the
-viewport at 375, 414 and 1280 px.
+Both shells place the dock inside the album art block and keep the large
+streaming status section out of `release-extras`. The compact disclosure
+under the card says that opening a listening link records a shared click in
+Activity and is not a play count. Release previews use a succinct
+`Spotify linked · Apple Music not listed — add it below` style status and keep
+missing preview icons noninteractive because the provider-specific fields sit
+below the results.
+
+## Beta album card simplicity and inline previews · VIS-22
+
+Bar and Simple label reaction-only views **Reactions** and the visible history
+section **Activity**. Activity’s privacy note plainly says that notes,
+reactions and favorite text stay private while edits, link clicks and shared
+track hearts are recorded. `Change cover` sits directly under the sleeve.
+New and linkless album forms omit the old generic **Listening link** field;
+an existing legacy URL keeps a prefilled field and remains intact, along with
+its legacy **Listen** anchor and recorded clicks, through ordinary edits.
+
+`public/album-search.js` gives every visible result its own stable preview
+panel and `aria-controls` target. Selecting a result fills the shared Artist
+and Album fields and opens only that panel under the result. Changing result
+or edition clears the previous panel, while activating the already-open
+result collapses it without another lookup. A request token and target identity
+are checked together before rendering, so an older response cannot populate a
+newer panel or reopen a collapsed/manual state. Preview content holds the
+ordered tracklist, streaming loading or populated status and artwork stays on
+the result thumbnail. Missing-track messages name the actual MusicBrainz,
+Apple iTunes or Deezer source, manual-entry clearing, keyboard
+focus retention, reduced motion and phone scrolling are covered by the
+`VIS-22` browser tests. No loading or completion callback scrolls the dialog,
+and the saved-card tracklist is unchanged.
 
 ## Release target · December 28, 2026
 
@@ -398,8 +441,8 @@ details and campaign tools, including the OPS-02 CLI regression.
 
 ### HIST-02 member view and privacy
 
-Bar and Simple render a collapsed History section on current cards and earlier
-picks, including the previous-pick dialog in Bar. `public/history-view.js`
+Bar and Simple render a collapsed **Activity** section on current cards and the
+full earlier-week cards reached through top Previous. `public/history-view.js`
 loads six entries at a time from `GET /api/history`, newest first. A sequence
 cursor limits each older page to events below the last loaded sequence, so
 equal timestamps and new writes above the cursor cannot reorder or duplicate a
@@ -414,20 +457,21 @@ Each entry highlights the actor safely and places the local date and time next
 to the summary, with the UTC instant retained in `<time>`. The text
 distinguishes an owner correcting someone else's pick from a member editing
 their own contribution. Public differences show readable before/after values
-for titles, artists, themes, selectors, track counts and source states. One
-compact card notice says History omits private text and shared clicks; notes,
+for titles, artists, themes, selectors, track counts and source states. Notes,
 reactions, favorite tracks, captions and credits appear only as concise
 added, changed or removed labels. Images are represented by fixed references
-and listening links only by safe service or hostname labels. Click events say
+and listening links only by safe service or hostname labels. The privacy note
+plainly says that notes, reactions and favorite text stay private while edits,
+link clicks and shared track hearts are recorded. Click events say
 they are clicks and are never described as plays. Empty histories explain that
 no changes were recorded; legacy or restored snapshots with `unknownBefore`
-also state that earlier activity is unknown. The History heading renders in
+also state that earlier activity is unknown. The **Activity** heading renders in
 normal case, and completed load-status text is visually hidden while remaining
 available to status semantics. The normal record actions remain above the
 collapsed section, and a history response updates only its own panel, leaving
 an open reaction draft intact. Reaction editors use one concise **Your
 reaction** label without a placeholder, preserve keyboard-entered multiline
-text with markup escaping and pre-wrapped Club notes rendering, and retain the
+text with markup escaping and pre-wrapped Reactions rendering, and retain the
 4000-character validation and CSV output.
 
 ### Archive and reporting

@@ -1,3 +1,5 @@
+import trackMarks from './public/track-marks.js'
+
 export const HISTORY_SCHEMA_VERSION=1
 export const HISTORY_SCOPES=['pick','week','month','campaign']
 export const HISTORY_ENTITY_TYPES=['pick','release','reaction','artwork','media','assignment','theme','interaction']
@@ -6,7 +8,7 @@ export const PRIVATE_HISTORY_FIELDS=new Set(['note','reaction','favoriteTrack'])
 const CHANGE_FIELDS=new Set([
   'title','artist','link','note','releaseId','tracks','releaseStatus',
   'streaming.spotify','streaming.appleMusic','reaction','favoriteTrack',
-  'artwork','media','selector','theme'
+  'trackLike','artwork','media','selector','theme'
 ])
 const CLICK_TARGETS=new Set(['album','spotify','appleMusic'])
 const CLICK_KEYS=new Set(['field','change','target','label'])
@@ -108,6 +110,12 @@ export function validateChanges(changes,event=null){
       typeof change.from!=='string'||!change.from||typeof change.to!=='string'||!change.to||
       change.from===change.to)
     throw Error('Invalid selector change')
+   continue
+  }
+  if(change.field==='trackLike'){
+   if(Object.keys(change).some(key=>!['field','change','ref'].includes(key))||
+      !['added','removed'].includes(change.change)||!trackMarks.validTrackKey(change.ref))
+    throw Error('Invalid track like change')
    continue
   }
   if(typeof change.change!=='string'||!['added','changed','removed','replaced'].includes(change.change))

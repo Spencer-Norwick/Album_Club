@@ -326,6 +326,7 @@ test('WRAP-01 local artwork-free recap filters offline at 375 and 1280 px',
         recordedContributions:metric('recorded-contributions'),
         edits:metric('edits'),
         removals:metric('removals'),
+        trackHearts:metric('track-hearts'),
         clicks:metric('clicks'),
         listens:metric('listens'),
         albumOptions:[...document.querySelectorAll('#recap-album option')].map(option=>option.textContent.trim()),
@@ -346,13 +347,14 @@ test('WRAP-01 local artwork-free recap filters offline at 375 and 1280 px',
     assert.equal(initial.clickNote,true)
     assert.deepEqual(initial.metricNames,[
       'current-picks','current-reactions','current-favorites','current-media','current-covers',
-      'recorded-contributions','edits','removals','clicks','listens'
+      'recorded-contributions','edits','removals','track-hearts','clicks','listens'
     ])
     assert.equal(initial.currentPicks,'12')
     assert.equal(initial.currentReactions,'25')
     assert.equal(initial.recordedContributions,'53')
     assert.equal(initial.edits,'10')
     assert.equal(initial.removals,'3')
+    assert.equal(initial.trackHearts,'0')
     assert.equal(initial.clicks,'7')
     assert.equal(initial.listens,'Not tracked')
     assert.equal(initial.albumOptions.length,13)
