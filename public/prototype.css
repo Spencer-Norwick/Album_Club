@@ -2042,6 +2042,13 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
   font: 700 20px/1 var(--sans);
   cursor: pointer;
 }
+.bar .track-mark-button,
+.bar .track-mark-button:hover,
+.bar .track-mark-button:active,
+.bar .track-mark-button:focus-visible,
+.bar .track-mark-button span {
+  text-decoration: none;
+}
 .bar .track-mark-button span { color: inherit; }
 .bar .track-mark-button[data-track-mark="favorite"] {
   border-radius: 12px;
@@ -2059,9 +2066,14 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
 }
 .bar .track-mark-button:hover {
   background: #173249;
+  color: #ffd6d6;
 }
-.bar .track-mark-button[data-track-mark="like"][aria-pressed="true"]:hover { background: #b43a54; }
-.bar .track-mark-button[data-track-mark="favorite"][aria-pressed="true"]:hover { background: #a97728; }
+.bar .track-mark-button[data-track-mark="favorite"]:hover {
+  background: #173249;
+  color: #ffe2a1;
+}
+.bar .track-mark-button[data-track-mark="like"][aria-pressed="true"]:hover { background: #b43a54; color: #ffe7eb; }
+.bar .track-mark-button[data-track-mark="favorite"][aria-pressed="true"]:hover { background: #a97728; color: #fff2c7; }
 .bar .track-mark-button:focus-visible {
   outline: 2px solid #fff1c7;
   outline-offset: 2px;

@@ -805,12 +805,9 @@ form.onsubmit = async event => {
   submit.textContent = 'Saving…'
   form.setAttribute('aria-busy', 'true')
   errorLine.textContent = ''
+  let shouldClose = false
   try {
-    const shouldClose = await formSubmit(values)
-    if (shouldClose !== false) {
-      formSaved = true
-      if (dialog.open) dialog.close()
-    }
+    shouldClose = (await formSubmit(values)) !== false
   } catch (error) {
     if (dialog.open) errorLine.textContent = formFailureMessage(error)
   } finally {
@@ -819,6 +816,10 @@ form.onsubmit = async event => {
     submit.disabled = false
     cancel.disabled = false
     submit.textContent = formLabel
+  }
+  if (shouldClose) {
+    formSaved = true
+    if (dialog.open) dialog.close()
   }
 }
 
@@ -848,12 +849,14 @@ dialog.addEventListener('close', () => {
   returnFocus = null
   // The queued close can arrive after the listener has already moved on.
   const restore = () => {
-    if (!dialog.open && document.activeElement === document.body && target?.isConnected) {
+    const active = document.activeElement
+    if (!dialog.open && target?.isConnected && (active === document.body || dialog.contains(active))) {
       target.focus({preventScroll: true})
     }
   }
   restore()
   requestAnimationFrame(restore)
+  setTimeout(restore, 0)
 })
 
 function checkLength(value, max, label) {

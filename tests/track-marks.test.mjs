@@ -1129,6 +1129,30 @@ test('LINK-02 Bar and Simple show attributed hearts and one favorite with keyboa
         assert.notEqual(pressedHeart.color, 'rgb(196, 218, 219)', 'Bar button span styles do not recolor the heart glyph')
         assert.notEqual(pressedStar.color, 'rgb(196, 218, 219)', 'Bar button span styles do not recolor the star glyph')
         assert.notEqual(pressedHeart.background, pressedStar.background)
+        if (view === 'bar') {
+          await send('DOM.enable')
+          await send('CSS.enable')
+          const {root: documentRoot} = await send('DOM.getDocument', {depth: 1})
+          const {nodeId} = await send('DOM.querySelector', {
+            nodeId: documentRoot.nodeId,
+            selector: `main .release-extras[data-release-week="2"] [data-track-mark="favorite"][data-track-id="${keys[1]}"]`
+          })
+          await send('CSS.forcePseudoState', {nodeId, forcedPseudoClasses: ['hover', 'active']})
+          const touchHover = await evaluate(`(() => {
+            const button = document.querySelector('main .release-extras[data-release-week="2"] [data-track-mark="favorite"][data-track-id="${keys[1]}"]')
+            return {
+              buttonLine: getComputedStyle(button).textDecorationLine,
+              glyphLine: getComputedStyle(button.querySelector('span')).textDecorationLine,
+              glyphColor: getComputedStyle(button.querySelector('span')).color
+            }
+          })()`)
+          await send('CSS.forcePseudoState', {nodeId, forcedPseudoClasses: []})
+          assert.deepEqual(touchHover, {
+            buttonLine: 'none',
+            glyphLine: 'none',
+            glyphColor: pressedStar.color
+          }, 'iPhone-style sticky hover and active states do not underline or recolor the selected star')
+        }
         assert.ok(visible.documentOverflow <= 1, 'document fits '+width+'px without horizontal overflow')
         assert.ok(visible.tracklistOverflow <= 1, 'tracklist fits '+width+'px without horizontal overflow')
         assert.ok(visible.extrasRight <= visible.viewport + 1, 'track controls stay inside the viewport')

@@ -1,7 +1,7 @@
 {
   "requirement": "ARCH-01",
   "criterion": "ARCH-01.artist",
-  "revision": "3407b0550629025a1ed919457c28d7098dfc7712",
+  "revision": "9776aeae6d10d3fbca26c4a59f515a0a3163b1bb",
   "procedure": "Visually inspect the rendered Archive at 375px with seeded fictional albums in weeks 1-3. Enter the seeded artist The Kiso Trio in the search field, confirm only the matching entry remains and shows its exact date and week, click that entry and confirm the sleeve opens the same week and artist.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",
@@ -12,6 +12,7 @@
   "fallbackReview": "2026-12-30: Reran the fictional ARCH-01 browser flow with a fresh temporary screenshot directory after the META-02 fixes and inspected the 375 px filtered and opened captures. The Kiso Trio filter still reduced Archive to the single 01-11 entry, and opening it showed Week 02, Blue Hour, The Kiso Trio and Listener B without horizontal overflow. The focused ARCH-01 browser test passed; no Archive query logic changed.",
   "mobileReview": "2026-12-29. Reopened the three-record Archive at 375px in fictional Chrome. The Kiso Trio filter kept the single Blue Hour row, and opening the result showed Week 02 and that artist in the sleeve. The refresh used headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reran the fictional Archive filter and reviewed fresh filtered, unfiltered and opened captures at 375 px. The opened Week 02 card shows the matched Previous/Week 02/Next row above the tilted cover, with the correct Blue Hour title and The Kiso Trio artist and no horizontal overflow.",
+  "thirdPrReview": "2026-12-30 combined refresh: Reran ARCH-01 with the merged navigation and album-card UI and inspected fresh 375 px filtered/opened captures under /tmp/album-third-evidence/archive. The Kiso Trio query still reduced Archive to one 01-11 row, opening it showed Week 02 and the same Blue Hour record, and the compact top navigation did not enter Archive or overflow. No Archive logic changed.",
   "digest": "5155d6746cc3bc96f5396f663c96460a01eae005a72dfd85706ad5811bef2067",
-  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 3407b0550629025a1ed919457c28d7098dfc7712 and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. The Kiso Trio filter still reduced Archive to the single 01-11 row and opening it showed Week 02 Blue Hour without overflow. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 9776aeae6d10d3fbca26c4a59f515a0a3163b1bb and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. The Kiso Trio filter still reduced Archive to the single 01-11 row and opening it showed Week 02 Blue Hour without overflow. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }
