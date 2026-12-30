@@ -59,8 +59,29 @@ remain inline, and no loading/completion callback scrolls the dialog.
 Keyboard focus stays on the result or edition control, reduced motion adds no
 animation, and long phone tracklists scroll vertically inside the panel.
 
-Manual evidence and final validation are recorded below once the reviewed
-run completes.
+At code revision `03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0`, the full combined
+suite passed all 185 tests on Node 26.9.0, including META-03 provider
+reliability, LINK-02 star/track regressions, LINK-01, ART-04, VIS-21 and all
+six VIS-22 browser checks. Fresh fictional VIS-22 captures are under
+`/tmp/album-vis22-review` and `/tmp/album-vis22-track`; agent review was in
+headless Chrome at 375, 414 and 1280 px plus 200% zoom, with no physical
+iPhone, screen reader or independent human trial claimed. Manual evidence was
+refreshed for the 25 records invalidated by shared UI/docs inputs and two new
+VIS-22 records were added. `node tools/evidence.mjs validate`, the rebuilt
+57-row ledger (55 tested and only the two future could items open),
+`node project.mjs check`, `node check.mjs` and `node project.mjs next` pass.
+
+Cross-check on listening-link retention: the existing Worker/catalog tests
+confirm that a same-album edit keeps untouched automatic and manual links,
+an explicit edition change retains a saved manual override while dropping
+the old automatic link, and explicit clearing of manual fields works on a
+manual-source record. Those tests all passed on the combined code. One
+independent API-only concern remains outside this UI delivery: a client that
+sends `replace:true` makes a new pick occurrence, but the Worker reuses
+`mergeReleaseMetadata(existingDetail, ...)`, which can preserve the previous
+manual override. No UI currently exposes `replace:true`, so this branch did
+not alter Worker/catalog semantics; a separately scoped API decision and
+regression should define whether intentional replacement clears manual links.
 
 ## Delivery history · merged ART-04 and LINK-02
 

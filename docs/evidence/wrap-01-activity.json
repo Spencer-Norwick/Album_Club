@@ -1,7 +1,7 @@
 {
   "requirement": "WRAP-01",
   "criterion": "WRAP-01.activity",
-  "revision": "d4547baf75ee435b600114bcec1d1e6e4f8727ab",
+  "revision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
   "procedure": "Compare counts, individual event categories and filters against checked-in fictional input. Inspect the midyear, year-end, restricted and v2 cases.",
   "environment": "Offline HTML and fictional Archive downloads, Node 26.9.0 and headless Chrome on macOS at 375 and 1280px.",
   "outcome": "pass",
@@ -11,7 +11,8 @@
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: the full deterministic contribution, edit, removal, click and date-window tests passed. Navigation-only UI changes do not alter exported event attribution or totals; fresh offline recap captures were reviewed separately for legibility.",
   "thirdPrReview": "2026-12-30 combined refresh: Reran the deterministic fictional WRAP-01 activity suite on the merged revision and rechecked the fresh 1280 px chart capture under /tmp/album-third-evidence/recap. Counts remained 12 picks, 25 reactions, 53 contributions, 10 edits, three removals and seven clicks for full-year; midyear, restricted and legacy totals, inclusive date filtering, repeat albums, removed media and private-field exclusion all passed. Offline fictional inputs only.",
   "meta03Review": "2026-12-30 META-03 integration at d4547baf75ee435b600114bcec1d1e6e4f8727ab: reran the deterministic fictional WRAP-01 contribution, edit, removal, click, date-window, restricted/legacy coverage and real v3 export checks on the merged LINK-02 base. Totals and filtering were unchanged. Catalog orchestration does not enter recap modeling; prior reviewed charts remain the visual reference.",
-  "digest": "fcdf7a506510bb32c56b141ab9428c66c6f58c39c137e6738d77bd8736393fbe",
+  "vis22Review": "VIS-22 combined refresh at revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0: the full suite reran WRAP-01 deterministic activity totals, heart classification, filtering, legacy/restricted handling and real v3 export parsing on merged #65/#66 code and passed. VIS-22 changed the visible section label from History to Activity only; event payloads and Wrapped calculations were untouched. No production archive was used.",
+  "digest": "901b495af0f6af726ead237067ec4f6e3fb7cdcca5af6ff0f6383aba6c7a1da6",
   "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
   "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 9776aeae6d10d3fbca26c4a59f515a0a3163b1bb and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. The combined v3 export passed recap modeling with Track hearts separated from private reaction edits and the activity ledger remaining privacy-safe. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }

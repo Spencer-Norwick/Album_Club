@@ -1,7 +1,7 @@
 {
   "requirement": "UX-01",
   "criterion": "UX-01.reaction-time",
-  "revision": "9776aeae6d10d3fbca26c4a59f515a0a3163b1bb",
+  "revision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
   "procedure": "Open each fresh Blue Hour trial, tap + React, type a short reaction and save. The timer runs from navigation to the saved note appearing. No row selection or rating is required.",
   "environment": "User-reported phone trials on the hosted fictional sample at /Album_Club/phone/timing/ (Pages revision d387c21725efb9983733b49096811cbdb552af2b).",
   "outcome": "pass",
@@ -13,7 +13,8 @@
   "mobileReview": "2026-12-29. Retained the three original device timings. Reviewed fresh 375 and 1280px reaction captures and repeated the fictional form and retry checks after changing success focus. A failed Simple save left the draft and retry visible, and a successful save restored focus. No new human timing claim. The refresh used headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh 375 px first-screen and Bar save-focus captures. Listen and React remain on the first phone screen with the top week row present. This is headless screenshot review only; no new human 30-second timing trial was conducted, and the original timed outcome remains historical.",
   "thirdPrReview": "2026-12-30 combined refresh: Retained the three original phone timings and reran reaction dialog, failed-retry and keyboard multiline entry checks at 375 and 1280 px. Inspected a fresh 375 px capture under /tmp/album-third-evidence/forms: the title and field now use concise Your reaction copy, the old example placeholder is gone, and Favorite track/Leave reaction/Cancel stay clear. Actual CDP Enter and multiline text insertion passed in tests/reaction-history-beta.test.mjs. No new human timing trial is claimed.",
-  "digest": "8893363d16288e201cab6a51b4e20bf9028b46073af21843370c93ac34a3d191",
+  "vis22Review": "VIS-22 combined refresh at revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0: retained the three original human phone timings (5.86 s, 5.45 s and 8.41 s) as historical results and reran the current fictional reaction dialog, duplicate-submit, failure-retry, favorite and keyboard multiline checks on merged #65/#66 code, all passing. Fresh VIS-22 Reactions and form captures at 375/414/1280 px showed focused Your reaction entry and clear Save/Cancel controls; Activity and preview changes sit outside the modal draft. No new human timing or physical-device trial is claimed.",
+  "digest": "b924421517fe194af506811c492b1af2a54e3566d763cf5500a781fd9c528c73",
   "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
   "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 9776aeae6d10d3fbca26c4a59f515a0a3163b1bb and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. The reaction dialog retained focused entry and recovery; the visible prompt now reads Your reaction with multiline preservation. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }
