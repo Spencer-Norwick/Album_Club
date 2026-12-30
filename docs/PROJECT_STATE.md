@@ -41,9 +41,14 @@ iPhone Safari, screen-reader and independent human review remain outstanding.
 Fresh 2026-12-30 capture sets were generated under `/tmp/album-iphone-top-review`,
 `/tmp/album-home-review`, `/tmp/album-bar-previous-review` and
 `/tmp/album-ux-evidence`; no production data, deployment, tunnel or committed
-artwork was used. Final full-suite counts and refreshed evidence revision are
-recorded after evidence validation and the PR handoff. The search branch has
-not landed on `origin/main` yet, so this branch remains an isolated checkpoint.
+artwork was used. `node tools/run-tests.mjs` passed all 145 tests on Node
+26.9.0 against code revision `2ed1524` in evidence commit `d5e7f40`.
+`node tools/evidence.mjs validate`, `node project.mjs build`, `node check.mjs`,
+`node project.mjs check` and `node project.mjs next` passed. The rebuilt
+53-row ledger has 51 tested and 2 open (`MSG-01` and `BOOK-01`); all new and
+refreshed manual records were reviewed from current captures and carry fresh
+digests. The search branch has not landed on `origin/main` yet, so this branch
+remains an isolated checkpoint.
 
 Next action: integrate the search PR/main when available, rerun the full gate
 after evidence refresh, then push and deliver through a reviewed PR.
