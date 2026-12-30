@@ -198,7 +198,7 @@ textarea:focus-visible {
 
 /* Listening bar · VIS-03. Keep the counter above the dialogue on phones. */
 .bar {
-  --room-width: min(104vw, clamp(50dvh, 62dvh - 80px, 52dvh));
+  --room-width: min(92vw, clamp(50dvh, 62dvh - 80px, 52dvh));
   --room-top: clamp(-6dvh, 36dvh - 292px, 0px);
   --seat: 50%;
   --cream: #fff0ce;
@@ -314,8 +314,8 @@ textarea:focus-visible {
 .bar .long-title { font-size: clamp(23px, 4vw, 30px); line-height: 1.2; }
 .record {
   display: grid;
-  grid-template-columns: minmax(0, 36%);
-  column-gap: 14px;
+  grid-template-columns: minmax(0, 42%) minmax(0, 1fr);
+  column-gap: 12px;
   align-items: start;
 }
 .record-copy { min-width: 0; overflow-wrap: anywhere; }
@@ -367,7 +367,7 @@ textarea:focus-visible {
   justify-content: space-between;
   align-items: center;
 }
-.record-actions { margin-top: 14px; gap: 8px; }
+.record-actions { margin-top: 8px; gap: 8px; }
 .record-actions > :is(button, a) {
   flex: 1 1 auto;
   padding-inline: 8px;
@@ -380,7 +380,7 @@ textarea:focus-visible {
   color: #251923;
 }
 .record-actions > :first-child:hover { color: #251923; background: #ffe0a5; }
-.record-links { margin-top: 5px; }
+.record-links { margin-top: 2px; }
 .record-links > :is(button, a), .bar-heading button { color: var(--rain); font-size: 13px; }
 .album-art-frame > .album-service-wrap {
   position: absolute;
@@ -586,7 +586,7 @@ textarea:focus-visible {
   }
   .bar-frame { padding: 32px 26px 16px; }
   .bar h1 { font-size: 42px; }
-  .record { grid-template-columns: minmax(0, 33%); column-gap: 22px; }
+  .record { grid-template-columns: minmax(0, 33%) minmax(0, 1fr); column-gap: 22px; }
   .bar .artist { font-size: 22px; }
   .bar .selector-line, .bar .theme, .record-links > :is(button, a), #club-notes { font-size: 16px; }
   .bar .selector-line { margin-top: 16px; }
@@ -597,6 +597,7 @@ textarea:focus-visible {
 @media (max-width: 280px) {
   .record { display: block; }
   .album-art-block { width: min(100%, 180px); }
+  .album-art-frame > .album-service-wrap { position: static; align-self: flex-start; margin-top: 4px; }
   .record-copy { margin-top: 12px; }
 }
 @media (max-width: 599px) and (max-height: 720px) {
@@ -814,7 +815,7 @@ textarea:focus-visible {
 .form-dialog .album-thumbnail-fallback[hidden] { display: none; }
 .form-dialog .album-group-body { min-width: 0; }
 .form-dialog .album-preview-slot { grid-column: 1 / -1; min-width: 0; }
-.form-dialog .album-preview-slot:empty { display: none; }
+.form-dialog .album-preview-slot[hidden] { display: none; }
 .form-dialog .album-preview-slot .release-preview {
   margin-top: 0;
   padding: 10px;

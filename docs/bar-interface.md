@@ -74,21 +74,30 @@ line height for reactions. Keep prose in sentence case.
   action next to it. Leave album maintenance secondary and respect weekly
   access. After the first reaction only the cover can change. With no pick,
   show who chooses and what happens next. Offer Add album when allowed.
-- After the core record actions, show separate Spotify and Apple Music
-  destinations when available and explicit missing states otherwise. A link
-  opens in a new tab only when the Worker supplied a validated album URL.
-  Missing provider text is not a dead link. Each provider row keeps its status
-  on the left and its action on the right in both views: linked providers show
-  **Open ↗**, and writers see **Add link** with an accessible **Add Spotify
-  link** or **Add Apple Music link** name, including after reactions. This
-  action fills only the empty provider slot and leaves the record and notes
-  intact. Ordinary members still see no album editing controls. Selectors and
-  owners keep **Edit album** until the first reaction, including manual
-  provider overrides there.
-- Club notes shows the count. Use native modal dialogs for notes and Menu.
+- Put two small official Spotify and Apple Music icons in the album art block
+  using the unmodified assets recorded in
+  [brand-assets.md](brand-assets.md). Each icon is a 44 px target with
+  provider-specific accessible text and a non-color state mark. A linked icon
+  keeps normal brand color, shows an external arrow and opens the validated
+  provider album in a new tab. Only a linked icon opens an app destination and
+  its click is shared in Activity, never counted as a play. A missing icon is
+  gray with reduced opacity and a plus mark. Writers with weekly access see a
+  button that opens the provider-specific **Add link** form; read-only viewers
+  receive a noninteractive icon labeled as not linked. No large streaming
+  status section appears below the card. One compact disclosure says that
+  opening a listening link records a shared click in Activity and is not a
+  play count.
+- Put **Change cover** directly under the sleeve in both Bar and Simple when
+  the record is reviewed and the viewer may manage it. Keep legacy **Listen**
+  links working and preserve their URLs through edits, but do not ask for the
+  redundant generic **Listening link** on new or linkless albums.
+- **Reactions** shows the count. Use native modal dialogs for Reactions and Menu.
   Keep Back to bar in view, support Escape and return focus to the opener.
   Menu holds the account, full club name, switcher, Full controls and Exit.
   Use labeled HTML controls with 44 px minimum targets and visible focus.
+- The visible history section is named **Activity**. Its privacy note plainly
+  says that notes, reactions and favorite text stay private while edits, link
+  clicks and shared track hearts are recorded.
 - Wrap long words and let text flow below the sleeve. Above 45 characters
   use the smaller title scale. Put multiline selector notes and notes over
   100 characters in an expandable disclosure. Let the document grow and
@@ -125,11 +134,20 @@ line height for reactions. Keep prose in sentence case.
   metadata retains its chosen artwork. Starting a new search clears the prior
   selection so stale artwork cannot attach. An explicit manual cover file
   takes precedence.
-- Selecting an edition loads a compact **Selected edition** preview below the
-  search status. Show its ordered tracks and disc headings, track count,
-  normalized durations and available provider links. A newer selection
-  cancels the late preview from an older one. The saved record shows the same
-  streaming group and an open, vertically scrollable tracklist disclosure.
+- Selecting a result expands its ordered tracklist inline under that result
+  in a stable per-result panel. Show disc headings, track count, normalized
+  durations, artwork on the result and streaming availability in the panel.
+  Only one panel is open. Choosing another result or edition clears the prior
+  panel and opens the newly chosen one; activating the already-open result
+  collapses it without another lookup. Manual entry closes all previews.
+  Loading shows both provider slots; once populated, linked providers are
+  anchors and missing ones are gray noninteractive icons with visible copy
+  saying to add the missing link below. Missing-track messages name the
+  selected provider appropriately, keyboard focus stays on the result or
+  edition control, reduced motion adds no animation, and async completions
+  never move the scroll position. A newer selection cancels the late preview
+  from an older one. The saved record keeps its open, vertically scrollable
+  tracklist disclosure.
   Below the album fields, selectors and owners can enter optional Spotify or
   Apple Music album links. Keep an existing MusicBrainz link when the manual
   input is blank, and label manual overrides clearly. Reject non-album,
@@ -159,16 +177,16 @@ line height for reactions. Keep prose in sentence case.
   clears the select and keeps free text. With no tracklist, unavailable
   tracks or legacy history, show only the existing free-text favorite field
   and say that it still works. Persist the chosen label or free text in the
-  existing `track` value so save, edit, reload, Club notes and exports remain
+  existing `track` value so save, edit, reload, Reactions and exports remain
   compatible.
 - On a saved tracklist, show a circular heart and a rounded-square star for
   every track. Hearts allow several selections per member. The star reflects
   the single existing `reactions.track` favorite: choosing a different star
   moves it, and choosing the same star clears it. If the member has no
   reaction yet, the star opens **Your reaction** with that favorite
-  preselected instead of creating blank prose. State **Hearts are shared with
-  club members** above the editable controls. Accessible names explicitly say
-  **with a heart** and **single favorite star**. Keep both glyphs visibly
+  preselected instead of creating blank prose. Accessible names explicitly say
+  **with a heart** and **single favorite star**, without a redundant
+  hearts-and-stars instruction above the list. Keep both glyphs visibly
   distinct and at least 44 px even with the Bar's shared button styles.
 - Show each liker's initials in their stable member hue with a small heart role
   marker; favorites use the square member badge with a star marker. Group the
@@ -186,35 +204,23 @@ line height for reactions. Keep prose in sentence case.
   keyboard behavior and the 30-second human trial tracked by UX-01 remain
   separate outstanding checks.
 
-## Previous pick · VIS-14
+## Earlier weeks · VIS-14
 
-- In the signed-in Bar, find the greatest week in `visibleWeeks` that is less
-  than the current selected week. If that week has a pick, show one
-  **Previous pick** details action with the secondary record links. It has no
-  navigation arrow and is hidden on the first visible week, when the earlier
-  visible week has no pick, or when that week is not visible.
-- Opening the action is local UI state only. It opens a native modal in the same
-  double-edged midnight-and-amber frame and leaves `state.week`, the URL, the
-  current record, and all edit targets untouched. Offer no album, cover, or
-  reaction editing controls in the previous-record dialog. Open Week in Simple carries the earlier
-  week through VIS-15 and rechecks access in the journal.
-- Show the previous week and date, sleeve, title, artist, selector, theme,
-  selector’s note when present, an accessible **Listen ↗** link only when the
-  pick has one, and the attributed Club notes. Long prose and unbroken titles
-  wrap. **Back to this week** stays in the sticky dialog heading and returns
-  focus to the Previous pick action; Escape does the same.
-- Use `/club.jpg` until a listed cover loads, never request a cover for a week
-  missing from `club.covers`, and discard late responses after close, rerender,
-  or a club switch. Missing covers and listening links need no placeholder
-  action.
-- Keep the artwork square, tilted and free of pixelated image rendering. The
-  main and previous covers explicitly use automatic image rendering so the
-  pixel-art scene treatment does not make their edges jagged.
-- Other Bar modes can inspect the main displayed week through
-  `#app[data-viewed-week]` or `article.bar-frame[data-week]`. While the previous
-  record is present, `#previous-record[data-week]` identifies its week and the
-  dialog’s native `open` state reports whether it is being viewed; the main
-  attributes stay on the authorized current week.
+- The shared top **Previous** and **Next** controls are the only week-navigation
+  path in Bar. There is no separate **Previous pick** button, previous-record
+  dialog, or hidden cover request. Opening an earlier visible week replaces the
+  card with that week's full record, including its cover, legacy listening
+  link, provider icons, Reactions, track controls and Activity. Editing
+  controls follow that week's real access rules.
+- Hidden weeks in membership gaps are skipped and never rendered. At a
+  boundary the unavailable direction is disabled and focus moves to the album
+  heading. Simple keeps its static previous-pick memory tile and reaches the
+  earlier full card with the same top Previous control.
+- Keep artwork square, tilted and free of pixelated image rendering. Current
+  and earlier-week covers use automatic image rendering so the pixel-art
+  scene treatment does not make their edges jagged.
+- Other Bar modes can inspect the displayed week through
+  `#app[data-viewed-week]` or `article.bar-frame[data-week]`.
 
 ## Week navigation · VIS-21
 
@@ -229,9 +235,7 @@ line height for reactions. Keep prose in sentence case.
   announcement. Focus remains on the same direction control for repeated
   moves, or moves to the album heading when that direction reaches a boundary.
   Hidden weeks in membership gaps are skipped and never rendered or requested.
-- The row contains the only Previous/Next chevrons. Bar's **Previous pick**
-  details action and Simple's static previous-pick card have no arrow. The Bar
-  dialog still leaves the selected week and URL unchanged and returns focus to
-  its details action. Simple reaches the earlier full card and History with the
-  top Previous control. An open editor keeps its draft: changing weeks does not
-  re-render or discard it.
+- The row contains the only Previous/Next chevrons. Bar opens earlier permitted
+  weeks directly as full cards, Simple keeps its static previous-pick card
+  without an arrow, and both reach earlier Activity through top Previous. An
+  open editor keeps its draft: changing weeks does not re-render or discard it.

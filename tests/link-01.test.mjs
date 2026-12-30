@@ -458,9 +458,9 @@ test('LINK-01 Bar and Simple exercise edition import, favorites, streaming links
       `)
       await waitFor(`!document.querySelector('[data-album-search]')?.hasAttribute('aria-busy') && document.querySelectorAll('.album-group').length === 1`, 'search settle')
       await formEvaluate(browser, scenario.view, `root.querySelector('.album-result').click()`)
-      await waitFor("document.querySelector('#album-release-preview')?.dataset.state === 'ready' && document.querySelectorAll('#album-release-preview .track-title').length === " + details.tracks.length, 'release preview')
+      await waitFor("document.querySelector('.album-preview-slot .release-preview:not([hidden])')?.dataset.state === 'ready' && document.querySelectorAll('.album-preview-slot .release-preview:not([hidden]) .track-title').length === " + details.tracks.length, 'release preview')
       const preview = await evaluate(`(() => {
-        const node = document.querySelector('#album-release-preview')
+        const node = document.querySelector('.album-preview-slot .release-preview:not([hidden])')
         return {
           text: node.innerText.replace(/\\s+/g, ' ').trim(),
           discs: [...node.querySelectorAll('.track-disc h4')].map(item => item.textContent),
@@ -625,10 +625,10 @@ test('LINK-01 late release previews cannot replace a newer edition selection',
       buttons[0].click()
       buttons[1].click()
     })()`)
-    await waitFor("document.querySelector('#album-release-preview')?.dataset.state === 'ready' && document.querySelector('#album-release-preview')?.innerText.includes('Paper Moons')", 'newer preview')
+    await waitFor("document.querySelector('.album-preview-slot .release-preview:not([hidden])')?.dataset.state === 'ready' && document.querySelector('.album-preview-slot .release-preview:not([hidden])')?.innerText.includes('Paper Moons')", 'newer preview')
     releaseSlow(structuredClone(releaseFixture('auto')))
     await browser.wait(180)
-    const preview = await evaluate("document.querySelector('#album-release-preview').innerText")
+    const preview = await evaluate("document.querySelector('.album-preview-slot .release-preview:not([hidden])').innerText")
     assert.match(preview, /Paper Moons/)
     assert.doesNotMatch(preview, /Opening Bell/)
     assert.equal(await evaluate("document.querySelector('#album-title-field').value"), 'Paper Moons')

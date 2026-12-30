@@ -67,13 +67,13 @@ path covers keyboard submission as well as pointer submission.
 
 `POST /api/pick` continues to own selector/owner album edits before the first reaction. When `releaseId` is supplied, the Worker imports details before saving the record. A provider failure never blocks the album save: a new or changed release is stored as `unavailable` with an empty tracklist and no stale automatic links. Re-saving the same release while the provider is busy keeps existing imported metadata. Manual fields on the album form accept only validated provider album URLs and are marked `manual`; a manual source overrides an automatic provider value for selector/owner edits. Existing API clients that omit all new fields keep saved metadata unchanged.
 
-`POST /api/streaming-link` implements the missing-link path for any active member with weekly write access, including after reactions. The caller supplies `week`, `provider` (`spotify` or `appleMusic`) and `url`. The Worker validates membership with the existing `canWrite` rule, checks that the pick exists, normalizes the URL, and conditionally fills only an empty provider column. It never updates `records`, `reactions`, album metadata or the other provider. A nonempty automatic or manual value is left untouched and the response is HTTP 409. Unjoined, suspended, revoked, read-only or out-of-week callers receive the existing authorization errors. The Shared UI adds the inline action only for weeks in `editableWeeks`, so ordinary writers can add a missing link but still see no album-edit controls.
+`POST /api/streaming-link` implements the missing-link path for any active member with weekly write access, including after reactions. The caller supplies `week`, `provider` (`spotify` or `appleMusic`) and `url`. The Worker validates membership with the existing `canWrite` rule, checks that the pick exists, normalizes the URL, and conditionally fills only an empty provider column. It never updates `records`, `reactions`, album metadata or the other provider. A nonempty automatic or manual value is left untouched and the response is HTTP 409. Unjoined, suspended, revoked, read-only or out-of-week callers receive the existing authorization errors. The shared album-art icon dock makes a missing provider a gray plus-marked `Add link` button only for weeks in `editableWeeks`; read-only viewers receive a noninteractive icon and still see no album-edit controls.
 
-Provider URL validation accepts HTTPS only, no credentials or custom ports, and exact album hosts. Spotify requires `open.spotify.com/album/{id}` (optionally with an `/intl-xx` prefix). Apple Music requires `music.apple.com`, an optional two-letter storefront, `/album/`, an optional slug and a numeric album ID. Query strings and fragments are discarded, and non-album paths such as Spotify tracks or Apple playlists are rejected. Missing links are rendered as text with their reason, distinct from anchors. A provider link is never synthesized from album or track names, and no audio bytes or paid catalog APIs are involved.
+Provider URL validation accepts HTTPS only, no credentials or custom ports, and exact album hosts. Spotify requires `open.spotify.com/album/{id}` (optionally with an `/intl-xx` prefix). Apple Music requires `music.apple.com`, an optional two-letter storefront, `/album/`, an optional slug and a numeric album ID. Query strings and fragments are discarded, and non-album paths such as Spotify tracks or Apple playlists are rejected. Missing links use a gray plus-marked icon with provider-specific accessible status and action text, distinct from linked anchors. Release previews explicitly say that missing links can be added below. A provider link is never synthesized from album or track names, and no audio bytes or paid catalog APIs are involved.
 
 `GET /api/club` adds top-level `releaseDetails` rows for visible weeks without changing the shape of `picks` or `reviews`. Both Bar and Simple render the same streaming anchors, missing-link controls, tracklist disclosures and previous-week history. The shared `public/release-display.js` renders the selected-edition preview, saved tracklist, provider states and optional favorite picker; `public/album-search.js` ignores late preview responses after a newer edition selection. Album form manual-link fields remain selector/owner editing controls, while ordinary writers use the missing-link dialog or form.
 
-Favorite selection reuses `reactions.track`. A chosen track is stored as a stable, human-readable label such as `Disc 2 · 1. After the Rain` or `2. Slow Orbit`; free text remains accepted and editable, and the picker clears when the member edits that text. Existing rows, legacy snapshots, Club notes and CSV track output need no transformation, and provider failure cannot block saving a reaction or free-text favorite. Archive JSON now spreads `releaseDetails` into the same version 2 snapshot. `restore.mjs` treats it as an optional array: old snapshots without it still restore, while new snapshots validate and insert normalized tracks and streaming sources into `release_details` inside the existing transaction. The populated-target guard includes `release_details`. CSV keeps its established column list; the chosen favorite stays in `track`.
+Favorite selection reuses `reactions.track`. A chosen track is stored as a stable, human-readable label such as `Disc 2 · 1. After the Rain` or `2. Slow Orbit`; free text remains accepted and editable, and the picker clears when the member edits that text. Existing rows, legacy snapshots, Reactions and CSV track output need no transformation, and provider failure cannot block saving a reaction or free-text favorite. Archive JSON now spreads `releaseDetails` into the same version 2 snapshot. `restore.mjs` treats it as an optional array: old snapshots without it still restore, while new snapshots validate and insert normalized tracks and streaming sources into `release_details` inside the existing transaction. The populated-target guard includes `release_details`. CSV keeps its established column list; the chosen favorite stays in `track`.
 
 ## Shared track hearts and favorite marks · LINK-02
 
@@ -83,7 +83,7 @@ Favorite selection reuses `reactions.track`. A chosen track is stored as a stabl
 
 MusicBrainz tracks use `recording:<uuid>` as their identity, independent of disc, position, number, title or edition. If one recording appears more than once in a tracklist, those appearances deliberately share one key instead of acquiring order-dependent suffixes. Tracks without a recording ID, including normalized iTunes and Deezer detail rows, use `fallback:<disc>:<position>:<hash>` over the normalized number and title. This provider-neutral fallback survives an iTunes-to-Deezer edition change for the same track while preventing a renamed or moved fallback track from inheriting another track's heart. A current tracklist retains hearts whose keys still appear. Hearts whose keys no longer appear render in a separate **Not on this edition** section with their stored label, member attribution and a remove control for the viewer; they return to the normal tracklist if that stable key becomes available again without being deleted silently.
 
-`GET /api/club` returns `trackLikes` only for visible weeks whose `pick_id` still matches `pick_heads`, including `week`, `pickId`, `trackId`, bounded `label`, member index and UTC time. Member names are resolved through the authorized directory response; no names, credentials, private notes or raw provider payloads are stored in a heart row. Both shells render the tracklist through `public/release-display.js` and `public/track-marks.js`: hearts use circle controls, the single favorite uses a rounded-square control, and native buttons retain 44 px targets, accessible labels and focus across redraws. The editable tracklist states **Hearts are shared with club members** before the controls, and accessible names explicitly say **with a heart** or **single favorite star**. A member's initials appear in a stable hue derived from roster slot, paired with a heart or star glyph and grouped screen-reader text. Bar's previous-pick dialog and read-only weeks show attribution without edit controls. `reactions.track` remains the only favorite field. Pressing a star updates the existing reaction with the track label or clears it to an empty string; a member with no reaction opens the normal reaction form prefilled instead of creating blank prose. An existing legacy blank reaction may still change or clear its favorite, while new blank reactions remain invalid. Club notes refresh with direct favorite changes.
+`GET /api/club` returns `trackLikes` only for visible weeks whose `pick_id` still matches `pick_heads`, including `week`, `pickId`, `trackId`, bounded `label`, member index and UTC time. Member names are resolved through the authorized directory response; no names, credentials, private notes or raw provider payloads are stored in a heart row. Both shells render the tracklist through `public/release-display.js` and `public/track-marks.js`: hearts use circle controls, the single favorite uses a rounded-square control, and native buttons retain 44 px targets, accessible labels and focus across redraws. The redundant hearts-and-stars instruction was removed; accessible names still explicitly say **with a heart** or **single favorite star**. A member's initials appear in a stable hue derived from roster slot, paired with a heart or star glyph and grouped screen-reader text. Earlier weeks reached through top Previous render the complete card with the attribution and controls permitted for that week, and read-only weeks show attribution without edit controls. `reactions.track` remains the only favorite field. Pressing a star updates the existing reaction with the track label or clears it to an empty string; a member with no reaction opens the normal reaction form prefilled instead of creating blank prose. An existing legacy blank reaction may still change or clear its favorite, while new blank reactions remain invalid. Reactions refresh with direct favorite changes.
 
 Heart additions and removals append reaction history events with allowlisted `trackLike` `added` or `removed` changes and the stable track reference, never the written track label or private prose. Archive snapshots include current `trackLikes` rows with `pickId` and `label`; member exports remain filtered to readable weeks. Restore accepts v3 snapshots with pick-scoped hearts, maps older v3 rows without `pickId` to the snapshot's current pick, gives legacy v2 rows one restored occurrence per week, validates labels and pick references and rejects duplicates atomically. Offline recap retains only the `trackLike` added/removed fact, classifies those events as `heart`, and reports Track hearts separately from contributions, private reaction edits, removals and clicks.
 
@@ -225,12 +225,14 @@ boundary focus moves to the album heading instead. Empty weeks remain
 reachable and show the selector's next-step copy and any Add album permission.
 Moving weeks never requests or renders a hidden week's pick, notes or cover.
 
-Bar's separate **Previous pick** action sits with the secondary record links,
-has no arrow and opens the existing local dialog for the nearest earlier
-visible week with a pick. That dialog leaves the main week unchanged and
-returns focus to the details action. Simple shows that prior record as a
-static informational card with no navigation arrow. Its earlier full card and
-History remain reachable with the top **Previous** control. The top controls
+Top Previous and Next are the only week-navigation path in Bar. They open an
+earlier or later permitted week directly as the full album card, including its
+cover, legacy listening link, provider icons, Reactions, track controls and
+Activity. The redundant Bar **Previous pick** button and local dialog were
+removed, so there is no second route that bypasses week access. Simple keeps
+its prior record as a static informational card with no navigation arrow and
+reaches the earlier full card and Activity through the same top Previous
+control. The top controls
 preserve an open form draft instead of re-rendering. Saving in Bar refreshes
 club data without resetting the selected week when it remains visible. Simple
 remembers top navigation, Archive and This week selections in its query. An
@@ -242,24 +244,53 @@ Simple's main print and static previous-pick sleeve keep their existing −3° a
 square `border-radius: 0`, and `object-fit: cover` crop. The artwork elements
 explicitly set `image-rendering: auto` so a pixel-art ancestor cannot make a
 cover inherit `image-rendering: pixelated`, and use hidden backfaces with a
-translated transform layer for smoother rotated edges. Bar's main and Previous
-pick covers use the same automatic rendering and square-corner rule. Pixel
+translated transform layer for smoother rotated edges. Bar's current and
+earlier-week covers use the same automatic rendering and square-corner rule. Pixel
 rendering on the scene and dialogue decoration is unchanged.
 
-## Streaming provider alignment · UX-04
+## Provider icons in the album art block · UX-04
 
-`public/release-display.js` renders Spotify and Apple Music as two shared
-provider rows with a status cell and an optional action cell. Linked providers
-show `Open ↗` in the action cell. A missing provider shows its label and reason
-in the status cell; writers see a compact `Add link` action whose accessible
-name remains `Add Spotify link` or `Add Apple Music link`.
+`public/release-display.js` renders Spotify and Apple Music as two 44 px icon
+controls in an album-art dock. The unmodified official assets and their
+sources are recorded in [brand-assets.md](brand-assets.md). Only a linked
+provider is an anchor with normal brand color, an external-arrow mark and an
+accessible `Open … album in a new tab` name. A missing provider uses grayscale
+and reduced opacity with a plus mark. Eligible weekly writers get a button
+whose accessible name is `Add Spotify link` or `Add Apple Music link`; other
+viewers get a noninteractive `role="img"` status. Clicking a linked provider
+still records the explicit shared click through `/api/interaction`.
 
-Both `public/style.css` and `public/prototype.css` lay out the rows on the same
-two-column grid: flexible statuses share the left edge and every action is an
-84 px, right-aligned, 44 px target in the second column. Mixed linked and
-missing states therefore keep their labels and controls on one centered line
-without a button wrapping under its label, and the panel stays within the
-viewport at 375, 414 and 1280 px.
+Both shells place the dock inside the album art block and keep the large
+streaming status section out of `release-extras`. The compact disclosure
+under the card says that opening a listening link records a shared click in
+Activity and is not a play count. Release previews use a succinct
+`Spotify linked · Apple Music not listed — add it below` style status and keep
+missing preview icons noninteractive because the provider-specific fields sit
+below the results.
+
+## Beta album card simplicity and inline previews · VIS-22
+
+Bar and Simple label reaction-only views **Reactions** and the visible history
+section **Activity**. Activity’s privacy note plainly says that notes,
+reactions and favorite text stay private while edits, link clicks and shared
+track hearts are recorded. `Change cover` sits directly under the sleeve.
+New and linkless album forms omit the old generic **Listening link** field;
+an existing legacy URL keeps a prefilled field and remains intact, along with
+its legacy **Listen** anchor and recorded clicks, through ordinary edits.
+
+`public/album-search.js` gives every visible result its own stable preview
+panel and `aria-controls` target. Selecting a result fills the shared Artist
+and Album fields and opens only that panel under the result. Changing result
+or edition clears the previous panel, while activating the already-open
+result collapses it without another lookup. A request token and target identity
+are checked together before rendering, so an older response cannot populate a
+newer panel or reopen a collapsed/manual state. Preview content holds the
+ordered tracklist, streaming loading or populated status and artwork stays on
+the result thumbnail. Missing-track messages name the actual MusicBrainz,
+Apple iTunes or Deezer source, manual-entry clearing, keyboard
+focus retention, reduced motion and phone scrolling are covered by the
+`VIS-22` browser tests. No loading or completion callback scrolls the dialog,
+and the saved-card tracklist is unchanged.
 
 ## Release target · December 28, 2026
 
@@ -410,8 +441,8 @@ details and campaign tools, including the OPS-02 CLI regression.
 
 ### HIST-02 member view and privacy
 
-Bar and Simple render a collapsed History section on current cards and earlier
-picks, including the previous-pick dialog in Bar. `public/history-view.js`
+Bar and Simple render a collapsed **Activity** section on current cards and the
+full earlier-week cards reached through top Previous. `public/history-view.js`
 loads six entries at a time from `GET /api/history`, newest first. A sequence
 cursor limits each older page to events below the last loaded sequence, so
 equal timestamps and new writes above the cursor cannot reorder or duplicate a
@@ -426,20 +457,21 @@ Each entry highlights the actor safely and places the local date and time next
 to the summary, with the UTC instant retained in `<time>`. The text
 distinguishes an owner correcting someone else's pick from a member editing
 their own contribution. Public differences show readable before/after values
-for titles, artists, themes, selectors, track counts and source states. One
-compact card notice says History omits private text and shared clicks; notes,
+for titles, artists, themes, selectors, track counts and source states. Notes,
 reactions, favorite tracks, captions and credits appear only as concise
 added, changed or removed labels. Images are represented by fixed references
-and listening links only by safe service or hostname labels. Click events say
+and listening links only by safe service or hostname labels. The privacy note
+plainly says that notes, reactions and favorite text stay private while edits,
+link clicks and shared track hearts are recorded. Click events say
 they are clicks and are never described as plays. Empty histories explain that
 no changes were recorded; legacy or restored snapshots with `unknownBefore`
-also state that earlier activity is unknown. The History heading renders in
+also state that earlier activity is unknown. The **Activity** heading renders in
 normal case, and completed load-status text is visually hidden while remaining
 available to status semantics. The normal record actions remain above the
 collapsed section, and a history response updates only its own panel, leaving
 an open reaction draft intact. Reaction editors use one concise **Your
 reaction** label without a placeholder, preserve keyboard-entered multiline
-text with markup escaping and pre-wrapped Club notes rendering, and retain the
+text with markup escaping and pre-wrapped Reactions rendering, and retain the
 4000-character validation and CSV output.
 
 ### Archive and reporting

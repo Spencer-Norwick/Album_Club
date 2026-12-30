@@ -2,16 +2,63 @@
 
 Last updated: 2026-12-30 UTC
 Repository: Album Club
-Branch: codex/shared-track-marks
-Last known-good base: 1dcd072 (origin/main; PR #63 iPhone navigation merged)
+Branch: codex/album-card-beta-3
+Last known-good base: 8a7154d (origin/main; PR #65 LINK-02 merged)
 
 ## Current Objective
 
-Finish the fourth LINK-02 delivery after PR #64 merged to `origin/main` at
-`af1d1af`. The combined branch preserves ART-04, REV-01.editor,
-HIST-02.presentation, search #62 and navigation #63, fixes the iPhone
-sticky-hover underline on selected track stars, and is ready for reviewed PR
-delivery.
+Deliver the third Dec 30 beta workstream on top of the merged LINK-02,
+ART-04, search #62 and navigation #63 work. `VIS-22` simplifies Bar and
+Simple album cards, moves official Spotify and Apple Music icons into the
+album art block, removes the redundant Bar previous-pick dialog and generic
+new-album listening-link field, renames reaction-only views to Reactions and
+History to Activity, and expands search-result tracklists inline in stable
+per-result accordion panels.
+
+## Beta album card simplification and inline previews · VIS-22
+
+The third worktree started from LINK-02 and then merged `origin/main` at
+`8a7154d` (PR #65), preserving the corrected sticky-hover star styles,
+ART-04 cover recovery, search #62, navigation #63 and all existing evidence.
+The combined branch keeps PR #64 and #65 behavior intact.
+
+`public/release-display.js` now renders official provider icons in a compact
+album-art dock. The exact Spotify 2024 green primary SVG and Apple default
+Apple Music PNG are recorded with source URLs and SHA-256 checksums in
+`docs/brand-assets.md`; no custom lookalike art was drawn. A linked provider
+alone keeps normal brand color, shows an external-arrow mark and opens the
+validated destination while recording a click in Activity. A missing provider
+is gray with a plus mark and, for eligible weekly writers, is a 44 px button
+that opens the existing provider-specific Add link form. Read-only members
+receive a noninteractive icon. The large streaming status block and the
+redundant hearts/stars instruction were removed. One compact disclosure says
+that a listening link click is shared in Activity and is not a play count.
+
+Both views put **Change cover** directly under the sleeve, rename
+reaction-only UI to **Reactions**, and render the visible history section as
+**Activity** with plain privacy wording. New and linkless album forms omit the
+generic Listening link field; a legacy URL remains prefilled when editing,
+and its legacy Listen link, click history and stored URL survive ordinary
+edits. The Bar Previous pick button and dialog and their cover-request/dead
+code paths were removed. Top Previous and Next open earlier or later permitted
+weeks directly as full cards with cover, legacy link, provider icons,
+Reactions, track controls and Activity. Simple keeps its static previous-pick
+tile.
+
+`public/album-search.js` now gives every visible result a stable preview
+panel and matching `aria-controls`/`aria-expanded` semantics. Selecting a
+result expands only its panel directly below the result; changing result or
+edition replaces it, re-activating the open result collapses it without a new
+lookup, manual mismatch closes all panels, and late responses are checked
+against both a request token and the selected target. Loading shows both
+provider slots, populated previews keep artwork and streaming availability,
+missing links tell the selector to add them below, missing-track messages
+remain inline, and no loading/completion callback scrolls the dialog.
+Keyboard focus stays on the result or edition control, reduced motion adds no
+animation, and long phone tracklists scroll vertically inside the panel.
+
+Manual evidence and final validation are recorded below once the reviewed
+run completes.
 
 ## Cover recovery, reaction editor and History presentation · ART-04
 
@@ -53,16 +100,17 @@ number/title key.
 `reactions.track` remains the only favorite field. Stars move or clear that
 existing reaction, while members without a reaction open the normal reaction
 form prefilled. Existing legacy blank reactions may move or clear a favorite;
-new blank reactions remain invalid. Direct changes refresh Club notes and keep
+new blank reactions remain invalid. Direct changes refresh Reactions and keep
 `data-club-notes`, `simple-reaction-text`, `favoriteReview` and the new
 **Your reaction** prompt. Hearts and the star are distinct circular and
-rounded-square 44px controls. The tracklist discloses that hearts are shared
-with club members and names actions **with a heart** and **single favorite
-star**.
+rounded-square 44px controls. Actions are named **with a heart** and
+**single favorite star**; VIS-22 removed the redundant shared-hearts
+instruction from the saved tracklist.
 
 Heart changes append atomic, idempotent reaction history events containing
-only the safe track reference and added/removed state. Compact History says it
-omits private text while link clicks and shared track hearts are recorded.
+only the safe track reference and added/removed state. Activity plainly says
+that notes, reactions and favorite text stay private while edits, link clicks
+and shared track hearts are recorded.
 Offline recap reports Track hearts separately with added/removed counts.
 Archive snapshots preserve current pick-scoped labels and marks; restore maps
 older v3 rows to the current occurrence, assigns v2 rows an occurrence per
@@ -178,9 +226,9 @@ revocation permissions for every request, returns names only for actors,
 contributors and selector choices referenced by that page, and never joins
 events or related themes from hidden weeks or another campaign.
 
-`public/history-view.js` renders the collapsed History section used by both
-views. Current Bar cards and the previous-pick dialog, plus current and
-earlier Simple cards, show newest first with local date/time and UTC
+`public/history-view.js` renders the collapsed **Activity** section used by
+both views. Current Bar and Simple cards, plus earlier full cards reached
+through top Previous, show newest first with local date/time and UTC
 `<time datetime>`, actor, action, affected contributor or pick, and safe
 before/after or added/removed/replaced differences. Private note, reaction,
 favorite-track, caption and credit prose is never in the event payload and the

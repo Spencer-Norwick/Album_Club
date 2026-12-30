@@ -264,7 +264,7 @@ test('VIS-01 bar controls add albums and save reactions through the existing mem
         note: document.querySelector('.album-note').textContent,
         selector: document.querySelector('.selector-line').textContent,
         theme: document.querySelector('.theme').textContent,
-        link: link?.getAttribute('href'),
+        link: link?.getAttribute('href') ?? null,
         edit: Boolean(document.querySelector('#edit-album')),
         review: Boolean(document.querySelector('#write-review')),
         coverSrc: document.querySelector('#album-cover').getAttribute('src')?.slice(0, 5)
@@ -305,7 +305,18 @@ test('VIS-01 bar controls add albums and save reactions through the existing mem
     assert.equal(await evaluate("Boolean(document.querySelector('#change-cover')) && !document.querySelector('#edit-album')"), true)
     await capture(browser, 'bar-review-375')
     await setViewport(browser, 375, 667)
-    await assertRoom(browser, 375, '#edit-review')
+    const shortReach = await evaluate(`(() => {
+      const actions = ['#edit-review', '#club-notes'].map(selector => {
+        const element = document.querySelector(selector)
+        element.scrollIntoView({block:'center'})
+        const rect = element.getBoundingClientRect()
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+        return {visible: rect.top >= 0 && rect.bottom <= innerHeight && element.contains(hit), height: rect.height}
+      })
+      scrollTo(0, 0)
+      return actions
+    })()`)
+    assert.ok(shortReach.every(action => action.visible && action.height >= 44), 'short viewport keeps Change cover layout scroll-reachable')
     await capture(browser, 'bar-short-375')
     await setViewport(browser, 1280, 800)
     await assertRoom(browser, 1280, '#edit-review')

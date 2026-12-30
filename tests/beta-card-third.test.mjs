@@ -157,6 +157,7 @@ test('VIS-22 provider icons use official assets and compact accessible missing a
   const preview = release.streamingLinksMarkup(details, {canAddLinks: false, context: 'preview'})
   assert.match(preview, /data-streaming-state="ready"/)
   assert.match(preview, /Spotify linked · Apple Music not listed — add it below/)
+  assert.match(preview, /aria-label="Apple Music not listed — add link below"/)
   assert.match(release.streamingLinksLoadingMarkup(), /data-streaming-state="loading"/)
   assert.match(release.streamingLinksLoadingMarkup(), /Checking streaming links/)
   const historyContext = {}
@@ -306,6 +307,7 @@ test('VIS-22 Bar and Simple simplify the card, Activity and Reactions at 375, 41
         assert.ok(Math.abs(layout.change.left - layout.cover.left) <= Math.max(4, layout.cover.width * 0.04), label + ' Change cover aligns with the sleeve')
         assert.ok(Math.abs(layout.change.width - layout.cover.width) <= Math.max(8, layout.cover.width * 0.08), label + ' Change cover matches the sleeve width')
         if (view === 'simple') assert.equal(layout.staticPrevious, true, label + ' keeps Simple previous-pick memory tile')
+        await capture(browser, 'beta-card-current-' + view + '-' + width)
 
         // Linked icon opens the app anchor and records a shared Activity click.
         await evaluate(`(() => {
@@ -345,6 +347,8 @@ test('VIS-22 Bar and Simple simplify the card, Activity and Reactions at 375, 41
           return {heading: root.querySelector('h2,summary')?.textContent.replace(/\\s+/g, ' ').trim() || '', text: root.innerText}
         })()`)
         assert.match(reactionsView.heading || reactionsView.text, /^Reactions\b/, label + ' reactions heading is direct')
+        if (view === 'simple') await evaluate("document.querySelector('details[data-club-notes]').scrollIntoView({block:'start'})")
+        await capture(browser, 'beta-reactions-' + view + '-' + width)
         if (view === 'bar') await evaluate("document.querySelector('#back-to-bar').click()")
         await evaluate("document.querySelector('.album-history > summary').click()")
         await waitFor("document.querySelectorAll('.album-history .history-item').length > 0", label + ' Activity feed')
@@ -354,6 +358,8 @@ test('VIS-22 Bar and Simple simplify the card, Activity and Reactions at 375, 41
         })()`)
         assert.equal(activity.label, 'Activity')
         assert.doesNotMatch(activity.text, /History|Club notes/, label + ' retires old visible labels')
+        await evaluate("document.querySelector('.album-history').scrollIntoView({block:'start'})")
+        await capture(browser, 'beta-activity-' + view + '-' + width)
 
         // Top Previous reaches the full earlier card, its reactions, links and Activity.
         await evaluate("document.querySelector('#week-previous').click()")
@@ -408,6 +414,7 @@ test('VIS-22 Bar and Simple simplify the card, Activity and Reactions at 375, 41
         })()`)
         assert.equal(legacyForm.exists, true, label + ' shows legacy listening link when one exists')
         assert.equal(legacyForm.value, LEGACY)
+        await capture(browser, 'beta-form-legacy-' + view + '-' + width)
         if (view === 'bar') await evaluate("document.querySelector('#card-form').requestSubmit()")
         else await evaluate("document.querySelector('dialog[open] form').requestSubmit()")
         await waitFor(cardTitleExpression(view, 'Legacy Draft') + ' && !document.querySelector("dialog[open]")', label + ' legacy save')
@@ -421,6 +428,7 @@ test('VIS-22 Bar and Simple simplify the card, Activity and Reactions at 375, 41
         await evaluate(view === 'bar' ? "document.querySelector('#add-album').click()" : "document.querySelector('#pick').click()")
         await waitFor("Boolean(document.querySelector('dialog[open] [name=title]'))", label + ' new album form')
         assert.equal(await evaluate("Boolean(document.querySelector('dialog[open] #album-link-field, dialog[open] [name=link]'))"), false, label + ' removes generic Listening link from new album forms')
+        await capture(browser, 'beta-form-new-' + view + '-' + width)
         await evaluate(view === 'bar' ? "document.querySelector('#form-cancel').click()" : "document.querySelector('#cancel').click()")
         await waitFor("!document.querySelector('dialog[open]')", label + ' new album cancel')
       }
@@ -461,6 +469,7 @@ test('VIS-22 album forms keep legacy links and show release-query link states',
       })()`)
       assert.equal(initial.link, false, view + ' removes generic link from a new album')
       assert.equal(initial.providers, 2, view + ' keeps provider-specific optional link fields')
+      await capture(browser, 'beta-form-new-release-' + view)
       await evaluate(`(() => {
         const root = ${view === 'bar' ? "document.querySelector('#form-card')" : "document.querySelector('dialog[open]')"}
         for (const [selector, value] of [['#album-artist-field', 'Tidal Octet'], ['#album-title-field', 'Signal Garden']]) {
@@ -472,9 +481,9 @@ test('VIS-22 album forms keep legacy links and show release-query link states',
       })()`)
       await waitFor("Boolean(document.querySelector('#album-search-button')) && !document.querySelector('[data-album-search]')?.hasAttribute('aria-busy') && document.querySelectorAll('.album-group').length === 1", view + ' search')
       await evaluate(`[...document.querySelectorAll('.album-result')][0].click()`)
-      await waitFor("document.querySelector('#album-release-preview')?.dataset.state === 'loading' && document.querySelector('#album-release-preview [data-streaming-state=\"loading\"]')", view + ' link loading state')
+      await waitFor("document.querySelector('.album-preview-slot .release-preview:not([hidden])')?.dataset.state === 'loading' && document.querySelector('.album-preview-slot .release-preview:not([hidden]) [data-streaming-state=\"loading\"]')", view + ' link loading state')
       const loading = await evaluate(`(() => {
-        const node = document.querySelector('#album-release-preview')
+        const node = document.querySelector('.album-preview-slot .release-preview:not([hidden])')
         return {
           text: node.innerText.replace(/\\s+/g, ' ').trim(),
           busy: node.querySelector('[data-streaming-state=\"loading\"]')?.getAttribute('aria-busy') || node.getAttribute('aria-busy'),
@@ -486,9 +495,9 @@ test('VIS-22 album forms keep legacy links and show release-query link states',
       assert.equal(loading.icons, 2, view + ' shows both provider slots while the release query loads')
       assert.equal(loading.buttons, 0, view + ' loading icons do not offer premature actions')
       catalog.resolveRelease()
-      await waitFor("document.querySelector('#album-release-preview')?.dataset.state === 'ready' && document.querySelector('#album-release-preview [data-streaming-state=\"ready\"]')", view + ' link populated state')
+      await waitFor("document.querySelector('.album-preview-slot .release-preview:not([hidden])')?.dataset.state === 'ready' && document.querySelector('.album-preview-slot .release-preview:not([hidden]) [data-streaming-state=\"ready\"]')", view + ' link populated state')
       const populated = await evaluate(`(() => {
-        const node = document.querySelector('#album-release-preview')
+        const node = document.querySelector('.album-preview-slot .release-preview:not([hidden])')
         return {
           text: node.innerText.replace(/\\s+/g, ' ').trim(),
           providers: [...node.querySelectorAll('[data-streaming-provider]')].map(item => ({
@@ -507,8 +516,9 @@ test('VIS-22 album forms keep legacy links and show release-query link states',
       assert.equal(populated.providers[0].href, SPOTIFY)
       assert.equal(populated.providers[0].filter, 'none')
       assert.match(populated.providers[1].filter, /grayscale\(1\)/)
-      assert.equal(populated.providers[1].label, 'Apple Music not listed')
+      assert.equal(populated.providers[1].label, 'Apple Music not listed — add link below')
       assert.ok(populated.overflow <= 1, view + ' release preview fits at 375px')
+      await evaluate("document.querySelector('.album-preview-slot .release-preview:not([hidden])').scrollIntoView({block:'center'})")
       await capture(browser, 'beta-release-links-' + view)
       await evaluate(view === 'bar' ? "document.querySelector('#form-cancel').click()" : "document.querySelector('#cancel').click()")
       await waitFor("!document.querySelector('dialog[open]')", view + ' cancel')
@@ -638,6 +648,7 @@ test('VIS-22 card controls and forms fit 200% zoom without horizontal overflow',
       })()`)
       await wait(80)
       await assertFits(view + ' 375px at 200% text zoom')
+      await capture(browser, 'beta-zoom-text-' + view + '-375')
       await evaluate(view === 'bar' ? "document.querySelector('#edit-review').click()" : "document.querySelector('#review').click()")
       await waitFor("Boolean(document.querySelector('dialog[open]'))", view + ' zoom reaction form')
       await assertFits(view + ' reaction form at 200% text zoom')
@@ -648,6 +659,7 @@ test('VIS-22 card controls and forms fit 200% zoom without horizontal overflow',
       await waitFor(cardTitleExpression(view, 'A Very Long Album Title Without Breaks For Zoom Review') + ' && Boolean(document.querySelector(".album-service[data-state]"))', view + ' page zoom card')
       await wait(80)
       await assertFits(view + ' 188px viewport at 200% page zoom')
+      await capture(browser, 'beta-zoom-page-' + view + '-188')
       const targets = await evaluate(`[...document.querySelectorAll('.album-art-block .album-service')].map(service => {
         const rect = service.getBoundingClientRect()
         return {width:rect.width, height:rect.height}
@@ -696,7 +708,7 @@ test('VIS-22 inline tracklist accordion follows the selected result in Bar and S
     })
     const a1 = summary(ids.a1, groups.a, 'Signal Garden', 1, 2)
     const a2 = summary(ids.a2, groups.a, 'Signal Garden', 2, 3)
-    const b = summary(ids.b, groups.b, 'Paper Moons', 1, 0)
+    const b = {...summary(ids.b, groups.b, 'Paper Moons', 1, 0), provider: 'itunes'}
     const c = summary(ids.c, groups.c, 'Quiet Fields', 1, 18)
     const pending = []
     app.env.ALBUM_CATALOG = {
@@ -778,7 +790,7 @@ test('VIS-22 inline tracklist accordion follows the selected result in Bar and S
     }
     const snapshotPreview = view => evaluate(`(() => {
       const root = ${view === 'bar' ? "document.querySelector('#form-card')" : "document.querySelector('dialog[open]')"}
-      const preview = root.querySelector('#album-release-preview')
+      const preview = root.querySelector('.album-preview-slot .release-preview:not([hidden])')
       const selected = root.querySelector('.album-result[aria-expanded="true"]')
       const groups = [...root.querySelectorAll('.album-group')]
       const owner = preview?.closest('.album-group')
@@ -792,15 +804,22 @@ test('VIS-22 inline tracklist accordion follows the selected result in Bar and S
           : "root.querySelector('#album-title-field').value"
       }
       return {
-        previewCount: root.querySelectorAll('#album-release-preview, .release-preview').length,
-        tracklists: root.querySelectorAll('.release-preview .tracklist-scroll').length,
-        homeChildren: root.querySelectorAll('#album-release-preview-home > *').length,
+        previewCount: root.querySelectorAll('.release-preview').length,
+        visibleCount: root.querySelectorAll('.release-preview:not([hidden])').length,
+        hiddenCount: root.querySelectorAll('.release-preview[hidden]').length,
+        tracklists: root.querySelectorAll('.release-preview:not([hidden]) .tracklist-scroll').length,
         state: preview?.dataset.state || '',
         hidden: preview?.hidden ?? null,
         attached: Boolean(preview?.isConnected),
         owner: owner ? Number(owner.dataset.groupIndex) : null,
         expanded: groups.map(group => group.querySelector('.album-result')?.getAttribute('aria-expanded')),
         pressed: groups.map(group => group.querySelector('.album-result')?.getAttribute('aria-pressed')),
+        controls: groups.map(group => group.querySelector('.album-result')?.getAttribute('aria-controls')),
+        stableTargets: groups.every(group => {
+          const button = group.querySelector('.album-result')
+          return button?.getAttribute('aria-controls') === 'album-release-preview-' + group.dataset.groupIndex
+            && Boolean(group.querySelector('#album-release-preview-' + group.dataset.groupIndex))
+        }),
         selectedId: selected?.id || '',
         selectedGroup: owner ? Number(owner.dataset.groupIndex) : null,
         underResult: Boolean(buttonRect && previewRect && previewRect.top >= buttonRect.bottom - 1),
@@ -823,10 +842,12 @@ test('VIS-22 inline tracklist accordion follows the selected result in Bar and S
       else await send('Emulation.setEmulatedMedia', {features: []})
       await openSearch(view, width)
       let snapshot = await snapshotPreview(view)
-      assert.equal(snapshot.previewCount, 1, label + ' has one preview node')
-      assert.equal(snapshot.homeChildren, 1, label + ' keeps the unused preview in its hidden home before selection')
-      assert.equal(snapshot.hidden, true)
+      assert.equal(snapshot.previewCount, 3, label + ' gives every result its own stable preview panel')
+      assert.equal(snapshot.visibleCount, 0, label + ' starts with no preview panel open')
+      assert.equal(snapshot.hiddenCount, 3)
       assert.deepEqual(snapshot.expanded, ['false', 'false', 'false'], label + ' starts with no accordion expanded')
+      assert.deepEqual(snapshot.controls, ['album-release-preview-0', 'album-release-preview-1', 'album-release-preview-2'])
+      assert.equal(snapshot.stableTargets, true, label + ' gives each result a stable owned panel')
       assert.equal(snapshot.tracklists, 0, label + ' shows no duplicate tracklist before selection')
 
       // Keyboard selection leaves focus on the result, marks it expanded, and opens just its panel.
@@ -834,44 +855,68 @@ test('VIS-22 inline tracklist accordion follows the selected result in Bar and S
       await pressKey(browser, 'Enter')
       const firstPending = await waitForPending(ids.a1)
       assert.equal(firstPending.id, ids.a1)
-      await waitFor("document.querySelector('.album-result[aria-expanded=\"true\"]') && document.querySelector('.album-preview-slot .release-preview')?.dataset.state === 'loading'", label + ' keyboard accordion loading')
+      await waitFor("document.querySelector('.album-result[aria-expanded=\"true\"]') && document.querySelector('.album-preview-slot .release-preview:not([hidden])')?.dataset.state === 'loading'", label + ' keyboard accordion loading')
       snapshot = await snapshotPreview(view)
       assert.equal(snapshot.focused, 'album-result-0', label + ' keeps keyboard focus on the result button')
       assert.equal(snapshot.owner, 0, label + ' loads the first edition into the first result')
       assert.equal(snapshot.expanded[0], 'true')
       assert.equal(snapshot.underResult, true, label + ' expands the preview under the selected album')
       assert.equal(snapshot.thumbnailVisible, true, label + ' keeps result artwork visible')
-      assert.equal(snapshot.homeChildren, 0, label + ' leaves no duplicate preview above the results')
+      assert.equal(snapshot.visibleCount, 1, label + ' leaves no duplicate preview above the results')
       assert.equal(snapshot.services, 1, label + ' keeps streaming state in the inline preview')
       if (view === 'simple') {
         assert.equal(await evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches"), true, label + ' exercises reduced-motion mode')
-        assert.match(await evaluate("getComputedStyle(document.querySelector('.album-preview-slot .release-preview')).animationName"), /none/i, label + ' needs no motion to reveal the panel')
+        assert.match(await evaluate("getComputedStyle(document.querySelector('.album-preview-slot .release-preview:not([hidden])')).animationName"), /none/i, label + ' needs no motion to reveal the panel')
       }
 
       // Select a different result while the first lookup is still pending.
+      if (width === 375) {
+        await evaluate("(() => { const form = document.querySelector('#form-card'); form.scrollTop = 60; window.__previewScroll = form.scrollTop })()")
+      }
       await evaluate("document.querySelectorAll('.album-result')[1].click()")
       await waitForPending(ids.b)
       await resolveRelease(ids.b, details(b, ['Paper Moons', 'Slow Orbit']))
-      await waitFor("document.querySelector('.album-preview-slot[data-release-preview-slot=\"1\"] .release-preview')?.dataset.state === 'ready'", label + ' second result preview')
+      await waitFor("document.querySelector('#album-release-preview-1')?.dataset.state === 'ready'", label + ' second result preview')
       snapshot = await snapshotPreview(view)
       assert.equal(snapshot.owner, 1, label + ' moves the accordion to the newly selected result')
       assert.deepEqual(snapshot.expanded, ['false', 'true', 'false'], label + ' leaves only one accordion expanded')
       assert.deepEqual(snapshot.pressed, ['false', 'true', 'false'], label + ' records one selected result')
       assert.deepEqual(snapshot.titles, ['Paper Moons', 'Slow Orbit'], label + ' shows the selected result tracks')
       assert.match(snapshot.text, /Spotify linked · Apple Music not listed/, label + ' keeps streaming status beside the inline tracklist')
-      assert.equal(snapshot.previewCount, 1)
+      assert.equal(snapshot.previewCount, 3)
+      assert.equal(snapshot.visibleCount, 1)
       assert.equal(snapshot.tracklists, 1, label + ' renders no duplicate tracklist elsewhere in the form')
+      if (width === 375) {
+        assert.equal(await evaluate("document.querySelector('#form-card').scrollTop"), await evaluate('window.__previewScroll'), label + ' loading and completion leave the dialog scroll position untouched')
+      }
+
+      // Activating the expanded result again collapses its own panel without another lookup.
+      await evaluate("document.querySelectorAll('.album-result')[1].click()")
+      await waitFor("document.querySelectorAll('.album-preview-slot .release-preview:not([hidden])').length === 0", label + ' collapses expanded result')
+      snapshot = await snapshotPreview(view)
+      assert.equal(snapshot.visibleCount, 0)
+      assert.deepEqual(snapshot.expanded, ['false', 'false', 'false'], label + ' marks the collapsed panel closed')
+      assert.deepEqual(snapshot.pressed, ['false', 'true', 'false'], label + ' keeps the chosen result selected while collapsed')
+      assert.equal(pending.some(item => item.id === ids.b), false, label + ' collapsing does not issue another album lookup')
+      await evaluate("document.querySelectorAll('.album-result')[1].click()")
+      await waitFor("document.querySelector('.album-result[aria-expanded=\"true\"]') && document.querySelector('#album-release-preview-1')?.dataset.state === 'loading'", label + ' collapsed result reopens')
+      await resolveRelease(ids.b, details(b, ['Paper Moons', 'Slow Orbit']))
+      await waitFor("document.querySelector('#album-release-preview-1')?.dataset.state === 'ready'", label + ' collapsed result reopens cleanly')
 
       // Resolve the late first response only after the second result is visible.
+      if (width === 375) await evaluate("window.__previewScroll = document.querySelector('#form-card').scrollTop")
       await resolveRelease(ids.a1, details(a1, ['Late One', 'Late Two']))
       await browser.wait(120)
       assert.equal((await snapshotPreview(view)).owner, 1, label + ' ignores a late response for the previous result')
       assert.deepEqual((await snapshotPreview(view)).titles, ['Paper Moons', 'Slow Orbit'], label + ' late tracks never replace the active album')
+      if (width === 375) {
+        assert.equal(await evaluate("document.querySelector('#form-card').scrollTop"), await evaluate('window.__previewScroll'), label + ' a late response cannot pull the scroll position')
+      }
 
       // Returning to the first group and switching edition replaces the inline tracks in place.
       await evaluate("document.querySelectorAll('.album-result')[0].click()")
       await resolveRelease(ids.a1, details(a1, ['Original One', 'Original Two']))
-      await waitFor("document.querySelector('.album-preview-slot[data-release-preview-slot=\"0\"] .release-preview')?.dataset.state === 'ready'", label + ' first group ready')
+      await waitFor("document.querySelector('#album-release-preview-0')?.dataset.state === 'ready'", label + ' first group ready')
       assert.deepEqual((await snapshotPreview(view)).titles, ['Original One', 'Original Two'])
       await evaluate(`(() => {
         const select = document.querySelector('.album-edition-select[data-edition-select="0"]')
@@ -880,7 +925,7 @@ test('VIS-22 inline tracklist accordion follows the selected result in Bar and S
         select.dispatchEvent(new Event('change', {bubbles:true}))
       })()`)
       await resolveRelease(ids.a2, details(a2, ['Alternate One', 'Alternate Two', 'Alternate Three']))
-      await waitFor("document.querySelector('.album-preview-slot[data-release-preview-slot=\"0\"] .release-preview')?.dataset.state === 'ready' && document.querySelector('.album-preview-slot[data-release-preview-slot=\"0\"] .track-title')?.textContent === 'Alternate One'", label + ' edition preview')
+      await waitFor("document.querySelector('#album-release-preview-0')?.dataset.state === 'ready' && document.querySelector('#album-release-preview-0 .track-title')?.textContent === 'Alternate One'", label + ' edition preview')
       snapshot = await snapshotPreview(view)
       assert.equal(snapshot.owner, 0)
       assert.deepEqual(snapshot.titles, ['Alternate One', 'Alternate Two', 'Alternate Three'], label + ' edition change replaces the prior tracks')
@@ -890,11 +935,12 @@ test('VIS-22 inline tracklist accordion follows the selected result in Bar and S
       // Missing track details stay in the same accessible accordion.
       await evaluate("document.querySelectorAll('.album-result')[1].click()")
       await resolveRelease(ids.b, details(b, []))
-      await waitFor("document.querySelector('.album-preview-slot[data-release-preview-slot=\"1\"] .release-preview')?.dataset.state === 'ready' && document.querySelector('#album-release-preview')?.innerText.includes('No tracks are listed')", label + ' missing tracks')
+      await waitFor("document.querySelector('#album-release-preview-1')?.dataset.state === 'ready' && document.querySelector('#album-release-preview-1')?.innerText.includes('No tracks are listed by Apple iTunes')", label + ' missing tracks')
       snapshot = await snapshotPreview(view)
       assert.equal(snapshot.owner, 1)
       assert.equal(snapshot.tracklists, 0, label + ' does not render an empty track list')
-      assert.match(snapshot.text, /No tracks are listed on this MusicBrainz release\./, label + ' explains missing tracks')
+      assert.match(snapshot.text, /No tracks are listed by Apple iTunes\. Free-text favorites still work\./, label + ' names the fallback catalog honestly when tracks are missing')
+      assert.doesNotMatch(snapshot.text, /MusicBrainz release/, label + ' never attributes a fallback catalog result to MusicBrainz')
       assert.equal(snapshot.services, 1, label + ' keeps streaming state when tracks are missing')
 
       // Manual entry hides the accordion without keeping a stale preview higher up.
@@ -907,13 +953,13 @@ test('VIS-22 inline tracklist accordion follows the selected result in Bar and S
         artist.value = 'Different Manual Artist'
         artist.dispatchEvent(new Event('input', {bubbles:true}))
       })()`)
-      await waitFor("!document.querySelector('.album-preview-slot .release-preview') && document.querySelector('#album-release-preview')?.hidden === true", label + ' manual entry hides preview')
+      await waitFor("document.querySelectorAll('.album-preview-slot .release-preview:not([hidden])').length === 0 && document.querySelectorAll('.album-preview-slot .tracklist-scroll').length === 0", label + ' manual entry hides preview')
       snapshot = await snapshotPreview(view)
       assert.deepEqual(snapshot.expanded, ['false', 'false', 'false'], label + ' manual entry collapses every result')
       assert.deepEqual(snapshot.pressed, ['false', 'false', 'false'])
       assert.equal(snapshot.owner, null)
-      assert.equal(snapshot.state, '')
-      assert.equal(snapshot.homeChildren, 1, label + ' keeps the one hidden preview node at home')
+      assert.equal(snapshot.visibleCount, 0)
+      assert.equal(snapshot.tracklists, 0, label + ' leaves no stale inline tracklist after manual entry')
       assert.equal(snapshot.title, 'Entered Manually', label + ' keeps the manual edit')
 
       if (width === 375) {
@@ -921,7 +967,7 @@ test('VIS-22 inline tracklist accordion follows the selected result in Bar and S
         await evaluate("document.querySelectorAll('.album-result')[2].click()")
         const longDetails = details(c, Array.from({length: 18}, (_, index) => 'Quiet Fields Track ' + String(index + 1).padStart(2, '0')))
         await resolveRelease(ids.c, longDetails)
-        await waitFor("document.querySelector('.album-preview-slot[data-release-preview-slot=\"2\"] .release-preview')?.dataset.state === 'ready'", label + ' long phone tracklist')
+        await waitFor("document.querySelector('#album-release-preview-2')?.dataset.state === 'ready'", label + ' long phone tracklist')
         snapshot = await snapshotPreview(view)
         assert.equal(snapshot.owner, 2)
         assert.equal(snapshot.titles.length, 18)
@@ -930,11 +976,12 @@ test('VIS-22 inline tracklist accordion follows the selected result in Bar and S
         assert.ok(snapshot.overflow <= 1, label + ' inline preview fits the phone width')
         assert.ok(snapshot.dialogOverflow <= 1, label + ' dialog has no horizontal overflow')
         const scrolled = await evaluate(`(() => {
-          const list = document.querySelector('#album-release-preview .tracklist-scroll')
+          const list = document.querySelector('#album-release-preview-2 .tracklist-scroll')
           list.scrollTop = 90
           return list.scrollTop
         })()`)
         assert.ok(scrolled > 0, label + ' tracklist scroll position responds on phone')
+        await evaluate("document.querySelector('#album-release-preview-2').scrollIntoView({block:'center'})")
         await capture(browser, 'beta-inline-tracklist-' + view + '-' + width)
       }
       await evaluate(view === 'bar' ? "document.querySelector('#form-cancel').click()" : "document.querySelector('#cancel').click()")

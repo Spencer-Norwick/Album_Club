@@ -116,7 +116,7 @@ test('REV-01 beta multiline reactions survive both editors, reload and CSV expor
     changes:[...document.querySelectorAll('.album-history .history-change')].map(item=>item.textContent)
    }
   })()`)
-  assert.equal(history.privacy,'History omits private text. Link clicks and shared track hearts are recorded.')
+  assert.equal(history.privacy,'Notes, reactions, and favorite text stay private. Activity records edits, link clicks, and shared track hearts.')
   assert.ok(history.actors.length>0,'the actor is highlighted in each opened History feed')
   assert.ok(history.times.length>0 && history.times.every(value=>/^\d{4}-\d{2}-\d{2}T/.test(value)),'History keeps UTC instants in time elements')
   assert.equal(history.transform,'none','History heading keeps normal case')

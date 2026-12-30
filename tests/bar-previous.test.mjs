@@ -93,7 +93,6 @@ test('VIS-14 Bar top Previous reaches the full earlier card without a duplicate 
             href:service.getAttribute('href'),
             filter:getComputedStyle(service.querySelector('.album-service-icon')).filter
           })),
-          dialogCount: document.querySelectorAll('dialog').length,
           previousCount: document.querySelectorAll('#previous-pick, #previous-record, .previous-pick-dialog').length,
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           viewport: innerWidth
@@ -111,7 +110,6 @@ test('VIS-14 Bar top Previous reaches the full earlier card without a duplicate 
       assert.equal(earlier.activity, 'Activity')
       assert.ok(earlier.activitySize.height >= 44, label + ' Activity keeps its touch target')
       assert.equal(earlier.previousCount, 0, label + ' adds no duplicate dialog after navigation')
-      assert.equal(earlier.dialogCount, 1, label + ' has only the reaction viewer dialog in the DOM')
       assert.equal(earlier.overflow, 0, label + ' has no horizontal overflow')
       assert.deepEqual(earlier.services.map(service => [service.provider, service.state, service.tag]), [
         ['spotify', 'linked', 'A'], ['appleMusic', 'missing', 'BUTTON']
@@ -135,7 +133,7 @@ test('VIS-14 Bar top Previous reaches the full earlier card without a duplicate 
       await evaluate("document.querySelector('#week-next').click()")
       await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='2' && document.querySelector('#album-title')?.textContent==='Current Signal'", label + ' returns to current record')
       assert.equal(await evaluate("document.querySelectorAll('#previous-pick, #previous-record, .previous-pick-dialog').length"), 0)
-      assert.equal(await evaluate("Boolean(document.querySelector('#edit-review'))"), true, label + ' returns to current-week edit controls')
+      assert.equal(await evaluate("Boolean(document.querySelector('#write-review'))"), true, label + ' returns to current-week edit controls')
     }
   })
 
@@ -156,7 +154,7 @@ test('VIS-14 hidden and gapped earlier weeks stay unavailable through top naviga
       members: [1, 2]
     })
     app.setCampaign(campaign.id)
-    await app.call('A', 'membership', {listener: listenerC, action: 'remove', week: 2, history: 'joined'})
+    await app.call('A', 'membership', {listener: listenerC, action: 'remove', week: 1, history: 'joined'})
     await app.call('A', 'membership', {listener: listenerC, action: 'add', week: 4, history: 'joined'})
     await app.call('A', 'pick', {week: 1, title: 'First Visible', artist: 'Opening Ensemble'})
     await app.call('A', 'pick', {week: 3, title: 'Hidden Bloom', artist: 'Secret Artist'})

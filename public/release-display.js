@@ -148,7 +148,11 @@
         return `<a class="album-service" data-streaming-provider="${provider}" data-streaming-row="${provider}" data-state="linked" href="${esc(url)}" target="_blank" rel="noreferrer"${history} aria-label="Open ${label} album in a new tab" title="Open album in ${label}">${serviceIcon(service)}<span class="album-service-mark" aria-hidden="true">↗</span></a>`
       }
       if (preview) {
-        const status = details?.status === 'ready' ? 'not listed' : details?.status === 'unavailable' ? 'unavailable' : 'not linked'
+        const status = details?.status === 'ready'
+          ? 'not listed — add link below'
+          : details?.status === 'unavailable'
+            ? 'unavailable — add a link below or retry later'
+            : 'not linked — add link below'
         return `<span class="album-service" data-streaming-provider="${provider}" data-streaming-row="${provider}" data-state="missing" role="img" aria-label="${label} ${status}" title="${label} ${status}">${serviceIcon(service)}<span class="album-service-mark" aria-hidden="true">+</span></span>`
       }
       if (canAddLinks) {
@@ -221,7 +225,7 @@
         : ''
     const week = Number.isInteger(details?.week) ? details.week : marks?.week
     const content = trackMarksContentMarkup(tracks, {marks, missingTracklist})
-    if (!content && !marks) return ''
+    if (!content) return ''
     return `<section class="release-extras" aria-label="Tracklist and favorite tracks"${Number.isInteger(week) ? ` data-release-week="${esc(week)}"` : ''}${marks ? ` data-track-marks-editable="${marks.editable === true}"` : ''}>
       <div data-track-marks-content>${content}</div>
       ${marks ? '<span class="track-mark-status" data-track-mark-status role="status" aria-live="polite" aria-atomic="true"></span>' : ''}

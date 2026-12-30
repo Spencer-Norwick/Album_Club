@@ -295,7 +295,7 @@ test('ART-04 explicit MusicBrainz cover recovery works after reactions without c
     assert.match(await evaluate("document.querySelector('.album-result').innerText"), /Fictional MusicBrainz edition/)
     await chooseMusicBrainzResult()
     await waitFor("/Cover Art Archive image will replace this cover/i.test(document.querySelector('#album-search-status')?.textContent || '')", 'explicit CAA selection')
-    assert.equal(await evaluate("document.querySelector('#album-release-preview').hidden"), true, 'cover recovery does not open track or streaming metadata')
+    assert.equal(await evaluate("document.querySelectorAll('.release-preview:not([hidden])').length === 0"), true, 'cover recovery does not open track or streaming metadata')
     assert.equal(fixture.calls.includes('art:' + RELEASE_ID), true, 'selection previews only the CAA release image')
 
     await evaluate("document.querySelector('#form-cancel').click()")
@@ -364,7 +364,7 @@ test('ART-04 explicit MusicBrainz cover recovery works after reactions without c
     await waitFor("document.querySelectorAll('.album-group').length === 1 && document.querySelector('#album-search-button')?.textContent === 'Search'", 'Simple cover search')
     await chooseMusicBrainzResult()
     await waitFor("/Cover Art Archive image will replace this cover/i.test(document.querySelector('#album-search-status')?.textContent || '')", 'Simple CAA selection')
-    assert.equal(await evaluate("document.querySelector('#album-release-preview').hidden"), true)
+    assert.equal(await evaluate("document.querySelectorAll('.release-preview:not([hidden])').length === 0"), true)
     await capture(browser, 'cover-recovery-simple-1280-selected')
     await evaluate("document.querySelector('dialog[open] form .solid').focus()")
     await pressEnter()

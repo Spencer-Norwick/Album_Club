@@ -279,9 +279,9 @@ test('MOBILE-01 provider controls and New club listener choices meet 44px target
       })()`)
       await waitFor("document.querySelectorAll('.album-group').length===1 && !document.querySelector('[data-album-search]')?.hasAttribute('aria-busy')", 'fictional album search')
       await evaluate("document.querySelector('.album-result').click()")
-      await waitFor("document.querySelector('#album-release-preview')?.dataset.state==='ready' && Boolean(document.querySelector('#album-release-preview .album-service[href]'))", 'release preview link')
+      await waitFor("document.querySelector('.album-preview-slot .release-preview:not([hidden])')?.dataset.state==='ready' && Boolean(document.querySelector('.album-preview-slot .release-preview:not([hidden]) .album-service[href]'))", 'release preview link')
       const preview = await evaluate(`(() => {
-        const link=document.querySelector('#album-release-preview .album-service[href]'), r=link.getBoundingClientRect()
+        const link=document.querySelector('.album-preview-slot .release-preview:not([hidden]) .album-service[href]'), r=link.getBoundingClientRect()
         return {width:r.width,height:r.height,provider:link.dataset.streamingProvider,overflow:document.querySelector('#form-card').scrollWidth>document.querySelector('#form-card').clientWidth}
       })()`)
       assert.equal(preview.provider, 'spotify')
@@ -343,7 +343,7 @@ test('MOBILE-01 Simple keeps Listen and React within the first 375x812 screen',
         const box=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height}}
         return {
           viewport:{width:innerWidth,height:innerHeight},
-          listen:box('.actions [data-history-link="album"]'), review:box('#review'), pick:box('#pick'),
+          listen:box('.actions [data-history-link="album"]'), review:box('#review'),
           clientWidth:document.documentElement.clientWidth,
           scrollWidth:document.documentElement.scrollWidth
         }
@@ -523,6 +523,7 @@ test('MOBILE-01 failed listening click feedback stays visible on the earlier wee
           ? Promise.resolve(new Response(JSON.stringify({error:'fictional unavailable'}),{status:503,headers:{'Content-Type':'application/json'}}))
           : real(input,init)
         const link=document.querySelector('#listen')
+        link.scrollIntoView({block:'center'})
         link.addEventListener('click',event=>event.preventDefault(),{capture:true})
         link.click()
       })()`)
