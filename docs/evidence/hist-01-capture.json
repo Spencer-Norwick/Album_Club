@@ -3,10 +3,11 @@
   "criterion": "HIST-01.capture",
   "procedure": "Trace the scripted fictional album writes and deliberate browser clicks with the persisted timeline. Compare unauthorized, stale, repeated, unchanged and forced-failure attempts with the final state.",
   "evidence": "Read the capture trace and compared the ordered 28-event timeline with 23 committed revisions. Inspected owner correction and attributed selector, edition and track summaries, manual and imported link states, favorite-only edits, cover and media changes, and theme and assignment changes. Failed insertion rolled back all state, retries were single-event or 409 as appropriate, and hidden prose did not appear in history. At 375 and 1280px inspected History and the Previous dialog. Successful link clicks appeared as clicks and simulated delivery failure reported incomplete coverage inside the open dialog.",
-  "revision": "574bbb6d0a84334e96c6dcdf3d59021155d58584",
-  "date": "2026-12-29",
+  "revision": "efc9ec8856a5b9f791a48a19eb7ad61c910cc48b",
+  "date": "2026-12-30",
   "outcome": "pass",
   "environment": "Local fictional SQLite, Node 26.9.0 and headless Chrome at 375 and 1280px, with controlled provider fixtures.",
-  "digest": "794f543eaa30ea90985d1974f41cedd4a0813099c8685ebab5bb09a87da1595b",
-  "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reran capture, click-disclosure and draft-preservation flows. Reviewed fresh Simple current/earlier History reached through the top Previous control and the Bar previous-pick dialog reached through its plain details action; private prose stayed filtered and click feedback stayed inside the open dialog."
+  "fallbackReview": "2026-12-30: Reran the complete fictional capture, atomicity, retry, identity, link-click and two-width browser checks after the META-02 fixes. Ordered-write, rollback, request-dedup, history visibility, explicit-click and incomplete-coverage cases passed. Inspected fresh Bar and Simple History renders at 375 and 1280 px alongside the rerun; private prose stayed replaced by notices and clicks remained labeled as clicks. The Deezer fallback write was included in the separate launch restore rehearsal and captured its releaseId and two-track summary.",
+  "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reran capture, click-disclosure and draft-preservation flows. Reviewed fresh Simple current/earlier History reached through the top Previous control and the Bar previous-pick dialog reached through its plain details action; private prose stayed filtered and click feedback stayed inside the open dialog.",
+  "digest": "39dd45546f045c235f54fed1d3d57eef4563febda08bdc7e1aac341e5a116dd7"
 }

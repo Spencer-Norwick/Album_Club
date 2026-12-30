@@ -3,7 +3,7 @@
 Last updated: 2026-12-30 UTC
 Repository: Album Club
 Branch: codex/iphone-ux
-Last known-good base: 1f37215 (origin/main)
+Last known-good base: 1f37215 (origin/main; PR #62 search head `20f71d4` integrated locally)
 
 ## Current Objective
 
@@ -52,6 +52,24 @@ remains an isolated checkpoint.
 
 Next action: integrate the search PR/main when available, rerun the full gate
 after evidence refresh, then push and deliver through a reviewed PR.
+
+## Search integration · META-02
+
+PR #62 finishes the bounded, provider-agnostic album-search fallback for
+observed real-device MusicBrainz slowness and its beta regressions. Healthy
+primary searches keep their existing behavior. A slow, failed or empty primary
+starts free Apple iTunes Search metadata after 2.5 seconds, enriches omitted
+artist albums, and cascades to Deezer when no exact Apple studio album is
+available. Fallback selections preview tracks and artwork progressively and
+preserve valid metadata on save/reload without copying provider art,
+inventing links or changing the schema. Saved Deezer previews remain
+provider-hosted and dynamic; restricted Apple promotional images are not shown
+on the saved card.
+
+The search branch was merged at its reviewed head `20f71d4` into this isolated
+iPhone branch without altering search implementation or tests. Shared
+`public/app.mjs` and `public/prototype.mjs` auto-merged; the combined browser
+suite, evidence digests and generated ledger are being refreshed together.
 
 ## Earlier objective · HIST-01 archive integrity
 Repair the audited HIST-01 archive restore, rollback and identity-integrity

@@ -1,17 +1,18 @@
 {
   "requirement": "ART-02",
   "criterion": "ART-02.upload",
-  "revision": "f6662167b51449f2877f2ac40bf2d76b851e7c2f",
+  "revision": "efc9ec8856a5b9f791a48a19eb7ad61c910cc48b",
   "procedure": "Opened the real Album Club app in headless Google Chrome at a 375x812 mobile viewport with a fictional campaign and unreviewed pick Blue Hour. Through the edit dialog file input, uploaded a synthetic 600x1200 portrait PNG with red, green and blue horizontal bands, then a synthetic 1200x600 landscape PNG with red, teal and blue vertical bands. Waited for the app's centre crop, canvas conversion and cover upload to complete; fetched the stored cover and confirmed an 800x800 JPEG under 400 KiB whose centre and corners sample only the middle band, and inspected screenshots of the rendered square covers inside the phone-width sleeve with no horizontal overflow.",
   "environment": "Headless Google Chrome on macOS at a 375x812 mobile CSS px viewport with fictional in-memory Album Club data and synthetic generated PNG source images; browser emulation, not physical iPhone Safari.",
   "outcome": "pass",
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "evidence": "Re-ran the synthetic portrait and landscape upload at 375 px after LINK-01. The portrait sleeve again showed the green center, the landscape sleeve showed teal, both center crops decoded as 800×800 JPEGs under 400 KiB and neither overflowed the phone width. The new streaming and favorite sections below the cover also wrapped without horizontal overflow. Physical Safari remains outstanding and was not rerun.",
   "hist01Review": "2026-12-29: Reviewed fresh portrait and landscape 375 px captures after HIST-01. The green and teal center crops remained intact, both records fit the phone width, and the new shared-click disclosure wrapped below the saved record without overflow. Synthetic test images in headless Chrome only; physical Safari remains outstanding.",
   "hist02Review": "2026-12-29: Reran the synthetic portrait and landscape cover uploads at 375 px after HIST-02. The collapsed History sits below the album details and does not change the center crops, 800px JPEG bounds or dialog controls. Headless Chrome only; prior limits remain.",
   "archiveReview": "2026-12-29: After the archive restore and history-integrity repair at 6beecde831427845f2b6a57c2aaa9eadc42bc6e7, reran the synthetic portrait and landscape uploads at 375 px and reviewed both fresh captures. The portrait and landscape sleeves retained their green and teal center crops, stayed square without horizontal overflow, and kept streaming, shared-click disclosure and collapsed History below the saved album. Headless Chrome with synthetic images only; physical Safari remains outstanding.",
-  "digest": "28f169a27c9e41cca3f12d2fd16ccca09808adeacd9e71b726b341384246651a",
+  "fallbackReview": "2026-12-30: Reran the synthetic portrait and landscape upload test after the META-02 fixes and reviewed fresh temporary 375 px captures. The portrait capture showed the green center crop and the landscape capture showed the teal center crop inside the square sleeve, with no horizontal overflow; both stored covers decoded as 800×800 JPEGs under 400 KiB. Streaming and History remained inside the phone width. Physical Safari remains separate.",
   "mobileReview": "2026-12-29. Uploaded the two synthetic image orientations in fictional Chrome at 375px. The reviewed covers remain square and show just the green portrait or teal landscape band. JPEG size, dimensions, crop samples and overflow checks passed. The refresh used headless Chrome and fictional data.",
   "writeIntegrityReview": "2026-12-29. Reviewed fresh 375px portrait and landscape JPEG results after the Worker write changes. The synthetic green and teal bands remained centered and square. Headless Chrome and fictional data.",
-  "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reran portrait and landscape uploads and reviewed both fresh 375 px captures. The matched row stays above the square, tilted, automatically rendered cover; saved artwork, Listen, Edit album and React remain contained without horizontal overflow."
+  "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reran portrait and landscape uploads and reviewed both fresh 375 px captures. The matched row stays above the square, tilted, automatically rendered cover; saved artwork, Listen, Edit album and React remain contained without horizontal overflow.",
+  "digest": "749440bf641040a9b43a28f7b9afefe785803a1ad2db7bbe9f22d48550cce546"
 }

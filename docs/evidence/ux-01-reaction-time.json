@@ -1,15 +1,16 @@
 {
   "requirement": "UX-01",
   "criterion": "UX-01.reaction-time",
-  "revision": "bf2394fae9402e1bb14bd8c8f6c767f66c7ac17e",
+  "revision": "efc9ec8856a5b9f791a48a19eb7ad61c910cc48b",
   "procedure": "Open each fresh Blue Hour trial, tap + React, type a short reaction and save. The timer runs from navigation to the saved note appearing. No row selection or rating is required.",
   "environment": "User-reported phone trials on the hosted fictional sample at /Album_Club/phone/timing/ (Pages revision d387c21725efb9983733b49096811cbdb552af2b).",
   "outcome": "pass",
-  "date": "2026-12-23",
+  "date": "2026-12-30",
   "evidence": "Trial 1 took 5.86 s, trial 2 took 5.45 s and trial 3 took 8.41 s. All three saved within 30 seconds and remain the only timed phone trials. On 2026-12-29, reviewed fresh reaction captures and reran the reaction-form browser checks after LINK-01. The optional favorite picker and free-text field sit below Your reaction, save in one action, and keep the note count working at both widths. No new human timings are claimed.",
   "hist01Review": "2026-12-29: Reviewed fresh 375 and 1280 px reaction, favorite and failed-retry dialog captures after HIST-01. Fields, picker, error text and Save/Cancel controls remained unobstructed; the disclosure sits outside the dialog and did not change the reaction flow. This refreshes visual evidence only and adds no human timing trial.",
   "hist02Review": "2026-12-29: Retained the three original physical-phone timing trials and reran the reaction-form, favorite-picker, failed-save and retry browser cases at 375 and 1280 px after HIST-02. History stays outside the reaction dialog and a page response does not disturb the open draft. No new timing trial or physical-device run is claimed.",
-  "digest": "03c1d9df4ac83f0eab216048f2b9a054dfacb1ccfebc6ad1c69052489d3108e9",
+  "fallbackReview": "2026-12-30: Retained the three original phone timing trials and reran the fictional reaction-entry, duplicate-submit, failure-retry and focus browser checks at 375 and 1280 px after the META-02 fixes. Inspected a fresh 375 px reaction capture: Your reaction, optional Favorite track and Leave reaction/Cancel controls stayed clear and operable. No new human timing trial or physical-device result is claimed.",
   "mobileReview": "2026-12-29. Retained the three original device timings. Reviewed fresh 375 and 1280px reaction captures and repeated the fictional form and retry checks after changing success focus. A failed Simple save left the draft and retry visible, and a successful save restored focus. No new human timing claim. The refresh used headless Chrome and fictional data.",
-  "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh 375 px first-screen and Bar save-focus captures. Listen and React remain on the first phone screen with the top week row present. This is headless screenshot review only; no new human 30-second timing trial was conducted, and the original timed outcome remains historical."
+  "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh 375 px first-screen and Bar save-focus captures. Listen and React remain on the first phone screen with the top week row present. This is headless screenshot review only; no new human 30-second timing trial was conducted, and the original timed outcome remains historical.",
+  "digest": "42fc088d07611d08c73aa40894d545b8a0bf3721da49896de30ece8de521c913"
 }
