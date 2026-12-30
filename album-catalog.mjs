@@ -219,6 +219,7 @@ function normalizeItunesRelease(result) {
   const collectionViewUrl = parseStreamingUrl(result.collectionViewUrl ?? '', 'appleMusic')
   const titleType = title.match(/(?:^|\s|-\s*)(EP|Single)\s*$/i)?.[1]?.toLowerCase()
   const primaryType = titleType === 'ep' ? 'EP' : titleType === 'single' ? 'Single' : 'Album'
+  const secondaryTypes = fallbackSecondaryTypes(title)
   return {
     id: 'itunes:' + collectionId,
     provider: 'itunes',
@@ -233,7 +234,7 @@ function normalizeItunesRelease(result) {
     status: 'Official',
     disambiguation: 'Apple iTunes Search',
     primaryType,
-    secondaryTypes: [],
+    secondaryTypes,
     formats: ['Digital Media'],
     trackCount,
     label: '',
@@ -299,7 +300,16 @@ function normalizeDeezerRelease(result) {
   const date = typeof result.release_date === 'string' ? result.release_date.slice(0, 10) : ''
   const artworkUrl = deezerArtworkUrl(result.cover_big ?? result.cover_medium ?? result.cover)
   const recordType = normalizedText(result.record_type)
-  const primaryType = recordType === 'ep' ? 'EP' : recordType === 'single' ? 'Single' : 'Album'
+  const primaryType = recordType === 'ep'
+    ? 'EP'
+    : recordType === 'single'
+      ? 'Single'
+      : recordType === 'compile'
+        ? 'Compilation'
+        : 'Album'
+  const secondaryTypes = recordType === 'compile'
+    ? [...new Set(['Compilation', ...fallbackSecondaryTypes(title)])]
+    : fallbackSecondaryTypes(title)
   return {
     id: 'deezer:' + id,
     provider: 'deezer',
@@ -314,7 +324,7 @@ function normalizeDeezerRelease(result) {
     status: 'Official',
     disambiguation: 'Deezer catalog',
     primaryType,
-    secondaryTypes: [],
+    secondaryTypes,
     formats: ['Digital Media'],
     trackCount: Number.isInteger(result.nb_tracks) && result.nb_tracks > 0 ? result.nb_tracks : 0,
     label: '',
@@ -509,10 +519,71 @@ function normalizedText(value) {
     .trim()
 }
 
-function isExactFallbackAlbum(release, structured) {
-  if (!structured.title) return true
-  if (normalizedText(release.title) !== normalizedText(structured.title)) return false
-  return !structured.artist || normalizedText(release.artist) === normalizedText(structured.artist)
+function fallbackSecondaryTypes(title) {
+  const normalized = normalizedText(title)
+  if (!normalized) return []
+  const types = []
+  const mark = (pattern, type) => {
+    if (pattern.test(normalized)) types.push(type)
+  }
+  mark(/\blive\b/, 'Live')
+  mark(/\b(?:compilation|various artists|tribute|karaoke|lullaby|performs)\b/, 'Compilation')
+  mark(/\b(?:remix|remixes|remixed)\b/, 'Remix')
+  mark(/\b(?:b sides|b side|bonus tracks?)\b/, 'Compilation')
+  mark(/\b(?:soundtrack|music from the motion picture|original score)\b/, 'Soundtrack')
+  mark(/\b(?:demo|demos|acoustic|instrumental|instrumentals)\b/, 'Demo')
+  return [...new Set(types)]
+}
+
+function fallbackEditionSuffix(title, expected) {
+  const titleText = normalizedText(title)
+  const expectedText = normalizedText(expected)
+  if (!expectedText || titleText === expectedText || !titleText.startsWith(expectedText + ' ')) return ''
+  return titleText.slice(expectedText.length + 1)
+}
+
+function fallbackTitleFamily(title, expected) {
+  const titleText = normalizedText(title)
+  const expectedText = normalizedText(expected)
+  if (!expectedText) return false
+  if (titleText === expectedText) return true
+  const suffix = fallbackEditionSuffix(title, expected)
+  if (!suffix) return false
+  if (/\b(?:b sides?|remix|remixes|tribute|karaoke|lullaby|performs|instrumentals?)\b/.test(suffix)) return false
+  return /\b(?:deluxe|legacy|remaster|remastered|edition|anniversary|mix|mono|stereo|expanded|collector|bonus|special|explicit|clean|super|reissue)\b/.test(suffix)
+}
+
+function standardFallbackTrackCount(release) {
+  if (normalizedText(release.primaryType) !== 'album') return false
+  if (secondaryTypePenalty(release)) return false
+  return Number.isInteger(release.trackCount) && release.trackCount > 0
+}
+
+function fallbackStandardTrackCount(releases, context) {
+  if (!context.title) return 0
+  const counts = new Map()
+  const wantedArtist = context.artist
+  for (const release of releases) {
+    if (wantedArtist && normalizedText(release.artist) !== wantedArtist) continue
+    if (!fallbackTitleFamily(release.title, context.title)) continue
+    if (!standardFallbackTrackCount(release)) continue
+    counts.set(release.trackCount, (counts.get(release.trackCount) || 0) + 1)
+  }
+  if (!counts.size) return 0
+  return [...counts.entries()]
+    .sort((left, right) => right[1] - left[1] || left[0] - right[0])[0][0]
+}
+
+function preferredFallbackRelease(releases, context) {
+  const standardTrackCount = fallbackStandardTrackCount(releases, context)
+  const eligible = releases.filter(release =>
+    (!context.artist || normalizedText(release.artist) === context.artist) &&
+    standardFallbackTrackCount(release) &&
+    (!context.title || fallbackTitleFamily(release.title, context.title)))
+  if (!eligible.length) return null
+  return eligible.find(release => standardTrackCount && release.trackCount === standardTrackCount) ||
+    eligible.find(release => context.title && normalizedText(release.title) === context.title) ||
+    eligible[0]
 }
 
 function dateValue(date) {
@@ -543,7 +614,11 @@ function editionScore(release, context, standardTrackCount) {
   let score = 0
   const releaseTitle = normalizedText(release.title)
   const albumTitle = normalizedText(release.releaseGroupTitle || release.title)
-  if (context.title && (releaseTitle === context.title || albumTitle === context.title)) score += 1000
+  if (context.title && (
+    releaseTitle === context.title ||
+    albumTitle === context.title ||
+    (context.fallback && fallbackTitleFamily(release.title, context.title))
+  )) score += 1000
   if (context.artist && normalizedText(release.artist) === context.artist) score += 1000
   if (normalizedText(release.status) === 'official') score += 250
   const primaryType = normalizedText(release.primaryType)
@@ -551,6 +626,11 @@ function editionScore(release, context, standardTrackCount) {
   else if (primaryType === 'ep') score += 30
   if (secondaryTypePenalty(release)) score -= 180
   if (standardTrackCount && release.trackCount === standardTrackCount) score += 80
+  if (context.fallback) {
+    const suffix = context.title ? fallbackEditionSuffix(release.title, context.title) : ''
+    if (suffix) score -= 20
+    if (context.title && !fallbackTitleFamily(release.title, context.title)) score -= 120
+  }
   const formats = release.formats.map(normalizedText)
   if (formats.some(format => COMMON_RELEASE_FORMATS.has(format))) score += 100
   else if (formats.some(format => format.includes('vinyl') || format.includes('cd'))) score += 60
@@ -560,6 +640,9 @@ function editionScore(release, context, standardTrackCount) {
 
 export function groupAlbumReleases(releases, { artist = '', title = '' } = {}) {
   const context = { artist: normalizedText(artist), title: normalizedText(title) }
+  const fallback = releases.some(release => release.provider && release.provider !== 'musicbrainz')
+  if (fallback) context.fallback = true
+  const fallbackStandardCount = fallback ? fallbackStandardTrackCount(releases, context) : 0
   const buckets = new Map()
   for (const release of releases) {
     const fallback = normalizedText(release.releaseGroupTitle || release.title) + '|' + normalizedText(release.artist)
@@ -569,7 +652,9 @@ export function groupAlbumReleases(releases, { artist = '', title = '' } = {}) {
   }
 
   const groups = [...buckets.entries()].map(([key, bucket]) => {
-    const standardTrackCount = standardTrackCountFor(bucket)
+    const standardTrackCount = fallback
+      ? fallbackStandardCount || standardTrackCountFor(bucket)
+      : standardTrackCountFor(bucket)
     const scored = bucket.map(release => ({
       ...release,
       _score: editionScore(release, context, standardTrackCount)
@@ -597,8 +682,12 @@ export function groupAlbumReleases(releases, { artist = '', title = '' } = {}) {
       editions,
       _sort: {
         exactTitle: Boolean(context.title && bucket.some(release =>
-          normalizedText(release.title) === context.title ||
+          fallback
+            ? fallbackTitleFamily(release.title, context.title)
+            : normalizedText(release.title) === context.title ||
           normalizedText(release.releaseGroupTitle || '') === context.title)),
+        rawExactTitle: Boolean(context.title && bucket.some(release =>
+          normalizedText(release.title) === context.title)),
         exactArtist: Boolean(context.artist && bucket.some(release =>
           normalizedText(release.artist) === context.artist)),
         score: Math.max(...scored.map(release => release._score)),
@@ -623,6 +712,7 @@ export function groupAlbumReleases(releases, { artist = '', title = '' } = {}) {
       (context.title && !context.artist
         ? right._sort.editionCount - left._sort.editionCount
         : 0) ||
+      Number(right._sort.rawExactTitle) - Number(left._sort.rawExactTitle) ||
       left._sort.earliestYear - right._sort.earliestYear ||
       left.title.localeCompare(right.title) ||
       left.artist.localeCompare(right.artist)
@@ -693,6 +783,8 @@ export function createAlbumCatalog({
   itunesReleaseTtlMs = 6 * 60 * 60 * 1000,
   deezerMinIntervalMs = 200,
   deezerTimeoutMs = 4000,
+  primaryPriorityMs = 4000,
+  fallbackSearchTimeoutMs = 6000,
   maxImageBytes = 5 * 1024 * 1024,
   maxEntries = 100
 } = {}) {
@@ -745,9 +837,24 @@ export function createAlbumCatalog({
     cache.set(key, { value, expires: now() + ttl })
   }
 
-  const signal = milliseconds => typeof globalThis.AbortSignal?.timeout === 'function'
-    ? globalThis.AbortSignal.timeout(Math.max(1, Math.ceil(milliseconds)))
-    : undefined
+  const signal = (milliseconds, external) => {
+    const timeout = typeof globalThis.AbortSignal?.timeout === 'function'
+      ? globalThis.AbortSignal.timeout(Math.max(1, Math.ceil(milliseconds)))
+      : undefined
+    if (!timeout) return external || undefined
+    if (external && typeof globalThis.AbortSignal?.any === 'function') {
+      return globalThis.AbortSignal.any([timeout, external])
+    }
+    if (external) {
+      const controller = new AbortController()
+      const abort = event => controller.abort(event.target?.reason)
+      external.addEventListener('abort', abort, {once: true})
+      timeout.addEventListener('abort', abort, {once: true})
+      if (external.aborted || timeout.aborted) controller.abort()
+      return controller.signal
+    }
+    return external || timeout
+  }
 
   const unavailable = () => new AlbumCatalogError('MusicBrainz is temporarily unavailable. Try again shortly.', 'upstream')
   const itunesUnavailable = () => new AlbumCatalogError('Apple iTunes Search is temporarily unavailable. Try again shortly.', 'upstream')
@@ -773,20 +880,30 @@ export function createAlbumCatalog({
     return reservation
   }
 
-  const fetchMusicBrainzJson = async (target, { deadline = now() + totalTimeoutMs } = {}) => {
+  const fetchMusicBrainzJson = async (target, {
+    deadline = now() + totalTimeoutMs,
+    onTransient = null,
+    signal: cancelSignal = null
+  } = {}) => {
     const headers = {
       Accept: 'application/json',
       'User-Agent': MUSICBRAINZ_USER_AGENT
     }
     const attempts = Math.max(1, maxAttempts)
     for (let attempt = 0; attempt < attempts; attempt += 1) {
+      if (cancelSignal?.aborted) throw unavailable()
       if (deadline - now() <= 0) throw unavailable()
       await reserveMusicBrainzStart(deadline)
+      if (cancelSignal?.aborted) throw unavailable()
       const attemptTimeout = Math.min(timeoutMs, Math.max(1, deadline - now()))
       let response
       try {
-        response = await fetchImpl(target.href, { headers, signal: signal(attemptTimeout) })
+        response = await fetchImpl(target.href, { headers, signal: signal(attemptTimeout, cancelSignal) })
       } catch {
+        if (cancelSignal?.aborted) throw unavailable()
+        const hold = onTransient?.({status: 0, attempt, retryAfter: 0})
+        if (hold && typeof hold.then === 'function') await hold
+        if (cancelSignal?.aborted) throw unavailable()
         if (attempt + 1 >= attempts) {
           throw unavailable()
         }
@@ -800,12 +917,16 @@ export function createAlbumCatalog({
         if (retryAfter > 0) {
           nextMusicBrainzStart = Math.max(nextMusicBrainzStart, now() + retryAfter)
         }
+        const hold = onTransient?.({status: response.status, attempt, retryAfter})
+        if (hold && typeof hold.then === 'function') await hold
+        if (cancelSignal?.aborted) throw unavailable()
         if (attempt + 1 >= attempts) {
           throw unavailable()
         }
         const delay = Math.max(retryBackoff(attempt), retryAfter)
         if (now() + delay >= deadline) throw unavailable()
         await sleep(delay)
+        if (cancelSignal?.aborted) throw unavailable()
         continue
       }
       if (!response?.ok) throw unavailable()
@@ -820,14 +941,16 @@ export function createAlbumCatalog({
     throw unavailable()
   }
 
-  const reserveItunesStart = deadline => {
+  const reserveItunesStart = (deadline, cancelSignal = null) => {
     const reservation = itunesGate.then(async () => {
       while (true) {
+        if (cancelSignal?.aborted) throw itunesUnavailable()
         const current = now()
         const wait = Math.max(0, nextItunesStart - current)
         if (current + wait >= deadline) throw itunesUnavailable()
         if (wait > 0) {
           await sleep(wait)
+          if (cancelSignal?.aborted) throw itunesUnavailable()
           continue
         }
         nextItunesStart = current + Math.max(0, itunesMinIntervalMs)
@@ -838,31 +961,39 @@ export function createAlbumCatalog({
     return reservation
   }
 
-  const fetchItunesJson = async target => {
-    const deadline = now() + Math.max(itunesTimeoutMs * 2 + itunesMinIntervalMs, itunesTimeoutMs)
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+  const fetchItunesJson = async (target, {
+    deadline = now() + Math.max(itunesTimeoutMs * 2 + itunesMinIntervalMs, itunesTimeoutMs),
+    attempts = 2,
+    signal: cancelSignal = null
+  } = {}) => {
+    const totalAttempts = Math.max(1, Math.min(2, attempts))
+    for (let attempt = 0; attempt < totalAttempts; attempt += 1) {
+      if (cancelSignal?.aborted) throw itunesUnavailable()
       if (deadline - now() <= 0) throw itunesUnavailable()
-      await reserveItunesStart(deadline)
+      await reserveItunesStart(deadline, cancelSignal)
+      if (cancelSignal?.aborted) throw itunesUnavailable()
       let response
       try {
         response = await fetchImpl(target.href, {
           headers: { Accept: 'application/json', 'User-Agent': MUSICBRAINZ_USER_AGENT },
-          signal: signal(Math.min(itunesTimeoutMs, Math.max(1, deadline - now())))
+          signal: signal(Math.min(itunesTimeoutMs, Math.max(1, deadline - now())), cancelSignal)
         })
       } catch {
-        if (attempt === 1) throw itunesUnavailable()
+        if (cancelSignal?.aborted || attempt + 1 >= totalAttempts) throw itunesUnavailable()
         const delay = Math.max(itunesMinIntervalMs, 0)
         if (now() + delay >= deadline) throw itunesUnavailable()
         await sleep(delay)
+        if (cancelSignal?.aborted) throw itunesUnavailable()
         continue
       }
       if (response?.status === 429 || response?.status >= 500) {
-        if (attempt === 1) throw itunesUnavailable()
+        if (attempt + 1 >= totalAttempts) throw itunesUnavailable()
         const retryAfter = retryAfterMs(response, now())
         nextItunesStart = Math.max(nextItunesStart, now() + retryAfter)
         const delay = Math.max(itunesMinIntervalMs, retryAfter)
         if (now() + delay >= deadline) throw itunesUnavailable()
         await sleep(delay)
+        if (cancelSignal?.aborted) throw itunesUnavailable()
         continue
       }
       if (!response?.ok) throw itunesUnavailable()
@@ -916,14 +1047,16 @@ export function createAlbumCatalog({
     return { bytes: buffer, type }
   }
 
-  const reserveDeezerStart = deadline => {
+  const reserveDeezerStart = (deadline, cancelSignal = null) => {
     const reservation = deezerGate.then(async () => {
       while (true) {
+        if (cancelSignal?.aborted) throw deezerUnavailable()
         const current = now()
         const wait = Math.max(0, nextDeezerStart - current)
         if (current + wait >= deadline) throw deezerUnavailable()
         if (wait > 0) {
           await sleep(wait)
+          if (cancelSignal?.aborted) throw deezerUnavailable()
           continue
         }
         nextDeezerStart = current + Math.max(0, deezerMinIntervalMs)
@@ -934,31 +1067,39 @@ export function createAlbumCatalog({
     return reservation
   }
 
-  const fetchDeezerJson = async target => {
-    const deadline = now() + deezerTimeoutMs * 2 + deezerMinIntervalMs
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+  const fetchDeezerJson = async (target, {
+    deadline = now() + deezerTimeoutMs * 2 + deezerMinIntervalMs,
+    attempts = 2,
+    signal: cancelSignal = null
+  } = {}) => {
+    const totalAttempts = Math.max(1, Math.min(2, attempts))
+    for (let attempt = 0; attempt < totalAttempts; attempt += 1) {
+      if (cancelSignal?.aborted) throw deezerUnavailable()
       if (deadline - now() <= 0) throw deezerUnavailable()
-      await reserveDeezerStart(deadline)
+      await reserveDeezerStart(deadline, cancelSignal)
+      if (cancelSignal?.aborted) throw deezerUnavailable()
       let response
       try {
         response = await fetchImpl(target.href, {
           headers: { Accept: 'application/json', 'User-Agent': MUSICBRAINZ_USER_AGENT },
-          signal: signal(Math.min(deezerTimeoutMs, Math.max(1, deadline - now())))
+          signal: signal(Math.min(deezerTimeoutMs, Math.max(1, deadline - now())), cancelSignal)
         })
       } catch {
-        if (attempt === 1) throw deezerUnavailable()
+        if (cancelSignal?.aborted || attempt + 1 >= totalAttempts) throw deezerUnavailable()
         const delay = Math.max(deezerMinIntervalMs, 0)
         if (now() + delay >= deadline) throw deezerUnavailable()
         await sleep(delay)
+        if (cancelSignal?.aborted) throw deezerUnavailable()
         continue
       }
       if (response?.status === 429 || response?.status >= 500) {
-        if (attempt === 1) throw deezerUnavailable()
+        if (attempt + 1 >= totalAttempts) throw deezerUnavailable()
         const retryAfter = retryAfterMs(response, now())
         nextDeezerStart = Math.max(nextDeezerStart, now() + retryAfter)
         const delay = Math.max(deezerMinIntervalMs, retryAfter)
         if (now() + delay >= deadline) throw deezerUnavailable()
         await sleep(delay)
+        if (cancelSignal?.aborted) throw deezerUnavailable()
         continue
       }
       if (!response?.ok) throw deezerUnavailable()
@@ -1015,12 +1156,21 @@ export function createAlbumCatalog({
     return { bytes: buffer, type }
   }
 
-  const fetchMusicBrainz = async (query, deadline, limit = SEARCH_LIMIT) => {
+  const fetchMusicBrainz = async (
+    query,
+    deadline,
+    limit = SEARCH_LIMIT,
+    {onTransient = null, signal: cancelSignal = null} = {}
+  ) => {
     const target = new URL(MUSICBRAINZ_RELEASE_ENDPOINT)
     target.searchParams.set('query', query)
     target.searchParams.set('fmt', 'json')
     target.searchParams.set('limit', String(limit))
-    return normalizeMusicBrainzSearch(await fetchMusicBrainzJson(target, { deadline }))
+    return normalizeMusicBrainzSearch(await fetchMusicBrainzJson(target, {
+      deadline,
+      onTransient,
+      signal: cancelSignal
+    }))
   }
 
   const fetchArtwork = async (endpoint, entityId) => {
@@ -1089,7 +1239,7 @@ export function createAlbumCatalog({
   }
 
   return {
-    async search(input) {
+    async search(input, {onTransient = null} = {}) {
       const structured = typeof input === 'string'
         ? { artist: '', title: '', query: normalizeSearchQuery(input), legacy: true }
         : { ...buildStructuredQuery(input), legacy: false }
@@ -1097,48 +1247,72 @@ export function createAlbumCatalog({
         structured.query.toLowerCase()
       const cached = readCache(searches, key)
       if (cached.hit) return cached.value
-      if (inflightSearches.has(key)) return inflightSearches.get(key)
-      const pending = (async () => {
-        const deadline = now() + totalTimeoutMs
-        const singleField = !structured.legacy && Boolean(structured.artist) !== Boolean(structured.title)
-        let releases
-        let degraded = false
-        if (singleField) {
-          let highSignalError = null
-          try {
-            releases = await fetchMusicBrainz(
-              canonicalSupplementQuery(structured),
-              deadline,
-              CANONICAL_SUPPLEMENT_LIMIT
-            )
-          } catch (error) {
-            highSignalError = error
-            releases = null
+      let entry = inflightSearches.get(key)
+      if (!entry) {
+        const controller = new AbortController()
+        entry = {controller, activeCalls: 0, transientCount: 0, listeners: new Set()}
+        const notifyTransient = payload => {
+          entry.transientCount += 1
+          const event = {...payload, count: entry.transientCount}
+          const holds = []
+          for (const listener of [...entry.listeners]) {
+            try {
+              const hold = listener(event)
+              if (hold && typeof hold.then === 'function') holds.push(hold)
+            } catch {}
           }
-          try {
-            const broad = await fetchMusicBrainz(structured.query, deadline)
-            releases = mergeReleases(releases ?? [], broad)
-          } catch (error) {
-            if (!releases?.length) throw error
-            degraded = true
-          }
-          if (highSignalError) {
-            if (!releases?.length) throw highSignalError
-            degraded = true
-          }
-        } else {
-          const primary = await fetchMusicBrainz(structured.query, deadline)
-          releases = primary
-          if (!structured.legacy && structured.artist && structured.title &&
-              !primary.length && !hasExactStructuredMatch(primary, structured)) {
-            const relaxedQuery = canonicalSupplementQuery(structured)
-            if (relaxedQuery) {
-              releases = mergeReleases(primary, await fetchMusicBrainz(relaxedQuery, deadline))
+          if (holds.length === 1) return holds[0]
+          if (holds.length > 1) return Promise.all(holds)
+        }
+        const options = {
+          onTransient: notifyTransient,
+          signal: controller.signal
+        }
+        const pending = (async () => {
+          const deadline = now() + totalTimeoutMs
+          const singleField = !structured.legacy && Boolean(structured.artist) !== Boolean(structured.title)
+          let releases
+          let degraded = false
+          if (singleField) {
+            let highSignalError = null
+            try {
+              releases = await fetchMusicBrainz(
+                canonicalSupplementQuery(structured),
+                deadline,
+                CANONICAL_SUPPLEMENT_LIMIT,
+                options
+              )
+            } catch (error) {
+              highSignalError = error
+              releases = null
+            }
+            try {
+              const broad = await fetchMusicBrainz(structured.query, deadline, SEARCH_LIMIT, options)
+              releases = mergeReleases(releases ?? [], broad)
+            } catch (error) {
+              if (!releases?.length) throw error
+              degraded = true
+            }
+            if (highSignalError) {
+              if (!releases?.length) throw highSignalError
+              degraded = true
+            }
+          } else {
+            const primary = await fetchMusicBrainz(structured.query, deadline, SEARCH_LIMIT, options)
+            releases = primary
+            if (!structured.legacy && structured.artist && structured.title &&
+                !primary.length && !hasExactStructuredMatch(primary, structured)) {
+              const relaxedQuery = canonicalSupplementQuery(structured)
+              if (relaxedQuery) {
+                releases = mergeReleases(
+                  primary,
+                  await fetchMusicBrainz(relaxedQuery, deadline, SEARCH_LIMIT, options)
+                )
+              }
             }
           }
-        }
-        return { releases, degraded }
-      })()
+          return { releases, degraded }
+        })()
         .then(({ releases, degraded }) => {
           const groups = groupAlbumReleases(releases, structured)
           const value = { releases, groups, query: structured.query }
@@ -1147,19 +1321,33 @@ export function createAlbumCatalog({
             : searchTtlMs)
           return value
         })
-        .finally(() => inflightSearches.delete(key))
-      inflightSearches.set(key, pending)
-      return pending
+        .finally(() => {
+          if (inflightSearches.get(key) === entry) inflightSearches.delete(key)
+        })
+        entry.promise = pending
+        inflightSearches.set(key, entry)
+      }
+      entry.activeCalls += 1
+      if (onTransient) {
+        entry.listeners.add(onTransient)
+        if (entry.transientCount > 0) {
+          queueMicrotask(() => {
+            if (entry.listeners.has(onTransient)) {
+              onTransient({status: 0, replay: true, count: entry.transientCount})
+            }
+          })
+        }
+      }
+      return entry.promise
     },
 
-    async fallbackSearch(input) {
+    async fallbackSearch(input, {signal: callerSignal = null} = {}) {
       const structured = typeof input === 'string'
         ? { artist: '', title: '', query: normalizeSearchQuery(input), legacy: true }
         : { ...buildStructuredQuery(input), legacy: false }
       const key = (structured.legacy ? 'q:' : 'fields:') + structured.query.toLowerCase()
       const cached = readCache(itunesSearches, key)
       if (cached.hit) return cached.value
-      if (inflightItunesSearches.has(key)) return inflightItunesSearches.get(key)
       const term = structured.legacy
         ? structured.query
         : [structured.artist, structured.title].filter(Boolean).join(' ')
@@ -1173,18 +1361,69 @@ export function createAlbumCatalog({
         const titleMatch = !wantedTitle || phrase(title, wantedTitle) || phrase(wantedTitle, title)
         return artistMatch && titleMatch
       }
-      const pending = (async () => {
-        let value = null
+      const context = {
+        artist: normalizedText(structured.artist),
+        title: normalizedText(structured.title)
+      }
+      let entry = inflightItunesSearches.get(key)
+      if (!entry) {
+        entry = {controller: new AbortController(), activeCalls: 0, promise: null}
+        const pending = (async () => {
+        const deadline = now() + fallbackSearchTimeoutMs
+        const cancelSignal = entry.controller.signal
         let firstError = null
         let appleReleases = []
-        const makeValue = (releases, provider, degraded = false) => ({
-          releases,
-          groups: groupAlbumReleases(releases, structured).map(group => ({ ...group, provider })),
-          query: structured.query,
-          provider,
-          fallback: true,
-          ...(degraded ? { degraded: true } : {})
-        })
+        let deezerReleases = []
+        const makeValue = (releases, provider) => {
+          const degraded = Boolean(structured.title) && !preferredFallbackRelease(releases, context)
+          return {
+            releases,
+            groups: groupAlbumReleases(releases, structured).map(group => ({ ...group, provider })),
+            query: structured.query,
+            provider,
+            fallback: true,
+            ...(degraded ? { degraded: true } : {})
+          }
+        }
+        const noteAppleRows = results => {
+          if (!Array.isArray(results)) return []
+          const releases = results
+            .map(normalizeItunesRelease)
+            .filter(release => release && relevant(release))
+          for (const release of releases) rememberItunesCollection(release)
+          appleReleases = mergeReleases(appleReleases, releases)
+          return releases
+        }
+        const searchDeezer = async () => {
+          const target = new URL(DEEZER_SEARCH_ENDPOINT)
+          target.searchParams.set('q', term)
+          target.searchParams.set('limit', String(SEARCH_LIMIT))
+          const payload = await fetchDeezerJson(target, {
+            deadline,
+            attempts: 1,
+            signal: cancelSignal
+          })
+          if (!Array.isArray(payload?.data)) {
+            throw new AlbumCatalogError('Deezer returned an unexpected response.', 'upstream')
+          }
+          deezerReleases = payload.data
+            .map(normalizeDeezerRelease)
+            .filter(release => release && relevant(release))
+          for (const release of deezerReleases) rememberDeezerCollection(release)
+          return deezerReleases
+        }
+        const chooseAvailable = (deezerError = null) => {
+          if (appleReleases.length && preferredFallbackRelease(appleReleases, context)) {
+            return makeValue(appleReleases, 'itunes')
+          }
+          if (deezerReleases.length) return makeValue(deezerReleases, 'deezer')
+          if (appleReleases.length) return makeValue(appleReleases, 'itunes')
+          if (deezerError && firstError) throw firstError
+          if (firstError && !deezerError) throw firstError
+          return {releases: [], groups: [], query: structured.query, provider: 'fallback', fallback: true}
+        }
+
+        let applePayload = null
         try {
           const target = new URL(ITUNES_SEARCH_ENDPOINT)
           target.searchParams.set('term', structured.legacy ? structured.query : structured.artist || structured.title)
@@ -1194,76 +1433,115 @@ export function createAlbumCatalog({
           target.searchParams.set('limit', String(SEARCH_LIMIT))
           if (structured.artist) target.searchParams.set('attribute', 'artistTerm')
           else if (structured.title) target.searchParams.set('attribute', 'albumTerm')
-          const payload = await fetchItunesJson(target)
-          if (!Array.isArray(payload?.results)) {
+          applePayload = await fetchItunesJson(target, {
+            deadline,
+            attempts: 1,
+            signal: cancelSignal
+          })
+          if (!Array.isArray(applePayload?.results)) {
             throw new AlbumCatalogError('Apple iTunes Search returned an unexpected response.', 'upstream')
           }
-          appleReleases = payload.results.map(normalizeItunesRelease).filter(release => release && relevant(release))
-          for (const release of appleReleases) rememberItunesCollection(release)
-          if (structured.artist && structured.title && appleReleases.length &&
-              !appleReleases.some(release => isExactFallbackAlbum(release, structured))) {
-            const wantedArtist = normalizedText(structured.artist)
-            const artistId = payload.results.find(result => {
-              const id = Number(result?.artistId)
-              return Number.isSafeInteger(id) && id > 0 && normalizedText(result?.artistName) === wantedArtist
-            })?.artistId
-            if (artistId) {
-              try {
-                const lookup = new URL(ITUNES_LOOKUP_ENDPOINT)
-                lookup.searchParams.set('id', String(artistId))
-                lookup.searchParams.set('entity', 'album')
-                lookup.searchParams.set('country', 'US')
-                lookup.searchParams.set('limit', '200')
-                const albumPayload = await fetchItunesJson(lookup)
-                if (Array.isArray(albumPayload?.results)) {
-                  const albums = albumPayload.results
-                    .map(normalizeItunesRelease)
-                    .filter(release => release && relevant(release))
-                  for (const release of albums) rememberItunesCollection(release)
-                  appleReleases = mergeReleases(appleReleases, albums)
-                }
-              } catch {
-                // Keep the relevant search rows and ask Deezer for a clearer exact match.
-              }
-            }
-          }
-          if (appleReleases.length &&
-              (!structured.title || appleReleases.some(release => isExactFallbackAlbum(release, structured)))) {
-            value = makeValue(appleReleases, 'itunes')
-          }
+          noteAppleRows(applePayload.results)
         } catch (error) {
           firstError = error
         }
-        if (!value) {
-          try {
-            const target = new URL(DEEZER_SEARCH_ENDPOINT)
-            target.searchParams.set('q', term)
-            target.searchParams.set('limit', String(SEARCH_LIMIT))
-            const payload = await fetchDeezerJson(target)
-            if (!Array.isArray(payload?.data)) throw new AlbumCatalogError('Deezer returned an unexpected response.', 'upstream')
-            const releases = payload.data.map(normalizeDeezerRelease).filter(release => release && relevant(release))
-            for (const release of releases) rememberDeezerCollection(release)
-            if (releases.length) {
-              value = makeValue(releases, 'deezer',
-                Boolean(structured.title) && !releases.some(release => isExactFallbackAlbum(release, structured)))
-            } else if (appleReleases.length) {
-              value = makeValue(appleReleases, 'itunes', true)
-            }
-          } catch (deezerError) {
-            if (appleReleases.length) value = makeValue(appleReleases, 'itunes', true)
-            else if (firstError) throw firstError
-            else value = {releases: [], groups: [], query: structured.query, provider: 'fallback', fallback: true}
-          }
+
+        if (applePayload && (
+          (!structured.title && appleReleases.length) ||
+          (structured.title && preferredFallbackRelease(appleReleases, context))
+        )) {
+          return makeValue(appleReleases, 'itunes')
         }
-        if (!value) value = {releases: [], groups: [], query: structured.query, provider: 'fallback', fallback: true}
-        writeCache(itunesSearches, key, value, value.groups.length
-          ? value.degraded ? Math.min(itunesSearchTtlMs, degradedSearchTtlMs) : itunesSearchTtlMs
-          : 60 * 1000)
+
+        const artistId = structured.artist
+          ? applePayload?.results?.find(result => {
+              const id = Number(result?.artistId)
+              return Number.isSafeInteger(id) && id > 0 &&
+                normalizedText(result?.artistName) === context.artist
+            })?.artistId
+          : null
+
+        if (applePayload && artistId) {
+          const lookup = new URL(ITUNES_LOOKUP_ENDPOINT)
+          lookup.searchParams.set('id', String(artistId))
+          lookup.searchParams.set('entity', 'album')
+          lookup.searchParams.set('country', 'US')
+          lookup.searchParams.set('limit', '200')
+          const lookupResult = fetchItunesJson(lookup, {
+            deadline,
+            attempts: 1,
+            signal: cancelSignal
+          }).then(payload => {
+            if (!Array.isArray(payload?.results)) {
+              throw new AlbumCatalogError('Apple iTunes Search returned an unexpected response.', 'upstream')
+            }
+            noteAppleRows(payload.results)
+          }, error => ({error}))
+          const deezerResult = searchDeezer().then(
+            releases => ({releases}),
+            error => ({error})
+          )
+          const [, deezerOutcome] = await Promise.all([lookupResult, deezerResult])
+          return chooseAvailable(deezerOutcome?.error || null)
+        }
+
+        let deezerError = null
+        try {
+          await searchDeezer()
+        } catch (error) {
+          deezerError = error
+        }
+        if (!applePayload && deezerError) {
+          try {
+            const target = new URL(ITUNES_SEARCH_ENDPOINT)
+            target.searchParams.set('term', structured.legacy ? structured.query : structured.artist || structured.title)
+            target.searchParams.set('entity', 'album')
+            target.searchParams.set('media', 'music')
+            target.searchParams.set('country', 'US')
+            target.searchParams.set('limit', String(SEARCH_LIMIT))
+            if (structured.artist) target.searchParams.set('attribute', 'artistTerm')
+            else if (structured.title) target.searchParams.set('attribute', 'albumTerm')
+            applePayload = await fetchItunesJson(target, {
+              deadline,
+              attempts: 1,
+              signal: cancelSignal
+            })
+            noteAppleRows(applePayload?.results)
+          } catch {}
+        }
+        const value = chooseAvailable(deezerError)
         return value
       })()
-        .finally(() => inflightItunesSearches.delete(key))
-      inflightItunesSearches.set(key, pending)
-      return pending
+        .then(value => {
+          if (entry.controller.signal.aborted) {
+            throw new AlbumCatalogError('Album search was cancelled.', 'upstream')
+          }
+          writeCache(itunesSearches, key, value, value.groups.length
+            ? value.degraded ? Math.min(itunesSearchTtlMs, degradedSearchTtlMs) : itunesSearchTtlMs
+            : 60 * 1000)
+          return value
+        })
+        .finally(() => {
+          if (inflightItunesSearches.get(key) === entry) inflightItunesSearches.delete(key)
+        })
+        entry.promise = pending
+        inflightItunesSearches.set(key, entry)
+      }
+      entry.activeCalls += 1
+      if (callerSignal) {
+        let released = false
+        const release = () => {
+          if (released) return
+          released = true
+          entry.activeCalls = Math.max(0, entry.activeCalls - 1)
+          if (entry.activeCalls === 0) entry.controller.abort()
+        }
+        const cleanup = () => callerSignal.removeEventListener('abort', release)
+        if (callerSignal.aborted) release()
+        else callerSignal.addEventListener('abort', release, {once: true})
+        entry.promise.then(cleanup, cleanup)
+      }
+      return entry.promise
     },
 
     async fallbackRelease(rawHandle) {
@@ -1273,13 +1551,32 @@ export function createAlbumCatalog({
         const cached = readCache(deezerReleases, handle)
         if (cached.hit) return cached.value
         if (inflightDeezerReleases.has(handle)) return inflightDeezerReleases.get(handle)
-        const pending = fetchDeezerJson(new URL(DEEZER_ALBUM_ENDPOINT + deezer[1]))
-          .then(payload => {
-            const details = normalizeDeezerDetails(payload, handle)
-            rememberDeezerCollection(details)
-            writeCache(deezerReleases, handle, details, itunesReleaseTtlMs)
-            return details
-          })
+        const pending = (async () => {
+          const deadline = now() + Math.max(totalTimeoutMs, fallbackSearchTimeoutMs)
+          const payload = await fetchDeezerJson(new URL(DEEZER_ALBUM_ENDPOINT + deezer[1]), {deadline})
+          let rawTracks = Array.isArray(payload?.tracks?.data) ? [...payload.tracks.data] : []
+          const declared = Number(payload?.nb_tracks)
+          if (Number.isSafeInteger(declared) && declared > rawTracks.length) {
+            for (let page = 0; page < 20 && rawTracks.length < declared; page += 1) {
+              const target = new URL(DEEZER_ALBUM_ENDPOINT + deezer[1] + '/tracks')
+              target.searchParams.set('limit', '100')
+              target.searchParams.set('index', String(rawTracks.length))
+              const result = await fetchDeezerJson(target, {deadline})
+              if (!Array.isArray(result?.data) || !result.data.length) break
+              rawTracks = rawTracks.concat(result.data)
+            }
+            if (rawTracks.length < declared) {
+              throw new AlbumCatalogError('Deezer returned an incomplete tracklist.', 'upstream')
+            }
+          }
+          const details = normalizeDeezerDetails({
+            ...payload,
+            tracks: {...(payload?.tracks || {}), data: rawTracks}
+          }, handle)
+          rememberDeezerCollection(details)
+          writeCache(deezerReleases, handle, details, itunesReleaseTtlMs)
+          return details
+        })()
           .finally(() => inflightDeezerReleases.delete(handle))
         inflightDeezerReleases.set(handle, pending)
         return pending
@@ -1341,52 +1638,143 @@ export function createAlbumCatalog({
       return pending
     },
 
-    async searchWithFallback(input, { fallbackDelayMs = 2500 } = {}) {
-      const primary = this.search(input)
+    async searchWithFallback(input, options = {}) {
+      const fallbackDelayMs = Number.isFinite(Number(options.fallbackDelayMs))
+        ? Math.max(0, Number(options.fallbackDelayMs))
+        : 4000
+      const requestedPriority = Number(options.primaryPriorityMs)
+      const priorityMs = Number.isFinite(requestedPriority)
+        ? Math.max(0, requestedPriority)
+        : Math.min(fallbackDelayMs, primaryPriorityMs)
       const warmFallback = cachedFallbackSearch(input)
-      let fallback = null
+      const fallbackController = new AbortController()
+      let key = ''
+      try {
+        const structured = typeof input === 'string'
+          ? {query: normalizeSearchQuery(input), legacy: true}
+          : {...buildStructuredQuery(input), legacy: false}
+        key = (structured.legacy ? 'q:' : 'fields:') + structured.query.toLowerCase()
+      } catch {}
+      const startedAt = now()
+      let fallbackPromise = null
+      let fallbackResult = null
+      let fallbackError = null
+      let fallbackSettled = false
+      let primaryResult = null
+      let primaryError = null
+      let primarySettled = false
       let settled = false
-      let timer
-      const startFallback = () => fallback ??= this.fallbackSearch(input)
+      let primaryCanceled = false
+      let transientFailures = 0
+      let priorityElapsed = false
+      let hedgeTimer = null
+      let priorityTimer = null
       return new Promise((resolve, reject) => {
-        timer = setTimeout(() => {
-          startFallback().then(result => {
-            if (settled) return
-            settled = true
-            resolve(result)
-          }, () => {})
-        }, Math.max(0, warmFallback ? Math.min(250, fallbackDelayMs) : fallbackDelayMs))
-        primary.then(result => {
+        const clearTimers = () => {
+          if (hedgeTimer) clearTimeout(hedgeTimer)
+          if (priorityTimer) clearTimeout(priorityTimer)
+          hedgeTimer = null
+          priorityTimer = null
+        }
+        const finish = (handler, value) => {
           if (settled) return
-          if (result?.groups?.length) {
-            settled = true
-            clearTimeout(timer)
-            resolve(result)
+          settled = true
+          clearTimers()
+          handler(value)
+        }
+        const cancelPrimary = () => {
+          if (primaryCanceled || !key) return
+          primaryCanceled = true
+          const entry = inflightSearches.get(key)
+          if (!entry) return
+          entry.activeCalls = Math.max(0, entry.activeCalls - 1)
+          if (entry.activeCalls === 0) entry.controller.abort()
+        }
+        const finishFallback = () => {
+          if (fallbackError) {
+            finish(reject, primaryError || fallbackError)
             return
           }
-          clearTimeout(timer)
-          startFallback().then(alternate => {
-            if (settled) return
-            settled = true
-            resolve(alternate)
-          }, () => {
-            if (settled) return
-            settled = true
-            resolve(result)
-          })
-        }, error => {
+          finish(resolve, fallbackResult)
+        }
+        const maybeFinish = () => {
           if (settled) return
-          clearTimeout(timer)
-          startFallback().then(alternate => {
-            if (settled) return
-            settled = true
-            resolve(alternate)
-          }, () => {
-            if (settled) return
-            settled = true
-            reject(error)
+          if (primarySettled) {
+            if (primaryResult?.groups?.length) {
+              finish(resolve, primaryResult)
+              return
+            }
+            if (fallbackSettled) {
+              if (fallbackError && !fallbackResult) {
+                if (primaryError) finish(reject, primaryError)
+                else finish(resolve, primaryResult)
+                return
+              }
+              const primaryEmpty = !primaryResult?.groups?.length
+              const fallbackEmpty = !fallbackResult?.groups?.length
+              finish(resolve, primaryEmpty && fallbackEmpty ? primaryResult : fallbackResult)
+            } else {
+              startFallback()
+            }
+            return
+          }
+          if (!fallbackSettled || fallbackError) return
+          if (priorityElapsed || (transientFailures >= 2 && fallbackResult?.groups?.length)) {
+            cancelPrimary()
+            finishFallback()
+          }
+        }
+        const startFallback = () => {
+          if (fallbackPromise) return fallbackPromise
+          fallbackPromise = warmFallback
+            ? Promise.resolve(warmFallback)
+            : this.fallbackSearch(input, {signal: fallbackController.signal})
+          fallbackPromise.then(result => {
+            fallbackResult = result
+            fallbackSettled = true
+            maybeFinish()
+          }, error => {
+            fallbackError = error
+            fallbackSettled = true
+            maybeFinish()
           })
+          return fallbackPromise
+        }
+        const onTransient = event => {
+          transientFailures = Math.max(transientFailures, Number(event?.count) || transientFailures + 1)
+          const pendingFallback = startFallback()
+          if (transientFailures >= 2) {
+            return pendingFallback.then(result => {
+              if (!result?.groups?.length) return
+              cancelPrimary()
+              maybeFinish()
+            }, () => {})
+          }
+        }
+        const primary = this.search(input, {onTransient})
+        primary.then(result => {
+          primaryResult = result
+          primarySettled = true
+          if (result?.groups?.length) {
+            fallbackController.abort()
+            finish(resolve, result)
+          } else {
+            startFallback()
+            maybeFinish()
+          }
+        }, error => {
+          primaryError = error
+          primarySettled = true
+          startFallback()
+          maybeFinish()
         })
+        if (warmFallback) startFallback()
+        hedgeTimer = setTimeout(startFallback, warmFallback ? 0 : fallbackDelayMs)
+        priorityTimer = setTimeout(() => {
+          priorityElapsed = true
+          startFallback()
+          maybeFinish()
+        }, Math.max(0, priorityMs - Math.max(0, now() - startedAt)))
       })
     },
 
