@@ -3,6 +3,7 @@ import {DatabaseSync} from 'node:sqlite'
 import {squareJpeg} from './worker.mjs'
 import {normalizeStreamingUrl} from './album-catalog.mjs'
 import {isoUtc,isUuid,validateEvent} from './history.mjs'
+import trackMarks from './public/track-marks.js'
 
 const columns={
  picks:['week','title','artist','link','note','owner','updated'],
@@ -23,7 +24,7 @@ function coverBytes(url){
 export function restore(db,snapshot){
  if(![2,3].includes(snapshot?.version))throw Error('Expected snapshot version 2 or 3')
  const legacy=snapshot.version===2
- const {members,covers,artwork,media=[],tools=[],releaseDetails=[],events=[],identities=[],pickIds=[],
+ const {members,covers,artwork,media=[],tools=[],releaseDetails=[],trackLikes=[],events=[],identities=[],pickIds=[],
   historyCoverage=null,revision=events.length,id=1,weeks=52,start='2027-01-04',name='Album Club 2027'}=snapshot
  if(!Number.isSafeInteger(id)||id<1||typeof name!=='string'||typeof start!=='string'||new Date(start).getUTCDay()!==1||
     new Date(start).toISOString().slice(0,10)!==start||!Number.isInteger(weeks)||weeks<1||weeks>52||
@@ -70,6 +71,17 @@ export function restore(db,snapshot){
     catch{throw Error('Invalid release details')}
    }
   }
+ }
+ if(!Array.isArray(trackLikes))throw Error('Invalid track likes')
+ const trackLikeKeys=new Set()
+ for(const like of trackLikes){
+  if(!like||typeof like!=='object'||Array.isArray(like)||!validWeek(like.week)||!storedPicks.has(like.week)||
+     !Number.isInteger(like.member)||like.member<0||like.member>=members.length||
+     !trackMarks.validTrackKey(like.trackId)||typeof like.updated!=='string'||!like.updated.trim())
+   throw Error('Invalid track like')
+  const key=like.week+'\u0000'+like.member+'\u0000'+like.trackId
+  if(trackLikeKeys.has(key))throw Error('Invalid track like')
+  trackLikeKeys.add(key)
  }
  if(snapshot.visibleWeeks&&!snapshot.policies)throw Error('Use an owner export to restore membership')
  if(!legacy){
@@ -149,7 +161,7 @@ export function restore(db,snapshot){
  db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE')
  try{
   db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
-  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','release_details','pick_heads','album_events','album_history_coverage','campaign_revisions','history_commits','media','campaign_tools','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
+  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','release_details','track_likes','pick_heads','album_events','album_history_coverage','campaign_revisions','history_commits','media','campaign_tools','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
    if(db.prepare('SELECT 1 FROM '+table+' LIMIT 1').get())throw Error('Target club tables must be empty')
   }
   for(const [table,fields] of Object.entries(columns)){
@@ -179,6 +191,8 @@ export function restore(db,snapshot){
     detail.streaming.spotify.url,detail.streaming.spotify.source,detail.streaming.appleMusic.url,
     detail.streaming.appleMusic.source,detail.updated)
   }
+  const insertTrackLike=db.prepare('INSERT INTO track_likes (campaign,week,member,track_id,updated) VALUES (?,?,?,?,?)')
+  for(const like of trackLikes)insertTrackLike.run(id,like.week,like.member,like.trackId,like.updated)
   // Legacy tables validate references before moving a non-original snapshot.
   // A club snapshot carries no credentials. Require fresh keys for original
   // listeners too, so an old configured key cannot return after recovery.

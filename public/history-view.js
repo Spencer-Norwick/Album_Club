@@ -4,11 +4,11 @@
  const FIELD_LABELS={
   title:'Title',artist:'Artist',link:'Listening link',note:'Note',releaseId:'Release edition',
   tracks:'Tracklist',releaseStatus:'Tracklist status',reaction:'Reaction',favoriteTrack:'Favorite track',
-  artwork:'Cover',media:'Club photo reference',selector:'Selector',theme:'Theme'
+  trackLike:'Track like',artwork:'Cover',media:'Club photo reference',selector:'Selector',theme:'Theme'
  }
  const STREAMING_LABELS={spotify:'Spotify',appleMusic:'Apple Music'}
  const PRIVATE_FIELDS=new Set(['note','reaction','favoriteTrack'])
- const PRIVACY_NOTE='Private note, reaction, favorite-track, photo-caption and credit text is not kept in History. It shows only that the text changed or was removed. Deliberate listening-link clicks are shared activity. They are not plays or listening counts.'
+ const PRIVACY_NOTE='Private note, reaction, favorite-track, photo-caption and credit text is not kept in History. It shows only that the text changed or was removed. Deliberate listening-link clicks and shared track hearts are recorded activity. They are not plays or listening counts.'
  const PAGE_SIZE=6
 
  const esc=value=>String(value??'')
@@ -81,6 +81,9 @@
   const field=String(change.field??'')
   const label=FIELD_LABELS[field]||field||'Change'
   if(PRIVATE_FIELDS.has(field))return privateChange(label,change.change)
+  if(field==='trackLike'){
+   return change.change==='removed'?'Track heart removed':'Track liked'
+  }
   if(field==='link'){
    if(change.change==='clicked'||change.action==='clicked'||change.target)return 'Recorded as a click, not a play'
    if(change.change==='added')return 'Listening link added'+(change.label?' · '+change.label:'')
@@ -155,6 +158,10 @@
     return actor+' corrected '+pick+'.'
    case 'release':return actor+' updated release details on '+pick+'.'
    case 'reaction':
+    if((event.changes||[]).some(change=>change.field==='trackLike')){
+     const like=(event.changes||[]).find(change=>change.field==='trackLike')
+     return actor+(like?.change==='removed'?' removed a heart from a track.':' liked a track on the album.')
+    }
     if(event.action==='created')return actor+' added '+(own?'their own reaction':contributor+'’s reaction')+'.'
     if(event.action==='removed')return actor+' removed '+(own?'their own reaction':contributor+'’s reaction')+'.'
     return actor+' edited '+(own?'their own reaction':contributor+'’s reaction')+'.'

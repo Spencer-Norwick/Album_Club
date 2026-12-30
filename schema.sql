@@ -43,6 +43,14 @@ CREATE TABLE IF NOT EXISTS release_details(
  updated TEXT NOT NULL,
  PRIMARY KEY(campaign,week)
 );
+CREATE TABLE IF NOT EXISTS track_likes(
+ campaign INTEGER NOT NULL,
+ week INTEGER NOT NULL CHECK(week BETWEEN 1 AND 52),
+ member INTEGER NOT NULL CHECK(member>=0),
+ track_id TEXT NOT NULL CHECK(length(track_id) BETWEEN 1 AND 80),
+ updated TEXT NOT NULL,
+ PRIMARY KEY(campaign,week,member,track_id)
+);
 CREATE TABLE IF NOT EXISTS pick_heads(
  campaign INTEGER NOT NULL,
  week INTEGER NOT NULL CHECK(week BETWEEN 1 AND 52),

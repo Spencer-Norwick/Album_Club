@@ -1856,6 +1856,12 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
   color: var(--rain);
   font: 500 12px/1.35 var(--sans);
 }
+.track-mark-hint {
+  margin: 0;
+  padding: 0 10px 6px;
+  color: #c4dadb;
+  font: 500 11.5px/1.4 var(--sans);
+}
 .tracklist-scroll {
   max-height: 12rem;
   overflow: auto;
@@ -1895,6 +1901,114 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.track-mark-row {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  min-width: 0;
+  margin-top: -2px;
+}
+.track-attribution,
+.track-attribution-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 4px;
+  min-width: 0;
+}
+.track-member {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 32px;
+  height: 24px;
+  padding: 0 5px;
+  border: 1px solid rgba(7, 17, 26, .64);
+  border-radius: 999px;
+  background: hsl(var(--member-hue) 66% 72%);
+  color: #10212b;
+  font: 800 10px/1 var(--mono);
+  letter-spacing: .02em;
+}
+.track-member::before {
+  font-size: 8px;
+  line-height: 1;
+}
+.track-likers .track-member::before {
+  content: "♥";
+  color: #8f1634;
+}
+.track-favorites .track-member::before {
+  content: "★";
+  color: #5f4300;
+}
+.track-favorites .track-member {
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 2px rgba(7, 17, 26, .16);
+}
+.track-mark-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+.track-mark-button {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #dda357;
+  border-radius: 999px;
+  background: #0b1a27;
+  color: #ffd6d6;
+  font: 700 20px/1 var(--sans);
+  cursor: pointer;
+}
+.track-mark-button[data-track-mark="favorite"] {
+  border-radius: 12px;
+  color: #ffe2a1;
+}
+.track-mark-button[data-track-mark="like"][aria-pressed="true"] {
+  border-color: #ffb1bd;
+  background: #9f3047;
+  color: #ffe7eb;
+}
+.track-mark-button[data-track-mark="favorite"][aria-pressed="true"] {
+  border-color: #ffe3a0;
+  background: #8f6420;
+  color: #fff2c7;
+}
+.track-mark-button:hover {
+  background: #173249;
+}
+.track-mark-button[data-track-mark="like"][aria-pressed="true"]:hover { background: #b43a54; }
+.track-mark-button[data-track-mark="favorite"][aria-pressed="true"]:hover { background: #a97728; }
+.track-mark-button:focus-visible {
+  outline: 2px solid #fff1c7;
+  outline-offset: 2px;
+}
+.track-mark-button:disabled {
+  opacity: .55;
+  cursor: progress;
+}
+.track-mark-status {
+  display: block;
+  min-height: 1.35em;
+  margin: 6px 2px 0;
+  color: #ffcb7c;
+  font: 600 12px/1.4 var(--sans);
+}
+.track-mark-status[data-state="error"] { color: #ffb1bd; }
 .streaming-fields {
   margin: 14px 0;
   padding: 12px;

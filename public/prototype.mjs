@@ -5,6 +5,7 @@ const $ = selectorText => document.querySelector(selectorText)
 const historyUi = globalThis.AlbumHistory || {}
 const {albumSearchMarkup, installAlbumSearch} = globalThis.AlbumSearch || {}
 const releaseUi = globalThis.AlbumRelease || {}
+const trackMarksUi = globalThis.AlbumTrackMarks || {}
 const app = $('#app')
 const dialog = $('#form-card')
 const form = $('#card-form')
@@ -457,6 +458,7 @@ function renderBar() {
   const iso = date(week, club)
   const stamp = new Date(iso + 'T00:00:00Z').toLocaleDateString('en-US', {month: 'short', day: 'numeric', timeZone: 'UTC'})
   const viewer = club.members[club.me] || 'member'
+  const marks = trackMarksUi.marksFor?.(club, week, {editable: canReact})
   const selectorName = club.members[owner] || 'a club member'
   const earlierWeek = previousVisibleWeek(club, week)
   const earlierPick = earlierWeek == null ? null : club.picks.find(entry => entry.week === earlierWeek) ?? null
@@ -479,6 +481,7 @@ function renderBar() {
       notes: notesMarkup(club, earlierReviews, 'No notes from that week yet.'),
       releaseDetails: club.releaseDetails?.find(item => item.week === earlierPick.week)
     }
+    earlier.marks = trackMarksUi.marksFor?.(club, earlierPick.week, {editable: false})
   }
 
   app.dataset.screen = 'bar'
@@ -520,7 +523,7 @@ function renderBar() {
        </div>
        ${pick.link ? `<p class="history-click-note">${historyClickNote}</p>` : ''}
        <span class="history-click-status" data-history-click-status role="status" aria-live="polite"></span>
-       ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(releaseDetails, {canAddLinks: canReact}) : ''}
+       ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(releaseDetails, {canAddLinks: canReact, marks}) : ''}
        ${historyUi.albumHistoryMarkup ? historyUi.albumHistoryMarkup({week,hasPick:true,context:'bar'}) : ''}`
     : `<h1 id="album-title" tabindex="-1">No record on the turntable yet</h1>
        ${themeLine}
@@ -564,7 +567,7 @@ function renderBar() {
         <div class="record-links">
           <a id="previous-simple" data-switch data-week="${earlier.pick.week}" href="/?view=simple&amp;club=${club.id}&amp;week=${earlier.pick.week}">Open Week ${num(earlier.pick.week)} in Simple ↗</a>
         </div>
-        ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(earlier.releaseDetails) : ''}
+        ${releaseUi.releaseExtrasMarkup ? releaseUi.releaseExtrasMarkup(earlier.releaseDetails, {marks: earlier.marks}) : ''}
         ${historyUi.albumHistoryMarkup ? historyUi.albumHistoryMarkup({week:earlier.pick.week,hasPick:true,context:'bar-previous'}) : ''}
         <section class="previous-notes" aria-labelledby="previous-notes-title">
           <h3 id="previous-notes-title" class="previous-notes-title">Club notes <span class="note-count">${earlierCount}</span></h3>
@@ -620,7 +623,7 @@ function renderBar() {
           <h2 id="notes-title">Club notes</h2>
           <button id="back-to-bar" autofocus>‹ Back to bar</button>
         </div>
-        ${notesBody}
+        <div data-notes-body>${notesBody}</div>
       </dialog>
       <dialog id="account" class="bar-frame" aria-labelledby="account-title">
         <div class="bar-heading">
@@ -727,6 +730,17 @@ function renderBar() {
    if(before)params.set('before',String(before))
    return request('history?'+params)
   }})
+  trackMarksUi.installTrackMarks?.(app,{
+   getClub:()=>state.club,
+   submitLike:body=>request('track-like',{method:'POST',body,campaign:state.campaignId}),
+   submitFavorite:body=>request('review',{method:'POST',body,campaign:state.campaignId}),
+   chooseFavorite:({trackLabel})=>openReviewForm(null,trackLabel),
+   onChange:({type,week})=>{
+    if(type!=='favorite')return
+    const notes=$('#notes [data-notes-body]')
+    if(notes)notes.innerHTML=notesMarkup(state.club,state.club.reviews.filter(review=>review.week===week),'No notes yet. What stayed with you after the last track?')
+   }
+  })
 }
 
 async function hydrateCover() {
@@ -1106,9 +1120,10 @@ function openCoverForm() {
   })
 }
 
-function openReviewForm(review) {
+function openReviewForm(review, preselectedTrack = '') {
   const editing = Boolean(review)
   const details = state.club.releaseDetails?.find(item => item.week === state.week)
+  const favoriteReview = review ?? (preselectedTrack ? {track: preselectedTrack} : null)
   const requestId = newRequestId()
   const revision = state.club.revision
   openForm({
@@ -1122,9 +1137,9 @@ function openReviewForm(review) {
       <label for="reaction-field">Your reaction
         <textarea id="reaction-field" name="reaction" maxlength="4000" placeholder="A sentence is plenty." required>${esc(review?.reaction || '')}</textarea>
       </label>
-      ${releaseUi.favoriteTrackMarkup ? releaseUi.favoriteTrackMarkup(review, details) : `
+      ${releaseUi.favoriteTrackMarkup ? releaseUi.favoriteTrackMarkup(favoriteReview, details) : `
       <label for="track-field">Favorite track <span class="field-hint">Optional</span>
-        <input id="track-field" name="track" type="text" maxlength="180" value="${esc(review?.track || '')}" placeholder="What should we play again?">
+        <input id="track-field" name="track" type="text" maxlength="180" value="${esc(favoriteReview?.track || '')}" placeholder="What should we play again?">
       </label>`}`,
     async onSubmit(values) {
       const reaction = String(values.reaction || '').trim()

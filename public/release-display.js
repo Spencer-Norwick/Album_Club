@@ -23,23 +23,71 @@
     return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
   }
 
-  function tracklistMarkup(tracks = []) {
+  function joinedNames(names) {
+    if (!names.length) return ''
+    return names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names.at(-1)
+  }
+
+  function memberBadge(member, role, marks) {
+    const helper = globalThis.AlbumTrackMarks || {}
+    const hue = Number(helper.memberHue?.(member) ?? (38 + member * 137.508) % 360)
+    const name = helper.memberName?.(marks.members, member) || String(marks.members?.[member] || 'Member ' + (member + 1))
+    const initials = helper.memberInitials?.(marks.members, member) || name.slice(0, 2).toUpperCase()
+    return `<span class="track-member" data-member="${esc(member)}" data-member-hue="${esc(hue)}" data-member-role="${esc(role)}" style="--member-hue:${esc(hue)}" title="${esc(name)}" aria-hidden="true">${esc(initials)}</span>`
+  }
+
+  function trackMarkRowMarkup(track, trackId, tracks, marks) {
+    if (!marks || !trackId) return ''
+    const helper = globalThis.AlbumTrackMarks || {}
+    const label = trackLabel(track, tracks)
+    const likes = [...new Set((marks.likes || [])
+      .filter(row => row?.week === marks.week && row?.trackId === trackId)
+      .map(row => row.member)
+      .filter(Number.isInteger))].toSorted((a, b) => a - b)
+    const favorites = [...new Set((marks.reactions || [])
+      .filter(row => row?.week === marks.week && String(row?.track ?? '') === label)
+      .map(row => row.member)
+      .filter(Number.isInteger))].toSorted((a, b) => a - b)
+    const namesFor = members => joinedNames(members.map(member =>
+      helper.memberName?.(marks.members, member) || String(marks.members?.[member] || 'Member ' + (member + 1))))
+    const likedBy = likes.length
+      ? `<span class="track-attribution-group track-likers" role="img" aria-label="Liked by ${esc(namesFor(likes))}">${likes.map(member => memberBadge(member, 'like', marks)).join('')}</span>`
+      : ''
+    const favoritedBy = favorites.length
+      ? `<span class="track-attribution-group track-favorites" role="img" aria-label="Favorite track of ${esc(namesFor(favorites))}">${favorites.map(member => memberBadge(member, 'favorite', marks)).join('')}</span>`
+      : ''
+    const attribution = likedBy || favoritedBy ? `<div class="track-attribution">${likedBy}${favoritedBy}</div>` : ''
+    const editable = marks.editable === true && Number.isInteger(marks.viewer)
+    const actions = editable
+      ? `<div class="track-mark-actions">
+          <button type="button" class="track-mark-button" data-track-mark="like" data-track-id="${esc(trackId)}" data-track-label="${esc(label)}" aria-label="Like ${esc(label)}" aria-pressed="${likes.includes(marks.viewer)}"><span aria-hidden="true">♥</span></button>
+          <button type="button" class="track-mark-button" data-track-mark="favorite" data-track-id="${esc(trackId)}" data-track-label="${esc(label)}" aria-label="Favorite ${esc(label)}" aria-pressed="${favorites.includes(marks.viewer)}"><span aria-hidden="true">★</span></button>
+        </div>`
+      : ''
+    return attribution || actions
+      ? `<div class="track-mark-row">${attribution}${actions}</div>`
+      : ''
+  }
+
+  function tracklistMarkup(tracks = [], { marks = null } = {}) {
     if (!tracks.length) return ''
     const groups = new Map()
-    for (const track of tracks) {
+    for (const [index, track] of tracks.entries()) {
       const disc = track.discNumber || 1
       if (!groups.has(disc)) groups.set(disc, [])
-      groups.get(disc).push(track)
+      groups.get(disc).push({ track, index })
     }
     const multiDisc = groups.size > 1
+    const keys = marks ? (globalThis.AlbumTrackMarks?.stableTrackKeys?.(tracks) || []) : []
     return [...groups.entries()].map(([disc, items]) => `
       <section class="track-disc" data-disc="${esc(disc)}">
         ${multiDisc ? `<h4>Disc ${esc(disc)}</h4>` : ''}
         <ol class="track-list">
-          ${items.map(track => `<li>
+          ${items.map(({ track, index }) => `<li${keys[index] ? ` data-track-id="${esc(keys[index])}"` : ''}>
             <span class="track-number">${esc(track.number || track.position || '')}</span>
             <span class="track-title">${esc(track.title)}</span>
             <span class="track-length">${esc(duration(track.lengthMs))}</span>
+            ${trackMarkRowMarkup(track, keys[index], tracks, marks)}
           </li>`).join('')}
         </ol>
       </section>`).join('')
@@ -74,6 +122,7 @@
 
   function releaseExtrasMarkup(details, options = {}) {
     const tracks = Array.isArray(details?.tracks) ? details.tracks : []
+    const marks = options.marks && Number.isInteger(options.marks.week) ? options.marks : null
     const missingTracklist = details?.status === 'unavailable'
       ? '<p class="tracklist-unavailable">Tracklist unavailable from MusicBrainz right now. Free-text favorites still work.</p>'
       : details?.status === 'ready' && !tracks.length
@@ -82,12 +131,15 @@
     const tracklist = tracks.length
       ? `<details class="tracklist-panel" open>
           <summary>Tracklist <span>${trackCount(tracks)} · ${discCount(tracks)} ${discCount(tracks) === 1 ? 'disc' : 'discs'}</span></summary>
-          <div class="tracklist-scroll">${tracklistMarkup(tracks)}</div>
+          ${marks?.editable ? '<p class="track-mark-hint">♥ likes several tracks · ★ saves one favorite</p>' : ''}
+          <div class="tracklist-scroll">${tracklistMarkup(tracks, { marks })}</div>
         </details>`
       : missingTracklist
-    return `<section class="release-extras" aria-label="Tracklist and streaming links">
+    const week = Number.isInteger(details?.week) ? details.week : marks?.week
+    return `<section class="release-extras" aria-label="Tracklist and streaming links"${Number.isInteger(week) ? ` data-release-week="${esc(week)}"` : ''}${marks ? ` data-track-marks-editable="${marks.editable === true}"` : ''}>
       ${streamingLinksMarkup(details, options)}
       ${tracklist}
+      ${marks ? '<span class="track-mark-status" data-track-mark-status role="status" aria-live="polite" aria-atomic="true"></span>' : ''}
     </section>`
   }
 
