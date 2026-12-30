@@ -1676,6 +1676,90 @@
       "legacy": {"status": "open"}
     },
     {
+      "id": "META-04",
+      "title": "Fill selected album metadata across providers",
+      "requirement": "Show the selected edition promptly, fill compatible gaps in links, tracks, and artwork, and retain selected-release identity, manual edits and provenance through save, reload and restore.",
+      "verification": "Use fictional provider fixtures and Archive round-trips, then verify progressive selection and save in Bar and Simple at 375 and 1280 px.",
+      "capability": "Listening and artwork",
+      "component": "api",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 59,
+      "dependencies": [
+        "META-03",
+        "LINK-01"
+      ],
+      "decisions": [
+        "Keep the primary handle fixed. Consult fixed MusicBrainz, iTunes and Deezer endpoints for remaining gaps only. Use compatible album identities, prefer valid matching barcodes, retain known recording IDs, and drop stale generations.",
+        "Use validated album destinations and provider artwork references. Keep manual uploads and URL overrides first. Preserve exact provider provenance through the authenticated pick transaction and the Archive."
+      ],
+      "paths": [
+        "album-catalog.mjs",
+        "worker.mjs",
+        "schema.sql",
+        "restore.mjs",
+        "tests/catalog-enrichment.test.mjs",
+        "docs/architecture.md",
+        "docs/PROJECT_STATE.md"
+      ],
+      "implementation": [
+        "album-catalog.mjs",
+        "worker.mjs",
+        "schema.sql",
+        "restore.mjs"
+      ],
+      "inputs": [
+        "tests/catalog-enrichment.test.mjs"
+      ],
+      "criteria": [
+        {
+          "key": "META-04.catalog",
+          "method": "automated",
+          "expect": "Validated release and group links and compatible metadata fill gaps without replacing the selected handle or known tracks. Complete responses skip alternatives. Conflicting tracks are rejected, clean misses expire, provider outages leave primary data usable, and cancellation releases stale work without interrupting an active save. Manual links take precedence and exact provider references survive restore or clear on pick replacement.",
+          "tests": [
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 selected MusicBrainz edition fills missing Apple link from verified lookup and retains track identity"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 fallback selection resolves MusicBrainz release and group without replacing its primary release"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 track conflicts block cross-provider links and clean misses expire before complete results"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 provider outage preserves primary results and cancellation avoids caching stale work"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 enriched selections keep manual links and restore exact provider references"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 complete selections skip alternative requests and shared lookups survive one cancelled subscriber"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 compatible tracklist fill retains known recording IDs and primary destinations"
+            }
+          ]
+        },
+        {
+          "key": "META-04.selection",
+          "method": "manual",
+          "expect": "Bar and Simple show primary details while checks run, show verified results or remaining gaps when settled, ignore stale selections, and preserve imported links and tracklists on the saved card. A compatible cover displays when available and a manual upload wins.",
+          "procedure": "Exercise add, change edition, cancel, save, reload, and manual link and cover overrides in both views at 375 and 1280 px on an isolated fictional club. Record actual outcomes and the applicable revision under docs/evidence/."
+        }
+      ],
+      "legacy": {
+        "status": "open"
+      }
+    },
+    {
       "id": "HIST-01",
       "title": "Durable album activity",
       "requirement": "Preserve timestamped album actions, interactions and revisions with the actor, affected contributor and field changes through Archive export and restore",

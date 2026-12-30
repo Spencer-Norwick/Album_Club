@@ -11,6 +11,14 @@ Finish `META-03` provider-agnostic automatic album fill after the observed
 Dec 30 beta report that 4328 searches returned no MusicBrainz selections and
 fell to Deezer or an unavailable result.
 
+## META-04 catalog checkpoint
+
+The provider boundary can resolve selected-edition gaps independently of search ranking. The release API exposes primary and enriched results, and opt-in pick saves preserve provider provenance across reload and Archive restore. The explicit Worker replacement fix from `c5d65e5` was reviewed and included so an earlier pick's manual links do not carry into its replacement. Fictional regression coverage includes both link providers, existing recording IDs on partial tracklist fills, artist and edition conflicts, bounded cancellation, clean misses, outages, manual precedence and restore.
+
+A live metadata-only pass selected the 13-track Currents, 10-track Heavy Metal, 10-track In Rainbows and 9-track Quiet Signs. All four returned Apple Music links and compatible artwork references. Heavy Metal also resolved Spotify through MusicBrainz. MusicBrainz was unavailable during enrichment for the other three, so their Spotify gaps remained visible in the API. The run inspected metadata responses and did not verify image rendering, playback or saved-card behavior.
+
+Next action: after card simplification and paste integration, connect both views to the primary/enriched endpoint and save flag, and verify selection, save, replacement and cover precedence at 375 and 1280 px. Replay the evidence procedures below against the combined revision before generating the ledger and opening the integration PR.
+
 ## Delivery history · merged ART-04 and LINK-02
 
 The third workstream delivered its pushed head at
@@ -1214,6 +1222,12 @@ external resources.
 
 ## Active Problems
 Blocked IDs: none
+
+META-04 browser integration follows the card and paste workstreams. The provider
+checkpoint changes Worker, schema and restore inputs that invalidate previous
+manual records for ARCH-02, ART-02, ART-04, HIST-01, HIST-02, JOIN-01, LINK-01,
+LINK-02, VIS-21 and WRAP-01. Review fresh observations on the combined revision
+before replacing those records or regenerating the ledger.
 
 META-02 has a bounded follow-up in review for the combined-demo failure.
 Single-field searches now run the high-signal official-album query first, keep

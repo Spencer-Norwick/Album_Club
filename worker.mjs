@@ -1,7 +1,7 @@
 import {masterReady,setMaster,recoverOwner} from './recovery.mjs'
 import {authenticate,cabinet,changeKey,digest,newKey} from './cabinet.mjs'
 import {rosterFor,joined,readable,changeMembership} from './membership.mjs'
-import {AlbumCatalogError,albumCatalog,mergeReleaseMetadata,normalizeStreamingUrl} from './album-catalog.mjs'
+import {AlbumCatalogError,albumCatalog,mergeReleaseMetadata,normalizeStreamingUrl,validateCatalogProvenance} from './album-catalog.mjs'
 import {date} from './public/data.mjs'
 import {HISTORY_SCHEMA_VERSION,eventView,linkChange,publicChange,requestHash,sha256} from './history.mjs'
 import trackMarks from './public/track-marks.js'
@@ -24,10 +24,15 @@ function historyIdentityIds(events){
 function storedTracks(value){
  try{const tracks=JSON.parse(value);return Array.isArray(tracks)?tracks:[]}catch{return []}
 }
+function savedProvenance(row){
+ if(!row?.provenance)return null
+ try{return validateCatalogProvenance(JSON.parse(row.provenance),row.release_id)}catch{return null}
+}
 function releaseDetailsView(row){
+ const provenance=savedProvenance(row)
  return {week:row.week,releaseId:row.release_id,status:row.status,tracks:storedTracks(row.tracks),
   streaming:{spotify:{url:row.spotify_url,source:row.spotify_source},appleMusic:{url:row.apple_music_url,source:row.apple_music_source}},
-  updated:row.updated}
+  ...(provenance?{provenance}:{}),updated:row.updated}
 }
 export function squareJpeg(b){
  if(b.length>409600||b[0]!==255||b[1]!==216||b.at(-2)!==255||b.at(-1)!==217)return false
@@ -310,8 +315,12 @@ export default {
    try{releaseKey=decodeURIComponent(albumRelease[1])}catch{return json({error:'Choose a valid release.'},400)}
    const fallback=/^(?:itunes|deezer):\d{1,15}$/i.test(releaseKey)
    if(!fallback&&!mediaIdPattern.test(releaseKey))return json({error:'Choose a valid MusicBrainz release ID.'},400)
-   try{return json(fallback?await catalog.fallbackRelease(releaseKey):await catalog.release(releaseKey))}
-   catch(error){
+   try{
+    const mode=url.searchParams.get('catalog')
+    if(mode==='primary'&&typeof catalog.primaryRelease==='function')return json(await catalog.primaryRelease(releaseKey,{signal:req.signal}))
+    if(mode==='enriched'&&typeof catalog.enrichRelease==='function')return json(await catalog.enrichRelease(releaseKey,{signal:req.signal}))
+    return json(fallback?await catalog.fallbackRelease(releaseKey):await catalog.release(releaseKey))
+   }catch(error){
     if(error instanceof AlbumCatalogError&&error.code==='validation')return json({error:error.message},400)
     return json({error:'Tracklist and streaming links are unavailable right now. Try again shortly or add links manually.'},502)
    }
@@ -390,7 +399,9 @@ export default {
     'SELECT week FROM artwork WHERE campaign=?',
     'SELECT id,week,caption,credit FROM media WHERE campaign=? ORDER BY week,id',
     'SELECT tool FROM campaign_tools WHERE campaign=? ORDER BY tool',
-    'SELECT week,release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source,updated FROM release_details WHERE campaign=? ORDER BY week',
+    `SELECT d.*,p.details AS provenance FROM release_details d LEFT JOIN release_catalog_provenance p
+      ON p.campaign=d.campaign AND p.week=d.week AND p.release_id=d.release_id
+      WHERE d.campaign=? ORDER BY d.week`,
     'SELECT coverage_start,unknown_before FROM album_history_coverage WHERE campaign=?',
     'SELECT revision FROM campaign_revisions WHERE campaign=?',
     'SELECT week,pick_id FROM pick_heads WHERE campaign=? ORDER BY week',
@@ -809,25 +820,33 @@ export default {
     if(error instanceof AlbumCatalogError)return json({error:error.message},400)
     throw error
    }
-   const hash=await requestHash(['pick',id,actorId,w,title,artist,link,note,releaseProvided,requestedReleaseId,
-    hasManualSpotify,manualSpotify,hasManualApple,manualAppleMusic,body.replace===true])
+   const enrich=body.catalogEnrichment===true&&typeof catalog.enrichRelease==='function'
+   const requestParts=['pick',id,actorId,w,title,artist,link,note,releaseProvided,requestedReleaseId,
+    hasManualSpotify,manualSpotify,hasManualApple,manualAppleMusic,body.replace===true]
+   if(enrich)requestParts.push('catalog-enrichment')
+   const hash=await requestHash(requestParts)
    const write=await writeKey(req,body,hash)
    if(write.response)return write.response
    if(write.idempotent)return json({saved:true,idempotent:true})
    const existing=await db.prepare('SELECT title,artist,link,note,owner,updated FROM records WHERE campaign=? AND week=?').bind(id,w).first()
-   const existingDetail=await db.prepare('SELECT release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source FROM release_details WHERE campaign=? AND week=?').bind(id,w).first()
+   const existingDetail=await db.prepare(`SELECT d.*,p.details AS provenance FROM release_details d
+    LEFT JOIN release_catalog_provenance p ON p.campaign=d.campaign AND p.week=d.week AND p.release_id=d.release_id
+    WHERE d.campaign=? AND d.week=?`).bind(id,w).first()
    const existingHead=await db.prepare('SELECT pick_id FROM pick_heads WHERE campaign=? AND week=?').bind(id,w).first()
    const replacing=Boolean(existing)&&body.replace===true
    const previousDetail=replacing?null:existingDetail
    const reviewed=Boolean(existing)&&Boolean(await db.prepare('SELECT 1 FROM reactions WHERE campaign=? AND week=? LIMIT 1').bind(id,w).first())
    if(reviewed)
     return json({error:'Pick missing or already reviewed. Refresh the page.'},409)
-   let releaseDetails=null,automaticLinks={spotify:'',appleMusic:''},releaseUnavailable=false
+   let releaseDetails=null,incomingProvenance=null,automaticLinks={spotify:'',appleMusic:''},releaseUnavailable=false
    if(releaseProvided&&requestedReleaseId){
     try{
-     const incoming=fallbackRelease?await catalog.fallbackRelease(requestedReleaseId):await catalog.release(requestedReleaseId)
+     const incoming=enrich?await catalog.enrichRelease(requestedReleaseId,{signal:req.signal})
+      :fallbackRelease?await catalog.fallbackRelease(requestedReleaseId):await catalog.release(requestedReleaseId)
      const merged=mergeReleaseMetadata(previousDetail,incoming,requestedReleaseId)
+     const verifiedProvenance=incoming.provenance?validateCatalogProvenance(incoming.provenance,requestedReleaseId):null
      releaseDetails=merged.row
+     incomingProvenance=verifiedProvenance
      automaticLinks=merged.automatic
     }
     catch(error){
@@ -866,9 +885,26 @@ export default {
      detail.apple_music_url=automatic;detail.apple_music_source=automatic?'musicbrainz':''
     }
    }
+   const previousProvenance=detail?.release_id===previousDetail?.release_id?savedProvenance(previousDetail):null
+   let provenance=incomingProvenance??previousProvenance
+   if(provenance){
+    const streaming={}
+    for(const [key,prefix] of [['spotify','spotify'],['appleMusic','apple_music']]){
+     const source=detail[prefix+'_source']
+     if(source!=='musicbrainz'||!detail[prefix+'_url'])continue
+     const provider=detail[prefix+'_url']===previousDetail?.[prefix+'_url']&&previousProvenance?.streaming[key]
+      ?previousProvenance.streaming[key]:incomingProvenance?.streaming[key]
+     if(provider)streaming[key]=provider
+    }
+    provenance={...provenance,streaming,
+     tracks:detail.tracks===previousDetail?.tracks&&previousProvenance?.tracks?previousProvenance.tracks:provenance.tracks,
+     artwork:previousProvenance?.artwork??provenance.artwork}
+   }
+   const provenanceJson=provenance?JSON.stringify(provenance):null
+   const provenanceChanged=provenanceJson!==(existingDetail?.provenance??null)
    const recordChanged=!existing||existing.title!==title||existing.artist!==artist||existing.link!==link||existing.note!==note
    const releaseChanged=changedDetail(existingDetail,detail)
-   if(!recordChanged&&!releaseChanged&&!replacing)
+   if(!recordChanged&&!releaseChanged&&!provenanceChanged&&!replacing)
     return json({saved:true,unchanged:true,metadataStatus:detail?.status??'none'})
    let pickId=crypto.randomUUID(),replacesPickId=null,head=null
    if(existing){
@@ -900,6 +936,12 @@ export default {
     .bind(id,w,detail.release_id,detail.status,detail.tracks,detail.spotify_url,detail.spotify_source,detail.apple_music_url,detail.apple_music_source,time,id,next,claimId))
    else if(releaseChanged)statements.push(db.prepare(`DELETE FROM release_details WHERE campaign=? AND week=? AND ${claimExists()}`)
     .bind(id,w,id,next,claimId))
+   if(provenanceChanged&&provenanceJson)statements.push(db.prepare(`INSERT INTO release_catalog_provenance(campaign,week,release_id,details)
+    SELECT ?,?,?,? WHERE ${claimExists()}
+    ON CONFLICT(campaign,week) DO UPDATE SET release_id=excluded.release_id,details=excluded.details`)
+    .bind(id,w,detail.release_id,provenanceJson,id,next,claimId))
+   else if(provenanceChanged)statements.push(db.prepare(`DELETE FROM release_catalog_provenance
+    WHERE campaign=? AND week=? AND ${claimExists()}`).bind(id,w,id,next,claimId))
    if(!existing)statements.push(db.prepare(`INSERT INTO pick_heads(campaign,week,pick_id) SELECT ?,?,? WHERE ${claimExists()}`).bind(id,w,pickId,id,next,claimId))
    else{
     if(head.missing)statements.push(pickHeadStatement(db,id,w,head.pickId,{next,claimId}))
