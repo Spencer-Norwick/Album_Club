@@ -731,7 +731,7 @@ test('VIS-03 the room, record and notes stay usable before and after saving at b
     assert.equal(await evaluate("Boolean(document.querySelector('#listen'))"), false, 'no link means no Listen')
     assert.equal(await evaluate("document.querySelector('#album-cover').getAttribute('src')"), '/club.jpg')
     await evaluate("document.querySelector('#club-notes').click()")
-    assert.match(await evaluate("document.querySelector('dialog[open]').innerText"), /No notes yet/)
+    assert.match(await evaluate("document.querySelector('dialog[open]').innerText"), /No reactions yet/)
     await app.call('A', 'pick', {week: 1, title:'Blue Hour', artist:'The Kiso Trio', note:'For the blue side of evening.', link:'https://example.org/blue-hour'})
     for (const [width, key] of [[375,'B'],[1280,'C']]) {
       await setViewport(browser, width, width === 375 ? 812 : 800)
