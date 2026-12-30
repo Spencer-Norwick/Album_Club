@@ -3,7 +3,7 @@
 Last updated: 2026-12-30 UTC
 Repository: Album Club
 Branch: codex/iphone-ux
-Last known-good base: 1f37215 (origin/main; PR #62 search head `20f71d4` integrated locally)
+Last known-good base: 4a6cca4 (origin/main; PR #62 search merged)
 
 ## Current Objective
 
@@ -41,17 +41,18 @@ iPhone Safari, screen-reader and independent human review remain outstanding.
 Fresh 2026-12-30 capture sets were generated under `/tmp/album-iphone-top-review`,
 `/tmp/album-home-review`, `/tmp/album-bar-previous-review` and
 `/tmp/album-ux-evidence`; no production data, deployment, tunnel or committed
-artwork was used. `node tools/run-tests.mjs` passed all 145 tests on Node
-26.9.0 against code revision `2ed1524` in evidence commit `d5e7f40`.
-`node tools/evidence.mjs validate`, `node project.mjs build`, `node check.mjs`,
-`node project.mjs check` and `node project.mjs next` passed. The rebuilt
-53-row ledger has 51 tested and 2 open (`MSG-01` and `BOOK-01`); all new and
-refreshed manual records were reviewed from current captures and carry fresh
-digests. The search branch has not landed on `origin/main` yet, so this branch
-remains an isolated checkpoint.
+artwork was used. After integrating merged search PR #62 (`origin/main`
+`4a6cca4`), `node tools/run-tests.mjs` passed all 154 tests on Node 26.9.0
+against combined revision `9c8d706`. Fresh combined captures under
+`/tmp/album-ux-combined-evidence` were reviewed for the shared iPhone/search
+surfaces. `node tools/evidence.mjs validate`, `node project.mjs build`,
+`node check.mjs`, `node project.mjs check` and `node project.mjs next` passed.
+The rebuilt 53-row ledger has 51 tested and 2 open (`MSG-01` and `BOOK-01`);
+all new and refreshed manual records were reviewed from current captures and
+carry fresh combined digests.
 
-Next action: integrate the search PR/main when available, rerun the full gate
-after evidence refresh, then push and deliver through a reviewed PR.
+Next action: push the combined branch, open the iPhone navigation PR, wait for
+required green checks and merge explicitly.
 
 ## Search integration · META-02
 
@@ -66,10 +67,11 @@ inventing links or changing the schema. Saved Deezer previews remain
 provider-hosted and dynamic; restricted Apple promotional images are not shown
 on the saved card.
 
-The search branch was merged at its reviewed head `20f71d4` into this isolated
-iPhone branch without altering search implementation or tests. Shared
-`public/app.mjs` and `public/prototype.mjs` auto-merged; the combined browser
-suite, evidence digests and generated ledger are being refreshed together.
+Search PR #62 merged into `origin/main` at `4a6cca4`. Its reviewed head
+`20f71d4` and merged-main commit were both integrated into this branch without
+altering search implementation or tests. Shared `public/app.mjs` and
+`public/prototype.mjs` auto-merged; the combined 154-test browser suite,
+evidence digests and generated ledger are green together.
 
 ## Earlier objective · HIST-01 archive integrity
 Repair the audited HIST-01 archive restore, rollback and identity-integrity

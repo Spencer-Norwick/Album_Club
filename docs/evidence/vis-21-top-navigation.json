@@ -1,11 +1,12 @@
 {
   "requirement": "VIS-21",
   "criterion": "VIS-21.continuity",
-  "revision": "2ed152453dad1655cb92de9ff4862b5ea0a88cc5",
+  "revision": "9c8d706151974185e455eb6847e568afd9ad6d64",
   "procedure": "In Bar and Simple at 375, 414 and 1280 px with fictional data, select a permitted non-current week, save a reaction in each view, open and cancel a draft, switch views, reload, and use the single top-of-card Previous/Next row through empty, upcoming and gapped weeks. Verify matched control geometry, no duplicate arrows, focus, hidden-week denial, Simple’s static previous card, and the Bar Previous pick details dialog and History.",
   "environment": "Headless Google Chrome on macOS with fictional in-memory Album Club data at 375x812, 414x812 and 1280x800 CSS px, plus a 375x667 short-phone Bar check. Agent review of fresh screenshots and CDP-driven focus/draft checks; no physical iPhone, screen reader or independent human trial.",
   "evidence": "Reviewed fresh captures at /tmp/album-iphone-top-review, /tmp/album-home-review and /tmp/album-bar-previous-review from revision 2ed1524. Bar and Simple both show one compact matched Previous/current/Next row at the top of the album card above the artwork, capped on desktop. Week2 Heavy Metal Morning survived switch, edit, reload and Archive round trips; top Simple Next/Previous changed and preserved Week3/Week2. Empty/upcoming and membership-gap navigation skipped hidden weeks, focus stayed on the chosen direction or moved to the heading at a boundary, open Bar and Simple drafts survived programmatic week clicks, Bar Previous pick details still opened the unchanged dialog/History and returned focus, and Simple showed a static Previous pick card with no duplicate arrow. Short-phone Bar kept core actions visible. Physical iPhone Safari and independent human review remain outstanding.",
   "outcome": "pass",
   "date": "2026-12-30",
-  "digest": "bb9f4f3e7334452b063c40176288b56a5b65b41c449199f6a57fc7da2a46922c"
+  "digest": "a1cf298b70bfe877b648efb0af6a9c38c58b09b7b32029143d022f80239a29eb",
+  "topNavigationReview": "2026-12-30 combined search plus top-navigation review at 9c8d706 (PR #62 origin/main 4a6cca4 integrated): reran the combined browser and evidence gate. Fresh 375, 414 and 1280 px captures again show the matched Previous/current/Next row at the top of both cards; selected week continuity, gaps, focus, draft safety, Bar Previous pick details, Simple static previous card and hidden-week denial remain intact alongside the merged search fallback."
 }
