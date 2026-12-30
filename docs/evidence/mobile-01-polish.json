@@ -1,11 +1,11 @@
 {
   "requirement": "MOBILE-01",
   "criterion": "MOBILE-01.polish",
-  "revision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
+  "revision": "ed79f5905fb844ff31a127e6f47ffff8563bdcb7",
   "procedure": "Exercise onboarding, album selection, reactions, Reactions and owner management at 375 and 1280 px in Chrome and on a physical phone where available. Fix only observed launch issues and record each result.",
   "environment": "Headless Google Chrome on macOS with fictional in-memory data at 375x812, 414x812 and 1280x800 CSS px, including 200% text and page zoom equivalents; no new physical-phone trial.",
   "outcome": "pass",
   "date": "2026-12-30",
   "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, reviewed fresh VIS-22 mobile/desktop captures under /tmp/album-vis22-review. Bar and Simple at 375, 414 and 1280 px kept the provider icons, gray Add link state, Change cover under the sleeve, Reactions and Activity readable with no horizontal overflow; the restricted member had no writing controls. The Simple first-screen regression passed after tightening mobile cover spacing: Listen and React remain fully within 375x812. Fresh 375 px 200%-text and 188 px 200%-page captures plus automated bounds checks passed without document overflow, with 44 px provider targets retained. Full mobile regressions at revision 03f passed, including member removal, focus restoration, failed-click recovery on the earlier week via top Previous, and owner controls. Headless Chrome only; prior physical-device and independent-human limits remain separate.",
-  "digest": "03480fae2c74d6eedd5c0ffd3a97bf38b2165cb38020cecb5cfc40ff25e23091"
+  "digest": "171788b6380d5cb0499bee377bedeef45758f59f6db674ce8c0d24afd1fb910a"
 }
