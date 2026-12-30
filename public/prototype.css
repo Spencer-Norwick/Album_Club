@@ -410,20 +410,24 @@ textarea:focus-visible {
   font: 700 11px/1.15 var(--mono);
   letter-spacing: .015em;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 .week-navigation-direction {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  white-space: nowrap;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
+.week-navigation-direction > span { margin-inline: 2px; }
 .bar .week-navigation button small {
   color: #ffcb7c;
   font: inherit;
   letter-spacing: .015em;
   text-transform: none;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .bar .week-navigation button:enabled:hover {
   border-color: #e4ac61;

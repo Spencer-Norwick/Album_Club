@@ -178,6 +178,7 @@ test('VIS-21 top-of-card Previous and Next controls work in Bar and Simple acros
         const nav = card.querySelector(':scope > .week-navigation')
         const previous = nav.querySelector('#week-previous')
         const next = nav.querySelector('#week-next')
+        const directionStyle = getComputedStyle(previous.querySelector('.week-navigation-direction'))
         const box = element => {
           const rect = element.getBoundingClientRect()
           return {left:rect.left, right:rect.right, top:rect.top, bottom:rect.bottom, width:rect.width, height:rect.height}
@@ -194,6 +195,8 @@ test('VIS-21 top-of-card Previous and Next controls work in Bar and Simple acros
           current: nav.querySelector('.week-navigation-current')?.textContent.replace(/\\s+/g, ' ').trim(),
           arrows: nav.querySelectorAll('[aria-hidden="true"]').length,
           oldArrows: card.querySelectorAll('.previous-arrow').length,
+          directionWhiteSpace: directionStyle.whiteSpace,
+          directionOverflowWrap: directionStyle.overflowWrap,
           previousPickPosition: previousPick ? getComputedStyle(previousPick).position : null,
           previousPickInLinks: previousPick ? Boolean(previousPick.closest('.record-links')) : null,
           overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -210,6 +213,8 @@ test('VIS-21 top-of-card Previous and Next controls work in Bar and Simple acros
         assert.ok(layout.nav.top >= 0 && layout.nav.bottom <= 812, label + ' navigation is visible at rest')
         assert.equal(layout.arrows, 2, label + ' row contains only the Previous and Next chevrons')
         assert.equal(layout.oldArrows, 0, label + ' older duplicate arrows are removed')
+        assert.equal(layout.directionWhiteSpace, 'normal', label + ' direction labels can wrap under enlarged text')
+        assert.equal(layout.directionOverflowWrap, 'anywhere', label + ' long labels stay inside their control')
         assert.ok(layout.overflow <= 1, label + ' has no horizontal overflow')
         return layout
       }

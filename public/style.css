@@ -13,11 +13,12 @@ nav [aria-current=true],.solid{background:var(--ink);color:white}
 .solid:hover,nav [aria-current=true]:hover{background:#50334e!important}
 .sleeve{display:grid;grid-template-columns:46% 1fr;column-gap:7%;row-gap:0;padding:5%;background:var(--butter);border-radius:28px;align-items:center}
 .week-navigation{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:6px;width:min(100%,440px);min-width:0;margin:0 auto 5%;padding:0 0 12px;border-bottom:1px solid #29162a2b}
-.week-navigation button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:48px;padding:6px 8px;border:1px solid #29162a26;border-radius:14px;background:var(--cream);color:var(--ink);font-size:13px;line-height:1.15}
+.week-navigation button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:48px;padding:6px 8px;border:1px solid #29162a26;border-radius:14px;background:var(--cream);color:var(--ink);font-size:13px;line-height:1.15;overflow-wrap:anywhere}
 .week-navigation button:enabled:hover{background:#fff;box-shadow:0 2px 0 #29162a1a}
 .week-navigation button:disabled{cursor:default;opacity:.46}
-.week-navigation-direction{display:inline-flex;align-items:center;justify-content:center;gap:3px;font-weight:700;white-space:nowrap}
-.week-navigation small{font-size:10px;letter-spacing:.06em;color:#694d5f;white-space:nowrap}
+.week-navigation-direction{display:block;min-width:0;max-width:100%;font-weight:700;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.week-navigation-direction>span{margin-inline:2px}
+.week-navigation small{font-size:10px;letter-spacing:.06em;color:#694d5f;white-space:normal;overflow-wrap:anywhere}
 .week-navigation-current{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:104px;margin:0;padding:4px 8px;border:2px solid var(--ink);border-radius:14px;background:var(--butter);text-align:center;white-space:nowrap}
 .week-navigation-current small{color:var(--ink);font-size:11px;font-weight:800}
 .week-navigation-current time{font:700 12px/1.25 ui-monospace,monospace}
