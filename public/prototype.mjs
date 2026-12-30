@@ -757,7 +757,7 @@ function renderBar() {
    onChange:({type,week})=>{
     if(type!=='favorite')return
     const notes=$('#notes [data-notes-body]')
-    if(notes)notes.innerHTML=notesMarkup(state.club,state.club.reviews.filter(review=>review.week===week),'No notes yet. What stayed with you after the last track?')
+    if(notes)notes.innerHTML=notesMarkup(state.club,state.club.reviews.filter(review=>review.week===week),'No reactions yet.')
    }
   })
 }
