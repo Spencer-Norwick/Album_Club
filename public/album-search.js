@@ -140,7 +140,9 @@
           <button id="album-search-button" class="album-search-action" type="button">Search</button>
         </div>
         <p id="album-search-status" class="album-search-status" role="status" aria-live="polite"></p>
-        <div id="album-release-preview" class="release-preview" aria-live="polite" hidden></div>
+        <div id="album-release-preview-home" class="release-preview-home" hidden>
+          <div id="album-release-preview" class="release-preview" aria-live="polite" hidden></div>
+        </div>
         <div id="album-search-results" class="album-results" role="region" aria-label="MusicBrainz album results"></div>
       </section>`
   }
@@ -161,6 +163,7 @@
     const searchButton = root.querySelector('#album-search-button')
     const status = root.querySelector('#album-search-status')
     const resultsNode = root.querySelector('#album-search-results')
+    const previewHome = root.querySelector('#album-release-preview-home')
     const previewNode = root.querySelector('#album-release-preview')
     const title = titleField ?? root.querySelector('[name="title"]')
     const artist = artistField ?? root.querySelector('[name="artist"]')
@@ -180,6 +183,7 @@
     let searchStarted = false
     let manualMismatch = false
     let thumbnailUrls = []
+    const expandable = Boolean(previewTracks && typeof releaseLookup === 'function')
     const selections = new Map()
     const releaseArtworkCache = new Map()
     const groupArtworkCache = new Map()
@@ -199,13 +203,18 @@
 
     const hidePreview = () => {
       if (!previewNode) return
+      if (previewHome && previewNode.parentNode !== previewHome) previewHome.appendChild(previewNode)
       previewNode.hidden = true
       previewNode.replaceChildren()
       delete previewNode.dataset.state
+      delete previewNode.dataset.groupIndex
+      delete previewNode.dataset.editionId
+      previewNode.removeAttribute('aria-busy')
+      previewNode.removeAttribute('aria-labelledby')
     }
 
-    const renderPreview = details => {
-      if (!previewNode) return
+    const renderPreview = (details, target) => {
+      if (!previewNode || !target || selected !== target) return
       const tracks = Array.isArray(details?.tracks) ? details.tracks : []
       const discs = new Set(tracks.map(track => track.discNumber || 1)).size
       const albumRelease = globalThis.AlbumRelease
@@ -216,31 +225,54 @@
           ? '<p class="tracklist-unavailable">Tracklist unavailable right now. You can still save; retry by editing the album later.</p>'
           : '<p class="tracklist-unavailable">No tracks are listed on this MusicBrainz release. Free-text favorites still work.</p>'
       previewNode.dataset.state = 'ready'
+      previewNode.dataset.groupIndex = String(target.groupIndex)
+      previewNode.dataset.editionId = target.id
+      previewNode.setAttribute('aria-busy', 'false')
       previewNode.innerHTML = `
         <div class="release-preview-heading">
           <strong>${esc(details?.title || 'Selected edition')}</strong>
           <span>${tracks.length ? tracks.length + (tracks.length === 1 ? ' track' : ' tracks') + ' · ' + discs + (discs === 1 ? ' disc' : ' discs') : 'Tracklist not available'}</span>
         </div>
         ${tracklist}
-        ${albumRelease?.streamingLinksMarkup?.(details) ?? ''}`
+        ${albumRelease?.streamingLinksMarkup?.(details, {context: 'preview'}) ?? ''}`
+      if (previewNode.isConnected) previewNode.scrollIntoView?.({ block: 'nearest' })
     }
 
-    const loadPreview = edition => {
-      if (!previewNode || typeof releaseLookup !== 'function') return
+    const loadPreview = target => {
+      if (!previewNode || !expandable || !target) {
+        hidePreview()
+        return
+      }
+      const slot = resultsNode.querySelector('.album-group[data-group-index="' + target.groupIndex + '"] [data-release-preview-slot]')
+      if (!slot) {
+        hidePreview()
+        return
+      }
       const run = ++previewRun
+      slot.appendChild(previewNode)
       previewNode.hidden = false
       previewNode.dataset.state = 'loading'
-      previewNode.innerHTML = '<p class="release-preview-loading">Loading tracklist and streaming links…</p>'
+      previewNode.dataset.groupIndex = String(target.groupIndex)
+      previewNode.dataset.editionId = target.id
+      previewNode.setAttribute('aria-busy', 'true')
+      previewNode.setAttribute('aria-labelledby', 'album-result-' + target.groupIndex)
+      previewNode.innerHTML = '<p class="release-preview-loading">Loading tracklist…</p>' +
+        (globalThis.AlbumRelease?.streamingLinksLoadingMarkup?.() ?? '<p class="release-preview-loading">Checking streaming links…</p>')
+      previewNode.scrollIntoView?.({ block: 'nearest' })
       Promise.resolve()
-        .then(() => releaseLookup(edition.id))
+        .then(() => releaseLookup(target.id))
         .then(details => {
-          if (run !== previewRun || selected?.id !== edition.id) return
-          renderPreview(details)
+          if (run !== previewRun || selected !== target) return
+          renderPreview(details, target)
         })
         .catch(error => {
-          if (run !== previewRun || selected?.id !== edition.id) return
+          if (run !== previewRun || selected !== target) return
           previewNode.dataset.state = 'unavailable'
+          previewNode.dataset.groupIndex = String(target.groupIndex)
+          previewNode.dataset.editionId = target.id
+          previewNode.setAttribute('aria-busy', 'false')
           previewNode.innerHTML = '<p class="tracklist-unavailable">' + esc(error?.message || 'Tracklist and streaming links are unavailable right now. You can still save and retry later.') + '</p>'
+          if (previewNode.isConnected) previewNode.scrollIntoView?.({ block: 'nearest' })
         })
     }
 
@@ -303,7 +335,9 @@
 
     const setPressed = groupIndex => {
       for (const button of resultsNode.querySelectorAll('.album-result')) {
-        button.setAttribute('aria-pressed', String(Number(button.dataset.groupIndex) === groupIndex))
+        const active = Number(button.dataset.groupIndex) === groupIndex
+        button.setAttribute('aria-pressed', String(active))
+        if (expandable) button.setAttribute('aria-expanded', String(active))
       }
     }
 
@@ -322,7 +356,8 @@
       const edition = group?.editions?.[editionIndex]
       if (!group || !edition) return
       selections.set(groupIndex, editionIndex)
-      selected = { ...edition, groupIndex, editionIndex }
+      const target = { ...edition, groupIndex, editionIndex }
+      selected = target
       const run = ++selectionRun
       applying = true
       title.value = edition.title
@@ -334,11 +369,8 @@
       applying = false
       setPressed(groupIndex)
       updateCard(groupIndex, group, edition)
-      if (previewTracks) loadPreview(edition)
-      if (focus) {
-        title.focus({ preventScroll: true })
-        title.scrollIntoView?.({ block: 'center' })
-      }
+      if (expandable) loadPreview(target)
+      else hidePreview()
       status.dataset.kind = 'checking'
       status.textContent = edition.title + ' by ' + edition.artist + ' filled into this form. Checking for front artwork…'
       const fallbackEdition = Boolean(edition.provider && edition.provider !== 'musicbrainz')
@@ -414,7 +446,7 @@
             <img class="album-thumbnail-image" alt="" hidden>
           </span>
           <div class="album-group-body">
-            <button type="button" class="album-result" data-group-index="${groupIndex}" aria-pressed="${selected?.groupIndex === groupIndex}">
+            <button type="button" class="album-result" id="album-result-${groupIndex}" data-group-index="${groupIndex}" aria-pressed="false"${expandable ? ' aria-expanded="false" aria-controls="album-release-preview"' : ''}>
               <strong class="album-result-title">${esc(group.title)}</strong>
               <span class="album-result-artist">${esc(edition.artist || group.artist)}</span>
               <span class="album-result-meta">${esc(groupMeta(group, edition))}</span>
@@ -425,6 +457,7 @@
             <span>${editionCount} editions</span>
             <select id="album-editions-${groupIndex}" class="album-edition-select" data-edition-select="${groupIndex}" aria-label="Other editions for ${esc(group.title)}">${options}</select>
           </label>` : ''}
+          <div class="album-preview-slot" data-release-preview-slot="${groupIndex}"></div>
         </article>`
       }).join('')
       loadThumbnails(token)
@@ -466,7 +499,7 @@
           previewRun += 1
           manualMismatch = true
           hidePreview()
-          for (const button of resultsNode.querySelectorAll('.album-result')) button.setAttribute('aria-pressed', 'false')
+          setPressed(-1)
           status.dataset.kind = 'edited'
           status.textContent = 'Your changes are kept as manual entry. Choose Search to select a release and automatic artwork.'
         }

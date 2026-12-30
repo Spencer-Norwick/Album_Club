@@ -517,7 +517,7 @@ test('META-01 Bar album search autofills editable metadata and saves automatic a
         const title = document.querySelector('#album-title-field')
         title.value = 'Blue Hour · Fictional Standard'
         title.dispatchEvent(new Event('input', { bubbles: true }))
-        document.querySelector('[name=link]').value = 'https://example.org/blue-hour'
+        if (document.querySelector('[name=link]')) throw Error('New album forms no longer show the redundant listening-link field')
         document.querySelector('[name=note]').value = 'Chosen from a fictional two-field release search.'
       })()`)
       await capture(browser, `meta-bar-selected-${width}`)
@@ -527,6 +527,7 @@ test('META-01 Bar album search autofills editable metadata and saves automatic a
       assert.equal(await evaluate("document.querySelector('.notice')?.textContent"), 'Album and cover saved.')
       const saved = await app.call('B', 'club')
       assert.equal(saved.picks.find(entry => entry.week === 2).artist, 'The Dusk Ensemble')
+      assert.equal(saved.picks.find(entry => entry.week === 2).link, '')
       assert.deepEqual(saved.covers, [2])
       const stored = await coverInfo(browser, campaign)
       assert.equal(stored.type, 'image/jpeg')

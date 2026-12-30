@@ -485,18 +485,18 @@ test('LINK-01 Bar and Simple exercise edition import, favorites, streaming links
       assert.deepEqual(saved.tracks.map(track => track.title), details.tracks.map(track => track.title))
       assert.equal(saved.streaming.spotify.source, spotify ? 'musicbrainz' : '')
       assert.equal(saved.streaming.appleMusic.source, apple ? 'musicbrainz' : '')
-      const beforeManual = await evaluate(`(() => [...document.querySelectorAll('main .release-extras [data-streaming-provider]')].map(item => ({provider: item.dataset.streamingProvider, tag: item.tagName, href: item.getAttribute('href'), text: item.textContent})))()`)
-      if (!spotify) assert.equal(beforeManual.find(item => item.provider === 'spotify').tag, 'SPAN')
-      if (!apple) assert.match(beforeManual.find(item => item.provider === 'appleMusic').text, /not linked|link not added/i)
+      const beforeManual = await evaluate(`(() => [...document.querySelectorAll('main .album-art-block [data-streaming-provider]')].map(item => ({provider: item.dataset.streamingProvider, tag: item.tagName, state: item.dataset.state, href: item.getAttribute('href'), label: item.getAttribute('aria-label')})))()`)
+      if (!spotify) assert.deepEqual([beforeManual.find(item => item.provider === 'spotify').tag, beforeManual.find(item => item.provider === 'spotify').state, beforeManual.find(item => item.provider === 'spotify').label], ['BUTTON', 'missing', 'Add Spotify link'])
+      if (!apple) assert.deepEqual([beforeManual.find(item => item.provider === 'appleMusic').tag, beforeManual.find(item => item.provider === 'appleMusic').state, beforeManual.find(item => item.provider === 'appleMusic').label], ['BUTTON', 'missing', 'Add Apple Music link'])
 
-      const links = await evaluate(`(() => [...document.querySelectorAll('main .release-extras [data-streaming-provider]')].map(item => ({provider: item.dataset.streamingProvider, tag: item.tagName, href: item.getAttribute('href')})))()`)
+      const links = await evaluate(`(() => [...document.querySelectorAll('main .album-art-block [data-streaming-provider]')].map(item => ({provider: item.dataset.streamingProvider, tag: item.tagName, href: item.getAttribute('href')})))()`)
       for (const [provider, expected] of [['spotify', spotify], ['appleMusic', apple]]) {
         const actual = links.find(item => item.provider === provider)
         if (expected) {
           assert.equal(actual.tag, 'A')
           assert.equal(actual.href, expected)
         } else {
-          assert.equal(actual.tag, 'SPAN')
+          assert.equal(actual.tag, 'BUTTON')
         }
       }
       const geometry = await evaluate(`(() => {

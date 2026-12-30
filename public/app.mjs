@@ -533,7 +533,7 @@ function addStreamingLink(provider){
   await api('streaming-link',{week:w,provider,url,requestId:attempt.requestId,revision:attempt.revision})
   club=await api()
   $('#clubStatus').textContent=label+' link added.'
- },{},'',{afterSuccess:()=>document.querySelector('.release-extras [data-streaming-provider="'+provider+'"]')||document.querySelector('#album-title')})
+ },{},'',{afterSuccess:()=>document.querySelector('.album-art-block [data-streaming-provider="'+provider+'"]')||document.querySelector('#album-title')})
  const input=$('[name=url]')
  if(input){
   input.placeholder=provider==='spotify'?'https://open.spotify.com/album/…':'https://music.apple.com/…/album/…'
@@ -575,9 +575,16 @@ function show(){
  const marks=club?trackMarksUi.marksFor?.(club,w,{editable:Boolean(pick&&editable)}):null
  const month=new Date(date(w,club)).toLocaleString('en-US',{month:'long',timeZone:'UTC'})
  const sleeve=n=>'<img data-week="'+n+'" src="/club.jpg" alt="'+(club?.covers.includes(n)?'Album cover':'Club artwork')+'">'
+ const serviceLinks=pick&&releaseUi.streamingLinksMarkup?releaseUi.streamingLinksMarkup(releaseDetails,{canAddLinks:Boolean(editable),week:w}):''
+ const canChangeCover=Boolean(pick&&reviews.length&&manage)
+ const editingAlbum=Boolean(manage&&!(pick&&reviews.length))
+ const hasClickDisclosure=Boolean(pick&&(pick.link||releaseUi.hasStreamingLinks?.(releaseDetails)))
  main.innerHTML=`<article class="sleeve">
  ${club?weekNavigationMarkup(club,w):''}
- <div class="print">${sleeve(w)}</div><section class="info">
+ <div class="art-column"><div class="album-art-block">
+  <div class="art-frame"><div class="print">${sleeve(w)}</div>${serviceLinks}</div>
+  ${canChangeCover?'<button id="change-cover" class="change-cover" type="button">Change cover</button>':''}
+ </div></div><section class="info">
  ${club&&!editable?'<small>Read only</small>':''}
  <h2 id="album-title" tabindex="-1">${esc(pick?.title||(club?'Your next listen':'Album Club'))}</h2>
  <h3>${esc(pick?.artist||(club?'No album yet':'One record a week.'))}</h3>
@@ -585,12 +592,12 @@ function show(){
  ${pick?.note?'<p>'+esc(pick.note)+'</p>':''}
  <div class="actions">
  ${pick?.link?'<a class="solid" data-history-link="album" data-history-week="'+w+'" rel="noreferrer" target="_blank" href="'+esc(pick.link)+'">▶ Listen</a>':''}
- ${manage?'<button id="pick" class="'+(pick?'':'solid')+'">'+(pick?(reviews.length?'Change art':'Edit album'):'+ Add album')+'</button>':''}
+ ${editingAlbum?'<button id="pick" class="'+(pick?'':'solid')+'">'+(pick?'Edit album':'+ Add album')+'</button>':''}
  ${pick&&editable?'<button id="review">'+(mine?'Edit reaction':'+ React')+'</button>':''}</div>
- ${pick?.link?'<p class="history-click-note">'+historyClickNote+'</p>':''}
- ${pick&&releaseUi.releaseExtrasMarkup?releaseUi.releaseExtrasMarkup(releaseDetails,{canAddLinks:!!editable,marks}):''}
+ ${hasClickDisclosure?'<p class="history-click-note">'+historyClickNote+'</p>':''}
+ ${pick&&releaseUi.releaseExtrasMarkup?releaseUi.releaseExtrasMarkup(releaseDetails,{marks}):''}
  <span class="history-click-status" data-history-click-status role="status" aria-live="polite"></span>
- ${reviews.length?'<details data-club-notes><summary>Club notes ('+reviews.length+')</summary>'+reviews.map(r=>'<aside><b>'+esc(club.members[r.member])+'</b><p class="simple-reaction-text">'+esc(r.reaction)+'</p>'+esc(r.track)+'</aside>').join('')+'</details>':''}
+ ${reviews.length?'<details data-club-notes><summary>Reactions ('+reviews.length+')</summary>'+reviews.map(r=>'<aside><b>'+esc(club.members[r.member])+'</b><p class="simple-reaction-text">'+esc(r.reaction)+'</p>'+esc(r.track)+'</aside>').join('')+'</details>':''}
  ${pick&&historyUi.albumHistoryMarkup?historyUi.albumHistoryMarkup({week:w,hasPick:true,context:'simple'}):''}
  </section></article>
  ${club?`<div class="tiles"><button id="theme" ${admin?'':'disabled'}><small>${month} theme ${admin?' ↗':''}</small><strong>${esc(themeFor(club,w)||'Free choice')}</strong></button>
@@ -603,8 +610,8 @@ function show(){
   link.addEventListener('click',()=>reportHistoryClick({
    week:Number(link.dataset.historyWeek||w),target:link.dataset.historyLink,key,campaign:campaignId
   },{
-   onRecorded:()=>{$('[data-history-click-status]').textContent='Listening link click added to shared History.'},
-   onIncomplete:()=>{$('[data-history-click-status]').textContent='Listening link opened, but this click was not added to History. Activity coverage is incomplete.'}
+   onRecorded:()=>{$('[data-history-click-status]').textContent='Listening link click added to shared Activity.'},
+   onIncomplete:()=>{$('[data-history-click-status]').textContent='Listening link opened, but this click was not added to Activity. Activity coverage is incomplete.'}
   }))
  }
  for(const img of document.querySelectorAll('[data-week]')){
@@ -633,16 +640,16 @@ function show(){
   $('#assign').onclick=()=>edit('Choose selector',[['member','Week '+num(w),'select']],(data,attempt)=>save('assign')({member:Number(data.member)},attempt),{member:owner},'',{afterSuccess:'#assign'})
   $('#theme').onclick=()=>edit(month+' theme',[['theme','Leave blank for free choice']],(data,attempt)=>save('theme')(data,attempt),{theme:themeFor(club,w)},'',{afterSuccess:'#theme'})
  }
- if(manage)$('#pick').onclick=()=>{
+ const openAlbumEditor=locked=>{
   let lookup=null
   const existingDetails=releaseDetails
-  const locked=reviews.length>0
+  const legacyLink=String(pick?.link||'')
   edit(locked?'Change cover':'Week '+num(w),[
-  ...locked?[]:[['link','Listening link · optional','url'],['note','Why this one? · optional','area']],
+  ...locked?[]:[...(legacyLink?[['link','Listening link · existing','url']]:[]),['note','Why this one? · optional','area']],
   ['art',locked?'Cover artwork · optional · manual upload takes precedence':'Cover · square center crop, 800 px','file',false]],async ({art,manualSpotify='',manualAppleMusic='',...data},attempt)=>{
   const manual=await fit(art)
   let result=null
-  if(!locked)result=await save('pick')({...data,releaseId:lookup?.releaseId?.()??'',manualSpotify,manualAppleMusic},attempt)
+  if(!locked)result=await save('pick')({...data,link:legacyLink?String(data.link??'').trim():'',releaseId:lookup?.releaseId?.()??'',manualSpotify,manualAppleMusic},attempt)
   let cover=manual
   if(!cover&&lookup?.selected()){
    try{
@@ -658,7 +665,7 @@ function show(){
   else $('#clubStatus').textContent=result?.metadataStatus==='unavailable'
    ?'Album saved. MusicBrainz tracklist and streaming links were unavailable; edit the album to retry or type a favorite track.'
    :cover?'Album and cover saved.':'Album saved.'
-  },pick,!locked&&releaseUi.manualLinksMarkup?releaseUi.manualLinksMarkup(existingDetails):'',{afterSuccess:'#pick'})
+  },pick,!locked&&releaseUi.manualLinksMarkup?releaseUi.manualLinksMarkup(existingDetails):'',{afterSuccess:locked?'#change-cover':'#pick'})
   $('#fields').insertAdjacentHTML('afterbegin',albumSearchMarkup({
    title:pick?.title||'',artist:pick?.artist||'',required:!locked,
    ...(locked?{
@@ -687,6 +694,8 @@ function show(){
   if(locked){$('form .solid').textContent='Save cover';$('[name=art]').focus()}
   else $('[name=title]').focus()
  }
+ if($('#pick'))$('#pick').onclick=()=>openAlbumEditor(false)
+ if($('#change-cover'))$('#change-cover').onclick=()=>openAlbumEditor(true)
  const openReaction=(existingReview=mine,preselectedTrack='')=>{
   const existing=Boolean(existingReview)
   const favoriteReview=existingReview??(preselectedTrack?{track:preselectedTrack}:{})
@@ -720,7 +729,7 @@ function show(){
    const notes=$('details[data-club-notes]')
    if(!notes)return
    const currentReviews=club.reviews.filter(review=>review.week===w)
-   notes.innerHTML='<summary>Club notes ('+currentReviews.length+')</summary>'+currentReviews.map(review=>
+   notes.innerHTML='<summary>Reactions ('+currentReviews.length+')</summary>'+currentReviews.map(review=>
     '<aside><b>'+esc(club.members[review.member])+'</b><p class="simple-reaction-text">'+esc(review.reaction)+'</p>'+esc(review.track)+'</aside>').join('')
   }
  })
