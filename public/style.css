@@ -207,17 +207,19 @@ textarea.privateKey{margin:18px 0 0}
 .album-history>summary:hover{background:transparent;color:#765400}
 .album-history>summary::marker{color:#8e6b2e}
 .history-panel{padding:0 0 4px;min-width:0}
-.history-privacy{margin:2px 0 8px;padding:10px 12px;border-radius:14px;background:#fff8;color:#59465b;font-size:12px;line-height:1.45;white-space:normal}
+.history-privacy{margin:0 0 8px;color:#59465b;font-size:12px;line-height:1.45;white-space:normal}
 .history-feed{min-width:0}
 .history-status{min-height:1.35em;margin:8px 0;color:#59465b;font-size:12px;line-height:1.4;white-space:normal}
 .history-status:empty{display:none}
 .history-list{list-style:none;margin:0;padding:0}
-.history-item{min-width:0;padding:13px 0;border-top:1px solid #29162a1f;scroll-margin-block:16px}
+.history-item{min-width:0;padding:8px 0;border-top:1px solid #29162a1f;scroll-margin-block:16px}
 .history-item:first-child{border-top:0}
 .history-item:focus-visible{outline:2px solid #765400;outline-offset:3px}
-.history-when{display:block;color:#694d5f;font:700 11px/1.4 ui-monospace,monospace;letter-spacing:.015em;white-space:normal}
-.history-summary{margin:4px 0 0;font-size:14px;line-height:1.5;overflow-wrap:anywhere;white-space:normal}
-.history-changes{display:grid;gap:4px;margin:7px 0 0;padding:0;list-style:none}
+.history-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
+.history-actor{color:#704471;font-weight:700}
+.history-when{display:block;color:#694d5f;font:500 11px/1.4 ui-monospace,monospace;white-space:normal}
+.history-summary{margin:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere;white-space:normal}
+.history-changes{display:grid;gap:2px;margin:3px 0 0;padding:0;list-style:none}
 .history-change{position:relative;min-width:0;padding-left:12px;color:#4b3b48;font-size:13px;line-height:1.45;overflow-wrap:anywhere;white-space:normal}
 .history-change:before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;border-radius:50%;background:#c18d35}
 .history-note{margin:10px 0 0;padding:9px 11px;border-radius:12px;background:#29162a0d;color:#59465b;font-size:12px;line-height:1.45;white-space:normal}
@@ -225,3 +227,4 @@ textarea.privateKey{margin:18px 0 0}
 .history-older:hover{background:white}
 .history-older[aria-disabled=true]{opacity:.62;cursor:progress}
 .history-list[hidden],.history-note[hidden],.history-older[hidden],.history-status[hidden]{display:none}
+.simple-reaction-text{white-space:pre-wrap;overflow-wrap:anywhere}

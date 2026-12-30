@@ -8,7 +8,7 @@
  }
  const STREAMING_LABELS={spotify:'Spotify',appleMusic:'Apple Music'}
  const PRIVATE_FIELDS=new Set(['note','reaction','favoriteTrack'])
- const PRIVACY_NOTE='Private note, reaction, favorite-track, photo-caption and credit text is not kept in History. It shows only that the text changed or was removed. Deliberate listening-link clicks are shared activity. They are not plays or listening counts.'
+ const PRIVACY_NOTE='Private text is not kept. History shows changes and shared link clicks.'
  const PAGE_SIZE=6
 
  const esc=value=>String(value??'')
@@ -215,18 +215,22 @@
   return ''
  }
 
- function itemMarkup(formatted){
+ function itemMarkup(formatted,actor){
   const changes=formatted.details.length
    ?'<ul class="history-changes">'+formatted.details.map(detail=>'<li class="history-change">'+esc(detail)+'</li>').join('')+'</ul>'
    :''
+  const summary=actor&&formatted.summary.startsWith(actor)
+   ?`<span class="history-actor">${esc(actor)}</span>${esc(formatted.summary.slice(actor.length))}`
+   :esc(formatted.summary)
   return `<li class="history-item" data-history-sequence="${formatted.sequence}" tabindex="-1">
-   <time class="history-when" datetime="${esc(formatted.occurredAt)}">${esc(localTime(formatted.occurredAt))}</time>
-   <p class="history-summary">${esc(formatted.summary)}</p>${changes}
+   <div class="history-heading"><p class="history-summary">${summary}</p>
+   <time class="history-when" datetime="${esc(formatted.occurredAt)}">${esc(localTime(formatted.occurredAt))}</time></div>${changes}
   </li>`
  }
 
  function renderHistoryEvent(event,identities){
-  return itemMarkup(formatHistoryEvent(event,identities))
+  const actor=event.actor?.type==='system'?'Album Club':personName(namesFor(identities),event.actor?.id)||'Unknown member'
+  return itemMarkup(formatHistoryEvent(event,identities),actor)
  }
 
  function albumHistoryMarkup({week,hasPick=true,context=''}={}){

@@ -493,7 +493,7 @@ function renderBar() {
     : ''
 
   const noteCount = `${reviews.length} ${reviews.length === 1 ? 'note' : 'notes'}`
-  const notesBody = notesMarkup(club, reviews, 'No notes yet. What stayed with you after the last track?')
+  const notesBody = notesMarkup(club, reviews, 'No reactions yet.')
 
   const note = pick?.note ? `<p class="album-note">${esc(pick.note)}</p>` : ''
   const selectorNote = pick?.note && (pick.note.length > 100 || pick.note.includes('\n'))
@@ -1115,12 +1115,12 @@ function openReviewForm(review) {
     eyebrow: state.club.picks.find(entry => entry.week === state.week)?.title
       ? 'On ' + state.club.picks.find(entry => entry.week === state.week).title
       : 'Club notes',
-    title: editing ? 'Edit your reaction' : 'What stayed with you?',
+    title: editing ? 'Edit your reaction' : 'Your reaction',
     submitLabel: editing ? 'Save reaction' : 'Leave reaction',
     afterSuccess: '#edit-review',
     fields: `
       <label for="reaction-field">Your reaction
-        <textarea id="reaction-field" name="reaction" maxlength="4000" placeholder="A sentence is plenty." required>${esc(review?.reaction || '')}</textarea>
+        <textarea id="reaction-field" name="reaction" maxlength="4000" required>${esc(review?.reaction || '')}</textarea>
       </label>
       ${releaseUi.favoriteTrackMarkup ? releaseUi.favoriteTrackMarkup(review, details) : `
       <label for="track-field">Favorite track <span class="field-hint">Optional</span>

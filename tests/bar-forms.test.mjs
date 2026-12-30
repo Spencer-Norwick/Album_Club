@@ -142,7 +142,7 @@ test('VIS-12 reaction dialogs carry the bar design and open for writing in one a
     await pressEnter(browser)
     await waitFor("document.querySelector('#form-card')?.open && document.querySelector('#reaction-field') && document.activeElement?.id === 'reaction-field'", 'reaction dialog focused in one action')
     assert.equal(await evaluate("Boolean(document.querySelector('.dialogue-box'))"), false, 'no extra bartender step appears')
-    assert.equal(await evaluate("document.querySelector('#form-title').textContent"), 'What stayed with you?')
+    assert.equal(await evaluate("document.querySelector('#form-title').textContent"), 'Your reaction')
     assert.equal(await evaluate("document.querySelector('#form-eyebrow').textContent"), 'On Blue Hour')
 
     // The previous close event can arrive after the next editor opens.
