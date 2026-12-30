@@ -1,7 +1,7 @@
 {
   "requirement": "UX-01",
   "criterion": "UX-01.reaction-time",
-  "revision": "efc9ec8856a5b9f791a48a19eb7ad61c910cc48b",
+  "revision": "3407b0550629025a1ed919457c28d7098dfc7712",
   "procedure": "Open each fresh Blue Hour trial, tap + React, type a short reaction and save. The timer runs from navigation to the saved note appearing. No row selection or rating is required.",
   "environment": "User-reported phone trials on the hosted fictional sample at /Album_Club/phone/timing/ (Pages revision d387c21725efb9983733b49096811cbdb552af2b).",
   "outcome": "pass",
@@ -12,6 +12,7 @@
   "fallbackReview": "2026-12-30: Retained the three original phone timing trials and reran the fictional reaction-entry, duplicate-submit, failure-retry and focus browser checks at 375 and 1280 px after the META-02 fixes. Inspected a fresh 375 px reaction capture: Your reaction, optional Favorite track and Leave reaction/Cancel controls stayed clear and operable. No new human timing trial or physical-device result is claimed.",
   "mobileReview": "2026-12-29. Retained the three original device timings. Reviewed fresh 375 and 1280px reaction captures and repeated the fictional form and retry checks after changing success focus. A failed Simple save left the draft and retry visible, and a successful save restored focus. No new human timing claim. The refresh used headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh 375 px first-screen and Bar save-focus captures. Listen and React remain on the first phone screen with the top week row present. This is headless screenshot review only; no new human 30-second timing trial was conducted, and the original timed outcome remains historical.",
-  "digest": "3ece33a93651a161e213d3cb279b7ff4dc3ae5fe41c06905f27b0c82553b7226",
-  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
+  "digest": "8893363d16288e201cab6a51b4e20bf9028b46073af21843370c93ac34a3d191",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 3407b0550629025a1ed919457c28d7098dfc7712 and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. The reaction dialog retained focused entry and recovery; the visible prompt now reads Your reaction with multiline preservation. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }

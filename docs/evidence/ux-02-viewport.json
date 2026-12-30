@@ -1,7 +1,7 @@
 {
   "requirement": "UX-02",
   "criterion": "UX-02.narrow-fit",
-  "revision": "efc9ec8856a5b9f791a48a19eb7ad61c910cc48b",
+  "revision": "3407b0550629025a1ed919457c28d7098dfc7712",
   "procedure": "Visually inspect rendered screenshots of the current-week sleeve with open reactions, Archive and edit dialog at 375px using long unbroken fictional title, artist, theme, note and reaction text. Review at 100%, 200% page zoom equivalent (188 CSS px at 2x density) and 200% computed text and line-height enlargement, looking for horizontal scrollbars, clipped text or content crossing the viewport edge.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",
@@ -12,6 +12,7 @@
   "fallbackReview": "2026-12-30: Reran the long fictional title, artist, theme, note and reaction viewport checks after the META-02 fixes with fresh 375 px captures, including the 188 CSS px zoom-equivalent view. Inspected the narrow zoom render and confirmed streaming controls, History, theme and Last week tiles wrapped within the viewport. The test bounds for 200% page zoom and doubled text passed; no physical Safari or human zoom trial is claimed.",
   "mobileReview": "2026-12-29. Reviewed 375px home, archive and edit screenshots and the 188 CSS px zoom capture. The fresh test checked 200 percent zoom and text enlargement, with no horizontal overflow. The refresh used headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh 375 px normal and 200% zoom captures with an unbroken long title, long artist, notes and previous-pick card. The three-part week row compresses inside the card, streaming actions remain right-aligned, and no horizontal overflow appears.",
-  "digest": "92d72864ffc3223b658cc3dedde42c99f5787eb4148829e2cf260349d9b41fa2",
-  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
+  "digest": "c2e044ab4809ddabe7616fb10514f9ffb7168d530f72f15562ccf173235945bf",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 3407b0550629025a1ed919457c28d7098dfc7712 and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Fresh 375 px and enlarged-text captures kept long titles, dialogs and stacked cards inside the viewport with no horizontal overflow. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }

@@ -7,10 +7,11 @@ Last known-good base: 1dcd072 (origin/main; navigation #63 and search #62 merged
 
 ## Current Objective
 
-Integrate final LINK-02 shared track hearts with merged search #62 and
-navigation #63, then with the pending cover-recovery/reaction-history PR.
-Prepare combined evidence, ledger and final gates so the fourth PR can merge
-without another feature pass. Keep exact heart versus star labels, explicit
+The complete local demo combining search #62, navigation #63, cover recovery,
+reaction history and LINK-02 is built and green. It is ready for a local demo
+while the third PR finishes its own final integration. Once that real PR merges
+to `origin/main`, fetch, merge any remaining commits, rerun the same gates,
+push and finish the fourth PR. Keep exact heart versus star labels, explicit
 shared-heart consent/privacy wording and pick-scoped marks so replacement or
 edition changes cannot leave stale hearts.
 
@@ -125,20 +126,35 @@ resurrect a removed heart. The deprecated table remains for rollback.
 
 The guarded migration, pick replacement, edition-orphan removal, duplicate
 recording identity, provider handle compatibility and recap classification all
-have focused `LINK-02` regressions. The combined search-fallback, LINK-02,
-WRAP-01 recap and LINK-01 focused run passed all 34 tests on Node 26.9.0 with
-fictional fixtures and headless Chrome at 375 and 1280 px. Navigation PR #63
-was merged at `1dcd072`; the full combined browser run and evidence refresh
-remain pending the third workstream's reaction/cover-recovery merge.
+have focused `LINK-02` regressions. The reconciled combined integration 4be9e86
+was merged locally after search #62 and navigation #63, preserving
+`data-club-notes`, `class="simple-reaction-text"` on initial and refreshed
+Simple notes, `favoriteReview`, the new **Your reaction** label/title and the
+compact private History notice. The visible tracklist now states **Hearts are
+shared with club members** before the controls, accessible names explicitly
+say **with a heart** and **single favorite star**, and the compact History
+disclosure says it omits private text while link clicks and shared track
+hearts are recorded.
 
-The later integration must preserve `data-club-notes`,
-`class="simple-reaction-text"` on initial and refreshed Simple notes,
-`favoriteReview`, the new **Your reaction** label/title and the compact private
-History notice. After the third PR merges, rerun the combined rehearsal,
-refresh evidence affected by shared UI inputs, add reviewed `LINK-02.ui`
-evidence at the final tested revision, build the ledger, run full gates, push
-and open the PR, wait for green checks, explicitly merge, verify remote main
-and fast-forward the original checkout.
+At combined code revision `3407b0550629025a1ed919457c28d7098dfc7712`,
+`node tools/run-tests.mjs` passed all 168 tests on Node 26.9.0 with fictional
+in-memory data and headless Chrome. Fresh captures under
+`/private/tmp/link02-combined-evidence` were reviewed across Bar, Simple,
+Archive, recap, dialogs, navigation, travel/scene and Wrapped states. A
+dedicated combined 375x667 History capture confirmed the shared-heart privacy
+notice, highlighted actors, Track liked details, multiline-friendly notes and
+explicit heart/star labels with zero horizontal overflow. Twenty-three manual
+records were refreshed and reviewed, and `docs/evidence/link-02-flow.json`
+records `LINK-02.ui`. `node tools/evidence.mjs validate`,
+`node project.mjs build`, `node project.mjs check`, `node check.mjs` and
+`node project.mjs next` passed. The rebuilt 54-row ledger has 52 requirements
+tested; only MSG-01 and BOOK-01 remain open.
+
+Remaining delivery after the third PR merges: fetch real `origin/main`, merge
+any commits newer than 4be9e86, preserve the reconciled markup, rerun full
+gates, push this branch, open the LINK-02 PR, wait for green checks, explicitly
+merge, verify remote main and fast-forward the original checkout. Physical
+iPhone, screen-reader and independent human review limits remain separate.
 
 ## Earlier objective · HIST-01 archive integrity
 Repair the audited HIST-01 archive restore, rollback and identity-integrity

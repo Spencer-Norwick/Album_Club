@@ -1,12 +1,13 @@
 {
   "requirement": "ART-03",
   "criterion": "ART-03.rendering",
-  "revision": "bbda13852d73f103878fb0ba45d4662b263277ac",
+  "revision": "3407b0550629025a1ed919457c28d7098dfc7712",
   "procedure": "Inspect Simple and Bar album artwork at 375, 414 and 1280 px with fictional covers. Confirm the main sleeve remains tilted about three degrees with square corners, smooth edges and no pixelated image-rendering on the art, including the earlier-week sleeve and Previous pick.",
   "environment": "Headless Google Chrome on macOS at 375x812, 414x812 and 1280x800 CSS px with fictional in-memory Album Club covers. Agent screenshot and computed-style review, not physical-device pixel inspection.",
   "evidence": "Reviewed fresh Bar and Simple artwork captures at /tmp/album-iphone-top-review for all three widths from revision 2ed1524, including main and previous covers. Simple main art remains rotated about minus three degrees and the static previous-pick sleeve four degrees, with square zero-radius corners and object-fit cover. Computed styles stayed image-rendering auto underneath an intentionally pixelated ancestor, with hidden backfaces/composited transforms. Bar main and previous covers kept automatic rendering and square corners. The top week row and aligned streaming controls did not overlap or distort the art. Combined review at 9c8d706 after merging PR #62: reviewed fresh artwork captures under /tmp/album-ux-combined-evidence at 375, 414 and 1280 px; search fallback additions did not alter this behavior.",
   "outcome": "pass",
   "date": "2026-12-30",
-  "digest": "5aaccbce84730aa044ced8899c39cb8917c0b6d6e5fb48635473413b1bae2b94",
-  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
+  "digest": "a8c5e5c70c4bb2a345a5730d4618529d5698a3a20e8e6f455ac12620c738aabf",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 3407b0550629025a1ed919457c28d7098dfc7712 and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Combined cover recovery showed explicit Change cover and MusicBrainz-only artwork search without altering the locked record. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
 }
