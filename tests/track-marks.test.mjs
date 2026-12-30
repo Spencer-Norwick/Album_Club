@@ -491,7 +491,8 @@ test('LINK-02 edition edits keep orphaned hearts attributed and removable', asyn
   assert.match(markup, /Opening Bell/)
   assert.match(markup, /After the Rain/)
   assert.match(markup, /data-orphan="true"/)
-  assert.match(markup, /aria-label="Unlike Disc 1 · 1\. Opening Bell \(not on this edition\)"/)
+  assert.match(markup, /aria-label="Remove heart from Disc 1 · 1\. Opening Bell \(not on this edition\)"/)
+  assert.match(markup, /Hearts are shared with club members/)
   assert.match(markup, /Liked by Listener C/)
 
   let result = await post('B', 'track-like', {
@@ -980,9 +981,11 @@ test('LINK-02 Bar and Simple show attributed hearts and one favorite with keyboa
         `${view} ${width} track marks`)
 
         assert.equal(await evaluate(`(${findButton})('like', ${JSON.stringify(keys[0])}).getAttribute('aria-label')`),
-          'Like ' + LABELS[0])
+          'Like ' + LABELS[0] + ' with a heart')
         assert.equal(await evaluate(`(${findButton})('favorite', ${JSON.stringify(keys[0])}).getAttribute('aria-label')`),
-          'Favorite ' + LABELS[0])
+          'Choose ' + LABELS[0] + ' as your single favorite star')
+        assert.match(await evaluate("document.querySelector('main .release-extras[data-release-week=\"2\"] .track-mark-hint')?.textContent"),
+          /Hearts are shared with club members\./)
         assert.equal(await evaluate(`(${findButton})('like', ${JSON.stringify(keys[0])}).getAttribute('aria-pressed')`), 'false')
 
         const initialAttribution = await evaluate(`(() => {
@@ -1032,6 +1035,16 @@ test('LINK-02 Bar and Simple show attributed hearts and one favorite with keyboa
           : "document.querySelector('main details[data-club-notes]')?.textContent")
         assert.match(notesText, new RegExp(LABELS[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
         assert.doesNotMatch(notesText, new RegExp(LABELS[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+        if (view === 'simple') {
+          const refreshedNote = await evaluate(`(() => {
+            const note = document.querySelector('main details[data-club-notes] .simple-reaction-text')
+            return note ? {text: note.textContent, whiteSpace: getComputedStyle(note).whiteSpace} : null
+          })()`)
+          assert.deepEqual(refreshedNote, {
+            text: 'This opening track kept me at the bar.',
+            whiteSpace: 'pre-wrap'
+          }, 'direct favorite refresh preserves the multiline reaction markup')
+        }
 
         await evaluate(`(${findButton})('like', ${JSON.stringify(keys[0])}).click()`)
         await waitForButton('like', keys[0], true, `${view} first heart`)

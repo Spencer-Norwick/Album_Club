@@ -113,23 +113,30 @@
     ].filter(Boolean).join(' · ')
   }
 
-  function albumSearchMarkup({ title = '', artist = '' } = {}) {
+  function albumSearchMarkup({
+    title = '',
+    artist = '',
+    required = true,
+    heading = 'Find a release',
+    provider = 'MusicBrainz · optional',
+    hint = 'Type an artist, an album, or both. Selecting a release fills this same form, and your edits are kept if search is unavailable.'
+  } = {}) {
     return `
       <section class="album-lookup" data-album-search aria-labelledby="album-lookup-title">
         <div class="album-lookup-heading">
-          <strong id="album-lookup-title">Find a release</strong>
-          <span>MusicBrainz · optional</span>
+          <strong id="album-lookup-title">${esc(heading)}</strong>
+          <span>${esc(provider)}</span>
         </div>
         <div class="album-search-fields">
           <label for="album-artist-field">Artist
-            <input id="album-artist-field" name="artist" type="text" maxlength="180" value="${esc(artist)}" placeholder="Who made it?" required>
+            <input id="album-artist-field" name="artist" type="text" maxlength="180" value="${esc(artist)}" placeholder="Who made it?"${required ? ' required' : ''}>
           </label>
           <label for="album-title-field">Album
-            <input id="album-title-field" name="title" type="text" maxlength="180" value="${esc(title)}" placeholder="Title of the record" required>
+            <input id="album-title-field" name="title" type="text" maxlength="180" value="${esc(title)}" placeholder="Title of the record"${required ? ' required' : ''}>
           </label>
         </div>
         <div class="album-search-actions">
-          <span class="album-search-hint">Type an artist, an album, or both. Selecting a release fills this same form, and your edits are kept if search is unavailable.</span>
+          <span class="album-search-hint">${esc(hint)}</span>
           <button id="album-search-button" class="album-search-action" type="button">Search</button>
         </div>
         <p id="album-search-status" class="album-search-status" role="status" aria-live="polite"></p>
@@ -138,7 +145,19 @@
       </section>`
   }
 
-  function installAlbumSearch(root, { search, artwork, groupArtwork, releaseLookup, initialReleaseId = '', titleField, artistField, artField } = {}) {
+  function installAlbumSearch(root, {
+    search,
+    artwork,
+    groupArtwork,
+    releaseLookup,
+    initialReleaseId = '',
+    titleField,
+    artistField,
+    artField,
+    musicBrainzOnly = false,
+    previewTracks = true,
+    artworkAction = 'add'
+  } = {}) {
     const searchButton = root.querySelector('#album-search-button')
     const status = root.querySelector('#album-search-status')
     const resultsNode = root.querySelector('#album-search-results')
@@ -315,7 +334,7 @@
       applying = false
       setPressed(groupIndex)
       updateCard(groupIndex, group, edition)
-      loadPreview(edition)
+      if (previewTracks) loadPreview(edition)
       if (focus) {
         title.focus({ preventScroll: true })
         title.scrollIntoView?.({ block: 'center' })
@@ -330,19 +349,25 @@
           status.dataset.kind = fallbackEdition ? 'preview-art' : 'ready'
           status.textContent = fallbackEdition
             ? edition.title + ' by ' + edition.artist + ' preview artwork is ready from ' + providerName + '. Artwork is not copied on save; its available tracklist and provider link will be saved.'
-            : edition.title + ' by ' + edition.artist + ' is ready. Front artwork will be added when you save.'
+            : artworkAction === 'replace'
+              ? edition.title + ' by ' + edition.artist + ' is ready. Its Cover Art Archive image will replace this cover when you save.'
+              : edition.title + ' by ' + edition.artist + ' is ready. Front artwork will be added when you save.'
         } else {
           status.dataset.kind = fallbackEdition ? 'preview-no-art' : 'no-art'
           status.textContent = fallbackEdition
             ? edition.title + ' by ' + edition.artist + ' is ready from ' + providerName + '. No preview artwork was found. Its available tracklist and provider link will be saved; upload a cover if needed.'
-            : edition.title + ' by ' + edition.artist + ' is ready. No front artwork was found for this edition. Save without artwork or upload a cover.'
+            : artworkAction === 'replace'
+              ? edition.title + ' by ' + edition.artist + ' has no Cover Art Archive image. Choose another edition or upload a cover.'
+              : edition.title + ' by ' + edition.artist + ' is ready. No front artwork was found for this edition. Save without artwork or upload a cover.'
         }
       }).catch(error => {
         if (run !== selectionRun) return
         status.dataset.kind = 'art-error'
         status.textContent = fallbackEdition
           ? 'Artwork preview is unavailable. Your edits are still here; the available tracklist and Apple Music link can still be saved.'
-          : error?.message || 'Front artwork is unavailable. Your edits are still here. Save without artwork or upload a cover.'
+          : artworkAction === 'replace'
+            ? 'Cover Art Archive artwork is unavailable for that edition. Choose another edition or upload a cover.'
+            : error?.message || 'Front artwork is unavailable. Your edits are still here. Save without artwork or upload a cover.'
       })
     }
 
@@ -488,13 +513,15 @@
       status.dataset.kind = 'searching'
       status.textContent = 'Searching MusicBrainz…'
       try {
-        let payload = readCachedSearch(artistQuery, titleQuery)
+        let payload = musicBrainzOnly ? null : readCachedSearch(artistQuery, titleQuery)
         const fromCache = Boolean(payload)
         if (!payload) {
           noticeTimer = setTimeout(() => {
             if (run !== searchRun || !searching) return
             status.dataset.kind = 'searching'
-            status.textContent = 'MusicBrainz is slow. Trying free backup catalogs…'
+            status.textContent = musicBrainzOnly
+              ? 'MusicBrainz is slow. Still searching for Cover Art Archive results…'
+              : 'MusicBrainz is slow. Trying free backup catalogs…'
           }, FALLBACK_NOTICE_MS)
           try {
             payload = await search({ artist: artistQuery, title: titleQuery })
@@ -504,11 +531,20 @@
               noticeTimer = null
             }
           }
-          if (Array.isArray(payload?.groups) && payload.groups.length) {
+          if (!musicBrainzOnly && Array.isArray(payload?.groups) && payload.groups.length) {
             writeCachedSearch(artistQuery, titleQuery, payload)
           }
         }
         if (run !== searchRun) return
+        if (musicBrainzOnly && (payload?.fallback === true || Boolean(payload?.provider && payload.provider !== 'musicbrainz'))) {
+          groups = []
+          selections.clear()
+          revokeThumbnails()
+          resultsNode.replaceChildren()
+          status.dataset.kind = 'unavailable'
+          status.textContent = 'MusicBrainz results are unavailable right now. Nothing was changed. Try Search again or upload a cover.'
+          return
+        }
         groups = Array.isArray(payload?.groups) ? payload.groups : []
         if (!groups.length) {
           status.dataset.kind = 'no-results'
@@ -556,7 +592,9 @@
       selectionRun += 1
       status.dataset.kind = 'manual-art'
       status.textContent = selected
-        ? 'Manual cover selected. It will be used instead of automatic artwork when you save.'
+        ? musicBrainzOnly
+          ? 'Manual cover selected. It will replace the selected MusicBrainz image when you save.'
+          : 'Manual cover selected. It will be used instead of automatic artwork when you save.'
         : 'Manual cover selected. It will be uploaded when you save.'
     })
     const dialog = root.closest?.('dialog')

@@ -517,7 +517,7 @@ textarea:focus-visible {
 .note-item { padding: 18px 0; }
 .note-item + .note-item { border-top: 1px solid var(--line); }
 .note-meta { color: #ffcb7c; font: bold 15px/1.5 var(--mono); }
-.bar .note-text { margin: 6px 0; }
+.bar .note-text { margin: 6px 0; overflow-wrap: anywhere; }
 .note-track { color: var(--rain); font-size: 15px; }
 
 @media (min-width: 600px) {
@@ -2186,7 +2186,7 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
   color: #ffd08b;
   font: 700 13px/1.4 var(--mono);
   letter-spacing: .06em;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .bar .album-history > summary:hover {
   color: #ffe0a5;
@@ -2195,11 +2195,7 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
 .bar .album-history > summary::marker { color: #f0a94c; }
 .bar .history-panel { min-width: 0; padding-bottom: 4px; }
 .bar .history-privacy {
-  margin: 2px 0 8px;
-  padding: 10px 11px;
-  border: 1px solid rgba(208, 173, 102, .24);
-  border-radius: 10px;
-  background: #08131da8;
+  margin: 6px 0 8px;
   color: #c8d5d0;
   font-size: 12px;
   line-height: 1.45;
@@ -2215,33 +2211,50 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
   white-space: normal;
 }
 .bar .history-status:empty { display: none; }
+.bar .history-status.is-complete {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .bar .history-list { margin: 0; padding: 0; list-style: none; }
 .bar .history-item {
   min-width: 0;
-  padding: 13px 0;
+  padding: 8px 0;
   border-top: 1px solid var(--line);
   scroll-margin-block: 16px;
 }
 .bar .history-item:first-child { border-top: 0; }
 .bar .history-item:focus-visible { outline: 2px solid #ffd27e; outline-offset: 3px; }
+.bar .history-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.bar .history-actor { color: #ffd08b; font-weight: 700; }
 .bar .history-when {
   display: block;
-  color: #ffd08b;
-  font: 700 11px/1.4 var(--mono);
+  color: #c8d5d0;
+  font: 500 11px/1.4 var(--mono);
   letter-spacing: .015em;
   white-space: normal;
 }
 .bar .history-summary {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--cream);
-  font: 14px/1.5 var(--sans);
+  font: 14px/1.4 var(--sans);
   overflow-wrap: anywhere;
   white-space: normal;
 }
 .bar .history-changes {
   display: grid;
-  gap: 4px;
-  margin: 7px 0 0;
+  gap: 2px;
+  margin: 3px 0 0;
   padding: 0;
   list-style: none;
 }

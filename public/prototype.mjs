@@ -515,7 +515,7 @@ function renderBar() {
     : ''
 
   const noteCount = `${reviews.length} ${reviews.length === 1 ? 'note' : 'notes'}`
-  const notesBody = notesMarkup(club, reviews, 'No notes yet. What stayed with you after the last track?')
+  const notesBody = notesMarkup(club, reviews, 'No reactions yet.')
 
   const note = pick?.note ? `<p class="album-note">${esc(pick.note)}</p>` : ''
   const selectorNote = pick?.note && (pick.note.length > 100 || pick.note.includes('\n'))
@@ -1150,25 +1150,81 @@ function openStreamingLinkForm(provider) {
 }
 
 function openCoverForm() {
+  const pick = state.club.picks.find(entry => entry.week === state.week)
+  const details = state.club.releaseDetails?.find(item => item.week === state.week)
   const requestId = newRequestId()
   const revision = state.club.revision
+  let lookup = null
   openForm({
     eyebrow: 'Week ' + num(state.week) + ' · ' + date(state.week, state.club),
     title: 'Change cover',
     submitLabel: 'Save cover',
     afterSuccess: '#change-cover',
+    initialFocus: '#cover-art-field',
     fields: `
-      <p class="form-note">This record already has notes, so its album details are locked. You can still replace the artwork.</p>
-      <label for="cover-art-field">Cover artwork <span class="field-hint">Square center crop, saved at 800 px under 400 KiB</span>
-        <input id="cover-art-field" name="art" type="file" accept="image/*" required>
+      <p class="form-note">This record already has notes, so its album details are locked and reactions stay unchanged. Search and explicitly select a MusicBrainz edition to recover its Cover Art Archive image, then choose Save cover. Search never changes the album. A manual upload still works and takes precedence.</p>
+      ${albumSearchMarkup({
+        title: pick?.title || '',
+        artist: pick?.artist || '',
+        required: false,
+        heading: 'Find Cover Art Archive artwork',
+        provider: 'MusicBrainz · Cover Art Archive',
+        hint: 'Search MusicBrainz only. Nothing changes until you select an edition and confirm Save cover.'
+      })}
+      <label for="cover-art-field">Cover artwork <span class="field-hint">Optional · manual upload takes precedence · square center crop, 800 px under 400 KiB</span>
+        <input id="cover-art-field" name="art" type="file" accept="image/*">
       </label>`,
     async onSubmit(values) {
-      if (!values.art?.size) throw new Error('Choose a cover image first.')
-      const image = await fitImage(values.art)
+      let image = await fitImage(values.art)
+      if (!image && lookup?.selected()) {
+        try {
+          const original = await lookup?.artworkBlob()
+          if (original) image = await fitImage(original)
+        } catch {}
+      }
+      if (!image) {
+        throw new Error(lookup?.selected()
+          ? 'Cover Art Archive artwork is unavailable for that edition. Choose another edition or upload a cover.'
+          : 'Choose a cover image to upload, or select a MusicBrainz edition with Cover Art Archive artwork.')
+      }
       await request('cover/' + state.week, {method: 'PUT', body: image, campaign: state.campaignId, requestId, revision})
       await refreshClub('Cover updated.')
       return true
     }
+  })
+  lookup = installAlbumSearch($('#form-fields'), {
+    search: ({artist, title}) => {
+      const params = new URLSearchParams()
+      if (artist) params.set('artist', artist)
+      if (title) params.set('title', title)
+      return request('album-search?' + params)
+    },
+    artwork: async releaseId => {
+      try {
+        const response = await request('album-art/' + encodeURIComponent(releaseId))
+        return response.blob()
+      } catch (error) {
+        if (error.status === 404) return null
+        throw error
+      }
+    },
+    groupArtwork: async releaseGroupId => {
+      try {
+        const response = await request('album-group-art/' + encodeURIComponent(releaseGroupId))
+        return response.blob()
+      } catch (error) {
+        if (error.status === 404) return null
+        throw error
+      }
+    },
+    releaseLookup: releaseId => request('album-release/' + encodeURIComponent(releaseId)),
+    initialReleaseId: details?.releaseId || '',
+    titleField: $('#album-title-field'),
+    artistField: $('#album-artist-field'),
+    artField: $('#cover-art-field'),
+    musicBrainzOnly: true,
+    previewTracks: false,
+    artworkAction: 'replace'
   })
 }
 
@@ -1182,12 +1238,12 @@ function openReviewForm(review, preselectedTrack = '') {
     eyebrow: state.club.picks.find(entry => entry.week === state.week)?.title
       ? 'On ' + state.club.picks.find(entry => entry.week === state.week).title
       : 'Club notes',
-    title: editing ? 'Edit your reaction' : 'What stayed with you?',
+    title: editing ? 'Edit your reaction' : 'Your reaction',
     submitLabel: editing ? 'Save reaction' : 'Leave reaction',
     afterSuccess: '#edit-review',
     fields: `
       <label for="reaction-field">Your reaction
-        <textarea id="reaction-field" name="reaction" maxlength="4000" placeholder="A sentence is plenty." required>${esc(review?.reaction || '')}</textarea>
+        <textarea id="reaction-field" name="reaction" maxlength="4000" required>${esc(review?.reaction || '')}</textarea>
       </label>
       ${releaseUi.favoriteTrackMarkup ? releaseUi.favoriteTrackMarkup(favoriteReview, details) : `
       <label for="track-field">Favorite track <span class="field-hint">Optional</span>

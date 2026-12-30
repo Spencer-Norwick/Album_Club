@@ -159,7 +159,9 @@ line height for reactions. Keep prose in sentence case.
   the single existing `reactions.track` favorite: choosing a different star
   moves it, and choosing the same star clears it. If the member has no
   reaction yet, the star opens **Your reaction** with that favorite
-  preselected instead of creating blank prose. Keep both glyphs visibly
+  preselected instead of creating blank prose. State **Hearts are shared with
+  club members** above the editable controls. Accessible names explicitly say
+  **with a heart** and **single favorite star**. Keep both glyphs visibly
   distinct and at least 44 px even with the Bar's shared button styles.
 - Show each liker's initials in their stable member hue with a small heart role
   marker; favorites use the square member badge with a star marker. Group the

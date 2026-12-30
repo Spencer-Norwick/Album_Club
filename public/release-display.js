@@ -61,8 +61,8 @@
     const editable = marks.editable === true && Number.isInteger(marks.viewer)
     const actions = editable
       ? `<div class="track-mark-actions">
-          <button type="button" class="track-mark-button" data-track-mark="like" data-track-id="${esc(trackId)}" data-track-label="${esc(label)}"${marks.pickId ? ` data-pick-id="${esc(marks.pickId)}"` : ''} aria-label="Like ${esc(label)}" aria-pressed="${likes.includes(marks.viewer)}"><span aria-hidden="true">♥</span></button>
-          <button type="button" class="track-mark-button" data-track-mark="favorite" data-track-id="${esc(trackId)}" data-track-label="${esc(label)}"${marks.pickId ? ` data-pick-id="${esc(marks.pickId)}"` : ''} aria-label="Favorite ${esc(label)}" aria-pressed="${favorites.includes(marks.viewer)}"><span aria-hidden="true">★</span></button>
+          <button type="button" class="track-mark-button" data-track-mark="like" data-track-id="${esc(trackId)}" data-track-label="${esc(label)}"${marks.pickId ? ` data-pick-id="${esc(marks.pickId)}"` : ''} aria-label="Like ${esc(label)} with a heart" aria-pressed="${likes.includes(marks.viewer)}"><span aria-hidden="true">♥</span></button>
+          <button type="button" class="track-mark-button" data-track-mark="favorite" data-track-id="${esc(trackId)}" data-track-label="${esc(label)}"${marks.pickId ? ` data-pick-id="${esc(marks.pickId)}"` : ''} aria-label="Choose ${esc(label)} as your single favorite star" aria-pressed="${favorites.includes(marks.viewer)}"><span aria-hidden="true">★</span></button>
         </div>`
       : ''
     return attribution || actions
@@ -148,7 +148,7 @@
         helper.memberName?.(marks.members, member) || String(marks.members?.[member] || 'Member ' + (member + 1))))
       const badges = members.map(member => memberBadge(member, 'like', marks)).join('')
       const unlike = editable && members.includes(marks.viewer)
-        ? `<button type="button" class="track-mark-button" data-track-mark="like" data-orphan="true" data-track-id="${esc(group.trackId)}" data-track-label="${esc(label)}"${marks.pickId ? ` data-pick-id="${esc(marks.pickId)}"` : ''} aria-label="Unlike ${esc(label)} (not on this edition)" aria-pressed="true"><span aria-hidden="true">♥</span></button>`
+        ? `<button type="button" class="track-mark-button" data-track-mark="like" data-orphan="true" data-track-id="${esc(group.trackId)}" data-track-label="${esc(label)}"${marks.pickId ? ` data-pick-id="${esc(marks.pickId)}"` : ''} aria-label="Remove heart from ${esc(label)} (not on this edition)" aria-pressed="true"><span aria-hidden="true">♥</span></button>`
         : ''
       return `<li class="track-orphan-item" data-orphan-track-id="${esc(group.trackId)}">
         <span class="track-orphan-title">${esc(label)}</span>
@@ -169,7 +169,7 @@
     const tracklist = tracks.length
       ? `<details class="tracklist-panel" open>
           <summary>Tracklist <span>${trackCount(tracks)} · ${discCount(tracks)} ${discCount(tracks) === 1 ? 'disc' : 'discs'}</span></summary>
-          ${marks?.editable ? '<p class="track-mark-hint">♥ likes several tracks · ★ saves one favorite</p>' : ''}
+          ${marks?.editable ? '<p class="track-mark-hint">Hearts are shared with club members. ♥ likes several tracks · ★ saves one favorite.</p>' : ''}
           <div class="tracklist-scroll">${tracklistMarkup(tracks, { marks })}</div>
         </details>`
       : missingTracklist

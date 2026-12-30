@@ -55,7 +55,7 @@ The optional `release_details` table stores the selected MusicBrainz release ID,
 
 ## Shared track hearts and favorite marks
 
-On a saved tracklist, any member with writing access for that week can heart several tracks and use one star for their favorite. Hearts are shared within the authorized club and week. Each member's initials appear in a stable color with a small heart or star role marker, and the native buttons keep accessible names, keyboard focus and 44 px phone targets. Bar's previous-pick view shows the shared attribution without edit controls. The heart uses a circular control and the favorite a rounded-square control.
+On a saved tracklist, any member with writing access for that week can heart several tracks and use one star for their favorite. A visible note states that hearts are shared with club members before the controls. Each member's initials appear in a stable color with a small heart or star role marker, and the native buttons explicitly name the heart or single favorite star while keeping keyboard focus and 44 px phone targets. Bar's previous-pick view shows the shared attribution without edit controls. The heart uses a circular control and the favorite a rounded-square control.
 
 The star remains the existing reaction favorite rather than a second preference system. Choosing a track fills `reactions.track` through the normal reaction save path; choosing another moves the star, and choosing the same star again clears the favorite. A member who has not written a reaction yet gets the normal reaction form with that track preselected. Existing free text remains valid, and legacy blank reaction rows can still clear or move their favorite without creating new blank prose. Direct star changes update Club notes immediately.
 
