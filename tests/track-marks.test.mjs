@@ -9,6 +9,7 @@ import {local} from '../local.mjs'
 import worker from '../worker.mjs'
 import {restore} from '../restore.mjs'
 import {buildModel,buildRecap,renderRecap} from '../recap.mjs'
+import {DEEZER_ALBUM_ENDPOINT,ITUNES_LOOKUP_ENDPOINT,createAlbumCatalog} from '../album-catalog.mjs'
 import * as data from '../public/data.mjs'
 import {launchChrome, skipWithoutChrome, startAlbumClub} from './browser.mjs'
 
@@ -722,6 +723,112 @@ test('LINK-02 archives remain compatible with v2, v3 and offline recap while res
   assert.equal(model.events.length, snapshot.events.length)
   assert.equal(model.coverage.historyAvailable, true)
   assert.doesNotMatch(JSON.stringify(model), /Opening Bell|After the Rain/)
+})
+
+test('LINK-02 provider-qualified iTunes and Deezer tracks keep stable marks through archive restore', async t => {
+  const env = local()
+  const appleId = '1234567890'
+  const deezerId = '639620481'
+  const art = 'https://is1-ssl.mzstatic.com/image/thumb/Music/100x100bb.jpg'
+  const catalog = createAlbumCatalog({
+    fetchImpl: async input => {
+      const url = new URL(String(input))
+      if (url.origin + url.pathname === ITUNES_LOOKUP_ENDPOINT) {
+        return Response.json({results: [{
+          wrapperType: 'collection', collectionType: 'Album', collectionId: Number(appleId),
+          artistName: 'Cameron Winter', collectionName: 'Heavy Metal', releaseDate: '2025-03-07T08:00:00Z',
+          trackCount: 2, artworkUrl100: art, collectionViewUrl: 'https://music.apple.com/us/album/heavy-metal/' + appleId,
+          country: 'USA'
+        },
+        {wrapperType: 'track', collectionId: Number(appleId), trackId: 900001, discNumber: 1, trackNumber: 1, trackName: 'Heavy Metal', trackTimeMillis: 246000},
+        {wrapperType: 'track', collectionId: Number(appleId), trackId: 900002, discNumber: 1, trackNumber: 2, trackName: 'Nausicaa', trackTimeMillis: 278000}
+        ]})
+      }
+      if (url.origin + url.pathname === DEEZER_ALBUM_ENDPOINT + deezerId) {
+        return Response.json({
+          id: Number(deezerId), title: 'Heavy Metal', artist: {name: 'Cameron Winter'}, release_date: '2024-11-15',
+          nb_tracks: 2, tracks: {data: [
+            {id: 800001, title: 'Heavy Metal', duration: 246, disk_number: 1, track_position: 1},
+            {id: 800002, title: 'Nausicaa', duration: 278, disk_number: 1, track_position: 2}
+          ]}
+        })
+      }
+      throw Error('Unexpected provider URL ' + url.href)
+    },
+    now: () => 0,
+    sleep: async () => {},
+    maxAttempts: 1,
+    itunesMinIntervalMs: 0,
+    itunesTimeoutMs: 1000,
+    deezerMinIntervalMs: 0
+  })
+  env.ALBUM_CATALOG = catalog
+  const {post, club} = api(env)
+  let result = await post('A', 'pick', {
+    week: 1,
+    title: 'Heavy Metal',
+    artist: 'Cameron Winter',
+    releaseId: 'itunes:' + appleId,
+    requestId: 'provider-itunes-pick'
+  })
+  assert.equal(result.response.status, 200, JSON.stringify(result.data))
+  assert.equal(result.data.metadataStatus, 'ready')
+  let snapshot = await club('B')
+  let details = snapshot.releaseDetails.find(item => item.week === 1)
+  assert.equal(details.releaseId, 'itunes:' + appleId)
+  assert.deepEqual(details.tracks.map(track => [track.title, track.recordingId]), [
+    ['Heavy Metal', ''],
+    ['Nausicaa', '']
+  ])
+  assert.ok(details.tracks.every(track => !Object.hasOwn(track, 'trackId')),
+    'provider track IDs are not presented as MusicBrainz recording IDs')
+  const keys = trackMarks.stableTrackKeys(details.tracks)
+  assert.ok(keys.every(key => key.startsWith('fallback:1:')))
+  const pickId = snapshot.pickIds.find(item => item.week === 1).id
+  result = await post('B', 'track-like', {
+    week: 1, pickId, trackId: keys[0], liked: true, requestId: 'provider-itunes-heart'
+  })
+  assert.equal(result.response.status, 200, JSON.stringify(result.data))
+  snapshot = await club('B')
+  assert.deepEqual(snapshot.trackLikes.map(row => [row.pickId, row.trackId, row.label]), [
+    [pickId, keys[0], '1. Heavy Metal']
+  ])
+
+  result = await post('A', 'pick', {
+    week: 1,
+    title: 'Heavy Metal',
+    artist: 'Cameron Winter',
+    releaseId: 'deezer:' + deezerId,
+    requestId: 'provider-deezer-edition'
+  })
+  assert.equal(result.response.status, 200, JSON.stringify(result.data))
+  assert.equal(result.data.metadataStatus, 'ready')
+  snapshot = await club('B')
+  details = snapshot.releaseDetails.find(item => item.week === 1)
+  assert.equal(details.releaseId, 'deezer:' + deezerId)
+  assert.deepEqual(details.tracks.map(track => [track.title, track.recordingId]), [
+    ['Heavy Metal', ''],
+    ['Nausicaa', '']
+  ])
+  assert.deepEqual(trackMarks.stableTrackKeys(details.tracks), keys,
+    'same provider-neutral fallback identity survives an iTunes-to-Deezer edition change')
+  assert.deepEqual(snapshot.trackLikes.map(row => [row.pickId, row.trackId, row.label]), [
+    [pickId, keys[0], '1. Heavy Metal']
+  ])
+
+  const archive = JSON.parse((await exportArchive(env, 'A', 'https://example.org/?club=1')).text)
+  assert.equal(archive.releaseDetails.find(item => item.week === 1).releaseId, 'deezer:' + deezerId)
+  assert.deepEqual(archive.trackLikes.map(row => [row.pickId, row.trackId, row.label]), [
+    [pickId, keys[0], '1. Heavy Metal']
+  ])
+  const db = new DatabaseSync(':memory:')
+  t.after(() => db.close())
+  restore(db, archive)
+  assert.equal(db.prepare('SELECT release_id FROM release_details WHERE campaign=1 AND week=1').get().release_id,
+    'deezer:' + deezerId)
+  assert.deepEqual(db.prepare('SELECT pick_id,track_id,label FROM track_like_marks').all().map(row => ({...row})), [{
+    pick_id: pickId, track_id: keys[0], label: '1. Heavy Metal'
+  }])
 })
 
 test('LINK-02 offline recap classifies hearts separately from private reaction edits', async () => {

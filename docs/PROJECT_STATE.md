@@ -2,21 +2,72 @@
 
 Last updated: 2026-12-30 UTC
 Repository: Album Club
-Branch: codex/search-secondary-provider
-Last known-good base: 1f37215 (overnight launch work merged)
+Branch: codex/shared-track-marks
+Last known-good base: 4a6cca4 (search #62 merged)
 
 ## Current Objective
-Finish the bounded, provider-agnostic album-search fallback for observed
-real-device MusicBrainz slowness and its beta regressions. Healthy primary
-searches keep their existing behavior. A slow, failed or empty primary starts
-free Apple iTunes Search metadata after 2.5 seconds, enriches omitted artist
-albums, and cascades to Deezer when no exact Apple studio album is available.
-Fallback selections preview tracks and artwork progressively and preserve
-valid metadata on save/reload without copying provider art, inventing links or
-changing the schema. Saved Deezer previews remain provider-hosted and dynamic;
-restricted Apple promotional images are not shown on the saved card.
-Navigation, sleeve CSS, streaming-row alignment and the final LAN demo belong
-to the separate UI workstream.
+Integrate LINK-02 shared track hearts and the single reaction favorite with
+current main and the pending navigation and reaction-history branches. The
+search #62 fallback is already merged at `4a6cca4`; track marks preserve its
+real `itunes:<id>` and `deezer:<id>` release handles, empty recording IDs and
+provider-neutral fallback tracks without inventing MusicBrainz metadata.
+
+## Shared track marks · LINK-02
+
+Objective: let each authorized member heart multiple tracks and keep one
+reaction favorite while preserving pick occurrences, edition choices, member
+permissions, history, archive restore and offline recap privacy.
+
+`track_like_marks` stores hearts by campaign, week, current pick ID, member and
+stable track key, plus the bounded public track label captured when liked.
+Hearts cannot flow from a replaced pick occurrence into its replacement.
+Edition edits retain removed tracks under **Not on this edition**, where they
+remain attributed and removable instead of becoming hidden. MusicBrainz
+recording IDs keep a track stable across discs and reorders; duplicate
+appearances of one recording deliberately share a key. Tracks from iTunes,
+Deezer or manual editions without recording IDs use a provider-neutral disc,
+position and normalized number/title fallback. A normalized iTunes-to-Deezer
+edition change keeps the same mark, while a renamed or moved fallback track
+cannot inherit another mark.
+
+`reactions.track` remains the only favorite field. Stars update or clear that
+existing reaction, while members without a reaction open the normal reaction
+form prefilled rather than creating blank prose. Existing legacy blank
+reactions may move or clear their favorite; new blank reactions remain
+invalid. Direct star changes refresh Club notes. Hearts and the single star use
+distinct circular and rounded-square native controls with member-colored
+initials, role glyphs, accessible group labels, keyboard focus retention and
+44 px targets. Bar's previous pick stays read-only and shows attribution.
+
+Heart additions and removals use atomic, idempotent reaction history events
+with an allowlisted `trackLike` state and stable track reference. Offline recap
+retains only that safe fact and reports a separate Track hearts category with
+added/removed counts. Archive JSON carries current pick-scoped labels and
+marks; restore accepts new v3 rows, maps older v3 rows lacking a pick ID to the
+current occurrence, assigns legacy v2 rows one occurrence per week and rejects
+malformed or duplicate data. The guarded `track-like-pick-scope` migration
+copies any earlier `track_likes` rows once, so later reapplication cannot
+resurrect a removed heart. The deprecated table remains for rollback.
+
+At checkpoint `cae532b`, `origin/main` (`4a6cca4`, search PR #62) was merged
+into `codex/shared-track-marks` with no textual conflicts. The combined
+search-fallback, LINK-02, WRAP-01 recap and LINK-01 focused run passed all 34
+tests on Node 26.9.0 with fictional fixtures and headless Chrome at 375 and
+1280 px. The provider integration case uses actual normalized iTunes and Deezer
+handles, raw provider track IDs, empty normalized recording IDs and archive
+round-trip. Fresh fictitious screenshots in `/tmp/album-track-marks-shots`
+were inspected for Bar and Simple controls and the 375 px orphan section.
+
+Pending: navigation PR #63 was still in CI and `origin/main` had not yet
+advanced when this checkpoint was written. Reaction-history branch `861f882`
+must integrate after navigation, preserving `data-club-notes`,
+`class="simple-reaction-text"` on initial and refreshed Simple notes,
+`favoriteReview`, the new **Your reaction** label/title and compact private
+history notice. After that merge, rerun the combined rehearsal, refresh the
+manual evidence affected by shared UI inputs, add reviewed `LINK-02.ui`
+evidence at the tested revision, build the ledger, run full gates, push and
+open the PR, wait for green checks, explicitly merge, verify remote main and
+fast-forward the original checkout.
 
 ## HIST-01 archive integrity remediation
 

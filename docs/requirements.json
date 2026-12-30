@@ -1949,6 +1949,116 @@
         }
       ],
       "legacy": {"status": "open"}
+    },
+    {
+      "id": "LINK-02",
+      "title": "Shared track hearts and tracklist favorite marks",
+      "requirement": "Let each authorized member like multiple album tracks and keep one favorite synchronized with reactions.track, with attributed member-coded hearts, durable history, safe edition and replacement behavior, archive compatibility and offline recap classification",
+      "verification": "Verify stable MusicBrainz and provider fallback track identity, multiple hearts and single favorite controls, member attribution and accessibility at 375 and 1280 px, permissions and revocation, atomic history and idempotence, pick replacement and edition edits, legacy blank reactions, v2/v3 archive migration and offline recap totals",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 51,
+      "dependencies": ["LINK-01", "HIST-01", "META-02"],
+      "decisions": [
+        "Store hearts once per campaign, week, current pick occurrence, member and stable track key in additive track_like_marks. One guarded migration moves earlier track_likes rows and the deprecated table remains for rollback.",
+        "Keep reactions.track as the single favorite source. Choosing or clearing a star updates that existing reaction; members without a reaction enter the normal reaction form instead of creating blank prose.",
+        "Use MusicBrainz recording IDs as stable identities. Duplicate appearances of one recording deliberately share a key. Provider tracks without recording IDs use a provider-neutral disc, position and title/number fallback so the same fallback track survives a provider edition change without transferring by position to a different title.",
+        "Edition edits retain unavailable hearts with their public track label in a removable Not on this edition group. Replacement creates a new pick occurrence and cannot inherit hearts from the old occurrence.",
+        "Record added and removed hearts as atomic reaction history events with a stable track reference. Existing blank legacy reactions may update a favorite, while new blank reactions remain invalid. Offline recap classifies hearts separately from private reaction edits."
+      ],
+      "paths": [
+        "schema.sql",
+        "worker.mjs",
+        "history.mjs",
+        "restore.mjs",
+        "recap.mjs",
+        "public/track-marks.js",
+        "public/release-display.js",
+        "public/prototype.mjs",
+        "public/app.mjs",
+        "public/history-view.js",
+        "public/prototype.css",
+        "public/style.css",
+        "public/prototype.html",
+        "public/index.html",
+        "preview.mjs",
+        "tests/track-marks.test.mjs",
+        "tests/recap.test.mjs",
+        "README.md",
+        "docs/architecture.md",
+        "docs/bar-interface.md",
+        "docs/PROJECT_STATE.md",
+        "docs/requirements.json"
+      ],
+      "implementation": [
+        "schema.sql",
+        "worker.mjs",
+        "history.mjs",
+        "restore.mjs",
+        "recap.mjs",
+        "public/track-marks.js",
+        "public/release-display.js",
+        "public/prototype.mjs",
+        "public/app.mjs",
+        "public/history-view.js",
+        "public/prototype.css",
+        "public/style.css",
+        "public/prototype.html",
+        "public/index.html",
+        "preview.mjs"
+      ],
+      "inputs": [
+        "tests/track-marks.test.mjs",
+        "tests/recap.test.mjs",
+        "tests/search-fallback.test.mjs",
+        "tests/link-01.test.mjs"
+      ],
+      "criteria": [
+        {
+          "key": "LINK-02.identity",
+          "method": "automated",
+          "expect": "Recording IDs stay stable across multi-disc reorders, duplicate appearances deliberately share a key, positional fallback cannot attach to a renamed or moved track, and normalized iTunes and Deezer provider details with empty recording IDs keep marks through provider edition changes and restore.",
+          "tests": [
+            {"file": "tests/track-marks.test.mjs", "name": "LINK-02 track identity stays stable across reordered multi-disc editions and isolates fallback tracks"},
+            {"file": "tests/track-marks.test.mjs", "name": "LINK-02 provider-qualified iTunes and Deezer tracks keep stable marks through archive restore"}
+          ]
+        },
+        {
+          "key": "LINK-02.api",
+          "method": "automated",
+          "expect": "Members can hold multiple hearts while one reactions.track favorite remains editable and clearable, including legacy blank rows. Writes stay atomic, attributed, idempotent and scoped to the current pick occurrence; replacement cannot inherit hearts, edition orphans remain visible and removable, and permissions, campaigns and revocation do not leak marks.",
+          "tests": [
+            {"file": "tests/track-marks.test.mjs", "name": "LINK-02 API keeps multiple hearts and one reaction favorite atomic, attributed and idempotent"},
+            {"file": "tests/track-marks.test.mjs", "name": "LINK-02 replacement scopes hearts to the new pick occurrence without ghosts"},
+            {"file": "tests/track-marks.test.mjs", "name": "LINK-02 edition edits keep orphaned hearts attributed and removable"},
+            {"file": "tests/track-marks.test.mjs", "name": "LINK-02 marks respect membership, campaign isolation and member filtering across permissions"},
+            {"file": "tests/track-marks.test.mjs", "name": "LINK-02 legacy blank reactions can unset a favorite through its pressed star"}
+          ]
+        },
+        {
+          "key": "LINK-02.archive",
+          "method": "automated",
+          "expect": "Owner and member exports include only current pick-scoped labels and marks; v2 and v3 restores preserve or map marks, the one-time legacy migration cannot resurrect removed hearts, invalid rows reject atomically, and offline recap reports a separate heart category with added/removed counts.",
+          "tests": [
+            {"file": "tests/track-marks.test.mjs", "name": "LINK-02 archives remain compatible with v2, v3 and offline recap while restoring minimized likes"},
+            {"file": "tests/track-marks.test.mjs", "name": "LINK-02 offline recap classifies hearts separately from private reaction edits"}
+          ]
+        },
+        {
+          "key": "LINK-02.ui",
+          "method": "both",
+          "expect": "At 375 and 1280 px in Bar and Simple, hearts and the single star show distinct circular and rounded-square controls with member-coded colors, initials, accessible labels, 44px targets and keyboard focus retention. Current, previous and orphaned hearts remain attributable, and favorite changes keep Club notes synchronized.",
+          "tests": [
+            {"file": "tests/track-marks.test.mjs", "name": "LINK-02 Bar and Simple show attributed hearts and one favorite with keyboard and tap controls at both widths"},
+            {"file": "tests/track-marks.test.mjs", "name": "LINK-02 edition-orphan hearts render with attribution and can be removed from the tracklist"}
+          ],
+          "procedure": "With fictional in-memory albums at 375x812 and 1280x800 in Bar and Simple, inspect current, previous and Not on this edition hearts. Use mouse/touch-equivalent and keyboard Enter/Space to like multiple tracks, choose and move one favorite, unset hearts and favorites, reload, and confirm member badges, glyph shapes/colors, Club notes, focus, 44px targets and no horizontal overflow. Review fresh captures separately from automated assertions. Record headless-Chrome limits and do not claim physical-device or assistive-technology testing."
+        }
+      ],
+      "legacy": {"status": "open"}
     }
   ]
 }
