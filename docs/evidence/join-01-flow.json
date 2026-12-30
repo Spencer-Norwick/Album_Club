@@ -14,5 +14,6 @@
   "mobileReview": "2026-12-29. Reviewed freshly captured duplicate-name warning, namesake confirmation, key slips and Key Cabinet at 375 and 1280px. The full fictional suite exercised opening keys, sign-in, reissue, recovery and next steps. The refresh used headless Chrome and fictional data.",
   "writeIntegrityReview": "2026-12-29. Reviewed fresh fictional namesake confirmation, key handoff and Cabinet captures after the Worker changes. Both widths kept the name and key status visible, and reissue kept member identity and club access. Headless Chrome and fictional data.",
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reran duplicate-name, reissue and namesake flows and reviewed fresh issue, warning, confirmation and replacement captures at 375 and 1280 px. Dialogs stay centered and scrollable over the updated card, with no new overflow or focus regression.",
-  "digest": "50561d95b6e7dfa905fe6c4a921ed1f2d891523243896864bfe9bd6e131e8dac"
+  "digest": "d0059d79832dc686be7094346eb9a0b22bce10bbc3f38677af60c612939cdd75",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
 }

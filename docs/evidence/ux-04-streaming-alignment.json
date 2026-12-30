@@ -1,11 +1,12 @@
 {
   "requirement": "UX-04",
   "criterion": "UX-04.alignment",
-  "revision": "9c8d706151974185e455eb6847e568afd9ad6d64",
+  "revision": "bbda13852d73f103878fb0ba45d4662b263277ac",
   "procedure": "Inspect Bar and Simple streaming panels at 375, 414 and 1280 px for both missing, Spotify only, Apple Music only and both linked states. Confirm Spotify and Apple Music status labels align, actions share the same right-aligned size and row center, buttons wrap nowhere under labels, and no horizontal overflow appears.",
   "environment": "Headless Google Chrome on macOS at 375x812, 414x812 and 1280x800 CSS px in both Bar and Simple with fictional linked and missing provider fixtures. Agent geometry and screenshot review only; no live Spotify or Apple Music call.",
   "evidence": "At revision 2ed1524, automated geometry checked both missing, Spotify only, Apple Music only and both linked states in both views at 375, 414 and 1280 px. Reviewed fresh mixed-state captures at /tmp/album-iphone-top-review for all widths. Statuses shared a left edge and actions a fixed right-aligned 84x44 target on one centered line, with no button wrapping beneath its label, no overlap and no horizontal overflow. Linked actions read Open with provider-specific accessible names; missing actions read Add link with Add Spotify link or Add Apple Music link accessible names. The top week row did not disturb the streaming panel. Combined review at 9c8d706 after merging PR #62: reviewed fresh streaming captures under /tmp/album-ux-combined-evidence at 375, 414 and 1280 px; search fallback additions did not alter this behavior.",
   "outcome": "pass",
   "date": "2026-12-30",
-  "digest": "0ea6130da518999b4573e909d4337a3071d1227e6c13288c6ce461bc2d8861bd"
+  "digest": "8d0d0e404009ada4c7d2f03097313876472f3decb842892d278fc83c3684155c",
+  "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px."
 }
