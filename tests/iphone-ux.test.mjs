@@ -424,7 +424,7 @@ test('UX-04 provider icons stay accessible in the album art block for every stat
           const titleReady = view === 'bar'
             ? `document.querySelector('#album-title')?.textContent===${JSON.stringify(scenario.title)}`
             : `document.querySelector('.sleeve h2')?.textContent===${JSON.stringify(scenario.title)}`
-          await waitFor(`${titleReady} && document.querySelectorAll('.album-art-block .album-service[data-streaming-provider]').length===2`, view + ' week ' + scenario.week + ' icon layout')
+          await waitFor(`${titleReady} && document.querySelectorAll('.album-art-block .album-service[data-streaming-provider]').length===2 && [...document.querySelectorAll('.album-art-block .album-service-icon')].every(image => image.complete && image.naturalWidth > 0)`, view + ' week ' + scenario.week + ' icon layout')
           const layout = await evaluate(`(() => {
             const art = document.querySelector('.album-art-block')
             const wrap = art.querySelector('.album-service-wrap')

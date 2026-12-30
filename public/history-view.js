@@ -292,6 +292,12 @@
     try{
      const page=await fetchPage({week,before,limit:PAGE_SIZE})
      if(!details.isConnected)return
+     const pageView=scope.ownerDocument?.defaultView??root
+     const scrollX=Number(pageView?.scrollX)||0
+     const scrollY=Number(pageView?.scrollY)||0
+     const restoreReadingPosition=()=>{
+      if(typeof pageView?.scrollTo==='function')pageView.scrollTo(scrollX,scrollY)
+     }
      const fresh=Array.isArray(page?.events)?page.events:[]
      for(const identity of Array.isArray(page?.identities)?page.identities:[]){
       if(identity&&identity.id!==undefined&&identity.id!==null)
@@ -324,6 +330,8 @@
       older.textContent='Load older'
       if(wasFocused&&fresh.length&&!modalOpen())list.lastElementChild?.focus({preventScroll:true})
      }
+     restoreReadingPosition()
+     pageView?.requestAnimationFrame?.(restoreReadingPosition)
     }catch(error){
      if(!details.isConnected)return
      const code=Number(error?.status)
