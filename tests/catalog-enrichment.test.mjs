@@ -193,6 +193,29 @@ test('META-04 enriched selections keep manual links and restore exact provider r
     const bad = structuredClone(snapshot)
     bad.releaseDetails[0].provenance.artwork.provider = 'itunes'
     assert.throws(() => restore(db, bad), /Invalid catalog provenance/)
+    // A pre-enrichment Worker can edit the legacy row but has no provenance write path.
+    const rollbackApple = 'https://music.apple.com/us/album/fictional-manual/99'
+    env.DB.prepare("UPDATE release_details SET apple_music_url=?, apple_music_source='manual' WHERE campaign=1 AND week=1")
+      .bind(rollbackApple).run()
+    const rolledBack = await (await request('club')).json()
+    const reconciled = rolledBack.releaseDetails[0]
+    assert.deepEqual(reconciled.streaming.appleMusic, {url: rollbackApple, source: 'manual'})
+    assert.deepEqual(reconciled.provenance, {...saved.provenance, streaming: {}})
+    const {membership: rollbackMembers, ...rollbackData} = rolledBack
+    const rollbackSnapshot = {
+      ...rollbackData, policies: rollbackMembers.map(({id, ...policy}) => policy), artwork: {}
+    }
+    const rollbackDb = new DatabaseSync(':memory:')
+    try {
+      restore(rollbackDb, rollbackSnapshot)
+      const row = rollbackDb.prepare('SELECT apple_music_url, apple_music_source FROM release_details WHERE campaign=1 AND week=1').get()
+      assert.equal(row.apple_music_url, rollbackApple)
+      assert.equal(row.apple_music_source, 'manual')
+      rollbackSnapshot.releaseDetails[0].provenance.streaming.appleMusic = 'itunes'
+      assert.throws(() => restore(rollbackDb, rollbackSnapshot), /Invalid catalog provenance/)
+    } finally {
+      rollbackDb.close()
+    }
     assert.equal((await request('pick', {week: 1, title: 'The Kite', artist, replace: true})).status, 200)
     const replacement = await (await request('club')).json()
     assert.deepEqual(replacement.releaseDetails, [])

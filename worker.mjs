@@ -26,7 +26,15 @@ function storedTracks(value){
 }
 function savedProvenance(row){
  if(!row?.provenance)return null
- try{return validateCatalogProvenance(JSON.parse(row.provenance),row.release_id)}catch{return null}
+ try{
+  const provenance=validateCatalogProvenance(JSON.parse(row.provenance),row.release_id)
+  // A rolled-back Worker can change link columns without updating catalog provenance.
+  const streaming=Object.fromEntries(Object.entries(provenance.streaming).filter(([provider])=>{
+   const prefix=provider==='spotify'?'spotify':'apple_music'
+   return row[prefix+'_source']==='musicbrainz'&&Boolean(row[prefix+'_url'])
+  }))
+  return {...provenance,streaming}
+ }catch{return null}
 }
 function releaseDetailsView(row){
  const provenance=savedProvenance(row)
