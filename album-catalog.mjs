@@ -265,8 +265,11 @@ function normalizeItunesDetails(payload, handle) {
   if (!collection) throw new AlbumCatalogError('Apple iTunes Search returned a different release.', 'upstream')
   const summary = normalizeItunesRelease(collection)
   if (!summary) throw new AlbumCatalogError('Apple iTunes Search returned an unexpected release.', 'upstream')
-  const tracks = payload.results
-    .filter(result => result?.wrapperType === 'track' && Number(result.collectionId) === Number(collectionId) && typeof result.trackName === 'string' && result.trackName.trim())
+  const collectionTracks = payload.results.filter(result =>
+    result?.wrapperType === 'track' && Number(result.collectionId) === Number(collectionId))
+  const isSong = track => !track.kind || track.kind === 'song'
+  const tracks = collectionTracks
+    .filter(track => isSong(track) && typeof track.trackName === 'string' && track.trackName.trim())
     .map((result, index) => {
       const discNumber = Number.isInteger(result.discNumber) && result.discNumber > 0 ? result.discNumber : 1
       const position = Number.isInteger(result.trackNumber) && result.trackNumber > 0 ? result.trackNumber : index + 1
@@ -279,8 +282,13 @@ function normalizeItunesDetails(payload, handle) {
         lengthMs: Number.isInteger(result.trackTimeMillis) && result.trackTimeMillis >= 0 ? result.trackTimeMillis : null
       }
     })
+  // The collection count can include videos and a booklet omitted by the song lookup.
+  const nonSongExtras = collectionTracks.some(track => !isSong(track))
+  const songCount = nonSongExtras && tracks.length > 0 && summary.trackCount - tracks.length <= 2
+    ? tracks.length : summary.trackCount
   return {
     ...summary,
+    trackCount: songCount,
     status: 'ready',
     tracks,
     streaming: { spotify: '', appleMusic: summary.collectionViewUrl || '' }
@@ -583,7 +591,9 @@ function sameEditionIdentity(primary, candidate, summary = false) {
     normalizedText(primary.artist) === normalizedText(candidate.artist) &&
     normalizedText(primary.title) === normalizedText(candidate.title) &&
     (!primary.primaryType || !candidate.primaryType || primary.primaryType === candidate.primaryType) &&
-    primary.trackCount > 0 && (primary.trackCount === candidate.trackCount || (summary && !candidate.trackCount))
+    primary.trackCount > 0 && (primary.trackCount === candidate.trackCount ||
+      (summary && (!candidate.trackCount || (candidate.provider === 'itunes' && completeTracklist(primary) &&
+        candidate.trackCount > primary.trackCount && candidate.trackCount <= primary.trackCount + 2))))
 }
 
 function editionEvidence(primary, candidate) {
@@ -919,6 +929,7 @@ export function createAlbumCatalog({
   const inflightDeezerReleases = new Map()
   const inflightDeezerArtwork = new Map()
   let nextMusicBrainzStart = 0
+  let musicBrainzOverloadUntil = 0
   let musicBrainzGate = Promise.resolve()
   let nextItunesStart = 0
   let itunesGate = Promise.resolve()
@@ -991,18 +1002,19 @@ export function createAlbumCatalog({
   const fetchMusicBrainzJson = async (target, {
     deadline = now() + totalTimeoutMs,
     onTransient = null,
+    attempts = maxAttempts,
     signal: cancelSignal = null
   } = {}) => {
     const headers = {
       Accept: 'application/json',
       'User-Agent': MUSICBRAINZ_USER_AGENT
     }
-    const attempts = Math.max(1, maxAttempts)
-    for (let attempt = 0; attempt < attempts; attempt += 1) {
-      if (cancelSignal?.aborted) throw unavailable()
+    const limit = Math.max(1, Math.min(attempts, maxAttempts))
+    for (let attempt = 0; attempt < limit; attempt += 1) {
+      if (cancelSignal?.aborted || now() < musicBrainzOverloadUntil) throw unavailable()
       if (deadline - now() <= 0) throw unavailable()
       await reserveMusicBrainzStart(deadline, cancelSignal)
-      if (cancelSignal?.aborted) throw unavailable()
+      if (cancelSignal?.aborted || now() < musicBrainzOverloadUntil) throw unavailable()
       const attemptTimeout = Math.min(timeoutMs, Math.max(1, deadline - now()))
       let response
       try {
@@ -1012,7 +1024,7 @@ export function createAlbumCatalog({
         const hold = onTransient?.({status: 0, attempt, retryAfter: 0})
         if (hold && typeof hold.then === 'function') await hold
         if (cancelSignal?.aborted) throw unavailable()
-        if (attempt + 1 >= attempts) {
+        if (attempt + 1 >= limit) {
           throw unavailable()
         }
         const delay = retryBackoff(attempt)
@@ -1025,10 +1037,16 @@ export function createAlbumCatalog({
         if (retryAfter > 0) {
           nextMusicBrainzStart = Math.max(nextMusicBrainzStart, now() + retryAfter)
         }
+        const globalOverload = response.status === 503 &&
+          response.headers.get('x-ratelimit-zone')?.toLowerCase() === 'global'
+        if (globalOverload) {
+          musicBrainzOverloadUntil = Math.max(musicBrainzOverloadUntil, now() + Math.max(3000, retryAfter))
+          throw unavailable()
+        }
         const hold = onTransient?.({status: response.status, attempt, retryAfter})
         if (hold && typeof hold.then === 'function') await hold
         if (cancelSignal?.aborted) throw unavailable()
-        if (attempt + 1 >= attempts) {
+        if (attempt + 1 >= limit) {
           throw unavailable()
         }
         const delay = Math.max(retryBackoff(attempt), retryAfter)
@@ -1268,7 +1286,7 @@ export function createAlbumCatalog({
     query,
     deadline,
     limit = SEARCH_LIMIT,
-    {onTransient = null, signal: cancelSignal = null} = {}
+    {onTransient = null, attempts, signal: cancelSignal = null} = {}
   ) => {
     const target = new URL(MUSICBRAINZ_RELEASE_ENDPOINT)
     target.searchParams.set('query', query)
@@ -1277,6 +1295,7 @@ export function createAlbumCatalog({
     return normalizeMusicBrainzSearch(await fetchMusicBrainzJson(target, {
       deadline,
       onTransient,
+      attempts,
       signal: cancelSignal
     }))
   }
@@ -1475,7 +1494,8 @@ export function createAlbumCatalog({
                      (!best?.releaseGroupId || best.releaseGroupId !== details.releaseGroupId)) {
             best = null
           }
-          if (strength === 3) break
+          if (strength === 3 || (best && provider === 'itunes' && strength === 2 &&
+              best.streaming.appleMusic && best.date === primary.date)) break
         } catch (error) {
           providerError = error
         }

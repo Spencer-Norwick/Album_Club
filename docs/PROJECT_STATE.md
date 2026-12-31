@@ -91,6 +91,8 @@ A live metadata-only pass selected the 13-track Currents, 10-track Heavy Metal, 
 
 Both views use the primary and enriched endpoints. Headless Chrome at 375 and 1280 px covered progressive details, saved links, cover priority and reload. The catalog checks image bytes before reporting a provider cover, falls back after a dead release or group image, and skips artwork-only backup searches when the primary image works. The restore test reapplies the additive schema to a populated fictional restore and checks that provenance survives. A rollback regression confirms that an older Worker’s manual-link edit exports and restores with the manual URL intact and without stale provider attribution.
 
+A limited live Revolver check found that Apple’s plain collection declares 16 items and its lookup returns 14 songs and a video. The catalog now verifies the song program separately from non-song extras and keeps named mixes and deluxe editions separate. The post-change live search returned the 14-song iTunes fallback with its verified Apple Music destination. MusicBrainz remained unavailable after two calls across search and enrichment, leaving Spotify missing. The exact cross-provider match and deadline behavior passed on fictional fixtures.
+
 Next action: after card simplification and paste land, sync main and review the combined revision. Replay the affected evidence procedures below before generating the ledger and opening the integration PR.
 
 ## Delivery history · merged ART-04 and LINK-02

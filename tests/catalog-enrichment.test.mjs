@@ -294,3 +294,69 @@ test('META-04 dead advertised artwork recovers through verified compatible art a
     assert.equal(calls.some(call => call.includes('/search/album')), ['fallback', 'timeout', 'missing'].includes(state), state)
   }
 })
+
+test('META-04 Apple album lookup matches the exact song program despite non-song extras', async () => {
+  const lookups = []
+  const catalog = create(url => {
+    if (url.pathname === '/ws/2/release/' + releaseId) return response({...mb, relations: [{url: {resource: spotify}}]})
+    if (url.pathname === '/ws/2/release-group/' + groupId) return response({id: groupId})
+    if (url.pathname === '/search') return response({results: [
+      collection(71, {collectionName: title + ' (New Mix)'}),
+      collection(72, {trackCount: 4})
+    ]})
+    if (url.pathname === '/lookup') {
+      lookups.push(url.searchParams.get('id'))
+      const data = appleLookup(72)
+      data.results[0].trackCount = 4
+      data.results.push({wrapperType: 'track', collectionId: 72, kind: 'music-video', trackName: 'Fictional video', trackNumber: 3})
+      return response(data)
+    }
+    assert.fail(url.href)
+  })
+  const result = await catalog.enrichRelease(releaseId)
+  assert.equal(result.streaming.appleMusic, apple)
+  assert.deepEqual(result.tracks.map(track => track.title), tracks)
+  assert.deepEqual(lookups, ['72'])
+})
+
+test('META-04 MusicBrainz global overload hands search to Apple without spending the full retry budget', async () => {
+  let starts = 0
+  const catalog = createAlbumCatalog({
+    minIntervalMs: 0, itunesMinIntervalMs: 0, maxAttempts: 5,
+    fetchImpl: async input => {
+      const url = new URL(input)
+      if (url.hostname === 'musicbrainz.org') {
+        starts++
+        return new Response(null, {status: 503, headers: {'x-ratelimit-zone': 'global'}})
+      }
+      assert.equal(url.hostname, 'itunes.apple.com')
+      return response({results: [collection(72, {collectionViewUrl: apple})]})
+    }
+  })
+  const results = await catalog.searchWithFallback({artist, title})
+  assert.equal(results.provider, 'itunes')
+  await assert.rejects(catalog.search({artist, title: 'Other Fictional Release'}), {code: 'upstream'})
+  assert.equal(starts, 1)
+})
+
+test('META-04 a stalled MusicBrainz group leaves the verified Apple result available at the deadline', async () => {
+  const keepAlive = setTimeout(() => {}, 2000)
+  try {
+    const catalog = createAlbumCatalog({
+      minIntervalMs: 0, itunesMinIntervalMs: 0, enrichmentTimeoutMs: 1200,
+      fetchImpl: async input => {
+        const url = new URL(input)
+        if (url.pathname === '/ws/2/release/' + releaseId) return response(mb)
+        if (url.pathname === '/ws/2/release-group/' + groupId) return new Promise(() => {})
+        if (url.pathname === '/search') return response({results: [collection(72)]})
+        if (url.pathname === '/lookup') return response(appleLookup(72))
+        assert.fail(url.href)
+      }
+    })
+    const result = await catalog.enrichRelease(releaseId)
+    assert.deepEqual(result.streaming, {spotify: '', appleMusic: apple})
+    assert.deepEqual(result.enrichment, {missing: ['spotify'], unavailable: ['group']})
+  } finally {
+    clearTimeout(keepAlive)
+  }
+})

@@ -1772,6 +1772,18 @@
             {
               "file": "tests/beta-card-third.test.mjs",
               "name": "META-04 Bar and Simple show progressive album enrichment and preserve saved links and cover priority"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 Apple album lookup matches the exact song program despite non-song extras"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 MusicBrainz global overload hands search to Apple without spending the full retry budget"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 a stalled MusicBrainz group leaves the verified Apple result available at the deadline"
             }
           ]
         },
