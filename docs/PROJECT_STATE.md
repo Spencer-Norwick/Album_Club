@@ -13,7 +13,7 @@ explicit view switch, scoped to the current member, club and week. Attached
 images cannot transfer and the app warns before leaving. Physical iPhone
 clipboard behavior still needs a device check.
 
-The branch includes the reviewed PR #67 head 0357e9e and a correction for
+The branch includes the reviewed PR #67 head e978e03 and a correction for
 opening a new favorite in Bar. Integrated fictional browser checks passed for
 paste, previews, clearing, automatic artwork, draft scope and recovery at
 375 and 1280 px. The combined suite also exercised inline tracklists, legacy
@@ -25,6 +25,13 @@ Next action: after PR #67 merges, fetch main, merge it into this branch, and
 repeat the gates before pushing the reviewed ART-05 / VIS-23 PR.
 
 ## Previous objective
+
+PR #67 verification follow-up: Linux run 52851158316 exposed the same icon
+readiness race in the VIS-22 card test. The test now waits for both images;
+at `fe8c1d9` the focused six tests and full 185-test suite passed. The three
+affected evidence records were refreshed after the browser checks, with the
+application and assets unchanged. Ledger validation and project checks passed.
+Next action: verify the pushed PR head and merge after all required checks pass.
 
 Deliver the third Dec 30 beta workstream on top of the merged LINK-02,
 ART-04, search #62, navigation #63 and META-03 search reliability work.
