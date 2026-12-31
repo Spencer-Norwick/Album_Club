@@ -2407,3 +2407,12 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
 .bar .history-note[hidden],
 .bar .history-older[hidden],
 .bar .history-status[hidden] { display: none; }
+
+dialog[data-session-locked] {
+  max-width: min(90vw, 420px);
+  padding: 20px;
+  border: 1px solid var(--edge, #b58b52);
+  background: #102436;
+  color: #fff0ce;
+}
+dialog[data-session-locked] button { min-height: 44px; }

@@ -61,6 +61,7 @@ function moveSimpleWeek(direction){
  requestAnimationFrame(()=>{if(focusTarget?.isConnected)focusTarget.focus({preventScroll:true})})
 }
 let key=localStorage.clubKey||'',club,w=current()
+draftsUi.installKeyGuard?.(()=>key)
 let listing,campaignId
 if(typeof window!=='undefined')import('./modes.mjs').then(({installSwitch})=>{
  installSwitch('bar',()=>({club:campaignId,week:club?w:null}))
@@ -502,6 +503,7 @@ dialog.onclose=()=>{
 function login(){
  edit('Member key',[['key',brassKey+'Your private key','password',true]],async data=>{
  const old=key
+ draftsUi.clearAll?.()
  key=data.key.trim()
  try{await enter();localStorage.clubKey=key}catch(e){key=old;throw e}
  },{},'',{afterSuccess:()=>document.querySelector('#ownerToggle')||document.querySelector('#now')})
