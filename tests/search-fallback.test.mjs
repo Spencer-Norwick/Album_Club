@@ -458,6 +458,11 @@ test('META-02 Bar and Simple use slow-primary fallback, warm cache, preview trac
       if (url.href === ART_600) return new Response(PNG, {headers: {'Content-Type': 'image/png'}})
       if (url.href === DEEZER_ART) return new Response(PNG, {headers: {'Content-Type': 'image/png'}})
       throw Error('Unexpected URL ' + url.href)
+    }, {
+      // This fixture freezes time and leaves MusicBrainz pending. Allow the
+      // second lookup to start and exercise its real cancellation deadline.
+      minIntervalMs: 0,
+      enrichmentTimeoutMs: 500
     })
     const app = await startAlbumClub()
     app.env.ALBUM_FALLBACK_DELAY_MS = '25'
