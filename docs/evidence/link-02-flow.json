@@ -1,11 +1,11 @@
 {
   "requirement": "LINK-02",
   "criterion": "LINK-02.ui",
-  "revision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
+  "revision": "ed79f5905fb844ff31a127e6f47ffff8563bdcb7",
   "procedure": "With fictional in-memory albums at 375x812 and 1280x800 in Bar and Simple, inspect current, earlier-week through top Previous, selected-week and Not on this edition hearts. Confirm explicit heart versus favorite names without the removed redundant instruction. Use mouse/touch-equivalent and keyboard Enter/Space to like multiple tracks, choose and move one favorite, unset hearts and favorites, reload and switch weeks; confirm member badges, glyph shapes/colors, Reactions, focus, 44px targets and no horizontal overflow. Review fresh captures separately from automated assertions. Record headless-Chrome limits and do not claim physical-device or assistive-technology testing.",
   "environment": "Headless Google Chrome on macOS at 375x812 and 1280x800 in Bar and Simple using fictional in-memory Album Club data and mocked release metadata; agent screenshot and DOM review only, no physical iPhone, screen reader or independent human trial.",
   "outcome": "pass",
   "date": "2026-12-30",
   "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, reviewed fresh fictional captures under /tmp/album-vis22-track: track-marks-bar-375 and track-marks-panel-bar-375, track-marks-simple-375 and track-marks-panel-simple-375, plus 1280 px variants. The saved tracklist retained circular heart, rounded-square star, member initials and stable hues, explicit with-a-heart/single-favorite-star labels and full attribution; the redundant 'Hearts are shared with club members' instruction was absent. Current and earlier cards showed Reactions, and Activity listed track-heart events without private prose. The LINK-02 Bar/Simple browser check passed keyboard Enter, multiple hearts, favorite move/clear, focus retention, 44px targets, no horizontal overflow, orphan removal and restricted access on combined code; final full-suite LINK-02 checks passed. Headless Chrome with fictional data only; physical-device and assistive-technology limits remain.",
-  "digest": "d5e9b4b5ff68f6ea68c11b85155e69afcbb00ab84fbd8087bea6fbe826e5df1b"
+  "digest": "ea67f6489f88a859cba4a74d1f109e9861603db8d48dd54b817f97da81c7003d"
 }

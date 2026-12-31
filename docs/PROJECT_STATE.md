@@ -70,7 +70,7 @@ remain inline, and no loading/completion callback scrolls the dialog.
 Keyboard focus stays on the result or edition control, reduced motion adds no
 animation, and long phone tracklists scroll vertically inside the panel.
 
-At code revision `03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0`, the full combined
+At code revision `ed79f5905fb844ff31a127e6f47ffff8563bdcb7`, the full combined
 suite passed all 185 tests on Node 26.9.0, including META-03 provider
 reliability, LINK-02 star/track regressions, LINK-01, ART-04, VIS-21 and all
 six VIS-22 browser checks. Fresh fictional VIS-22 captures are under
