@@ -58,10 +58,11 @@ function delayedCatalog() {
     catalogNumber: 'VIS-22',
     hasFrontArt: false
   }
-  const pending = []
+  // Chrome can paint loading before the HTTP request reaches the fixture.
+  const gate = Promise.withResolvers()
   return {
     resolveRelease() {
-      for (const resolve of pending.splice(0)) resolve(structuredClone(details))
+      gate.resolve()
     },
     async search() {
       return {
@@ -81,7 +82,8 @@ function delayedCatalog() {
     },
     async release(id) {
       if (id !== RELEASE_ID) throw new Error('Unexpected fictional release')
-      return new Promise(resolve => pending.push(resolve))
+      await gate.promise
+      return structuredClone(details)
     },
     async art() { return null },
     async groupArt() { return null }
@@ -455,9 +457,9 @@ test('VIS-22 album forms keep legacy links and show release-query link states',
     })
     app.setCampaign(campaign.id)
     await app.call('A', 'pick', {week: 2, title: 'Current Pick', artist: 'Current Ensemble', link: '', releaseId: ''})
-    const catalog = delayedCatalog()
-    app.env.ALBUM_CATALOG = catalog
     for (const view of ['bar', 'simple']) {
+      const catalog = delayedCatalog()
+      app.env.ALBUM_CATALOG = catalog
       await setViewport(browser, 375, 812)
       await signIn(browser, app, 'A', (view === 'bar' ? '/?' : '/simple?') + 'club=' + campaign.id + '&week=3')
       await waitFor(`(${cardTitleExpression(view, 'Your next listen')} || ${cardTitleExpression(view, 'No record on the turntable yet')})`, view + ' empty week')
