@@ -296,3 +296,6 @@ textarea.privateKey{margin:18px 0 0}
 .history-older[aria-disabled=true]{opacity:.62;cursor:progress}
 .history-list[hidden],.history-note[hidden],.history-older[hidden],.history-status[hidden]{display:none}
 .simple-reaction-text{white-space:pre-wrap;overflow-wrap:anywhere}
+
+dialog[data-session-locked] { max-width:min(90vw, 420px); }
+dialog[data-session-locked] button { min-height:44px; }

@@ -2779,6 +2779,14 @@
             {
               "file": "tests/image-drafts.test.mjs",
               "name": "An unchanged album with saved manual streaming links creates no draft in either view"
+            },
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "VIS-23 shared device exit and key changes lock other views without replacing the new key"
+            },
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "VIS-23 explicit sign-in clears old drafts before adopting a key"
             }
           ]
         }

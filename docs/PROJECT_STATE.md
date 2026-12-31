@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-30 UTC
+Last updated: 2026-12-31 UTC
 Repository: Album Club
 Branch: codex/paste-draft-beta
 Last known-good base: 4e1b529 (origin/main; PR #66 META-03 merged)
@@ -13,10 +13,30 @@ explicit view switch, scoped to the current member, club and week. Attached
 images cannot transfer and the app warns before leaving. Physical iPhone
 clipboard behavior still needs a device check.
 
-Next action: verify the integrated card and editor flows and refresh the reviewed
-manual evidence against the resulting implementation.
+The branch includes the reviewed PR #67 head e978e03 and a correction for
+opening a new favorite in Bar. Integrated fictional browser checks passed for
+paste, previews, clearing, automatic artwork, draft scope and recovery at
+375 and 1280 px. The combined suite also exercised inline tracklists, legacy
+links, navigation, and activity. Fresh captures were reviewed for the affected
+layouts; historical device and human timing observations remain historical.
+No physical iPhone clipboard check was performed.
 
-## Current Objective
+Shared key changes and Exit now lock stale editors in other tabs and clear
+their drafts without replacing the new key. Explicit sign-in clears old drafts.
+Focused fictional browser checks passed for both views, including actual Exit,
+key replacement and fresh sign-in. The guard stores no credentials in drafts.
+
+Next action: after PR #67 merges, fetch main, merge it into this branch, and
+repeat the gates before pushing the reviewed ART-05 / VIS-23 PR.
+
+## Previous objective
+
+PR #67 verification follow-up: Linux run 52851158316 exposed the same icon
+readiness race in the VIS-22 card test. The test now waits for both images;
+at `fe8c1d9` the focused six tests and full 185-test suite passed. The three
+affected evidence records were refreshed after the browser checks, with the
+application and assets unchanged. Ledger validation and project checks passed.
+Next action: verify the pushed PR head and merge after all required checks pass.
 
 Deliver the third Dec 30 beta workstream on top of the merged LINK-02,
 ART-04, search #62, navigation #63 and META-03 search reliability work.

@@ -262,6 +262,39 @@
     pendingSwitch = null
   }
 
+  // A different tab can replace or remove the shared sign-in key while this
+  // tab still has an editor open. Never keep that editor available afterward.
+  function installKeyGuard(getKey) {
+    if (typeof window === 'undefined' || typeof getKey !== 'function') return
+    let locked = false
+    const lock = () => {
+      clearAll()
+      if (locked) return
+      locked = true
+      const dialog = document.createElement('dialog')
+      dialog.dataset.sessionLocked = ''
+      dialog.setAttribute('aria-labelledby', 'session-locked-title')
+      dialog.innerHTML = '<h2 id="session-locked-title">Session changed</h2>' +
+        '<p>Your sign-in changed in another tab. This editor is locked and its drafts were cleared.</p>' +
+        '<button type="button" class="solid">Reload sign-in</button>'
+      dialog.addEventListener('cancel', event => event.preventDefault())
+      dialog.querySelector('button').addEventListener('click', () => location.reload())
+      document.body.append(dialog)
+      dialog.showModal()
+    }
+    const check = () => {
+      let stored
+      try { stored = localStorage.getItem('clubKey') } catch { return }
+      if (getKey() && stored !== getKey()) lock()
+    }
+    window.addEventListener('storage', event => {
+      if (event.key !== 'clubKey' && event.key !== null) return
+      clearAll()
+      check()
+    })
+    window.addEventListener('pageshow', event => { if (event.persisted) check() })
+  }
+
   function restoreNotice(draft) {
     if (!draft) return ''
     const source = draft.to === 'bar' ? 'Simple' : 'Bar'
@@ -280,6 +313,7 @@
     newest,
     clear,
     clearAll,
+    installKeyGuard,
     register,
     unregister,
     inspectSwitch,

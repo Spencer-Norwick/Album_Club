@@ -1,11 +1,13 @@
 {
   "requirement": "IOS-01",
   "criterion": "IOS-01.install",
-  "revision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
+  "revision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
   "procedure": "Launch the fictional demo from the existing iPhone Home Screen installation. Check the icon and standalone view, save a reaction, open Reactions, then fully close and relaunch the app.",
   "environment": "Physical iPhone with an existing Home Screen web app and the local Blue Hour demo, plus current headless-Chrome asset checks on fictional data.",
   "outcome": "pass",
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "evidence": "The original 2026-12-22 physical-device trial confirmed the orange and black club icon, standalone Blue Hour launch without Safari controls or a key prompt, a saved reaction, and successful relaunch after closing; that historical observation was of the former Club notes label, now renamed Reactions. At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, the IOS-01 asset/manifest check passed again in the combined suite, Preview.html was regenerated, and fresh VIS-22 Simple captures showed the renamed Reactions view and updated card layout without horizontal overflow. No new physical-iPhone trial is claimed for the renamed label; the original device result remains historical and headless checks cover the current shell.",
-  "digest": "ded4c8ab4eecef03ad748062830173632d8cf6484b4b0c012c5f255987c3b540"
+  "digest": "e5449cccbe40d2e00432c28bf7fa5ddf4eefb8db17e1bab77f1564e9418ec0db",
+  "priorRevision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
+  "pasteDraftReview": "2026-12-31: The Home Screen asset and manifest check passed. Reviewed the current fictional Simple shell; the original physical iPhone install and relaunch remain historical. No new device trial was performed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical."
 }

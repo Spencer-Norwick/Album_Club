@@ -1,11 +1,11 @@
 {
   "requirement": "ARCH-01",
   "criterion": "ARCH-01.artist",
-  "revision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
+  "revision": "ace3f90e5cf54c9a97f6e845beb23987d3f878c5",
   "procedure": "Visually inspect the rendered Archive at 375px with seeded fictional albums in weeks 1-3. Enter the seeded artist The Kiso Trio in the search field, confirm only the matching entry remains and shows its exact date and week, click that entry and confirm the sleeve opens the same week and artist.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data; visual screenshot review, not physical iPhone Safari.",
   "outcome": "pass",
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "evidence": "Re-reviewed fresh 375 px screenshots after LINK-01 integration. The Kiso Trio still reduced Archive to 01-11, and opening that row still showed Week 02, Blue Hour, The Kiso Trio and Listener B without horizontal overflow.",
   "hist01Review": "2026-12-29: Reviewed fresh ARCH-01 screenshots at 375 px for unfiltered, Kiso Trio filtered and opened Week 02 states. All stayed inside the phone viewport and the HIST-01 listening-link disclosure did not enter Archive. Headless Chrome only; no physical device review.",
   "hist02Review": "2026-12-29: Reran the 375 px ARCH-01 artist filter and Week 02 opening checks after HIST-02. The collapsed album History stays on cards, so Archive filtering, the matching Kiso Trio row and its opened week remained unchanged and inside the phone viewport. Headless Chrome only; the prior visual-review limits remain.",
@@ -14,6 +14,9 @@
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reran the fictional Archive filter and reviewed fresh filtered, unfiltered and opened captures at 375 px. The opened Week 02 card shows the matched Previous/Week 02/Next row above the tilted cover, with the correct Blue Hour title and The Kiso Trio artist and no horizontal overflow.",
   "thirdPrReview": "2026-12-30 combined refresh: Reran ARCH-01 with the merged navigation and album-card UI and inspected fresh 375 px filtered/opened captures under /tmp/album-third-evidence/archive. The Kiso Trio query still reduced Archive to one 01-11 row, opening it showed Week 02 and the same Blue Hour record, and the compact top navigation did not enter Archive or overflow. No Archive logic changed.",
   "vis22Review": "VIS-22 combined refresh at revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0: the full suite reran the fictional ARCH-01 Archive filter check on merged #65/#66 code and passed. VIS-22 changed shared album-card presentation only and did not touch Archive filtering or export data. Fresh VIS-22 Bar/Simple captures were reviewed; no new live Archive, production or physical-device result is claimed.",
-  "digest": "79210556c5f26639fd74a3be7992fb6a9c370c86e6e7c322249b0e0c69a400c6",
-  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 9776aeae6d10d3fbca26c4a59f515a0a3163b1bb and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. The Kiso Trio filter still reduced Archive to the single 01-11 row and opening it showed Week 02 Blue Hour without overflow. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain."
+  "digest": "d2aac8d98186672a5a09d9c3102989bf6a79b8fb20fc84416b3fbbcd56ea4287",
+  "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 9776aeae6d10d3fbca26c4a59f515a0a3163b1bb and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. The Kiso Trio filter still reduced Archive to the single 01-11 row and opening it showed Week 02 Blue Hour without overflow. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain.",
+  "priorRevision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "pasteDraftReview": "2026-12-31: Reviewed fresh 375 px filtered, unfiltered and opened Archive captures: Kiso Trio reduced the list to one row and opened the same Blue Hour week. The Archive browser test passed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical.",
+  "sharedSessionReview": "2026-12-31: Reviewed the shared sign-in guard and its local fictional browser checks in separate tabs in both views. Actual Exit and key replacement locked the other editor, cleared its drafts and preserved the replacement key; explicit sign-in cleared old drafts. Existing layout and scene behavior was reviewed in the preceding paste/draft captures; the guard adds a session lock dialog. No new physical-device, live-provider or human timing result is claimed."
 }

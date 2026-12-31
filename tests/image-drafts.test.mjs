@@ -991,3 +991,75 @@ test('META-04 transferred album drafts recheck pending enrichment and keep manua
       }
     }
   })
+
+test('VIS-23 shared device exit and key changes lock other views without replacing the new key',
+  {skip: skipWithoutChrome}, async () => {
+    for (const view of ['bar', 'simple']) for (const action of ['exit', 'replace']) {
+      const fixture = await openFixture(375)
+      const {app, campaign, browser, evaluate, waitFor, authScriptId} = fixture
+      try {
+        await app.call('A', 'pick', {week: 2, title: 'Blue Hour', artist: 'The Dusk Ensemble'})
+        await browser.send('Page.navigate', {url: app.origin + (view === 'bar' ? '/' : '/simple') + '?club=' + campaign.id + '&week=2'})
+        const opener = view === 'bar' ? '#write-review' : '#review'
+        await waitFor(`Boolean(document.querySelector(${JSON.stringify(opener)}))`, view + ' reaction action')
+        await browser.send('Page.removeScriptToEvaluateOnNewDocument', {identifier: authScriptId})
+        await evaluate(`document.querySelector(${JSON.stringify(opener)}).click()`)
+        await waitFor("Boolean(document.querySelector('dialog[open] [name=reaction]'))", view + ' reaction editor')
+        await evaluate(`AlbumDrafts.write({campaign:${campaign.id},user:0,week:2},'reaction',{reaction:'Fictional draft'},{to:'bar'})`)
+        const opened = await browser.send('Runtime.evaluate', {
+          expression: `window.__other=window.open('/simple?club=${campaign.id}&week=2','_blank');Boolean(window.__other)`,
+          userGesture: true,
+          returnByValue: true
+        })
+        assert.equal(opened.result.value, true, 'a separate tab opened')
+        await waitFor("Boolean(window.__other?.document.querySelector('#review'))", view + ' other tab signed in')
+        if (action === 'exit') {
+          await evaluate("window.__other.document.querySelector('#account').click()")
+        } else {
+          await evaluate(`window.__other.eval(${JSON.stringify("localStorage.setItem('clubKey', 'B')")})`)
+        }
+        await waitFor("Boolean(document.querySelector('[data-session-locked][open]'))", view + ' other view locked')
+        assert.equal(await evaluate("localStorage.getItem('clubKey')"), action === 'exit' ? null : 'B', 'the new key remains intact')
+        assert.equal(await evaluate("[...Array(sessionStorage.length)].map((_,i)=>sessionStorage.key(i)).filter(k=>k.startsWith('albumClub.draft.')).length"), 0)
+        await evaluate('window.__other.close()')
+      } finally {
+        await fixture.close()
+      }
+    }
+  })
+
+test('VIS-23 explicit sign-in clears old drafts before adopting a key',
+  {skip: skipWithoutChrome}, async () => {
+    for (const view of ['bar', 'simple']) {
+      const fixture = await openFixture(375)
+      const {app, campaign, browser, evaluate, waitFor, authScriptId} = fixture
+      try {
+        await browser.send('Page.navigate', {url: app.origin + '/simple?club=' + campaign.id})
+        await waitFor("Boolean(document.querySelector('#account')) && localStorage.getItem('clubKey')==='A'", 'initial fictional session')
+        await browser.send('Page.removeScriptToEvaluateOnNewDocument', {identifier: authScriptId})
+        await evaluate("localStorage.removeItem('clubKey')")
+        await browser.send('Page.navigate', {url: app.origin + (view === 'bar' ? '/' : '/simple')})
+        if (view === 'bar') {
+          await waitFor("Boolean(document.querySelector('#knock'))", 'bar entry')
+          await evaluate("document.querySelector('#knock').click()")
+          await waitFor("Boolean(document.querySelector('#has-key'))", 'bar key question')
+          await evaluate("document.querySelector('#has-key').click()")
+          await waitFor("Boolean(document.querySelector('#key-input'))", 'bar key input')
+        } else {
+          await waitFor("Boolean(document.querySelector('#account'))", 'Simple account')
+          await evaluate("document.querySelector('#account').click()")
+          await waitFor("Boolean(document.querySelector('dialog[open] [name=key]'))", 'Simple key input')
+        }
+        await evaluate(`AlbumDrafts.write({campaign:${campaign.id},user:0,week:2},'reaction',{reaction:'Old fictional draft'},{to:'bar'})`)
+        if (view === 'bar') {
+          await evaluate("document.querySelector('#key-input').value='A';document.querySelector('#enter-bar').click()")
+        } else {
+          await evaluate("document.querySelector('dialog[open] [name=key]').value='A';document.querySelector('dialog[open] form').requestSubmit()")
+        }
+        await waitFor("localStorage.getItem('clubKey')==='A'", view + ' signed in')
+        assert.equal(await evaluate("[...Array(sessionStorage.length)].map((_,i)=>sessionStorage.key(i)).filter(k=>k.startsWith('albumClub.draft.')).length"), 0)
+      } finally {
+        await fixture.close()
+      }
+    }
+  })

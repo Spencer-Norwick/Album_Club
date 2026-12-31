@@ -1,11 +1,14 @@
 {
   "requirement": "MOBILE-01",
   "criterion": "MOBILE-01.polish",
-  "revision": "ed79f5905fb844ff31a127e6f47ffff8563bdcb7",
+  "revision": "ace3f90e5cf54c9a97f6e845beb23987d3f878c5",
   "procedure": "Exercise onboarding, album selection, reactions, Reactions and owner management at 375 and 1280 px in Chrome and on a physical phone where available. Fix only observed launch issues and record each result.",
   "environment": "Headless Google Chrome on macOS with fictional in-memory data at 375x812, 414x812 and 1280x800 CSS px, including 200% text and page zoom equivalents; no new physical-phone trial.",
   "outcome": "pass",
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, reviewed fresh VIS-22 mobile/desktop captures under /tmp/album-vis22-review. Bar and Simple at 375, 414 and 1280 px kept the provider icons, gray Add link state, Change cover under the sleeve, Reactions and Activity readable with no horizontal overflow; the restricted member had no writing controls. The Simple first-screen regression passed after tightening mobile cover spacing: Listen and React remain fully within 375x812. Fresh 375 px 200%-text and 188 px 200%-page captures plus automated bounds checks passed without document overflow, with 44 px provider targets retained. Full mobile regressions at revision 03f passed, including member removal, focus restoration, failed-click recovery on the earlier week via top Previous, and owner controls. Headless Chrome only; prior physical-device and independent-human limits remain separate.",
-  "digest": "171788b6380d5cb0499bee377bedeef45758f59f6db674ce8c0d24afd1fb910a"
+  "digest": "8bc5ddb20524e8656a414efcb48eff1fe062a242e2360564857a7f93d95cfdad",
+  "priorRevision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "pasteDraftReview": "2026-12-31: Reran the fictional mobile checks for targets, focus, removal and failed saves. Reviewed fresh phone dialog and card captures. The physical-phone observations remain historical; no new device test was performed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical.",
+  "sharedSessionReview": "2026-12-31: Reviewed the shared sign-in guard and its local fictional browser checks in separate tabs in both views. Actual Exit and key replacement locked the other editor, cleared its drafts and preserved the replacement key; explicit sign-in cleared old drafts. Existing layout and scene behavior was reviewed in the preceding paste/draft captures; the guard adds a session lock dialog. No new physical-device, live-provider or human timing result is claimed."
 }

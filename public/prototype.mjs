@@ -36,6 +36,8 @@ const state = {
   coverUrl: null
 }
 
+draftsUi.installKeyGuard?.(() => state.key)
+
 let formSubmit = null
 let returnFocus = null
 let dialogueTimer = null
@@ -88,7 +90,7 @@ async function request(path, {method = 'GET', body, key = state.key, campaign = 
     payload = JSON.stringify(body)
   }
   const response = await fetch('/api/' + path, {method, headers, body: payload, signal})
-  if (response.status === 401) draftsUi.clearAll?.()
+  if (response.status === 401 && key === state.key) draftsUi.clearAll?.()
   if (!response.ok) {
     let message = 'The bar could not answer. Try again.'
     try {
@@ -389,6 +391,7 @@ async function signIn(rawKey) {
     $('#key-input').focus()
     return
   }
+  draftsUi.clearAll?.()
   submit.disabled = true
   status.textContent = 'Checking the door…'
   try {
