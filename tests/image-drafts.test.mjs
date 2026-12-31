@@ -935,22 +935,23 @@ test('VIS-23 shared device exit and key changes lock other views without replaci
         await browser.send('Page.removeScriptToEvaluateOnNewDocument', {identifier: authScriptId})
         await evaluate(`document.querySelector(${JSON.stringify(opener)}).click()`)
         await waitFor("Boolean(document.querySelector('dialog[open] [name=reaction]'))", view + ' reaction editor')
-        await evaluate(`(()=>{
-          AlbumDrafts.write({campaign:${campaign.id},user:0,week:2},'reaction',{reaction:'Fictional draft'},{to:'bar'})
-          const frame=document.createElement('iframe')
-          frame.hidden=true
-          frame.id='other-tab'
-          ${action === 'exit' ? "frame.src='/simple?club=" + campaign.id + "&week=2'" : ''}
-          document.body.append(frame)
-          ${action === 'replace' ? `frame.contentWindow.eval("localStorage.setItem('clubKey', 'B')")` : ''}
-        })()`)
+        await evaluate(`AlbumDrafts.write({campaign:${campaign.id},user:0,week:2},'reaction',{reaction:'Fictional draft'},{to:'bar'})`)
+        const opened = await browser.send('Runtime.evaluate', {
+          expression: `window.__other=window.open('/simple?club=${campaign.id}&week=2','_blank');Boolean(window.__other)`,
+          userGesture: true,
+          returnByValue: true
+        })
+        assert.equal(opened.result.value, true, 'a separate tab opened')
+        await waitFor("Boolean(window.__other?.document.querySelector('#review'))", view + ' other tab signed in')
         if (action === 'exit') {
-          await waitFor("Boolean(document.querySelector('#other-tab')?.contentDocument?.querySelector('#review'))", view + ' other view signed in')
-          await evaluate("document.querySelector('#other-tab').contentDocument.querySelector('#account').click()")
+          await evaluate("window.__other.document.querySelector('#account').click()")
+        } else {
+          await evaluate(`window.__other.eval(${JSON.stringify("localStorage.setItem('clubKey', 'B')")})`)
         }
         await waitFor("Boolean(document.querySelector('[data-session-locked][open]'))", view + ' other view locked')
         assert.equal(await evaluate("localStorage.getItem('clubKey')"), action === 'exit' ? null : 'B', 'the new key remains intact')
         assert.equal(await evaluate("[...Array(sessionStorage.length)].map((_,i)=>sessionStorage.key(i)).filter(k=>k.startsWith('albumClub.draft.')).length"), 0)
+        await evaluate('window.__other.close()')
       } finally {
         await fixture.close()
       }
