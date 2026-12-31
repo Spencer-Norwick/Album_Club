@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {squareJpeg} from './worker.mjs'
-import {normalizeStreamingUrl} from './album-catalog.mjs'
+import {normalizeStreamingUrl,validateCatalogProvenance} from './album-catalog.mjs'
 import {isoUtc,isUuid,validateEvent} from './history.mjs'
 import trackMarks from './public/track-marks.js'
 
@@ -70,6 +70,11 @@ export function restore(db,snapshot){
     try{if(normalizeStreamingUrl(link.url,provider)!==link.url)throw Error('Invalid release details')}
     catch{throw Error('Invalid release details')}
    }
+  }
+  if(detail.provenance!==undefined){
+   const provenance=validateCatalogProvenance(detail.provenance,detail.releaseId)
+   if(Object.keys(provenance.streaming).some(provider=>detail.streaming[provider].source!=='musicbrainz'))
+    throw Error('Invalid catalog provenance.')
   }
  }
  if(!Array.isArray(trackLikes))throw Error('Invalid track likes')
@@ -187,7 +192,7 @@ export function restore(db,snapshot){
  db.exec('PRAGMA foreign_keys=ON; BEGIN IMMEDIATE')
  try{
   db.exec(readFileSync(new URL('./schema.sql',import.meta.url),'utf8'))
-  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','release_details','track_likes','track_like_marks','pick_heads','album_events','album_history_coverage','campaign_revisions','history_commits','media','campaign_tools','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
+  for(const table of [...Object.keys(columns),'covers','records','reactions','selectors','monthly','artwork','release_catalog_provenance','release_details','track_likes','track_like_marks','pick_heads','album_events','album_history_coverage','campaign_revisions','history_commits','media','campaign_tools','listeners','key_state','owner_recovery',"campaigns WHERE id<>1 OR roster<>'[0,1,2]'"]){
    if(db.prepare('SELECT 1 FROM '+table+' LIMIT 1').get())throw Error('Target club tables must be empty')
   }
   for(const [table,fields] of Object.entries(columns)){
@@ -212,10 +217,13 @@ export function restore(db,snapshot){
   const insertMedia=db.prepare('INSERT INTO media (campaign,id,week,caption,credit) VALUES (?,?,?,?,?)')
   for(const ref of media)insertMedia.run(id,ref.id.toLowerCase(),ref.week,ref.caption,ref.credit)
   const insertRelease=db.prepare('INSERT INTO release_details (campaign,week,release_id,status,tracks,spotify_url,spotify_source,apple_music_url,apple_music_source,updated) VALUES (?,?,?,?,?,?,?,?,?,?)')
+  const insertProvenance=db.prepare('INSERT INTO release_catalog_provenance (campaign,week,release_id,details) VALUES (?,?,?,?)')
   for(const detail of releaseDetails){
    insertRelease.run(id,detail.week,detail.releaseId,detail.status,JSON.stringify(detail.tracks),
     detail.streaming.spotify.url,detail.streaming.spotify.source,detail.streaming.appleMusic.url,
     detail.streaming.appleMusic.source,detail.updated)
+   if(detail.provenance!==undefined)insertProvenance.run(id,detail.week,detail.releaseId,
+    JSON.stringify(validateCatalogProvenance(detail.provenance,detail.releaseId)))
   }
   const insertTrackLike=db.prepare(`INSERT INTO track_like_marks
    (campaign,week,pick_id,member,track_id,label,updated) VALUES (?,?,?,?,?,?,?)`)

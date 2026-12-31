@@ -1,0 +1,13 @@
+{
+  "requirement": "META-04",
+  "criterion": "META-04.selection",
+  "revision": "8a94a5467484d234a50995ac4ccd766031249c65",
+  "date": "2026-12-31",
+  "outcome": "pass",
+  "procedure": "Open the album editor in both views at 375 and 1280 CSS px. Hold and resolve the fictional enrichment request, inspect the inline tracklist and destinations, save, and inspect the card. Review companion regressions for early save, stale selection, artwork priority, manual links, and view transfer.",
+  "environment": "Headless Chrome with local fictional clubs at 375×812 and 1280×800 CSS px, using fixed mock metadata. No physical-device, independent-human, or live-provider result.",
+  "evidence": "Reviewed fresh fictional Chrome captures in /tmp/ac68gate for Bar and Simple after isolating the delayed catalog fixture by view. Twelve Paper Lantern captures at 375 and 1280 px showed First Signal while two icons were pending, then both active in the expanded result and saved card. The enrichment browser checks covered manual override priority, early save and reload. No physical device was used.",
+  "digest": "3c006c0ef94e458609423981f5342de561b64904010fe13209d06f265b9fcfba",
+  "priorRevision": "70722e49b4b372a6b762986f011a8f25691f09ea",
+  "meta04FinalReview": "The focused restoration rerun passed in both view directions after explicitly aborting the old preview on page exit and waiting for both requests to start. The new view displayed the same selected release and kept manual text and the manual Spotify link. Local Chrome and fictional data only."
+}

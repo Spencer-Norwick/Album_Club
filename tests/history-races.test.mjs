@@ -31,8 +31,7 @@ function api(env){
 
 function gatedStream(text){
  const encoded=new TextEncoder().encode(text),cut=Math.max(1,Math.floor(encoded.length/2))
- let controller,openedResolve
- const opened=new Promise(resolve=>{openedResolve=resolve})
+ let controller
  let pulled=false
  const stream=new ReadableStream({
   start(value){controller=value},
@@ -40,12 +39,10 @@ function gatedStream(text){
    if(pulled)return
    pulled=true
    value.enqueue(encoded.slice(0,cut))
-   openedResolve()
   }
  })
  return {
   stream,
-  opened,
   finish(){controller.enqueue(encoded.slice(cut));controller.close()}
  }
 }
@@ -130,13 +127,18 @@ test('HIST-01 streaming link cannot commit after the writer loses roster access'
   requestId:'stream-after-roster-revoke'
  })
  const gated=gatedStream(payload)
- const streaming=worker.fetch(new Request('https://example.org/api/streaming-link',{
+ const request=new Request('https://example.org/api/streaming-link',{
   method:'POST',
   headers:{Authorization:'Bearer C','X-Campaign':'1','Content-Type':'application/json'},
   body:gated.stream,
   duplex:'half'
- }),env)
- await gated.opened
+ })
+ const readJson=request.json.bind(request)
+ let startReading
+ const reading=new Promise(resolve=>{startReading=resolve})
+ request.json=()=>{startReading();return readJson()}
+ const streaming=worker.fetch(request,env)
+ await reading
  const revoked=await call.post('A','membership',{listener:2,week:1,action:'remove',history:'revoke'})
  assert.equal(revoked.response.status,200,JSON.stringify(revoked.data))
  gated.finish()

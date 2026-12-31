@@ -1695,6 +1695,125 @@
       "legacy": {"status": "open"}
     },
     {
+      "id": "META-04",
+      "title": "Fill selected album metadata across providers",
+      "requirement": "Show the selected edition promptly, fill compatible gaps in links, tracks, and artwork, and retain selected-release identity, manual edits and provenance through save, reload and restore.",
+      "verification": "Use fictional provider fixtures and Archive round-trips, then verify progressive selection and save in Bar and Simple at 375 and 1280 px.",
+      "capability": "Listening and artwork",
+      "component": "api",
+      "priority": "must",
+      "release": "2027-01-04",
+      "scope": "approved",
+      "order": 60,
+      "dependencies": [
+        "META-03",
+        "LINK-01",
+        "VIS-23"
+      ],
+      "decisions": [
+        "Keep the primary handle fixed. Consult fixed MusicBrainz, iTunes and Deezer endpoints for remaining gaps only. Use compatible album identities, prefer valid matching barcodes, retain known recording IDs, and drop stale generations.",
+        "Use validated album destinations and provider artwork references. Keep manual uploads and URL overrides first. Preserve exact provider provenance through the authenticated pick transaction and the Archive."
+      ],
+      "paths": [
+        "album-catalog.mjs",
+        "worker.mjs",
+        "schema.sql",
+        "restore.mjs",
+        "public/album-search.js",
+        "public/app.mjs",
+        "public/prototype.mjs",
+        "tests/image-drafts.test.mjs",
+        "tests/beta-card-third.test.mjs",
+        "tests/catalog-enrichment.test.mjs",
+        "docs/architecture.md",
+        "docs/PROJECT_STATE.md"
+      ],
+      "implementation": [
+        "album-catalog.mjs",
+        "worker.mjs",
+        "schema.sql",
+        "restore.mjs",
+        "public/album-search.js",
+        "public/app.mjs",
+        "public/prototype.mjs"
+      ],
+      "inputs": [
+        "tests/catalog-enrichment.test.mjs",
+        "tests/beta-card-third.test.mjs",
+        "tests/image-drafts.test.mjs"
+      ],
+      "criteria": [
+        {
+          "key": "META-04.catalog",
+          "method": "automated",
+          "expect": "Validated release and group links and compatible metadata fill gaps without replacing the selected handle or known tracks. Complete responses skip alternatives. Conflicting tracks are rejected, clean misses expire, provider outages leave primary data usable, and cancellation releases stale work without interrupting an active save. Manual links take precedence and exact provider references survive restore or clear on pick replacement.",
+          "tests": [
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 selected MusicBrainz edition fills missing Apple link from verified lookup and retains track identity"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 fallback selection resolves MusicBrainz release and group without replacing its primary release"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 track conflicts block cross-provider links and clean misses expire before complete results"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 provider outage preserves primary results and cancellation avoids caching stale work"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 enriched selections keep manual links and restore exact provider references"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 complete selections skip alternative requests and shared lookups survive one cancelled subscriber"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 compatible tracklist fill retains known recording IDs and primary destinations"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 dead advertised artwork recovers through verified compatible art and skips backup when primary works"
+            },
+            {
+              "file": "tests/beta-card-third.test.mjs",
+              "name": "META-04 Bar and Simple show progressive album enrichment and preserve saved links and cover priority"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 Apple album lookup matches the exact song program despite non-song extras"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 MusicBrainz global overload hands search to Apple without spending the full retry budget"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 a stalled MusicBrainz group leaves the verified Apple result available at the deadline"
+            },
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "META-04 transferred album drafts recheck pending enrichment and keep manual overrides"
+            }
+          ]
+        },
+        {
+          "key": "META-04.selection",
+          "method": "manual",
+          "expect": "Bar and Simple show primary details while checks run, show verified results or remaining gaps when settled, ignore stale selections, and preserve imported links and tracklists on the saved card. A compatible cover displays when available and a manual upload wins.",
+          "procedure": "Exercise add, change edition, cancel, save, reload, and manual link and cover overrides in both views at 375 and 1280 px on an isolated fictional club. Record actual outcomes and the applicable revision under docs/evidence/."
+        }
+      ],
+      "legacy": {
+        "status": "open"
+      }
+    },
+    {
       "id": "HIST-01",
       "title": "Durable album activity",
       "requirement": "Preserve timestamped album actions, interactions and revisions with the actor, affected contributor and field changes through Archive export and restore",
@@ -2543,6 +2662,138 @@
         }
       ],
       "legacy": {"status": "open"}
+    },
+    {
+      "id": "ART-05",
+      "title": "Paste a cover image",
+      "requirement": "Paste, preview, replace and clear copied artwork in Bar and Simple while retaining uploads and automatic artwork.",
+      "verification": "automated",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 58,
+      "dependencies": [
+        "VIS-22"
+      ],
+      "decisions": [],
+      "paths": [
+        "public/image-input.js",
+        "public/app.mjs",
+        "public/prototype.mjs",
+        "tests/image-drafts.test.mjs"
+      ],
+      "implementation": [
+        "public/image-input.js",
+        "public/app.mjs",
+        "public/prototype.mjs"
+      ],
+      "inputs": [
+        "tests/image-drafts.test.mjs"
+      ],
+      "criteria": [
+        {
+          "key": "ART-05.behavior",
+          "method": "automated",
+          "expect": "Paste, preview, replace and clear copied artwork in Bar and Simple while retaining uploads and automatic artwork.",
+          "tests": [
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "Image paste and scoped draft modules validate safely and expire without leaking fields"
+            },
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "Album image paste validates, previews, clears and saves in every album editor at 375 and 1280 px"
+            },
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "Pasted manual artwork overrides automatic CAA and clearing restores automatic artwork in both views"
+            },
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "Pending clipboard reads warn on switch and stale image work never reaches another editor"
+            }
+          ]
+        }
+      ],
+      "legacy": {
+        "status": "open"
+      }
+    },
+    {
+      "id": "VIS-23",
+      "title": "Carry drafts between views",
+      "requirement": "Restore scoped album and reaction drafts while warning before unsupported changes or storage failures can discard work.",
+      "verification": "automated",
+      "capability": "Listening and artwork",
+      "component": "ui",
+      "priority": "should",
+      "release": null,
+      "scope": "approved",
+      "order": 59,
+      "dependencies": [
+        "VIS-22"
+      ],
+      "decisions": [],
+      "paths": [
+        "public/draft-store.js",
+        "public/modes.mjs",
+        "public/app.mjs",
+        "public/prototype.mjs",
+        "public/album-search.js",
+        "tests/image-drafts.test.mjs"
+      ],
+      "implementation": [
+        "public/draft-store.js",
+        "public/modes.mjs",
+        "public/app.mjs",
+        "public/prototype.mjs",
+        "public/album-search.js"
+      ],
+      "inputs": [
+        "tests/image-drafts.test.mjs"
+      ],
+      "criteria": [
+        {
+          "key": "VIS-23.behavior",
+          "method": "automated",
+          "expect": "Restore scoped album and reaction drafts while warning before unsupported changes or storage failures can discard work.",
+          "tests": [
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "Album drafts carry a selected edition and manual link across views without falling back to a stale release"
+            },
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "Changing only album or artist clears stale release identity and artwork while deliberate corrections keep them"
+            },
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "Album and reaction drafts cross views safely, recheck scope and clear on save, cancel and sign-out"
+            },
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "Blocked draft storage warns before a switch can discard typed reaction text"
+            },
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "An unchanged album with saved manual streaming links creates no draft in either view"
+            },
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "VIS-23 shared device exit and key changes lock other views without replacing the new key"
+            },
+            {
+              "file": "tests/image-drafts.test.mjs",
+              "name": "VIS-23 explicit sign-in clears old drafts before adopting a key"
+            }
+          ]
+        }
+      ],
+      "legacy": {
+        "status": "open"
+      }
     }
   ]
 }

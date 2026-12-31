@@ -357,6 +357,77 @@ test('HIST-01 captures LINK-01 metadata and preserves identities through rotatio
  }])
 })
 
+test('LINK-01 replacement isolates listening links and rolls them back with history',async()=>{
+ const env=local(),{post,club}=api(env)
+ const firstId='22222222-2222-4222-8222-222222222222'
+ const nextId='33333333-3333-4333-8333-333333333333'
+ const manualSpotify='https://open.spotify.com/album/AbCdEfGhIjKlMnOpQrStUv'
+ const automaticSpotify='https://open.spotify.com/album/ImportedAlbum123456789'
+ const manualAppleMusic='https://music.apple.com/us/album/paper-moons/555'
+ const link='https://music.example/paper-moons'
+ const original={week:2,title:'Paper Moons',artist:'Lantern Trio',link}
+ const replacement={week:2,title:'Signal Garden',artist:'Tidal Octet',replace:true}
+ let catalogAvailable=true
+ env.ALBUM_CATALOG={
+  async release(id){
+   if(!catalogAvailable)throw new Error('Fictional catalog outage')
+   return {id,tracks:[],streaming:{spotify:automaticSpotify}}
+  }
+ }
+ const save=async(body,requestId)=>{
+  const result=await post('B','pick',{...body,requestId})
+  assert.equal(result.response.status,200,JSON.stringify(result.data))
+  return club('A')
+ }
+
+ await save({...original,releaseId:firstId,manualSpotify,manualAppleMusic},'original')
+ let snapshot=await save({...original,releaseId:nextId,note:'Edition corrected.'},'edition')
+ assert.deepEqual(snapshot.releaseDetails[0].streaming,{
+  spotify:{url:manualSpotify,source:'manual'},
+  appleMusic:{url:manualAppleMusic,source:'manual'}
+ })
+ snapshot=await save({...original,releaseId:nextId,manualSpotify:''},'clear-override')
+ assert.deepEqual(snapshot.releaseDetails[0].streaming.spotify,{url:automaticSpotify,source:'musicbrainz'})
+ const before=snapshot
+
+ await env.DB.prepare(`CREATE TRIGGER history_failure BEFORE INSERT ON album_events
+  WHEN NEW.action='replaced' BEGIN SELECT RAISE(ABORT,'forced history failure'); END`).bind().run()
+ const failed=await post('B','pick',{...replacement,requestId:'replace'})
+ assert.equal(failed.response.status,500)
+ assert.deepEqual(await club('A'),before)
+ await env.DB.prepare('DROP TRIGGER history_failure').bind().run()
+
+ snapshot=await save(replacement,'replace')
+ assert.equal(snapshot.picks[0].link,'')
+ assert.deepEqual(snapshot.releaseDetails,[])
+ const event=snapshot.events.at(-1)
+ assert.equal(event.action,'replaced')
+ assert.equal(event.pickId,snapshot.pickIds[0].id)
+ assert.equal(event.replacesPickId,before.pickIds[0].id)
+ assert.deepEqual(changesFor(event,'streaming.spotify'),[
+  {field:'streaming.spotify',change:'removed',provider:'spotify',source:'cleared',previousSource:'imported'}
+ ])
+ assert.deepEqual(changesFor(event,'streaming.appleMusic'),[
+  {field:'streaming.appleMusic',change:'removed',provider:'appleMusic',source:'cleared',previousSource:'manual'}
+ ])
+ assert.deepEqual(await save(replacement,'replace'),snapshot,'retry leaves the replacement unchanged')
+
+ await save({...original,releaseId:firstId,manualSpotify,manualAppleMusic},'link-old-occurrence')
+ snapshot=await save({...replacement,releaseId:nextId,manualAppleMusic},'replace-with-edition')
+ assert.deepEqual(snapshot.releaseDetails[0].streaming,{
+  spotify:{url:automaticSpotify,source:'musicbrainz'},
+  appleMusic:{url:manualAppleMusic,source:'manual'}
+ })
+
+ catalogAvailable=false
+ snapshot=await save({...original,replace:true,releaseId:nextId},'replace-during-outage')
+ assert.equal(snapshot.releaseDetails[0].status,'unavailable')
+ assert.deepEqual(snapshot.releaseDetails[0].streaming,{
+  spotify:{url:'',source:''},
+  appleMusic:{url:'',source:''}
+ })
+})
+
 test('HIST-01 keeps mutations atomic under conflicts, retries and capture failure',async()=>{
  const env=local(),{post,put,del,club}=api(env)
  let result=await post('B','pick',{

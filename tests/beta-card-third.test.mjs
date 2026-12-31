@@ -58,10 +58,11 @@ function delayedCatalog() {
     catalogNumber: 'VIS-22',
     hasFrontArt: false
   }
-  const pending = []
+  // Chrome can paint loading before the HTTP request reaches the fixture.
+  const gate = Promise.withResolvers()
   return {
     resolveRelease() {
-      for (const resolve of pending.splice(0)) resolve(structuredClone(details))
+      gate.resolve()
     },
     async search() {
       return {
@@ -81,7 +82,8 @@ function delayedCatalog() {
     },
     async release(id) {
       if (id !== RELEASE_ID) throw new Error('Unexpected fictional release')
-      return new Promise(resolve => pending.push(resolve))
+      await gate.promise
+      return structuredClone(details)
     },
     async art() { return null },
     async groupArt() { return null }
@@ -455,9 +457,9 @@ test('VIS-22 album forms keep legacy links and show release-query link states',
     })
     app.setCampaign(campaign.id)
     await app.call('A', 'pick', {week: 2, title: 'Current Pick', artist: 'Current Ensemble', link: '', releaseId: ''})
-    const catalog = delayedCatalog()
-    app.env.ALBUM_CATALOG = catalog
     for (const view of ['bar', 'simple']) {
+      const catalog = delayedCatalog()
+      app.env.ALBUM_CATALOG = catalog
       await setViewport(browser, 375, 812)
       await signIn(browser, app, 'A', (view === 'bar' ? '/?' : '/simple?') + 'club=' + campaign.id + '&week=3')
       await waitFor(`(${cardTitleExpression(view, 'Your next listen')} || ${cardTitleExpression(view, 'No record on the turntable yet')})`, view + ' empty week')
@@ -988,4 +990,119 @@ test('VIS-22 inline tracklist accordion follows the selected result in Bar and S
       await waitFor("!document.querySelector('dialog[open]')", label + ' close form')
     }
     await send('Emulation.setEmulatedMedia', {features: []})
+  })
+
+test('META-04 Bar and Simple show progressive album enrichment and preserve saved links and cover priority',
+  {skip: skipWithoutChrome}, async t => {
+    const app = await startAlbumClub()
+    let browser
+    t.after(async () => {
+      await browser?.close()
+      await app.close()
+    })
+    const primary = {...releaseDetails({spotify: '', appleMusic: APPLE}), trackCount: 2, hasFrontArt: false}
+    const edition = {...primary, year: '2025', primaryType: 'Album'}
+    const fallbackId = 'deezer:1222'
+    const manualSpotify = 'https://open.spotify.com/album/AlternateFictionalAlbum'
+    const pending = []
+    const fallbackCover = readFileSync('public/club.jpg')
+    app.env.ALBUM_CATALOG = {
+      async search() {
+        return {query: 'fictional', releases: [edition], groups: [{
+          key: GROUP_ID, releaseGroupId: GROUP_ID, title: edition.title, artist: edition.artist, editions: [edition]
+        }]}
+      },
+      async primaryRelease() { return primary },
+      async enrichRelease() { return new Promise(resolve => pending.push(resolve)) },
+      async release() { return primary },
+      async art() { return null },
+      async groupArt() { return null },
+      async fallbackArt(id) {
+        assert.equal(id, fallbackId)
+        return {bytes: fallbackCover, type: 'image/jpeg'}
+      }
+    }
+    const enriched = {
+      ...primary, streaming: {spotify: SPOTIFY, appleMusic: APPLE},
+      provenance: {release: 'musicbrainz', tracks: 'musicbrainz',
+        streaming: {spotify: 'musicbrainz', appleMusic: 'itunes'},
+        artwork: {provider: 'deezer', releaseId: fallbackId, releaseGroupId: ''}},
+      enrichment: {missing: [], unavailable: []}
+    }
+    browser = await launchChrome()
+    await browser.send('Page.enable')
+    const {evaluate, waitFor} = browser
+    const releasePreview = '.release-preview:not([hidden])'
+    for (const view of ['bar', 'simple']) {
+      for (const width of [375, 1280]) {
+        const campaign = await app.call('A', 'campaigns', {
+          name: 'Fictional Catalog ' + view + ' ' + width, start: mondayStart(1), weeks: 8, members: [1, 2]
+        })
+        app.setCampaign(campaign.id)
+        await setViewport(browser, width, width === 375 ? 812 : 800)
+        const path = (view === 'bar' ? '/?' : '/simple?') + 'club=' + campaign.id + '&week=2'
+        await signIn(browser, app, 'A', path)
+        const entry = view === 'bar' ? '#add-album' : '#pick'
+        await waitFor(`Boolean(document.querySelector('${entry}'))`, view + ' add album control')
+        await evaluate(`document.querySelector('${entry}').click()`)
+        await waitFor("Boolean(document.querySelector('dialog[open] #album-search-button'))", view + ' album form')
+        await evaluate(`(() => {
+          const field = document.querySelector('#album-artist-field')
+          field.value = 'Tidal Octet'
+          field.dispatchEvent(new Event('input', {bubbles:true}))
+          document.querySelector('#album-search-button').click()
+        })()`)
+        await waitFor("Boolean(document.querySelector('.album-result'))", view + ' release result')
+        await evaluate("document.querySelector('.album-result').click()")
+        await waitFor(`document.querySelector('${releasePreview}')?.dataset.state === 'enriching' &&
+          document.querySelector('${releasePreview}')?.textContent.includes('Opening Bell') &&
+          document.querySelector('${releasePreview} [data-streaming-provider="appleMusic"][data-state="linked"]')`, view + ' primary metadata before enrichment')
+        assert.equal(pending.length, 1)
+        const uploadManually = width === 1280
+        if (uploadManually) {
+          await evaluate(`(() => {
+            const field = document.querySelector('#album-title-field')
+            field.value = 'An Unrelated Album'
+            field.dispatchEvent(new Event('input', {bubbles: true}))
+          })()`)
+          pending.shift()(enriched)
+          assert.equal(await evaluate(`document.querySelector('${releasePreview}')`), null)
+          await evaluate("document.querySelector('.album-result').click()")
+          await waitFor(`document.querySelector('${releasePreview}')?.dataset.state === 'enriching'`, view + ' reselects the release')
+          assert.equal(pending.length, 1)
+          pending.shift()(enriched)
+          await waitFor(`document.querySelector('${releasePreview} [data-streaming-provider="spotify"][data-state="linked"]')`, view + ' enriched Spotify')
+        } else {
+          assert.equal(await evaluate(`document.querySelector('${releasePreview} [data-streaming-provider="spotify"]')?.dataset.state`), 'loading')
+        }
+        if (uploadManually) await evaluate(`(async () => {
+          const bytes = await (await fetch('/club.jpg')).blob()
+          const upload = new DataTransfer()
+          upload.items.add(new File([bytes], 'manual.jpg', {type: 'image/jpeg'}))
+          const field = document.querySelector('[name="art"]')
+          field.files = upload.files
+          field.dispatchEvent(new Event('change', {bubbles:true}))
+          document.querySelector('#manualSpotify').value = '${manualSpotify}'
+        })()`)
+        await evaluate("document.querySelector('dialog[open] form').requestSubmit()")
+        const expectedLookups = uploadManually ? 1 : 2
+        for (let attempt = 0; pending.length < expectedLookups && attempt < 60; attempt++) await browser.wait(50)
+        assert.equal(pending.length, expectedLookups, view + ' requests verified catalog metadata on save')
+        const saveLookup = pending.pop()
+        saveLookup(enriched)
+        pending.shift()?.(enriched)
+        await waitFor(`!document.querySelector('dialog[open]') && (${cardTitleExpression(view, primary.title)})`, view + ' saved album')
+        const image = view === 'bar' ? '#album-cover' : 'img[data-week="2"]'
+        await waitFor(`document.querySelector('${image}')?.src.startsWith('blob:')`, view + ' displays saved artwork')
+        const saved = await app.call('A', 'club')
+        const details = saved.releaseDetails.find(item => item.week === 2)
+        assert.equal(details.releaseId, RELEASE_ID)
+        assert.equal(details.streaming.spotify.url, uploadManually ? manualSpotify : SPOTIFY)
+        assert.equal(details.streaming.appleMusic.url, APPLE)
+        assert.deepEqual(details.provenance.artwork, enriched.provenance.artwork)
+        assert.equal(saved.covers.includes(2), uploadManually)
+        await signIn(browser, app, 'A', path)
+        await waitFor(`(${cardTitleExpression(view, primary.title)}) && document.querySelector('${image}')?.src.startsWith('blob:')`, view + ' reload displays the appropriate artwork')
+      }
+    }
   })

@@ -4,6 +4,7 @@ const historyView=src('history-view.js')
 const trackMarks=src('track-marks.js')
 const releaseDisplay=src('release-display.js')
 const albumSearch=src('album-search.js').replace('return globalThis.localStorage || null','return null')
+const imageInput=src('image-input.js')
 const inline=f=>'data:image/'+(f.endsWith('jpg')?'jpeg':'png')+';base64,'+read(f).toString('base64')
 const mock=`
 const previewTracks=[
@@ -43,7 +44,10 @@ async function api(action,d){
    historyCoverage:{coverageStart:'2027-01-11T00:00:00.000Z',unknownBefore:true}}
  }
  if(typeof action==='string'&&action.startsWith('album-release/')){
-  return {id:action.slice('album-release/'.length),releaseGroupId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',status:'ready',title:'Blue Hour',artist:'The Kiso Trio',date:'2025-03-07',tracks:previewTracks,streaming:{spotify:'',appleMusic:''}}
+  const [path,query]=action.split('?')
+  const primary=new URLSearchParams(query).get('catalog')==='primary'
+  return {id:path.slice('album-release/'.length),catalogPrimary:primary,hasFrontArt:true,
+   ...(!primary?{enrichment:{missing:['spotify','appleMusic'],unavailable:[]}}:{}),releaseGroupId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',status:'ready',title:'Blue Hour',artist:'The Kiso Trio',date:'2025-03-07',tracks:previewTracks,streaming:{spotify:'',appleMusic:''}}
  }
  if(typeof action==='string'&&action.startsWith('album-search?')){
   const first={id:'11111111-1111-4111-8111-111111111111',releaseGroupId:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',releaseGroupTitle:'Blue Hour',title:'Blue Hour',artist:'The Kiso Trio',date:'2025-03-07',year:'2025',country:'GB',status:'Official',disambiguation:'Fictional Preview Edition',primaryType:'Album',secondaryTypes:[],formats:['Digital Media'],trackCount:9,label:'Preview Records',catalogNumber:'PV-02',hasFrontArt:true}
@@ -69,6 +73,6 @@ async function api(action,d){
  return club
 }
 `
-const app=src('data.mjs').replaceAll('export ','').replace(/const current=.*$/m,'const current=()=>2')+src('app.mjs').replace(/^import .*$/m,'').replace(/let key=[\s\S]*?function edit/,()=>mock+'function edit').replace(/function login\(\)[\s\S]*?async function fit/,'async function fit').replace('if(key)load(show);else show()','show()').replace("+' / Exit'","+' / Demo'").replace(/localStorage.removeItem.*?reload\(\)/,'location.reload()')
-export const html=src('index.html').replace(/<link .*head>/,'<style>'+src('style.css')+'</style></head>').replace(/<script.*script>/,()=>'<script>'+trackMarks+'\n;\n'+historyView+'\n;\n'+releaseDisplay+'\n;\n'+albumSearch+'\n;\n'+app+'</script>').replace('/club.jpg',inline('public/club.jpg')).replace('/icon180.png',inline('public/icon180.png')).replace('</body>','<p><small>Fictional demo · Reload to reset</small></p></body>')
+const app=src('data.mjs').replaceAll('export ','').replace(/const current=.*$/m,'const current=()=>2')+src('app.mjs').replace(/^import .*$/m,'').replace(/let key=[\s\S]*?function edit/,()=>mock+'let listing,campaignId;let editAfterSuccess=null,editReturnFocus=null,editSucceeded=false,editImageInput=null,activeDraftProvider=null,draftRestorePending=true;function edit').replace(/function login\(\)[\s\S]*?async function fit/,'async function fit').replace('if(key)load(show);else show()','show()').replace("+' / Exit'","+' / Demo'").replace(/localStorage.removeItem.*?reload\(\)/,'location.reload()')
+export const html=src('index.html').replace(/<link .*head>/,'<style>'+src('style.css')+'</style></head>').replace(/<script.*script>/,()=>'<script>'+trackMarks+'\n;\n'+historyView+'\n;\n'+releaseDisplay+'\n;\n'+albumSearch+'\n;\n'+imageInput+'\n;\n'+app+'</script>').replace('/club.jpg',inline('public/club.jpg')).replace('/icon180.png',inline('public/icon180.png')).replace('</body>','<p><small>Fictional demo · Reload to reset</small></p></body>')
 if(import.meta.main)writeFileSync('Preview.html',html)

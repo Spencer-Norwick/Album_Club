@@ -192,6 +192,24 @@ textarea.privateKey{margin:18px 0 0}
 #recover{padding-left:0;text-decoration:underline}
 #fields p{margin:12px 0}
 
+/* Pasted or uploaded cover preview · image input */
+.image-input{margin:15px 0}
+.image-input label{margin:0}
+.image-input-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.image-input-actions button{min-height:44px;padding:10px 14px;border-radius:12px;background:var(--ink);color:white}
+.image-input-actions button:enabled:hover{background:#50334e}
+.image-input-actions .image-clear-button{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1px #29162a33}
+.image-input-actions .image-clear-button:enabled:hover{background:#ebe4d6}
+.image-input-actions button[hidden],.image-input-preview[hidden]{display:none}
+.image-input-help{margin:8px 0 0;color:#59465b;font-size:13px;line-height:1.45}
+.image-input-preview{display:flex;align-items:center;gap:12px;min-width:0;margin:10px 0 0;padding:10px;border-radius:14px;background:var(--paper)}
+.image-input-preview img{flex:0 0 auto;width:72px;height:72px;object-fit:cover;border-radius:8px;background:white}
+.image-input-preview span{min-width:0;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.image-input-status{margin:8px 0 0;color:#59465b;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.image-input-status:empty{display:none}
+.image-input-status[data-kind=error]{color:#a52310;font-weight:700}
+.draft-restored-note{margin:0 0 14px;padding:10px 12px;border-radius:12px;background:var(--butter);color:var(--ink);font-size:13px;font-weight:700;line-height:1.45}
+
 /* Tracklists, favorites and streaming links · LINK-01 */
 .release-preview{margin-top:10px;padding:12px;border:1px solid #29162a26;border-radius:14px;background:var(--paper);overflow-wrap:anywhere}
 .release-preview[hidden]{display:none}
@@ -278,3 +296,6 @@ textarea.privateKey{margin:18px 0 0}
 .history-older[aria-disabled=true]{opacity:.62;cursor:progress}
 .history-list[hidden],.history-note[hidden],.history-older[hidden],.history-status[hidden]{display:none}
 .simple-reaction-text{white-space:pre-wrap;overflow-wrap:anywhere}
+
+dialog[data-session-locked] { max-width:min(90vw, 420px); }
+dialog[data-session-locked] button { min-height:44px; }

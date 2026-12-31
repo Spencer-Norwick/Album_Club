@@ -43,6 +43,14 @@ CREATE TABLE IF NOT EXISTS release_details(
  updated TEXT NOT NULL,
  PRIMARY KEY(campaign,week)
 );
+CREATE TABLE IF NOT EXISTS release_catalog_provenance(
+ campaign INTEGER NOT NULL,
+ week INTEGER NOT NULL,
+ release_id TEXT NOT NULL,
+ details TEXT NOT NULL,
+ PRIMARY KEY(campaign,week),
+ FOREIGN KEY(campaign,week) REFERENCES release_details(campaign,week) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS track_likes(
  campaign INTEGER NOT NULL,
  week INTEGER NOT NULL CHECK(week BETWEEN 1 AND 52),

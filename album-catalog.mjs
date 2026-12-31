@@ -142,6 +142,7 @@ function normalizeRelease(release) {
     trackCount,
     label: typeof labelInfo?.label?.name === 'string' ? labelInfo.label.name : '',
     catalogNumber: typeof labelInfo?.['catalog-number'] === 'string' ? labelInfo['catalog-number'] : '',
+    barcode: normalizedBarcode(release.barcode),
     hasFrontArt: release['cover-art-archive']?.front === true
   }
 }
@@ -206,6 +207,13 @@ function itunesArtworkUrl(value) {
   return url.href.replace(/\/\d+x\d+bb\.(jpe?g|png|webp)$/i, '/600x600bb.$1')
 }
 
+function itunesArtistId(rows, artist) {
+  return rows?.find(result => {
+    const id = Number(result?.artistId)
+    return Number.isSafeInteger(id) && id > 0 && normalizedText(result?.artistName) === artist
+  })?.artistId
+}
+
 function normalizeItunesRelease(result) {
   if (typeof result?.collectionType === 'string' && result.collectionType !== 'Album') return null
   const collectionId = Number(result?.collectionId)
@@ -216,7 +224,8 @@ function normalizeItunesRelease(result) {
   const year = /^\d{4}/.test(date) ? date.slice(0, 4) : ''
   const trackCount = Number.isInteger(result.trackCount) && result.trackCount > 0 ? result.trackCount : 0
   const artworkUrl = itunesArtworkUrl(result.artworkUrl100 ?? result.artworkUrl60 ?? result.artworkUrl30)
-  const collectionViewUrl = parseStreamingUrl(result.collectionViewUrl ?? '', 'appleMusic')
+  const link = parseStreamingUrl(result.collectionViewUrl ?? '', 'appleMusic')
+  const collectionViewUrl = link.endsWith('/' + collectionId) ? link : ''
   const titleType = title.match(/(?:^|\s|-\s*)(EP|Single)\s*$/i)?.[1]?.toLowerCase()
   const primaryType = titleType === 'ep' ? 'EP' : titleType === 'single' ? 'Single' : 'Album'
   const secondaryTypes = fallbackSecondaryTypes(title)
@@ -252,12 +261,15 @@ function normalizeItunesDetails(payload, handle) {
   const collectionId = ITUNES_HANDLE.exec(handle)?.[1] || ''
   const collection = payload.results.find(result =>
     Number(result?.collectionId) === Number(collectionId) &&
-    (result.wrapperType === 'collection' || result.collectionName)) || payload.results[0]
+    result.wrapperType === 'collection')
   if (!collection) throw new AlbumCatalogError('Apple iTunes Search returned a different release.', 'upstream')
   const summary = normalizeItunesRelease(collection)
   if (!summary) throw new AlbumCatalogError('Apple iTunes Search returned an unexpected release.', 'upstream')
-  const tracks = payload.results
-    .filter(result => result?.wrapperType === 'track' && typeof result.trackName === 'string' && result.trackName.trim())
+  const collectionTracks = payload.results.filter(result =>
+    result?.wrapperType === 'track' && Number(result.collectionId) === Number(collectionId))
+  const isSong = track => !track.kind || track.kind === 'song'
+  const tracks = collectionTracks
+    .filter(track => isSong(track) && typeof track.trackName === 'string' && track.trackName.trim())
     .map((result, index) => {
       const discNumber = Number.isInteger(result.discNumber) && result.discNumber > 0 ? result.discNumber : 1
       const position = Number.isInteger(result.trackNumber) && result.trackNumber > 0 ? result.trackNumber : index + 1
@@ -270,8 +282,13 @@ function normalizeItunesDetails(payload, handle) {
         lengthMs: Number.isInteger(result.trackTimeMillis) && result.trackTimeMillis >= 0 ? result.trackTimeMillis : null
       }
     })
+  // The collection count can include videos and a booklet omitted by the song lookup.
+  const nonSongExtras = collectionTracks.some(track => !isSong(track))
+  const songCount = nonSongExtras && tracks.length > 0 && summary.trackCount - tracks.length <= 2
+    ? tracks.length : summary.trackCount
   return {
     ...summary,
+    trackCount: songCount,
     status: 'ready',
     tracks,
     streaming: { spotify: '', appleMusic: summary.collectionViewUrl || '' }
@@ -361,12 +378,13 @@ function normalizeDeezerDetails(payload, handle) {
   return {
     ...summary,
     status: 'ready',
+    barcode: normalizedBarcode(payload.upc),
     tracks,
     streaming: {spotify: '', appleMusic: ''}
   }
 }
 
-export function normalizeReleaseDetails(payload, expectedReleaseId = '') {
+export function normalizeReleaseDetails(payload, expectedReleaseId = '', {identity = false} = {}) {
   if (!payload || typeof payload !== 'object' || !ENTITY_ID.test(payload.id ?? '')) {
     throw new AlbumCatalogError('MusicBrainz returned an unexpected release.', 'upstream')
   }
@@ -378,6 +396,7 @@ export function normalizeReleaseDetails(payload, expectedReleaseId = '') {
       throw new AlbumCatalogError('MusicBrainz returned a different release.', 'upstream')
     }
   }
+  const summary = identity ? normalizeRelease(payload) : null
   const title = typeof payload.title === 'string' ? payload.title.trim() : ''
   if (!title) throw new AlbumCatalogError('MusicBrainz returned an unexpected release.', 'upstream')
   const credits = Array.isArray(payload['artist-credit']) ? payload['artist-credit'] : []
@@ -406,7 +425,13 @@ export function normalizeReleaseDetails(payload, expectedReleaseId = '') {
     artist,
     date: typeof payload.date === 'string' ? payload.date.trim() : '',
     tracks,
-    streaming: providerLinks(payload.relations)
+    streaming: providerLinks(payload.relations),
+    ...(summary ? {
+      ...summary,
+      status: 'ready',
+      releaseStatus: summary.status,
+      trackCount: summary.trackCount || tracks.length
+    } : {})
   }
 }
 
@@ -484,13 +509,16 @@ export function mergeReleaseMetadata(existing, incoming, expectedReleaseId) {
   const sameEdition = Boolean(existing && typeof existing.release_id === 'string' &&
     existing.release_id.toLowerCase() === releaseId)
   const existingTracks = sameEdition ? persistedTracks(existing.tracks) : []
-  const tracks = incomingTracks.length >= existingTracks.length ? incomingTracks : existingTracks
+  const keepExisting = existingTracks.length > incomingTracks.length ||
+    (incoming.provenance && existingTracks.length === incomingTracks.length)
+  const tracks = keepExisting ? existingTracks : incomingTracks
   const mergedLink = (provider, incomingUrl) => {
     const prefix = provider === 'spotify' ? 'spotify' : 'apple_music'
     const existingUrl = typeof existing?.[prefix + '_url'] === 'string' ? existing[prefix + '_url'] : ''
     const existingSource = typeof existing?.[prefix + '_source'] === 'string' ? existing[prefix + '_source'] : ''
     if (existingSource === 'manual' && existingUrl) return { url: existingUrl, source: 'manual' }
-    if (incomingUrl) return { url: incomingUrl, source: fallbackProvider ? 'manual' : 'musicbrainz' }
+    if (incoming.provenance && sameEdition && existingUrl) return {url: existingUrl, source: existingSource}
+    if (incomingUrl) return { url: incomingUrl, source: fallbackProvider && !incoming.provenance ? 'manual' : 'musicbrainz' }
     if (sameEdition && existingUrl) return { url: existingUrl, source: existingSource }
     return { url: '', source: '' }
   }
@@ -510,6 +538,31 @@ export function mergeReleaseMetadata(existing, incoming, expectedReleaseId) {
   }
 }
 
+export function validateCatalogProvenance(value, releaseId) {
+  const providers = ['musicbrainz', 'itunes', 'deezer']
+  const release = ENTITY_ID.test(releaseId) ? 'musicbrainz'
+    : ITUNES_HANDLE.test(releaseId) ? 'itunes'
+      : DEEZER_HANDLE.test(releaseId) ? 'deezer' : ''
+  if (!release || !value || value.release !== release || !['', ...providers].includes(value.tracks) ||
+      !value.streaming || typeof value.streaming !== 'object' || Array.isArray(value.streaming) ||
+      Object.entries(value.streaming).some(([key, source]) =>
+        key === 'spotify' ? source !== 'musicbrainz'
+          : key === 'appleMusic' ? !['itunes', 'musicbrainz'].includes(source) : true)) {
+    throw new AlbumCatalogError('Invalid catalog provenance.', 'validation')
+  }
+  let artwork = null
+  if (value.artwork !== null) {
+    const art = value.artwork
+    if (!(art?.provider === 'musicbrainz' && ENTITY_ID.test(art.releaseId) &&
+          (art.releaseGroupId === '' || ENTITY_ID.test(art.releaseGroupId))) &&
+        !(art?.provider === 'deezer' && DEEZER_HANDLE.test(art.releaseId) && art.releaseGroupId === '')) {
+      throw new AlbumCatalogError('Invalid catalog provenance.', 'validation')
+    }
+    artwork = {provider: art.provider, releaseId: art.releaseId, releaseGroupId: art.releaseGroupId}
+  }
+  return {release, tracks: value.tracks, streaming: {...value.streaming}, artwork}
+}
+
 function normalizedText(value) {
   return String(value ?? '')
     .normalize('NFKD')
@@ -517,6 +570,51 @@ function normalizedText(value) {
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
+}
+
+function normalizedBarcode(value) {
+  const digits = typeof value === 'string' ? value.trim() : ''
+  if (!/^\d{8,14}$/.test(digits) || !/[1-9]/.test(digits)) return ''
+  const padded = digits.padStart(14, '0')
+  const checksum = [...padded].reduce((sum, digit, index) => sum + Number(digit) * (index % 2 ? 1 : 3), 0)
+  return checksum % 10 === 0 ? padded : ''
+}
+
+function completeTracklist(release) {
+  const tracks = release.tracks ?? []
+  return tracks.length > 0 && (!release.trackCount || tracks.length === release.trackCount)
+}
+
+function sameEditionIdentity(primary, candidate, summary = false) {
+  return candidate && ![primary, candidate].some(release =>
+    ['bootleg', 'pseudo release'].includes(normalizedText(release.releaseStatus || release.status))) &&
+    normalizedText(primary.artist) === normalizedText(candidate.artist) &&
+    normalizedText(primary.title) === normalizedText(candidate.title) &&
+    (!primary.primaryType || !candidate.primaryType || primary.primaryType === candidate.primaryType) &&
+    primary.trackCount > 0 && (primary.trackCount === candidate.trackCount ||
+      (summary && (!candidate.trackCount || (candidate.provider === 'itunes' && completeTracklist(primary) &&
+        candidate.trackCount > primary.trackCount && candidate.trackCount <= primary.trackCount + 2))))
+}
+
+function editionEvidence(primary, candidate) {
+  if (!sameEditionIdentity(primary, candidate)) return 0
+  const a = primary.tracks ?? []
+  const b = candidate.tracks ?? []
+  const bothComplete = completeTracklist(primary) && completeTracklist(candidate)
+  const sameTracks = (source, target) => source.every(track => target.some(other =>
+    other.discNumber === track.discNumber && other.position === track.position &&
+    normalizedText(other.title) === normalizedText(track.title) &&
+    (other.lengthMs == null || track.lengthMs == null || Math.abs(other.lengthMs - track.lengthMs) <= 5000)))
+  if (a.length && b.length && !(bothComplete ? sameTracks(a, b)
+    : a.length <= b.length ? sameTracks(a, b) : sameTracks(b, a))) return 0
+  if (primary.barcode && primary.barcode === candidate.barcode) return 3
+  const edition = release => normalizedText(release.disambiguation).match(
+    /\b(?:deluxe|expanded|remastered|anniversary|bonus|remix|reissue|karaoke|tribute|instrumental|mono|stereo)\b/g
+  )?.join(' ') || ''
+  if (edition(primary) !== edition(candidate)) return 0
+  if (bothComplete && (!primary.year || !candidate.year || Math.abs(Number(primary.year) - Number(candidate.year)) <= 1)) return 2
+  if (/^\d{4}-\d{2}-\d{2}$/.test(primary.date) && primary.date === candidate.date) return 1
+  return 0
 }
 
 function fallbackSecondaryTypes(title) {
@@ -720,6 +818,22 @@ export function groupAlbumReleases(releases, { artist = '', title = '' } = {}) {
   return groups.map(({ _sort, ...group }) => group)
 }
 
+function settleBeforeAbort(work, signal) {
+  if (!signal) return work
+  return new Promise((resolve, reject) => {
+    const cancel = () => reject(signal.reason)
+    signal.addEventListener('abort', cancel, {once: true})
+    if (signal.aborted) cancel()
+    work.then(value => {
+      signal.removeEventListener('abort', cancel)
+      resolve(value)
+    }, error => {
+      signal.removeEventListener('abort', cancel)
+      reject(error)
+    })
+  })
+}
+
 function retryAfterMs(response, now) {
   const header = response?.headers?.get('retry-after')
   if (!header) return 0
@@ -785,10 +899,13 @@ export function createAlbumCatalog({
   deezerTimeoutMs = 4000,
   primaryPriorityMs = 4000,
   fallbackSearchTimeoutMs = 6000,
+  enrichmentTimeoutMs = 12000,
   maxImageBytes = 5 * 1024 * 1024,
   maxEntries = 100
 } = {}) {
   if (typeof fetchImpl !== 'function') throw TypeError('Album catalog needs a fetch implementation')
+  const enrichments = new Map()
+  const inflightEnrichments = new Map()
   const searches = new Map()
   const releases = new Map()
   const artwork = new Map()
@@ -812,6 +929,7 @@ export function createAlbumCatalog({
   const inflightDeezerReleases = new Map()
   const inflightDeezerArtwork = new Map()
   let nextMusicBrainzStart = 0
+  let musicBrainzOverloadUntil = 0
   let musicBrainzGate = Promise.resolve()
   let nextItunesStart = 0
   let itunesGate = Promise.resolve()
@@ -862,9 +980,10 @@ export function createAlbumCatalog({
   const retryBackoff = attempt =>
     Math.max(minIntervalMs, Math.min(minIntervalMs * 2 ** attempt, maxBackoffMs))
 
-  const reserveMusicBrainzStart = deadline => {
+  const reserveMusicBrainzStart = (deadline, cancelSignal) => {
     const reservation = musicBrainzGate.then(async () => {
       while (true) {
+        if (cancelSignal?.aborted) throw unavailable()
         const current = now()
         const wait = Math.max(0, nextMusicBrainzStart - current)
         if (current + wait >= deadline) throw unavailable()
@@ -883,18 +1002,19 @@ export function createAlbumCatalog({
   const fetchMusicBrainzJson = async (target, {
     deadline = now() + totalTimeoutMs,
     onTransient = null,
+    attempts = maxAttempts,
     signal: cancelSignal = null
   } = {}) => {
     const headers = {
       Accept: 'application/json',
       'User-Agent': MUSICBRAINZ_USER_AGENT
     }
-    const attempts = Math.max(1, maxAttempts)
-    for (let attempt = 0; attempt < attempts; attempt += 1) {
-      if (cancelSignal?.aborted) throw unavailable()
+    const limit = Math.max(1, Math.min(attempts, maxAttempts))
+    for (let attempt = 0; attempt < limit; attempt += 1) {
+      if (cancelSignal?.aborted || now() < musicBrainzOverloadUntil) throw unavailable()
       if (deadline - now() <= 0) throw unavailable()
-      await reserveMusicBrainzStart(deadline)
-      if (cancelSignal?.aborted) throw unavailable()
+      await reserveMusicBrainzStart(deadline, cancelSignal)
+      if (cancelSignal?.aborted || now() < musicBrainzOverloadUntil) throw unavailable()
       const attemptTimeout = Math.min(timeoutMs, Math.max(1, deadline - now()))
       let response
       try {
@@ -904,7 +1024,7 @@ export function createAlbumCatalog({
         const hold = onTransient?.({status: 0, attempt, retryAfter: 0})
         if (hold && typeof hold.then === 'function') await hold
         if (cancelSignal?.aborted) throw unavailable()
-        if (attempt + 1 >= attempts) {
+        if (attempt + 1 >= limit) {
           throw unavailable()
         }
         const delay = retryBackoff(attempt)
@@ -917,10 +1037,16 @@ export function createAlbumCatalog({
         if (retryAfter > 0) {
           nextMusicBrainzStart = Math.max(nextMusicBrainzStart, now() + retryAfter)
         }
+        const globalOverload = response.status === 503 &&
+          response.headers.get('x-ratelimit-zone')?.toLowerCase() === 'global'
+        if (globalOverload) {
+          musicBrainzOverloadUntil = Math.max(musicBrainzOverloadUntil, now() + Math.max(3000, retryAfter))
+          throw unavailable()
+        }
         const hold = onTransient?.({status: response.status, attempt, retryAfter})
         if (hold && typeof hold.then === 'function') await hold
         if (cancelSignal?.aborted) throw unavailable()
-        if (attempt + 1 >= attempts) {
+        if (attempt + 1 >= limit) {
           throw unavailable()
         }
         const delay = Math.max(retryBackoff(attempt), retryAfter)
@@ -987,9 +1113,9 @@ export function createAlbumCatalog({
         continue
       }
       if (response?.status === 429 || response?.status >= 500) {
-        if (attempt + 1 >= totalAttempts) throw itunesUnavailable()
         const retryAfter = retryAfterMs(response, now())
         nextItunesStart = Math.max(nextItunesStart, now() + retryAfter)
+        if (attempt + 1 >= totalAttempts) throw itunesUnavailable()
         const delay = Math.max(itunesMinIntervalMs, retryAfter)
         if (now() + delay >= deadline) throw itunesUnavailable()
         await sleep(delay)
@@ -1093,9 +1219,9 @@ export function createAlbumCatalog({
         continue
       }
       if (response?.status === 429 || response?.status >= 500) {
-        if (attempt + 1 >= totalAttempts) throw deezerUnavailable()
         const retryAfter = retryAfterMs(response, now())
         nextDeezerStart = Math.max(nextDeezerStart, now() + retryAfter)
+        if (attempt + 1 >= totalAttempts) throw deezerUnavailable()
         const delay = Math.max(deezerMinIntervalMs, retryAfter)
         if (now() + delay >= deadline) throw deezerUnavailable()
         await sleep(delay)
@@ -1160,7 +1286,7 @@ export function createAlbumCatalog({
     query,
     deadline,
     limit = SEARCH_LIMIT,
-    {onTransient = null, signal: cancelSignal = null} = {}
+    {onTransient = null, attempts, signal: cancelSignal = null} = {}
   ) => {
     const target = new URL(MUSICBRAINZ_RELEASE_ENDPOINT)
     target.searchParams.set('query', query)
@@ -1169,6 +1295,7 @@ export function createAlbumCatalog({
     return normalizeMusicBrainzSearch(await fetchMusicBrainzJson(target, {
       deadline,
       onTransient,
+      attempts,
       signal: cancelSignal
     }))
   }
@@ -1217,7 +1344,7 @@ export function createAlbumCatalog({
     if (inflight.has(entityId)) return inflight.get(entityId)
     const pending = fetchArtwork(endpoint, entityId)
       .then(value => {
-        writeCache(cache, entityId, value, artTtlMs)
+        writeCache(cache, entityId, value, value ? artTtlMs : degradedSearchTtlMs)
         return value
       })
       .finally(() => inflight.delete(entityId))
@@ -1238,7 +1365,236 @@ export function createAlbumCatalog({
     }
   }
 
+  const loadGroupLinks = async (details, options) => {
+    const target = new URL(MUSICBRAINZ_RELEASE_GROUP_ENDPOINT + details.releaseGroupId)
+    target.searchParams.set('inc', 'url-rels')
+    target.searchParams.set('fmt', 'json')
+    const group = await fetchMusicBrainzJson(target, options)
+    if (group?.id?.toLowerCase() !== details.releaseGroupId) {
+      throw new AlbumCatalogError('MusicBrainz returned a different release group.', 'upstream')
+    }
+    return providerLinks(group.relations)
+  }
+
+  const artworkReference = release => {
+    if (!release?.hasFrontArt) return null
+    if (release.provider === 'itunes') return null
+    if (release.provider === 'deezer') return {provider: 'deezer', releaseId: release.id, releaseGroupId: ''}
+    return {provider: 'musicbrainz', releaseId: release.id, releaseGroupId: release.releaseGroupId}
+  }
+
+  const resolveEnrichment = async (catalog, key, callerSignal, verifyArtwork) => {
+    const request = {
+      deadline: now() + enrichmentTimeoutMs,
+      attempts: 1,
+      signal: signal(enrichmentTimeoutMs, callerSignal)
+    }
+    const primary = await settleBeforeAbort(
+      ITUNES_HANDLE.test(key) || DEEZER_HANDLE.test(key)
+        ? catalog.fallbackRelease(key, request)
+        : catalog.release(key, request),
+      request.signal
+    )
+    const primaryProvider = primary.provider || 'musicbrainz'
+    const verifyArt = async release => {
+      const ref = artworkReference(release)
+      if (!verifyArtwork) return ref
+      const probe = async load => {
+        if (request.signal.aborted) return null
+        return settleBeforeAbort(load(), signal(1500, request.signal)).catch(() => null)
+      }
+      if (release.provider === 'itunes') return null
+      if (release.provider === 'deezer') return ref && await probe(() => catalog.fallbackArt(ref.releaseId)) ? ref : null
+      if (ref && await probe(() => catalog.art(ref.releaseId))) return ref
+      if (release.releaseGroupId && await probe(() => catalog.groupArt(release.releaseGroupId))) {
+        return {provider: 'musicbrainz', releaseId: release.id, releaseGroupId: release.releaseGroupId}
+      }
+      return null
+    }
+    const primaryArtwork = verifyArt(primary)
+    const result = {
+      ...primary,
+      streaming: {...primary.streaming},
+      provenance: {
+        release: primaryProvider,
+        tracks: primary.tracks.length ? primaryProvider : '',
+        streaming: Object.fromEntries(Object.keys(primary.streaming)
+          .filter(provider => primary.streaming[provider]).map(provider => [provider, primaryProvider])),
+        artwork: null
+      }
+    }
+    const missing = () => [
+      ...(!result.streaming.spotify ? ['spotify'] : []),
+      ...(!result.streaming.appleMusic ? ['appleMusic'] : []),
+      ...(!completeTracklist(result) ? ['tracks'] : []),
+      ...(!result.provenance.artwork ? ['artwork'] : [])
+    ]
+    const fillLinks = (links, provider) => {
+      for (const key of ['spotify', 'appleMusic']) {
+        if (!result.streaming[key] && links[key]) {
+          result.streaming[key] = links[key]
+          result.provenance.streaming[key] = provider
+        }
+      }
+    }
+    const findAlternative = async provider => {
+      if (!primary.artist || !primary.trackCount) return null
+      const {artist, title} = primary
+      let candidates
+      if (provider === 'musicbrainz') {
+        let query = buildStructuredQuery({artist, title}).query
+        const barcode = primary.barcode?.replace(/^0+/, '')
+        if (barcode) query = '(' + query + ') OR barcode:(' + [12, 13, 14]
+          .filter(length => length >= barcode.length).map(length => barcode.padStart(length, '0')).join(' OR ') + ')'
+        candidates = await fetchMusicBrainz(query, request.deadline, SEARCH_LIMIT, request)
+      } else if (provider === 'itunes') {
+        const target = new URL(ITUNES_SEARCH_ENDPOINT)
+        target.search = new URLSearchParams({
+          term: artist + ' ' + title, entity: 'album', media: 'music', country: 'US', limit: String(SEARCH_LIMIT)
+        })
+        const payload = await fetchItunesJson(target, request)
+        if (!Array.isArray(payload?.results)) throw itunesUnavailable()
+        candidates = payload.results.map(normalizeItunesRelease)
+        if (!candidates.some(candidate => sameEditionIdentity(primary, candidate, true))) {
+          const artistId = itunesArtistId(payload.results, normalizedText(artist))
+          if (artistId) {
+            const lookup = new URL(ITUNES_LOOKUP_ENDPOINT)
+            lookup.search = new URLSearchParams({id: String(artistId), entity: 'album', country: 'US', limit: '200'})
+            const albums = await fetchItunesJson(lookup, request)
+            if (!Array.isArray(albums?.results)) throw itunesUnavailable()
+            candidates = albums.results.map(normalizeItunesRelease)
+          }
+        }
+      } else {
+        const target = new URL(DEEZER_SEARCH_ENDPOINT)
+        target.search = new URLSearchParams({q: artist + ' ' + title, limit: String(SEARCH_LIMIT)})
+        const payload = await fetchDeezerJson(target, request)
+        if (!Array.isArray(payload?.data)) throw deezerUnavailable()
+        candidates = payload.data.map(normalizeDeezerRelease)
+      }
+      const eligible = mergeReleases(candidates.filter(candidate =>
+        sameEditionIdentity(primary, candidate, true)))
+      const priority = candidate => (primary.barcode && candidate.barcode === primary.barcode ? 2 : 0) +
+        Number(candidate.date === primary.date)
+      eligible.sort((a, b) => priority(b) - priority(a))
+      // A limited number of direct album lookups keeps each provider's gate available.
+      let best = null
+      let strength = 0
+      let providerError
+      for (const candidate of eligible.slice(0, 3)) {
+        try {
+          const details = provider === 'musicbrainz'
+            ? await catalog.release(candidate.id, request)
+            : await catalog.fallbackRelease(candidate.id, request)
+          const evidence = editionEvidence(primary, details)
+          if (evidence > strength) {
+            best = details
+            strength = evidence
+          } else if (evidence && evidence === strength && best?.id !== details.id &&
+                     (!best?.releaseGroupId || best.releaseGroupId !== details.releaseGroupId)) {
+            best = null
+          }
+          if (strength === 3 || (best && provider === 'itunes' && strength === 2 &&
+              best.streaming.appleMusic && best.date === primary.date)) break
+        } catch (error) {
+          providerError = error
+        }
+      }
+      if (!best && providerError) throw providerError
+      if (best && provider === 'musicbrainz' && best.releaseGroupId &&
+          (!best.releaseGroupTitle || normalizedText(best.releaseGroupTitle) === normalizedText(best.title)) &&
+          ((!primary.streaming.spotify && !best.streaming.spotify) || (!primary.streaming.appleMusic && !best.streaming.appleMusic))) {
+        try {
+          const group = await loadGroupLinks(best, request)
+          best = {...best, streaming: {
+            spotify: best.streaming.spotify || group.spotify,
+            appleMusic: best.streaming.appleMusic || group.appleMusic
+          }}
+        } catch (error) {
+          return {details: best, artwork: await primaryArtwork ? null : await verifyArt(best), providerError: error}
+        }
+      }
+      return best ? {details: best, artwork: await primaryArtwork ? null : await verifyArt(best)} : null
+    }
+    const tasks = {}
+    if (primaryProvider !== 'itunes' && (!result.streaming.appleMusic || !completeTracklist(result))) {
+      tasks.itunes = findAlternative('itunes')
+    }
+    if (primaryProvider === 'musicbrainz' && primary.releaseGroupId &&
+        (!primary.releaseGroupTitle || normalizedText(primary.releaseGroupTitle) === normalizedText(primary.title)) &&
+        (!result.streaming.spotify || !result.streaming.appleMusic)) {
+      tasks.group = loadGroupLinks(primary, request).then(links => ({links}))
+    }
+    if (primaryProvider !== 'musicbrainz' && missing().length) tasks.musicbrainz = findAlternative('musicbrainz')
+    if (primaryProvider !== 'deezer') {
+      tasks.deezer = primaryArtwork.then(artwork =>
+        !artwork || !completeTracklist(result) ? findAlternative('deezer') : null)
+    }
+    const errors = []
+    const completed = await Promise.allSettled(Object.values(tasks).map(task => settleBeforeAbort(task, request.signal)))
+    callerSignal?.throwIfAborted()
+    result.provenance.artwork = await primaryArtwork
+    for (const [index, provider] of Object.keys(tasks).entries()) {
+      const settled = completed[index]
+      if (settled.status === 'rejected') {
+        errors.push(provider)
+        continue
+      }
+      const candidate = settled.value
+      if (!candidate) continue
+      if (candidate.providerError) errors.push(provider)
+      if (provider === 'group') {
+        fillLinks(candidate.links, 'musicbrainz')
+        continue
+      }
+      const {details} = candidate
+      fillLinks(details.streaming, provider)
+      if (!completeTracklist(result) && completeTracklist(details)) {
+        const existing = new Map(result.tracks.map(track => [track.discNumber + ':' + track.position, track]))
+        result.tracks = details.tracks.map(track => existing.get(track.discNumber + ':' + track.position) ?? track)
+        result.provenance.tracks = provider
+      }
+      result.provenance.artwork ??= candidate.artwork
+    }
+    result.enrichment = {missing: missing(), unavailable: errors}
+    if (!errors.length) writeCache(enrichments, (verifyArtwork ? 'verified:' : '') + key, result, result.enrichment.missing.length
+      ? degradedSearchTtlMs : itunesReleaseTtlMs)
+    return result
+  }
+
   return {
+    async primaryRelease(releaseId, {signal: callerSignal} = {}) {
+      const options = {signal: callerSignal}
+      return ITUNES_HANDLE.test(releaseId) || DEEZER_HANDLE.test(releaseId)
+        ? this.fallbackRelease(releaseId, options)
+        : this.release(releaseId, options)
+    },
+
+    async enrichRelease(releaseId, {signal: callerSignal, verifyArtwork = false} = {}) {
+      const key = typeof releaseId === 'string' ? releaseId.toLowerCase() : ''
+      callerSignal?.throwIfAborted()
+      const cacheKey = (verifyArtwork ? 'verified:' : '') + key
+      const cached = readCache(enrichments, cacheKey)
+      if (cached.hit) return cached.value
+      let entry = inflightEnrichments.get(cacheKey)
+      if (!entry || entry.controller.signal.aborted) {
+        const controller = new AbortController()
+        entry = {controller, subscribers: 0, pending: null}
+        const ownEntry = entry
+        entry.pending = resolveEnrichment(this, key, controller.signal, verifyArtwork).finally(() => {
+          if (inflightEnrichments.get(cacheKey) === ownEntry) inflightEnrichments.delete(cacheKey)
+        })
+        inflightEnrichments.set(cacheKey, entry)
+      }
+      entry.subscribers += 1
+      try {
+        return await settleBeforeAbort(entry.pending, callerSignal)
+      } finally {
+        entry.subscribers -= 1
+        if (!entry.subscribers && callerSignal?.aborted) entry.controller.abort()
+      }
+    },
+
     async search(input, {onTransient = null} = {}) {
       const structured = typeof input === 'string'
         ? { artist: '', title: '', query: normalizeSearchQuery(input), legacy: true }
@@ -1453,13 +1809,7 @@ export function createAlbumCatalog({
           return makeValue(appleReleases, 'itunes')
         }
 
-        const artistId = structured.artist
-          ? applePayload?.results?.find(result => {
-              const id = Number(result?.artistId)
-              return Number.isSafeInteger(id) && id > 0 &&
-                normalizedText(result?.artistName) === context.artist
-            })?.artistId
-          : null
+        const artistId = structured.artist ? itunesArtistId(applePayload?.results, context.artist) : null
 
         if (applePayload && artistId) {
           const lookup = new URL(ITUNES_LOOKUP_ENDPOINT)
@@ -1544,16 +1894,17 @@ export function createAlbumCatalog({
       return entry.promise
     },
 
-    async fallbackRelease(rawHandle) {
+    async fallbackRelease(rawHandle, options = null) {
       const deezer = DEEZER_HANDLE.exec(typeof rawHandle === 'string' ? rawHandle : '')
       if (deezer) {
         const handle = 'deezer:' + deezer[1]
         const cached = readCache(deezerReleases, handle)
         if (cached.hit) return cached.value
-        if (inflightDeezerReleases.has(handle)) return inflightDeezerReleases.get(handle)
+        if (!options && inflightDeezerReleases.has(handle)) return inflightDeezerReleases.get(handle)
         const pending = (async () => {
-          const deadline = now() + Math.max(totalTimeoutMs, fallbackSearchTimeoutMs)
-          const payload = await fetchDeezerJson(new URL(DEEZER_ALBUM_ENDPOINT + deezer[1]), {deadline})
+          const deadline = options?.deadline ?? now() + Math.max(totalTimeoutMs, fallbackSearchTimeoutMs)
+          const request = {...options, deadline}
+          const payload = await fetchDeezerJson(new URL(DEEZER_ALBUM_ENDPOINT + deezer[1]), request)
           let rawTracks = Array.isArray(payload?.tracks?.data) ? [...payload.tracks.data] : []
           const declared = Number(payload?.nb_tracks)
           if (Number.isSafeInteger(declared) && declared > rawTracks.length) {
@@ -1561,7 +1912,7 @@ export function createAlbumCatalog({
               const target = new URL(DEEZER_ALBUM_ENDPOINT + deezer[1] + '/tracks')
               target.searchParams.set('limit', '100')
               target.searchParams.set('index', String(rawTracks.length))
-              const result = await fetchDeezerJson(target, {deadline})
+              const result = await fetchDeezerJson(target, request)
               if (!Array.isArray(result?.data) || !result.data.length) break
               rawTracks = rawTracks.concat(result.data)
             }
@@ -1574,11 +1925,12 @@ export function createAlbumCatalog({
             tracks: {...(payload?.tracks || {}), data: rawTracks}
           }, handle)
           rememberDeezerCollection(details)
+          options?.signal?.throwIfAborted()
           writeCache(deezerReleases, handle, details, itunesReleaseTtlMs)
           return details
         })()
-          .finally(() => inflightDeezerReleases.delete(handle))
-        inflightDeezerReleases.set(handle, pending)
+          .finally(() => { if (!options) inflightDeezerReleases.delete(handle) })
+        if (!options) inflightDeezerReleases.set(handle, pending)
         return pending
       }
       const match = ITUNES_HANDLE.exec(typeof rawHandle === 'string' ? rawHandle : '')
@@ -1586,21 +1938,22 @@ export function createAlbumCatalog({
       const handle = 'itunes:' + match[1]
       const cached = readCache(itunesReleases, handle)
       if (cached.hit) return cached.value
-      if (inflightItunesReleases.has(handle)) return inflightItunesReleases.get(handle)
+      if (!options && inflightItunesReleases.has(handle)) return inflightItunesReleases.get(handle)
       const target = new URL(ITUNES_LOOKUP_ENDPOINT)
       target.searchParams.set('id', match[1])
       target.searchParams.set('entity', 'song')
       target.searchParams.set('country', 'US')
       target.searchParams.set('limit', '200')
-      const pending = fetchItunesJson(target)
+      const pending = fetchItunesJson(target, options ?? undefined)
         .then(payload => {
           const details = normalizeItunesDetails(payload, handle)
+          options?.signal?.throwIfAborted()
           rememberItunesCollection(details)
           writeCache(itunesReleases, handle, details, itunesReleaseTtlMs)
           return details
         })
-        .finally(() => inflightItunesReleases.delete(handle))
-      inflightItunesReleases.set(handle, pending)
+        .finally(() => { if (!options) inflightItunesReleases.delete(handle) })
+      if (!options) inflightItunesReleases.set(handle, pending)
       return pending
     },
 
@@ -1615,7 +1968,7 @@ export function createAlbumCatalog({
           let release = deezerCollections.get(deezer[1])
           if (!release) release = await this.fallbackRelease(handle)
           const image = await fetchDeezerArtwork(release)
-          writeCache(deezerArtwork, handle, image, artTtlMs)
+          writeCache(deezerArtwork, handle, image, image ? artTtlMs : degradedSearchTtlMs)
           return image
         })().finally(() => inflightDeezerArtwork.delete(handle))
         inflightDeezerArtwork.set(handle, pending)
@@ -1778,21 +2131,23 @@ export function createAlbumCatalog({
       })
     },
 
-    async release(rawReleaseId) {
+    async release(rawReleaseId, options = null) {
       if (typeof rawReleaseId !== 'string' || !ENTITY_ID.test(rawReleaseId)) {
         throw new AlbumCatalogError('Choose a valid MusicBrainz release ID.', 'validation')
       }
       const releaseId = rawReleaseId.toLowerCase()
-      const cached = readCache(releases, releaseId)
+      const key = options ? 'primary:' + releaseId : releaseId
+      const cached = readCache(releases, key)
       if (cached.hit) return cached.value
-      if (inflightReleases.has(releaseId)) return inflightReleases.get(releaseId)
+      if (!options && inflightReleases.has(key)) return inflightReleases.get(key)
       const pending = (async () => {
-        const deadline = now() + totalTimeoutMs
+        const deadline = options?.deadline ?? now() + totalTimeoutMs
         const target = new URL(MUSICBRAINZ_RELEASE_ENDPOINT + releaseId)
         target.searchParams.set('inc', 'recordings+artist-credits+labels+url-rels+release-groups')
         target.searchParams.set('fmt', 'json')
-        const details = normalizeReleaseDetails(await fetchMusicBrainzJson(target, { deadline }), releaseId)
-        if (details.releaseGroupId && (!details.streaming.spotify || !details.streaming.appleMusic)) {
+        const details = normalizeReleaseDetails(
+          await fetchMusicBrainzJson(target, {...options, deadline}), releaseId, {identity: Boolean(options)})
+        if (!options && details.releaseGroupId && (!details.streaming.spotify || !details.streaming.appleMusic)) {
           try {
             const groupTarget = new URL(MUSICBRAINZ_RELEASE_GROUP_ENDPOINT + details.releaseGroupId)
             groupTarget.searchParams.set('inc', 'url-rels')
@@ -1810,10 +2165,11 @@ export function createAlbumCatalog({
         }
         return details
       })().then(details => {
-        writeCache(releases, releaseId, details, releaseTtlMs)
+        options?.signal?.throwIfAborted()
+        writeCache(releases, key, details, releaseTtlMs)
         return details
-      }).finally(() => inflightReleases.delete(releaseId))
-      inflightReleases.set(releaseId, pending)
+      }).finally(() => { if (!options) inflightReleases.delete(key) })
+      if (!options) inflightReleases.set(key, pending)
       return pending
     },
 

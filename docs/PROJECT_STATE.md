@@ -1,11 +1,34 @@
 # Project State
 
-Last updated: 2026-12-30 UTC
+Last updated: 2026-12-31 UTC
 Repository: Album Club
-Branch: codex/album-card-beta-3
-Last known-good base: 4e1b529 (origin/main; PR #66 META-03 merged)
+Branch: codex/catalog-enrichment
+Integration base: b4f55df (origin/main; PR #67 merged)
 
-## Current Objective
+## Cover paste and view drafts
+
+ART-05 adds native image paste and a validated preview to album and cover editors
+in both views. VIS-23 restores supported album and reaction drafts after an
+explicit view switch, scoped to the current member, club and week. Attached
+images cannot transfer and the app warns before leaving. Physical iPhone
+clipboard behavior still needs a device check.
+
+The branch includes the merged PR #67 at b4f55df and a correction for
+opening a new favorite in Bar. Integrated fictional browser checks passed for
+paste, previews, clearing, automatic artwork, draft scope and recovery at
+375 and 1280 px. The combined suite also exercised inline tracklists, legacy
+links, navigation, and activity. Fresh captures were reviewed for the affected
+layouts; historical device and human timing observations remain historical.
+No physical iPhone clipboard check was performed.
+
+Shared key changes and Exit now lock stale editors in other tabs and clear
+their drafts without replacing the new key. Explicit sign-in clears old drafts.
+Focused fictional browser checks passed for both views, including actual Exit,
+key replacement and fresh sign-in. The guard stores no credentials in drafts.
+
+Combined delivery is tracked in PR #68 for ART-05, VIS-23 and META-04.
+
+## Previous objective
 
 The next Linux run (52912789206) exposed a history scroll assertion taken
 before scrolling settled. At `1b7a258` the browser check focuses, scrolls
@@ -97,6 +120,30 @@ sends `replace:true` makes a new pick occurrence, but the Worker reuses
 manual override. No UI currently exposes `replace:true`, so this branch did
 not alter Worker/catalog semantics; a separately scoped API decision and
 regression should define whether intentional replacement clears manual links.
+
+## META-04 catalog checkpoint
+
+The provider boundary can resolve selected-edition gaps independently of search ranking. The release API exposes primary and enriched results, and opt-in pick saves preserve provider provenance across reload and Archive restore. The explicit Worker replacement fix from `c5d65e5` was reviewed and included so an earlier pick's manual links do not carry into its replacement. Fictional regression coverage includes both link providers, existing recording IDs on partial tracklist fills, artist and edition conflicts, bounded cancellation, clean misses, outages, manual precedence and restore.
+
+A live metadata-only pass selected the 13-track Currents, 10-track Heavy Metal, 10-track In Rainbows and 9-track Quiet Signs. All four returned Apple Music links and compatible artwork references. Heavy Metal also resolved Spotify through MusicBrainz. MusicBrainz was unavailable during enrichment for the other three, so their Spotify gaps remained visible in the API. The run inspected metadata responses and did not verify image rendering, playback or saved-card behavior.
+
+Both views use the primary and enriched endpoints. Headless Chrome at 375 and 1280 px covered progressive details, saved links, cover priority and reload. The catalog checks image bytes before reporting a provider cover, falls back after a dead release or group image, and skips artwork-only backup searches when the primary image works. The restore test reapplies the additive schema to a populated fictional restore and checks that provenance survives. A rollback regression confirms that an older Worker’s manual-link edit exports and restores with the manual URL intact and without stale provider attribution.
+
+A limited live Revolver check found that Apple’s plain collection declares 16 items and its lookup returns 14 songs and a video. The catalog now verifies the song program separately from non-song extras and keeps named mixes and deluxe editions separate. The post-change live search returned the 14-song iTunes fallback with its verified Apple Music destination. MusicBrainz remained unavailable after two calls across search and enrichment, leaving Spotify missing. The exact cross-provider match and deadline behavior passed on fictional fixtures.
+
+The isolated catalog branch includes paste checkpoint `c9bd2a3`. Draft transfer reopens the selected edition, rechecks missing catalog fields in the destination view, and retains manual link and note values. The destination loads its own provider response.
+
+The delivery branch includes merged card head `b4f55df` and complete paste head `854abd6`. The combined PR covers ART-05, VIS-23 and META-04. It keeps the draft session-lock checks and starts a fresh destination preview when an album draft switches views. Earlier-view requests abort on page exit. The test keeps separate assertions that both views reached the provider and that the saved album retained the manual URL.
+
+Fresh checkout review covered both views at 375 and 1280 px, archive cover-byte and CSV comparison, owner recovery, same-edition rollback compatibility, and overlapping-club owner/member export with continued writes after restore. Physical-device and independent human observations remain historical.
+
+The full unfiltered suite passed 210/210 at 2f9d62c after regenerating the ledger. The frozen-clock fallback fixture now allows the second lookup to reach its cancellation deadline. The new pick in the replacement-heart fixture explicitly selects its edition. Production rate limits and link isolation remain unchanged. Fresh screen reviews cover both layouts, including missing and resolved services. The project, registry and evidence checks passed.
+
+The Simple sign-in test now waits for the new signed-out document and bound account action before opening the key dialog. The full suite passed again (210/210) at 70722e4 and the affected visual review was repeated.
+
+The delayed link fixture at 8a94a54 now retains its signal even if Chrome paints the loading state before the request reaches the test server. Each view has an independent gate. Both provider states and all 210 tests passed locally.
+
+Next action: verify native image paste and switching views on iPhone Safari before launch. Existing databases require the additive schema before the Worker update.
 
 ## Delivery history · merged ART-04 and LINK-02
 
@@ -1302,6 +1349,11 @@ external resources.
 
 ## Active Problems
 Blocked IDs: none
+
+META-04 adds `release_catalog_provenance`. An existing database needs the
+additive schema applied before switching Workers. The local Archive rehearsal
+covered restore and schema reapplication. Live D1 and physical-device checks
+remain separate from the combined PR's local and CI gates.
 
 META-02 has a bounded follow-up in review for the combined-demo failure.
 Single-field searches now run the high-signal official-album query first, keep

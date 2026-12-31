@@ -151,6 +151,8 @@
     groupArtwork,
     releaseLookup,
     initialReleaseId = '',
+    initialAlbum = null,
+    restoredSelection = null,
     titleField,
     artistField,
     artField,
@@ -187,17 +189,20 @@
     const norm = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ')
     const initial = {
       id: typeof initialReleaseId === 'string' ? initialReleaseId : '',
-      title: norm(title.value),
-      artist: norm(artist.value)
+      title: norm(initialAlbum?.title ?? title.value),
+      artist: norm(initialAlbum?.artist ?? artist.value)
     }
     const stillInitial = () => Boolean(initial.id) &&
       norm(title.value) === initial.title &&
       norm(artist.value) === initial.artist
+    const related = (original, edited) => Boolean(original && edited) &&
+      (' ' + edited + ' ').includes(' ' + original + ' ')
     const stillMatches = (selectedTitle, selectedArtist, currentTitle, currentArtist) =>
-      currentTitle.includes(selectedTitle) || selectedTitle.includes(currentTitle) ||
-      currentArtist === selectedArtist
+      (currentArtist === selectedArtist && related(selectedTitle, currentTitle)) ||
+      (currentTitle === selectedTitle && related(selectedArtist, currentArtist))
 
     let activePreview = null
+    let previewRequest = null
     const previewPanel = groupIndex => resultsNode.querySelector('#album-release-preview-' + groupIndex)
     const clearPreviewPanel = panel => {
       if (!panel) return
@@ -211,11 +216,13 @@
       panel.removeAttribute('aria-labelledby')
     }
     const hidePreviews = () => {
+      previewRequest?.abort()
+      previewRequest = null
       for (const panel of resultsNode.querySelectorAll('.release-preview')) clearPreviewPanel(panel)
       activePreview = null
     }
 
-    const renderPreview = (details, target, panel) => {
+    const renderPreview = (details, target, panel, checking = false) => {
       if (!panel || !target || selected !== target || activePreview !== panel) return
       const tracks = Array.isArray(details?.tracks) ? details.tracks : []
       const discs = new Set(tracks.map(track => track.discNumber || 1)).size
@@ -226,21 +233,28 @@
             '<p>' + esc(track.title) + '</p>').join('')) + '</div>'
         : details?.status === 'unavailable'
           ? '<p class="tracklist-unavailable">Tracklist unavailable right now. You can still save; retry by editing the album later.</p>'
-          : '<p class="tracklist-unavailable">No tracks are listed by ' + catalogName + '. Free-text favorites still work.</p>'
-      panel.dataset.state = 'ready'
+          : '<p class="tracklist-unavailable">' + (checking
+            ? 'Checking other catalogs for tracks…'
+            : details?.enrichment ? 'No compatible tracklist found. Free-text favorites still work.'
+              : 'No tracks are listed by ' + catalogName + '. Free-text favorites still work.') + '</p>'
+      const focused = panel.contains(document.activeElement) ? document.activeElement.dataset.streamingProvider : null
+      panel.dataset.state = checking ? 'enriching' : 'ready'
       panel.dataset.groupIndex = String(target.groupIndex)
       panel.dataset.editionId = target.id
-      panel.setAttribute('aria-busy', 'false')
+      panel.setAttribute('aria-busy', String(checking))
       panel.innerHTML = `
         <div class="release-preview-heading">
           <strong>${esc(details?.title || 'Selected edition')}</strong>
           <span>${tracks.length ? tracks.length + (tracks.length === 1 ? ' track' : ' tracks') + ' · ' + discs + (discs === 1 ? ' disc' : ' discs') : 'Tracklist not available'}</span>
         </div>
         ${tracklist}
-        ${albumRelease?.streamingLinksMarkup?.(details, {context: 'preview'}) ?? ''}`
+        ${albumRelease?.streamingLinksMarkup?.(details, {context: 'preview', checking}) ?? ''}
+        ${checking ? '<p class="release-preview-loading" role="status">Checking other catalogs for missing album details…</p>' : ''}
+        ${details?.enrichment?.unavailable?.length ? '<p class="tracklist-unavailable">Some catalogs are unavailable. You can save these details or retry by reopening this release.</p>' : ''}`
+      if (focused) panel.querySelector('a[data-streaming-provider="' + focused + '"]')?.focus({preventScroll: true})
     }
 
-    const loadPreview = target => {
+    const loadPreview = async target => {
       const panel = target ? previewPanel(target.groupIndex) : null
       if (!panel || !expandable || !target) {
         hidePreviews()
@@ -257,20 +271,50 @@
       panel.setAttribute('aria-labelledby', 'album-result-' + target.groupIndex)
       panel.innerHTML = '<p class="release-preview-loading">Loading tracklist…</p>' +
         (globalThis.AlbumRelease?.streamingLinksLoadingMarkup?.() ?? '<p class="release-preview-loading">Checking streaming links…</p>')
-      Promise.resolve()
-        .then(() => releaseLookup(target.id))
-        .then(details => {
-          if (run !== previewRun || selected !== target || activePreview !== panel || !panel.isConnected) return
-          renderPreview(details, target, panel)
-        })
-        .catch(error => {
-          if (run !== previewRun || selected !== target || activePreview !== panel || !panel.isConnected) return
+      const controller = new AbortController()
+      previewRequest = controller
+      const active = () => run === previewRun && selected === target && activePreview === panel &&
+        panel.isConnected && !controller.signal.aborted
+      let details
+      try {
+        details = await releaseLookup(target.id, {mode: 'primary', signal: controller.signal})
+        if (!active()) return
+        let checkGaps = details?.catalogPrimary && (
+          !details.streaming?.spotify || !details.streaming?.appleMusic ||
+          !details.tracks?.length || details.tracks.length < details.trackCount ||
+          !details.hasFrontArt || target.provider === 'itunes'
+        )
+        renderPreview(details, target, panel, checkGaps)
+        if (details?.catalogPrimary && !checkGaps) {
+          const cover = await coverFor(target).catch(() => null)
+          if (!active()) return
+          checkGaps = !cover?.blob
+          if (checkGaps) renderPreview(details, target, panel, true)
+        }
+        if (!checkGaps) return
+        const enriched = await releaseLookup(target.id, {mode: 'enriched', signal: controller.signal})
+        if (!active()) return
+        if (enriched?.id !== target.id || !enriched.enrichment) throw Error('Album details could not be checked.')
+        renderPreview(enriched, target, panel)
+        const artworkRef = enriched.provenance?.artwork
+        if (artworkRef && artworkRef.releaseId !== target.id && !art?.files?.length && art?.dataset.imageSelected !== 'true' &&
+            (status.dataset.kind === 'no-art' || status.dataset.kind === 'preview-no-art' ||
+              status.dataset.kind === 'art-error' || target.provider === 'itunes')) {
+          status.dataset.kind = 'catalog-art'
+          status.textContent = 'A compatible cover was found. It will appear on the saved album unless you upload a cover.'
+        }
+      } catch (error) {
+        if (!active()) return
+        if (details) {
+          renderPreview({...details, enrichment: {unavailable: ['catalog']}}, target, panel)
+        } else {
           panel.dataset.state = 'unavailable'
-          panel.dataset.groupIndex = String(target.groupIndex)
-          panel.dataset.editionId = target.id
           panel.setAttribute('aria-busy', 'false')
-          panel.innerHTML = '<p class="tracklist-unavailable">' + esc(error?.message || 'Tracklist and streaming links are unavailable right now. You can still save and retry later.') + '</p>'
-        })
+          panel.textContent = error?.message || 'Tracklist and streaming links are unavailable right now. You can still save and retry later.'
+        }
+      } finally {
+        if (previewRequest === controller) previewRequest = null
+      }
     }
 
     const revokeThumbnails = () => {
@@ -498,6 +542,10 @@
         const selectedTitle = norm(selected.title)
         const selectedArtist = norm(selected.artist)
         if (stillMatches(selectedTitle, selectedArtist, currentTitle, currentArtist)) {
+          if (previewRequest && (currentTitle !== selectedTitle || currentArtist !== selectedArtist)) {
+            hidePreviews()
+            setPressed(selected.groupIndex, -1)
+          }
           status.dataset.kind = 'edited'
           status.textContent = 'Your edits are kept. Automatic artwork from the selected release will still be used unless you upload a cover or Search again.'
         } else {
@@ -627,8 +675,14 @@
         runSearch()
       })
     }
-    art?.addEventListener('change', () => {
-      if (!art.files?.length) return
+    const manualArtStatus = manual => {
+      if (!manual) {
+        if (status.dataset.kind === 'manual-art') {
+          delete status.dataset.kind
+          status.textContent = ''
+        }
+        return
+      }
       selectionRun += 1
       status.dataset.kind = 'manual-art'
       status.textContent = selected
@@ -636,13 +690,53 @@
           ? 'Manual cover selected. It will replace the selected MusicBrainz image when you save.'
           : 'Manual cover selected. It will be used instead of automatic artwork when you save.'
         : 'Manual cover selected. It will be uploaded when you save.'
+    }
+    art?.addEventListener('change', () => {
+      manualArtStatus(Boolean(art.files?.length || art.dataset.imageSelected === 'true'))
+    })
+    art?.addEventListener('album-image-change', event => {
+      manualArtStatus(event.detail?.selected ?? Boolean(art.files?.length || art.dataset.imageSelected === 'true'))
     })
     const dialog = root.closest?.('dialog')
-    dialog?.addEventListener('close', revokeThumbnails, { once: true })
+    const cancelPreview = () => previewRequest?.abort()
+    window.addEventListener('pagehide', cancelPreview, {once: true})
+    dialog?.addEventListener('close', () => {
+      window.removeEventListener('pagehide', cancelPreview)
+      hidePreviews()
+      revokeThumbnails()
+    }, { once: true })
+
+    if (restoredSelection?.id && restoredSelection?.title && restoredSelection?.artist &&
+        stillMatches(norm(restoredSelection.title), norm(restoredSelection.artist), norm(title.value), norm(artist.value))) {
+      selected = {...restoredSelection, groupIndex: 0, editionIndex: 0}
+      groups = [{...restoredSelection, editions: [restoredSelection]}]
+      searchStarted = true
+      status.dataset.kind = 'restored'
+      status.textContent = restoredSelection.title + ' by ' + restoredSelection.artist + ' was restored with this draft.'
+      renderResults(searchRun)
+      setPressed(0, expandable ? 0 : -1)
+      if (expandable) loadPreview(selected)
+    }
 
     return {
       selected: () => selected,
-      releaseId: () => selected?.id || (stillInitial() || (!searchStarted && !manualMismatch) ? initial.id : ''),
+      selection: () => selected ? {
+        id: selected.id,
+        title: selected.title,
+        artist: selected.artist,
+        releaseGroupId: selected.releaseGroupId || '',
+        provider: selected.provider || 'musicbrainz',
+        date: selected.date || '',
+        year: selected.year || '',
+        country: selected.country || '',
+        formats: Array.isArray(selected.formats) ? selected.formats.slice(0, 8) : [],
+        disambiguation: selected.disambiguation || '',
+        primaryType: selected.primaryType || '',
+        trackCount: Number.isInteger(selected.trackCount) ? selected.trackCount : 0,
+        label: selected.label || '',
+        catalogNumber: selected.catalogNumber || ''
+      } : null,
+      releaseId: () => selected?.id || (stillInitial() || (!searchStarted && !manualMismatch && stillMatches(initial.title, initial.artist, norm(title.value), norm(artist.value))) ? initial.id : ''),
       artworkBlob: () => selected && (!selected.provider || selected.provider === 'musicbrainz')
         ? coverFor(selected).then(result => result.blob)
         : Promise.resolve(null)

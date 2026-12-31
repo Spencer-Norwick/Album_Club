@@ -1,11 +1,15 @@
 {
   "requirement": "UX-02",
   "criterion": "UX-02.narrow-fit",
-  "revision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
+  "revision": "63dc891ba330a45d5fe1c1b8fc39a31547582521",
   "procedure": "Visually inspect rendered screenshots of the current-week sleeve with open reactions, Archive and edit dialog at 375px using long unbroken fictional title, artist, theme, note and reaction text. Review at 100%, 200% page zoom equivalent (188 CSS px at 2x density) and 200% computed text and line-height enlargement, looking for horizontal scrollbars, clipped text or content crossing the viewport edge.",
   "environment": "Headless Google Chrome on macOS at a 375x812 CSS px mobile viewport with fictional in-memory Album Club data, plus 188 CSS px page-zoom and doubled text equivalents; visual screenshot and bounds review only, not physical iPhone Safari.",
   "outcome": "pass",
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, the UX-02 long-title/zoom regression passed and fresh VIS-22 captures under /tmp/album-vis22-review (beta-zoom-text-bar/simple-375 and beta-zoom-page-bar/simple-188) were inspected. Long unbroken titles and the new provider docks, Change cover buttons, Reactions and Activity panels wrapped inside the viewport without horizontal document overflow at 100%, doubled text and 188 px page zoom. At very high text zoom the headings wrap aggressively, but all card controls remain vertically reachable and provider targets stay 44 px. Headless Chrome only; no physical Safari or human zoom trial is claimed.",
-  "digest": "b6623b6307fb6d843b933802ea43595faf1c490daf4be6475993ccc258a89d6c"
+  "digest": "34121c2b4a866acc7043b69e1a3384a92ace26e3a48507af2779eeefb748c607",
+  "priorRevision": "ace3f90e5cf54c9a97f6e845beb23987d3f878c5",
+  "pasteDraftReview": "2026-12-31: Reviewed fresh long-content phone and zoom captures for the card, Archive and dialog; the long-title and 200% zoom browser check passed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical.",
+  "sharedSessionReview": "2026-12-31: Reviewed the shared sign-in guard and its local fictional browser checks in separate tabs in both views. Actual Exit and key replacement locked the other editor, cleared its drafts and preserved the replacement key; explicit sign-in cleared old drafts. Existing layout and scene behavior was reviewed in the preceding paste/draft captures; the guard adds a session lock dialog. No new physical-device, live-provider or human timing result is claimed.",
+  "meta04Review": "Reviewed fresh 375 px Archive, card and cover-dialog captures, including the simulated 200 percent text setting. The long title wraps inside the page and the album cover dialog stays inside the narrow viewport. The browser test verified no horizontal overflow. Review used fictional data and local Chrome. Earlier physical-device and independent human findings remain historical."
 }

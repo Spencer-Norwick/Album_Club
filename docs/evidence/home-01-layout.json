@@ -1,11 +1,15 @@
 {
   "requirement": "HOME-01",
   "criterion": "HOME-01.layout",
-  "revision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
+  "revision": "63dc891ba330a45d5fe1c1b8fc39a31547582521",
   "procedure": "Inspect the standalone fictional Simple preview at 375 and 1280 px for the current Blue Hour pick, its theme and the previous High Country pick, including new labels and responsive wrapping.",
   "environment": "Headless Google Chrome on macOS with fictional in-memory data and regenerated Preview.html at 375x812 and 1280x800 CSS px; agent screenshot review only.",
   "outcome": "pass",
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, regenerated Preview.html and passed the HOME-01 layout check at 375 and 1280 px. Fresh Simple captures under /tmp/album-vis22-review (beta-card-current-simple-375/414/1280 and beta-activity-simple-375) showed the current record in the simplified art column with Change cover beneath the sleeve, provider icons in the art block, Reactions and Activity labels, and the static Previous pick memory tile intact below. The regenerated preview retained Blue Hour, its theme and previous High Country without horizontal overflow. Headless Chrome only.",
-  "digest": "b8ef485c0a66f94c9e97b4991fe6923fedfcb7bdae5f4fad57e5acb4e002b0ef"
+  "digest": "1b031e5b21ec82a4e90d729990d7a47a9a250a8421d7ffe2d147af742c0f1275",
+  "priorRevision": "ace3f90e5cf54c9a97f6e845beb23987d3f878c5",
+  "pasteDraftReview": "2026-12-31: Reviewed fresh 375 and 1280 px Simple home captures: Blue Hour, theme and the previous sleeve remained visible. The home browser check passed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical.",
+  "sharedSessionReview": "2026-12-31: Reviewed the shared sign-in guard and its local fictional browser checks in separate tabs in both views. Actual Exit and key replacement locked the other editor, cleared its drafts and preserved the replacement key; explicit sign-in cleared old drafts. Existing layout and scene behavior was reviewed in the preceding paste/draft captures; the guard adds a session lock dialog. No new physical-device, live-provider or human timing result is claimed.",
+  "meta04Review": "Reviewed fresh Simple Home captures at 375 and 1280 px. Blue Hour, the Night drive theme and the previous High Country sleeve remain visible, with the Record controls in the expected order. Review used fictional data and local Chrome. Earlier physical-device and independent human findings remain historical."
 }

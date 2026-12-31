@@ -385,6 +385,9 @@ test('LINK-02 replacement scopes hearts to the new pick occurrence without ghost
     week: 2,
     title: 'Signal Garden',
     artist: 'Tidal Octet',
+    // Re-select the same edition explicitly. A manual replacement must not
+    // inherit the prior album's tracklist or links.
+    releaseId: RELEASE_ID,
     replace: true,
     revision: beforeReplace.revision,
     requestId: 'replace-new-occurrence'
