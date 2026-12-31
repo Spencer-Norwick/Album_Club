@@ -1,6 +1,6 @@
 # Project State
 
-Last updated: 2026-12-30 UTC
+Last updated: 2026-12-31 UTC
 Repository: Album Club
 Branch: codex/paste-draft-beta
 Last known-good base: 4e1b529 (origin/main; PR #66 META-03 merged)
@@ -13,10 +13,18 @@ explicit view switch, scoped to the current member, club and week. Attached
 images cannot transfer and the app warns before leaving. Physical iPhone
 clipboard behavior still needs a device check.
 
-Next action: verify the integrated card and editor flows and refresh the reviewed
-manual evidence against the resulting implementation.
+The branch includes the reviewed PR #67 head 0357e9e and a correction for
+opening a new favorite in Bar. Integrated fictional browser checks passed for
+paste, previews, clearing, automatic artwork, draft scope and recovery at
+375 and 1280 px. The combined suite also exercised inline tracklists, legacy
+links, navigation, and activity. Fresh captures were reviewed for the affected
+layouts; historical device and human timing observations remain historical.
+No physical iPhone clipboard check was performed.
 
-## Current Objective
+Next action: after PR #67 merges, fetch main, merge it into this branch, and
+repeat the gates before pushing the reviewed ART-05 / VIS-23 PR.
+
+## Previous objective
 
 Deliver the third Dec 30 beta workstream on top of the merged LINK-02,
 ART-04, search #62, navigation #63 and META-03 search reliability work.
