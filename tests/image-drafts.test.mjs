@@ -1037,9 +1037,9 @@ test('VIS-23 explicit sign-in clears old drafts before adopting a key',
       const {app, campaign, browser, evaluate, waitFor, authScriptId} = fixture
       try {
         await browser.send('Page.navigate', {url: app.origin + '/simple?club=' + campaign.id})
-        await waitFor("Boolean(document.querySelector('#account')) && localStorage.getItem('clubKey')==='A'", 'initial fictional session')
+        await waitFor("document.querySelector('#account')?.textContent.includes('Exit') && localStorage.getItem('clubKey')==='A'", 'initial fictional session')
         await browser.send('Page.removeScriptToEvaluateOnNewDocument', {identifier: authScriptId})
-        await evaluate("localStorage.removeItem('clubKey')")
+        await evaluate("window.__priorSession = true; localStorage.removeItem('clubKey')")
         await browser.send('Page.navigate', {url: app.origin + (view === 'bar' ? '/' : '/simple')})
         if (view === 'bar') {
           await waitFor("Boolean(document.querySelector('#knock'))", 'bar entry')
@@ -1048,7 +1048,8 @@ test('VIS-23 explicit sign-in clears old drafts before adopting a key',
           await evaluate("document.querySelector('#has-key').click()")
           await waitFor("Boolean(document.querySelector('#key-input'))", 'bar key input')
         } else {
-          await waitFor("Boolean(document.querySelector('#account'))", 'Simple account')
+          // Both documents contain #account. Wait for the new document to bind its handler.
+          await waitFor("!window.__priorSession && typeof document.querySelector('#account')?.onclick === 'function' && !localStorage.getItem('clubKey')", 'signed-out Simple account')
           await evaluate("document.querySelector('#account').click()")
           await waitFor("Boolean(document.querySelector('dialog[open] [name=key]'))", 'Simple key input')
         }
