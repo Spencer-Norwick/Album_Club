@@ -31,6 +31,14 @@ repeat the gates before pushing the reviewed ART-05 / VIS-23 PR.
 
 ## Previous objective
 
+The next Linux run (52912789206) exposed a history scroll assertion taken
+before scrolling settled. At `1b7a258` the browser check focuses, scrolls
+instantly and waits two animation frames before measuring. The focused
+history check and a full stable 185/185 run passed. Five affected evidence
+records were refreshed; project and ledger checks passed. The application
+and reviewed visual assets are unchanged. PR #67 requires green checks on
+the new head before an explicit merge.
+
 PR #67 verification follow-up: Linux run 52851158316 exposed the same icon
 readiness race in the VIS-22 card test. The test now waits for both images;
 at `fe8c1d9` the focused six tests and full 185-test suite passed. The three

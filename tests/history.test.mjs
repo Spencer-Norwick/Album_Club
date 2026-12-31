@@ -1849,11 +1849,12 @@ test('HIST-02 current and past album cards expose paged private history with rec
   await waitFor(`!document.querySelector(${JSON.stringify(scenario.view==='bar'?'#form-card':'dialog')}).open`,
    label+' draft dialog closes')
 
-  await evaluate(`(()=>{
+  await evaluate(`(async()=>{
    const button=document.querySelector('.album-history[data-history-week="2"] .history-older')
-   button.scrollIntoView({block:'center'})
-   window.__historyScroll=window.scrollY
    button.focus({preventScroll:true})
+   button.scrollIntoView({block:'center',behavior:'instant'})
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+   window.__historyScroll=window.scrollY
    button.click()
   })()`)
   await waitFor("document.querySelectorAll('.album-history[data-history-week=\"2\"] .history-item').length===13",
