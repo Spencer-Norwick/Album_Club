@@ -7,6 +7,13 @@ Last known-good base: 4e1b529 (origin/main; PR #66 META-03 merged)
 
 ## Current Objective
 
+PR #67 verification follow-up: Linux run 52851158316 exposed the same icon
+readiness race in the VIS-22 card test. The test now waits for both images;
+at `fe8c1d9` the focused six tests and full 185-test suite passed. The three
+affected evidence records were refreshed after the browser checks, with the
+application and assets unchanged. Ledger validation and project checks passed.
+Next action: verify the pushed PR head and merge after all required checks pass.
+
 Deliver the third Dec 30 beta workstream on top of the merged LINK-02,
 ART-04, search #62, navigation #63 and META-03 search reliability work.
 `VIS-22` simplifies Bar and
