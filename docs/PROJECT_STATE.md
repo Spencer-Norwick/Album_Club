@@ -89,7 +89,9 @@ The provider boundary can resolve selected-edition gaps independently of search 
 
 A live metadata-only pass selected the 13-track Currents, 10-track Heavy Metal, 10-track In Rainbows and 9-track Quiet Signs. All four returned Apple Music links and compatible artwork references. Heavy Metal also resolved Spotify through MusicBrainz. MusicBrainz was unavailable during enrichment for the other three, so their Spotify gaps remained visible in the API. The run inspected metadata responses and did not verify image rendering, playback or saved-card behavior.
 
-Next action: after card simplification and paste integration, connect both views to the primary/enriched endpoint and save flag, and verify selection, save, replacement and cover precedence at 375 and 1280 px. Replay the evidence procedures below against the combined revision before generating the ledger and opening the integration PR.
+Both views use the primary and enriched endpoints. Headless Chrome at 375 and 1280 px covered progressive details, saved links, cover priority and reload. The catalog checks image bytes before reporting a provider cover, falls back after a dead release or group image, and skips artwork-only backup searches when the primary image works. The restore test reapplies the additive schema to a populated fictional restore and checks that provenance survives.
+
+Next action: after card simplification and paste land, sync main and review the combined revision. Replay the affected evidence procedures below before generating the ledger and opening the integration PR.
 
 ## Delivery history · merged ART-04 and LINK-02
 

@@ -193,9 +193,11 @@
     const stillInitial = () => Boolean(initial.id) &&
       norm(title.value) === initial.title &&
       norm(artist.value) === initial.artist
+    const related = (original, edited) => Boolean(original && edited) &&
+      (' ' + edited + ' ').includes(' ' + original + ' ')
     const stillMatches = (selectedTitle, selectedArtist, currentTitle, currentArtist) =>
-      currentTitle.includes(selectedTitle) || selectedTitle.includes(currentTitle) ||
-      currentArtist === selectedArtist
+      (currentArtist === selectedArtist && related(selectedTitle, currentTitle)) ||
+      (currentTitle === selectedTitle && related(selectedArtist, currentArtist))
 
     let activePreview = null
     let previewRequest = null
@@ -275,12 +277,18 @@
       try {
         details = await releaseLookup(target.id, {mode: 'primary', signal: controller.signal})
         if (!active()) return
-        const checkGaps = details?.catalogPrimary && (
+        let checkGaps = details?.catalogPrimary && (
           !details.streaming?.spotify || !details.streaming?.appleMusic ||
           !details.tracks?.length || details.tracks.length < details.trackCount ||
           !details.hasFrontArt || target.provider === 'itunes'
         )
         renderPreview(details, target, panel, checkGaps)
+        if (details?.catalogPrimary && !checkGaps) {
+          const cover = await coverFor(target).catch(() => null)
+          if (!active()) return
+          checkGaps = !cover?.blob
+          if (checkGaps) renderPreview(details, target, panel, true)
+        }
         if (!checkGaps) return
         const enriched = await releaseLookup(target.id, {mode: 'enriched', signal: controller.signal})
         if (!active()) return
@@ -534,7 +542,7 @@
         if (stillMatches(selectedTitle, selectedArtist, currentTitle, currentArtist)) {
           if (previewRequest && (currentTitle !== selectedTitle || currentArtist !== selectedArtist)) {
             hidePreviews()
-            setPressed(-1, -1)
+            setPressed(selected.groupIndex, -1)
           }
           status.dataset.kind = 'edited'
           status.textContent = 'Your edits are kept. Automatic artwork from the selected release will still be used unless you upload a cover or Search again.'

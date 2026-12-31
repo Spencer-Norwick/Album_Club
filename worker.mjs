@@ -321,7 +321,7 @@ export default {
      const details=await catalog.primaryRelease(releaseKey,{signal:req.signal})
      return json({...details,catalogPrimary:true})
     }
-    if(mode==='enriched'&&typeof catalog.enrichRelease==='function')return json(await catalog.enrichRelease(releaseKey,{signal:req.signal}))
+    if(mode==='enriched'&&typeof catalog.enrichRelease==='function')return json(await catalog.enrichRelease(releaseKey,{signal:req.signal,verifyArtwork:true}))
     return json(fallback?await catalog.fallbackRelease(releaseKey):await catalog.release(releaseKey))
    }catch(error){
     if(error instanceof AlbumCatalogError&&error.code==='validation')return json({error:error.message},400)
@@ -844,7 +844,7 @@ export default {
    let releaseDetails=null,incomingProvenance=null,automaticLinks={spotify:'',appleMusic:''},releaseUnavailable=false
    if(releaseProvided&&requestedReleaseId){
     try{
-     const incoming=enrich?await catalog.enrichRelease(requestedReleaseId,{signal:req.signal})
+     const incoming=enrich?await catalog.enrichRelease(requestedReleaseId,{signal:req.signal,verifyArtwork:true})
       :fallbackRelease?await catalog.fallbackRelease(requestedReleaseId):await catalog.release(requestedReleaseId)
      const merged=mergeReleaseMetadata(previousDetail,incoming,requestedReleaseId)
      const verifiedProvenance=incoming.provenance?validateCatalogProvenance(incoming.provenance,requestedReleaseId):null
@@ -901,7 +901,7 @@ export default {
     }
     provenance={...provenance,streaming,
      tracks:detail.tracks===previousDetail?.tracks&&previousProvenance?.tracks?previousProvenance.tracks:provenance.tracks,
-     artwork:previousProvenance?.artwork??provenance.artwork}
+     artwork:incomingProvenance?.artwork??previousProvenance?.artwork??null}
    }
    const provenanceJson=provenance?JSON.stringify(provenance):null
    const provenanceChanged=provenanceJson!==(existingDetail?.provenance??null)

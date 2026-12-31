@@ -1325,7 +1325,7 @@ export function createAlbumCatalog({
     if (inflight.has(entityId)) return inflight.get(entityId)
     const pending = fetchArtwork(endpoint, entityId)
       .then(value => {
-        writeCache(cache, entityId, value, artTtlMs)
+        writeCache(cache, entityId, value, value ? artTtlMs : degradedSearchTtlMs)
         return value
       })
       .finally(() => inflight.delete(entityId))
@@ -1364,7 +1364,7 @@ export function createAlbumCatalog({
     return {provider: 'musicbrainz', releaseId: release.id, releaseGroupId: release.releaseGroupId}
   }
 
-  const resolveEnrichment = async (catalog, key, callerSignal) => {
+  const resolveEnrichment = async (catalog, key, callerSignal, verifyArtwork) => {
     const request = {
       deadline: now() + enrichmentTimeoutMs,
       attempts: 1,
@@ -1377,6 +1377,22 @@ export function createAlbumCatalog({
       request.signal
     )
     const primaryProvider = primary.provider || 'musicbrainz'
+    const verifyArt = async release => {
+      const ref = artworkReference(release)
+      if (!verifyArtwork) return ref
+      const probe = async load => {
+        if (request.signal.aborted) return null
+        return settleBeforeAbort(load(), signal(1500, request.signal)).catch(() => null)
+      }
+      if (release.provider === 'itunes') return null
+      if (release.provider === 'deezer') return ref && await probe(() => catalog.fallbackArt(ref.releaseId)) ? ref : null
+      if (ref && await probe(() => catalog.art(ref.releaseId))) return ref
+      if (release.releaseGroupId && await probe(() => catalog.groupArt(release.releaseGroupId))) {
+        return {provider: 'musicbrainz', releaseId: release.id, releaseGroupId: release.releaseGroupId}
+      }
+      return null
+    }
+    const primaryArtwork = verifyArt(primary)
     const result = {
       ...primary,
       streaming: {...primary.streaming},
@@ -1385,7 +1401,7 @@ export function createAlbumCatalog({
         tracks: primary.tracks.length ? primaryProvider : '',
         streaming: Object.fromEntries(Object.keys(primary.streaming)
           .filter(provider => primary.streaming[provider]).map(provider => [provider, primaryProvider])),
-        artwork: artworkReference(primary)
+        artwork: null
       }
     }
     const missing = () => [
@@ -1475,10 +1491,10 @@ export function createAlbumCatalog({
             appleMusic: best.streaming.appleMusic || group.appleMusic
           }}
         } catch (error) {
-          return {details: best, providerError: error}
+          return {details: best, artwork: await primaryArtwork ? null : await verifyArt(best), providerError: error}
         }
       }
-      return best ? {details: best} : null
+      return best ? {details: best, artwork: await primaryArtwork ? null : await verifyArt(best)} : null
     }
     const tasks = {}
     if (primaryProvider !== 'itunes' && (!result.streaming.appleMusic || !completeTracklist(result))) {
@@ -1490,12 +1506,14 @@ export function createAlbumCatalog({
       tasks.group = loadGroupLinks(primary, request).then(links => ({links}))
     }
     if (primaryProvider !== 'musicbrainz' && missing().length) tasks.musicbrainz = findAlternative('musicbrainz')
-    if (primaryProvider !== 'deezer' && (!result.provenance.artwork || !completeTracklist(result))) {
-      tasks.deezer = findAlternative('deezer')
+    if (primaryProvider !== 'deezer') {
+      tasks.deezer = primaryArtwork.then(artwork =>
+        !artwork || !completeTracklist(result) ? findAlternative('deezer') : null)
     }
     const errors = []
     const completed = await Promise.allSettled(Object.values(tasks).map(task => settleBeforeAbort(task, request.signal)))
     callerSignal?.throwIfAborted()
+    result.provenance.artwork = await primaryArtwork
     for (const [index, provider] of Object.keys(tasks).entries()) {
       const settled = completed[index]
       if (settled.status === 'rejected') {
@@ -1516,10 +1534,10 @@ export function createAlbumCatalog({
         result.tracks = details.tracks.map(track => existing.get(track.discNumber + ':' + track.position) ?? track)
         result.provenance.tracks = provider
       }
-      result.provenance.artwork ??= artworkReference(details)
+      result.provenance.artwork ??= candidate.artwork
     }
     result.enrichment = {missing: missing(), unavailable: errors}
-    if (!errors.length) writeCache(enrichments, key, result, result.enrichment.missing.length
+    if (!errors.length) writeCache(enrichments, (verifyArtwork ? 'verified:' : '') + key, result, result.enrichment.missing.length
       ? degradedSearchTtlMs : itunesReleaseTtlMs)
     return result
   }
@@ -1532,20 +1550,21 @@ export function createAlbumCatalog({
         : this.release(releaseId, options)
     },
 
-    async enrichRelease(releaseId, {signal: callerSignal} = {}) {
+    async enrichRelease(releaseId, {signal: callerSignal, verifyArtwork = false} = {}) {
       const key = typeof releaseId === 'string' ? releaseId.toLowerCase() : ''
       callerSignal?.throwIfAborted()
-      const cached = readCache(enrichments, key)
+      const cacheKey = (verifyArtwork ? 'verified:' : '') + key
+      const cached = readCache(enrichments, cacheKey)
       if (cached.hit) return cached.value
-      let entry = inflightEnrichments.get(key)
+      let entry = inflightEnrichments.get(cacheKey)
       if (!entry || entry.controller.signal.aborted) {
         const controller = new AbortController()
         entry = {controller, subscribers: 0, pending: null}
         const ownEntry = entry
-        entry.pending = resolveEnrichment(this, key, controller.signal).finally(() => {
-          if (inflightEnrichments.get(key) === ownEntry) inflightEnrichments.delete(key)
+        entry.pending = resolveEnrichment(this, key, controller.signal, verifyArtwork).finally(() => {
+          if (inflightEnrichments.get(cacheKey) === ownEntry) inflightEnrichments.delete(cacheKey)
         })
-        inflightEnrichments.set(key, entry)
+        inflightEnrichments.set(cacheKey, entry)
       }
       entry.subscribers += 1
       try {
@@ -1929,7 +1948,7 @@ export function createAlbumCatalog({
           let release = deezerCollections.get(deezer[1])
           if (!release) release = await this.fallbackRelease(handle)
           const image = await fetchDeezerArtwork(release)
-          writeCache(deezerArtwork, handle, image, artTtlMs)
+          writeCache(deezerArtwork, handle, image, image ? artTtlMs : degradedSearchTtlMs)
           return image
         })().finally(() => inflightDeezerArtwork.delete(handle))
         inflightDeezerArtwork.set(handle, pending)

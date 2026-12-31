@@ -1056,9 +1056,23 @@ test('META-04 Bar and Simple show progressive album enrichment and preserve save
           document.querySelector('${releasePreview}')?.textContent.includes('Opening Bell') &&
           document.querySelector('${releasePreview} [data-streaming-provider="appleMusic"][data-state="linked"]')`, view + ' primary metadata before enrichment')
         assert.equal(pending.length, 1)
-        pending.shift()(enriched)
-        await waitFor(`document.querySelector('${releasePreview} [data-streaming-provider="spotify"][data-state="linked"]')`, view + ' enriched Spotify')
         const uploadManually = width === 1280
+        if (uploadManually) {
+          await evaluate(`(() => {
+            const field = document.querySelector('#album-title-field')
+            field.value = 'An Unrelated Album'
+            field.dispatchEvent(new Event('input', {bubbles: true}))
+          })()`)
+          pending.shift()(enriched)
+          assert.equal(await evaluate(`document.querySelector('${releasePreview}')`), null)
+          await evaluate("document.querySelector('.album-result').click()")
+          await waitFor(`document.querySelector('${releasePreview}')?.dataset.state === 'enriching'`, view + ' reselects the release')
+          assert.equal(pending.length, 1)
+          pending.shift()(enriched)
+          await waitFor(`document.querySelector('${releasePreview} [data-streaming-provider="spotify"][data-state="linked"]')`, view + ' enriched Spotify')
+        } else {
+          assert.equal(await evaluate(`document.querySelector('${releasePreview} [data-streaming-provider="spotify"]')?.dataset.state`), 'loading')
+        }
         if (uploadManually) await evaluate(`(async () => {
           const bytes = await (await fetch('/club.jpg')).blob()
           const upload = new DataTransfer()
@@ -1069,9 +1083,12 @@ test('META-04 Bar and Simple show progressive album enrichment and preserve save
           document.querySelector('#manualSpotify').value = '${manualSpotify}'
         })()`)
         await evaluate("document.querySelector('dialog[open] form').requestSubmit()")
-        for (let attempt = 0; !pending.length && attempt < 60; attempt++) await browser.wait(50)
-        assert.equal(pending.length, 1, view + ' requests verified catalog metadata on save')
-        pending.shift()(enriched)
+        const expectedLookups = uploadManually ? 1 : 2
+        for (let attempt = 0; pending.length < expectedLookups && attempt < 60; attempt++) await browser.wait(50)
+        assert.equal(pending.length, expectedLookups, view + ' requests verified catalog metadata on save')
+        const saveLookup = pending.pop()
+        saveLookup(enriched)
+        pending.shift()?.(enriched)
         await waitFor(`!document.querySelector('dialog[open]') && (${cardTitleExpression(view, primary.title)})`, view + ' saved album')
         const image = view === 'bar' ? '#album-cover' : 'img[data-week="2"]'
         await waitFor(`document.querySelector('${image}')?.src.startsWith('blob:')`, view + ' displays saved artwork')

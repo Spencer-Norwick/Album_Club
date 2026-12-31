@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {readFileSync} from 'node:fs'
 import {createAlbumCatalog} from '../album-catalog.mjs'
 
 const releaseId = '12222222-3333-4444-8888-555555555555'
@@ -26,7 +27,7 @@ const appleLookup = (id, names = tracks) => ({results: [
 const response = payload => Response.json(payload)
 const create = fetchImpl => createAlbumCatalog({
   fetchImpl: url => fetchImpl(new URL(url)), minIntervalMs: 0, itunesMinIntervalMs: 0,
-  deezerMinIntervalMs: 0, maxAttempts: 1, enrichmentTimeoutMs: 500
+  deezerMinIntervalMs: 0, maxAttempts: 1, enrichmentTimeoutMs: 2500
 })
 
 test('META-04 selected MusicBrainz edition fills missing Apple link from verified lookup and retains track identity', async () => {
@@ -91,7 +92,7 @@ test('META-04 track conflicts block cross-provider links and clean misses expire
   let searches = 0
   const catalog = createAlbumCatalog({
     now: () => now, minIntervalMs: 0, itunesMinIntervalMs: 0, maxAttempts: 1,
-    degradedSearchTtlMs: 100, itunesReleaseTtlMs: 100, enrichmentTimeoutMs: 500,
+    degradedSearchTtlMs: 100, itunesReleaseTtlMs: 100, enrichmentTimeoutMs: 2500,
     fetchImpl: raw => {
       const url = new URL(raw)
       if (url.pathname === '/ws/2/release/' + releaseId) return response({...mb, relations: [{url: {resource: spotify}}]})
@@ -153,6 +154,9 @@ test('META-04 enriched selections keep manual links and restore exact provider r
     if (url.pathname === '/ws/2/release-group/' + groupId) return response({id: groupId})
     if (url.pathname === '/search') return response({results: [collection(72)]})
     if (url.pathname === '/lookup') return response(appleLookup(72))
+    if (url.hostname === 'coverartarchive.org') {
+      return new Response(Uint8Array.of(255, 216, 255, 217), {headers: {'Content-Type': 'image/jpeg'}})
+    }
     assert.fail(url.href)
   })
   const headers = {Authorization: 'Bearer A', 'X-Campaign': '1'}
@@ -181,6 +185,8 @@ test('META-04 enriched selections keep manual links and restore exact provider r
   const db = new DatabaseSync(':memory:')
   try {
     restore(db, snapshot)
+    const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8')
+    db.exec(schema)
     const rebuilt = db.prepare('SELECT release_id, details FROM release_catalog_provenance WHERE campaign=1 AND week=1').get()
     assert.equal(rebuilt.release_id, releaseId)
     assert.deepEqual(JSON.parse(rebuilt.details), saved.provenance)
@@ -233,4 +239,35 @@ test('META-04 compatible tracklist fill retains known recording IDs and primary 
   assert.equal(result.tracks[0].recordingId, recordingId)
   assert.deepEqual(result.streaming, {spotify, appleMusic: apple})
   assert.equal(result.provenance.tracks, 'itunes')
+})
+
+test('META-04 dead advertised artwork recovers through verified compatible art and skips backup when primary works', async () => {
+  for (const state of ['primary', 'group', 'fallback', 'timeout', 'missing']) {
+    const calls = []
+    const catalog = create(url => {
+      calls.push(url.host + url.pathname)
+      if (url.hostname === 'musicbrainz.org') {
+        return response({...mb, relations: [{url: {resource: spotify}}, {url: {resource: apple}}]})
+      }
+      const image = () => new Response(Uint8Array.of(255, 216, 255, 217), {headers: {'Content-Type': 'image/jpeg'}})
+      if (url.hostname === 'coverartarchive.org') {
+        if (state === 'timeout') throw new DOMException('Fictional artwork timeout', 'TimeoutError')
+        const available = url.pathname.startsWith('/release-group/') ? state === 'group' : state === 'primary'
+        return available ? image() : new Response(null, {status: 404})
+      }
+      if (url.pathname === '/search/album') return response({data: [{id: 82, title, artist: {name: artist}}]})
+      if (url.pathname === '/album/82') return response({
+        id: 82, title, artist: {name: artist}, release_date: mb.date, nb_tracks: 2,
+        cover_big: 'https://cdn-images.dzcdn.net/images/cover/fictional/500x500.jpg',
+        tracks: {data: tracks.map(title => ({title}))}
+      })
+      if (url.hostname === 'cdn-images.dzcdn.net') return ['fallback', 'timeout'].includes(state) ? image() : new Response(null, {status: 404})
+      assert.fail(url.href)
+    })
+    const details = await catalog.enrichRelease(releaseId, {verifyArtwork: true})
+    const expected = state === 'missing' ? null : ['fallback', 'timeout'].includes(state) ? 'deezer:82' : releaseId
+    assert.equal(details.provenance.artwork?.releaseId ?? null, expected, state)
+    assert.equal(details.enrichment.missing.includes('artwork'), state === 'missing', state)
+    assert.equal(calls.some(call => call.includes('/search/album')), ['fallback', 'timeout', 'missing'].includes(state), state)
+  }
 })

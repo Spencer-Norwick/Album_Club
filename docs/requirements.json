@@ -1764,6 +1764,14 @@
             {
               "file": "tests/catalog-enrichment.test.mjs",
               "name": "META-04 compatible tracklist fill retains known recording IDs and primary destinations"
+            },
+            {
+              "file": "tests/catalog-enrichment.test.mjs",
+              "name": "META-04 dead advertised artwork recovers through verified compatible art and skips backup when primary works"
+            },
+            {
+              "file": "tests/beta-card-third.test.mjs",
+              "name": "META-04 Bar and Simple show progressive album enrichment and preserve saved links and cover priority"
             }
           ]
         },
