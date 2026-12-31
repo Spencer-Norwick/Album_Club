@@ -768,7 +768,7 @@ const draftFields = kind => kind === 'album'
   ? ['title', 'artist', 'link', 'note', 'manualSpotify', 'manualAppleMusic']
   : ['reaction', 'track']
 function draftValues(kind, source = {}) {
-  return Object.fromEntries(draftFields(kind).map(field => [field, String(source[field] ?? '')]))
+  return Object.fromEntries(draftFields(kind).map(field => [field, String(source?.[field] ?? '')]))
 }
 function draftChanged(kind, start, current) {
   return draftFields(kind).some(field => String(start[field] ?? '') !== String(current[field] ?? ''))
