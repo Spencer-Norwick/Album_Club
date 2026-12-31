@@ -139,6 +139,8 @@ Fresh checkout review covered both views at 375 and 1280 px, archive cover-byte 
 
 The full unfiltered suite passed 210/210 at 2f9d62c after regenerating the ledger. The frozen-clock fallback fixture now allows the second lookup to reach its cancellation deadline. The new pick in the replacement-heart fixture explicitly selects its edition. Production rate limits and link isolation remain unchanged. Fresh screen reviews cover both layouts, including missing and resolved services. The project, registry and evidence checks passed.
 
+The Simple sign-in test now waits for the new signed-out document and bound account action before opening the key dialog. The full suite passed again (210/210) at 70722e4 and the affected visual review was repeated.
+
 Next action: verify native image paste and switching views on iPhone Safari before launch. Existing databases require the additive schema before the Worker update.
 
 ## Delivery history · merged ART-04 and LINK-02
