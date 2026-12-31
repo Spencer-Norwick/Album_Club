@@ -492,7 +492,8 @@ test('LINK-02 edition edits keep orphaned hearts attributed and removable', asyn
   assert.match(markup, /After the Rain/)
   assert.match(markup, /data-orphan="true"/)
   assert.match(markup, /aria-label="Remove heart from Disc 1 · 1\. Opening Bell \(not on this edition\)"/)
-  assert.match(markup, /Hearts are shared with club members/)
+  assert.doesNotMatch(markup, /Hearts are shared with club members|track-mark-hint/)
+  assert.match(markup, /aria-label="Like 1\. Neon Weather \(Second Pressing\) with a heart"/)
   assert.match(markup, /Liked by Listener C/)
 
   let result = await post('B', 'track-like', {
@@ -984,8 +985,8 @@ test('LINK-02 Bar and Simple show attributed hearts and one favorite with keyboa
           'Like ' + LABELS[0] + ' with a heart')
         assert.equal(await evaluate(`(${findButton})('favorite', ${JSON.stringify(keys[0])}).getAttribute('aria-label')`),
           'Choose ' + LABELS[0] + ' as your single favorite star')
-        assert.match(await evaluate("document.querySelector('main .release-extras[data-release-week=\"2\"] .track-mark-hint')?.textContent"),
-          /Hearts are shared with club members\./)
+        assert.equal(await evaluate("document.querySelector('main .release-extras[data-release-week=\"2\"] .track-mark-hint')"), null,
+          `${view} ${width} removes the redundant hearts and stars instruction`)
         assert.equal(await evaluate(`(${findButton})('like', ${JSON.stringify(keys[0])}).getAttribute('aria-pressed')`), 'false')
 
         const initialAttribution = await evaluate(`(() => {
@@ -1183,15 +1184,16 @@ test('LINK-02 Bar and Simple show attributed hearts and one favorite with keyboa
           [keys[1]], 'only the selected heart is removed')
 
         if (view === 'bar') {
-          await evaluate("document.querySelector('#previous-pick').click()")
-          await waitFor("document.querySelector('#previous-record')?.open && document.querySelector('#previous-record .release-extras .track-likers .track-member')", 'previous marks visible')
+          await evaluate("document.querySelector('#week-previous').click()")
+          await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='1' && Boolean(document.querySelector('main .release-extras[data-release-week=\"1\"] .track-likers .track-member'))", 'earlier-week marks visible')
           const previous = await evaluate(`({
-            controls: document.querySelectorAll('#previous-record [data-track-mark]').length,
-            label: document.querySelector('#previous-record .track-likers')?.getAttribute('aria-label')
+            controls: document.querySelectorAll('main .release-extras[data-release-week="1"] [data-track-mark]').length,
+            label: document.querySelector('main .release-extras[data-release-week="1"] .track-likers')?.getAttribute('aria-label'),
+            duplicatePrevious: Boolean(document.querySelector('#previous-pick, #previous-record'))
           })`)
-          assert.deepEqual(previous, {controls: 0, label: 'Liked by Listener C'})
-          await evaluate("document.querySelector('#previous-record').close()")
-          await waitFor("!document.querySelector('#previous-record').open && document.activeElement?.id === 'previous-pick'", 'previous dialog focus restored')
+          assert.equal(previous.label, 'Liked by Listener C')
+          assert.ok(previous.controls > 0, 'earlier week uses its real writable track controls')
+          assert.equal(previous.duplicatePrevious, false, 'earlier week has no duplicate previous dialog')
         }
       }
     }

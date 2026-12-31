@@ -2,14 +2,101 @@
 
 Last updated: 2026-12-30 UTC
 Repository: Album Club
-Branch: codex/catalog-provider-reliability
-Last known-good base: 8a7154d (origin/main; PR #65 LINK-02 merged)
+Branch: codex/album-card-beta-3
+Last known-good base: 4e1b529 (origin/main; PR #66 META-03 merged)
 
 ## Current Objective
 
-Finish `META-03` provider-agnostic automatic album fill after the observed
-Dec 30 beta report that 4328 searches returned no MusicBrainz selections and
-fell to Deezer or an unavailable result.
+The next Linux run (52912789206) exposed a history scroll assertion taken
+before scrolling settled. At `1b7a258` the browser check focuses, scrolls
+instantly and waits two animation frames before measuring. The focused
+history check and a full stable 185/185 run passed. Five affected evidence
+records were refreshed; project and ledger checks passed. The application
+and reviewed visual assets are unchanged. PR #67 requires green checks on
+the new head before an explicit merge.
+
+PR #67 verification follow-up: Linux run 52851158316 exposed the same icon
+readiness race in the VIS-22 card test. The test now waits for both images;
+at `fe8c1d9` the focused six tests and full 185-test suite passed. The three
+affected evidence records were refreshed after the browser checks, with the
+application and assets unchanged. Ledger validation and project checks passed.
+Next action: verify the pushed PR head and merge after all required checks pass.
+
+Deliver the third Dec 30 beta workstream on top of the merged LINK-02,
+ART-04, search #62, navigation #63 and META-03 search reliability work.
+`VIS-22` simplifies Bar and
+Simple album cards, moves official Spotify and Apple Music icons into the
+album art block, removes the redundant Bar previous-pick dialog and generic
+new-album listening-link field, renames reaction-only views to Reactions and
+History to Activity, and expands search-result tracklists inline in stable
+per-result accordion panels.
+
+## Beta album card simplification and inline previews · VIS-22
+
+The third worktree started from LINK-02 and merged `origin/main` at `4e1b529`
+after PR #65 and PR #66 landed, preserving corrected sticky-hover star
+styles, ART-04 cover recovery, META-03 provider reliability, search #62,
+navigation #63 and all existing evidence. The combined branch keeps PR #64,
+#65 and #66 behavior intact.
+
+`public/release-display.js` now renders official provider icons in a compact
+album-art dock. The exact Spotify 2024 green primary SVG and Apple default
+Apple Music PNG are recorded with source URLs and SHA-256 checksums in
+`docs/brand-assets.md`; no custom lookalike art was drawn. A linked provider
+alone keeps normal brand color, shows an external-arrow mark and opens the
+validated destination while recording a click in Activity. A missing provider
+is gray with a plus mark and, for eligible weekly writers, is a 44 px button
+that opens the existing provider-specific Add link form. Read-only members
+receive a noninteractive icon. The large streaming status block and the
+redundant hearts/stars instruction were removed. One compact disclosure says
+that a listening link click is shared in Activity and is not a play count.
+
+Both views put **Change cover** directly under the sleeve, rename
+reaction-only UI to **Reactions**, and render the visible history section as
+**Activity** with plain privacy wording. New and linkless album forms omit the
+generic Listening link field; a legacy URL remains prefilled when editing,
+and its legacy Listen link, click history and stored URL survive ordinary
+edits. The Bar Previous pick button and dialog and their cover-request/dead
+code paths were removed. Top Previous and Next open earlier or later permitted
+weeks directly as full cards with cover, legacy link, provider icons,
+Reactions, track controls and Activity. Simple keeps its static previous-pick
+tile.
+
+`public/album-search.js` now gives every visible result a stable preview
+panel and matching `aria-controls`/`aria-expanded` semantics. Selecting a
+result expands only its panel directly below the result; changing result or
+edition replaces it, re-activating the open result collapses it without a new
+lookup, manual mismatch closes all panels, and late responses are checked
+against both a request token and the selected target. Loading shows both
+provider slots, populated previews keep artwork and streaming availability,
+missing links tell the selector to add them below, missing-track messages
+remain inline, and no loading/completion callback scrolls the dialog.
+Keyboard focus stays on the result or edition control, reduced motion adds no
+animation, and long phone tracklists scroll vertically inside the panel.
+
+At code revision `ed79f5905fb844ff31a127e6f47ffff8563bdcb7`, the full combined
+suite passed all 185 tests on Node 26.9.0, including META-03 provider
+reliability, LINK-02 star/track regressions, LINK-01, ART-04, VIS-21 and all
+six VIS-22 browser checks. Fresh fictional VIS-22 captures are under
+`/tmp/album-vis22-review` and `/tmp/album-vis22-track`; agent review was in
+headless Chrome at 375, 414 and 1280 px plus 200% zoom, with no physical
+iPhone, screen reader or independent human trial claimed. Manual evidence was
+refreshed for the 25 records invalidated by shared UI/docs inputs and two new
+VIS-22 records were added. `node tools/evidence.mjs validate`, the rebuilt
+57-row ledger (55 tested and only the two future could items open),
+`node project.mjs check`, `node check.mjs` and `node project.mjs next` pass.
+
+Cross-check on listening-link retention: the existing Worker/catalog tests
+confirm that a same-album edit keeps untouched automatic and manual links,
+an explicit edition change retains a saved manual override while dropping
+the old automatic link, and explicit clearing of manual fields works on a
+manual-source record. Those tests all passed on the combined code. One
+independent API-only concern remains outside this UI delivery: a client that
+sends `replace:true` makes a new pick occurrence, but the Worker reuses
+`mergeReleaseMetadata(existingDetail, ...)`, which can preserve the previous
+manual override. No UI currently exposes `replace:true`, so this branch did
+not alter Worker/catalog semantics; a separately scoped API decision and
+regression should define whether intentional replacement clears manual links.
 
 ## Delivery history · merged ART-04 and LINK-02
 
@@ -38,16 +125,17 @@ number/title key.
 `reactions.track` remains the only favorite field. Stars move or clear that
 existing reaction, while members without a reaction open the normal reaction
 form prefilled. Existing legacy blank reactions may move or clear a favorite;
-new blank reactions remain invalid. Direct changes refresh Club notes and keep
+new blank reactions remain invalid. Direct changes refresh Reactions and keep
 `data-club-notes`, `simple-reaction-text`, `favoriteReview` and the new
 **Your reaction** prompt. Hearts and the star are distinct circular and
-rounded-square 44px controls. The tracklist discloses that hearts are shared
-with club members and names actions **with a heart** and **single favorite
-star**.
+rounded-square 44px controls. Actions are named **with a heart** and
+**single favorite star**; VIS-22 removed the redundant shared-hearts
+instruction from the saved tracklist.
 
 Heart changes append atomic, idempotent reaction history events containing
-only the safe track reference and added/removed state. Compact History says it
-omits private text while link clicks and shared track hearts are recorded.
+only the safe track reference and added/removed state. Activity plainly says
+that notes, reactions and favorite text stay private while edits, link clicks
+and shared track hearts are recorded.
 Offline recap reports Track hearts separately with added/removed counts.
 Archive snapshots preserve current pick-scoped labels and marks; restore maps
 older v3 rows to the current occurrence, assigns v2 rows an occurrence per
@@ -263,9 +351,9 @@ revocation permissions for every request, returns names only for actors,
 contributors and selector choices referenced by that page, and never joins
 events or related themes from hidden weeks or another campaign.
 
-`public/history-view.js` renders the collapsed History section used by both
-views. Current Bar cards and the previous-pick dialog, plus current and
-earlier Simple cards, show newest first with local date/time and UTC
+`public/history-view.js` renders the collapsed **Activity** section used by
+both views. Current Bar and Simple cards, plus earlier full cards reached
+through top Previous, show newest first with local date/time and UTC
 `<time datetime>`, actor, action, affected contributor or pick, and safe
 before/after or added/removed/replaced differences. Private note, reaction,
 favorite-track, caption and credit prose is never in the event payload and the

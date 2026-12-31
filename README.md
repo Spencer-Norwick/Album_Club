@@ -12,7 +12,7 @@ Run `node tools/run-tests.mjs` for SQLite, API and headless Chrome browser check
 
 ## Album history on cards
 
-Open **History** on a current album card or an earlier pick in Bar or Simple.
+Open **Activity** on a current album card or an earlier pick in Bar or Simple.
 The collapsed section loads six entries at a time, newest first, with more
 available through **Load older**. Each entry shows local date and time, who
 acted, whose pick or contribution was affected, and safe before/after values
@@ -20,9 +20,9 @@ for public fields. Owner corrections stay attributed to the owner while the
 pick remains credited to its selector; self-edits say so.
 
 Notes, reactions, favorite tracks, photo captions and credits are private.
-History records only that their text was added, changed or removed and
-uses one compact notice to say that private text is omitted and link clicks
-are shared. Entries highlight the actor, place local time beside the summary
+Activity records only that their text was added, changed or removed and states
+plainly that notes, reactions and favorite text stay private while edits, link
+clicks and shared track hearts are recorded. Entries highlight the actor, place local time beside the summary
 and keep all dates and safe details inside the card. Links show safe host or
 service labels without destinations. Album listening-link clicks are separate
 entries labeled as clicks, never as plays. Empty histories and legacy backups
@@ -47,19 +47,19 @@ The local server calls the real MusicBrainz, Cover Art Archive and Apple iTunes 
 
 ## Tracklists, favorites, and streaming links
 
-Selecting a MusicBrainz edition shows its ordered tracklist in the album form, including separate disc headings for multi-disc releases. Saving the album imports that release's track metadata from the Worker's fixed MusicBrainz release lookup. Album search, release lookup and artwork still work independently: if MusicBrainz is busy, the album saves, typed fields remain, and the UI marks the tracklist unavailable so the selector can retry later or keep a free-text favorite.
+Selecting a MusicBrainz edition expands its ordered tracklist inline under that selected album result, including separate disc headings for multi-disc releases. Each result owns a stable preview panel; only one opens, choosing another result or edition hides the previous tracks, activating the open result collapses it without another lookup, late responses cannot populate the wrong album and manual entry closes every preview. Artwork and streaming availability remain alongside the tracklist, and no completion event scrolls the form. Saving the album imports that release's track metadata from the Worker's fixed MusicBrainz release lookup. Album search, release lookup and artwork still work independently: if MusicBrainz is busy, the album saves, typed fields remain, and the UI marks the tracklist unavailable so the selector can retry later or keep a free-text favorite.
 
-Members with writing access for the week can choose an optional favorite from the imported tracklist when reacting. The picker writes the same human-readable `track` value used by legacy free text, so existing reactions, editing, Club notes, JSON and CSV history keep working without a second favorite format. Members can still type any favorite or change a selected track back to free text. Reaction editors use the concise **Your reaction** prompt without an example placeholder, enforce the 4000-character limit, and preserve intentional multiline text as escaped, pre-wrapped writing in both Club notes views through reload, edit and CSV export.
+Members with writing access for the week can choose an optional favorite from the imported tracklist when reacting. The picker writes the same human-readable `track` value used by legacy free text, so existing reactions, editing, Reactions, JSON and CSV history keep working without a second favorite format. Members can still type any favorite or change a selected track back to free text. Reaction editors use the concise **Your reaction** prompt without an example placeholder, enforce the 4000-character limit, and preserve intentional multiline text as escaped, pre-wrapped writing in both Reactions views through reload, edit and CSV export.
 
-Available Spotify and Apple Music links come only from MusicBrainz release or release-group relationships or from validated manual entry. The app accepts only `https://open.spotify.com/album/…` and `https://music.apple.com/…/album/…` album destinations, strips tracking parameters, and never constructs or guesses a provider URL. Known links open directly. Missing links are labeled separately. Any active listener for that week can add a missing link from the saved record, including after reactions; this only fills the empty provider slot and does not edit the pick or any reaction. A supplied link is never overwritten through that missing-link action. Selectors and owners keep their existing pick-edit permissions while album details are editable, including manual link overrides. Existing free-form `Listening link` values remain separate.
+Available Spotify and Apple Music links come only from MusicBrainz release or release-group relationships or from validated manual entry. The app accepts only `https://open.spotify.com/album/…` and `https://music.apple.com/…/album/…` album destinations, strips tracking parameters, and never constructs or guesses a provider URL. Bar and Simple show small official provider icons in the album art block; the unmodified sources and checksums are recorded in [Provider brand assets](docs/brand-assets.md). Only a linked icon keeps normal brand color, carries an external-arrow mark and opens the provider; clicking it records a click in Activity, never a play. A gray icon with a plus mark opens the provider-specific **Add link** form for eligible weekly writers, including after reactions; this only fills the empty provider slot and does not edit the pick or any reaction. Read-only members see the gray missing icon without an action, and a supplied link is never overwritten through that missing-link action. Release previews show a loading state, then populated or missing provider status and tell the selector to add missing links below; **Change cover** sits directly below the sleeve. Selectors and owners keep their existing pick-edit permissions while album details are editable, including manual link overrides. New and linkless albums no longer show the redundant generic **Listening link** field. Existing free-form URLs remain prefixed in the edit form and their legacy **Listen** links, clicks, export and Activity history stay intact through edits.
 
 The optional `release_details` table stores the selected MusicBrainz release ID, normalized track JSON, fetch status, validated provider URLs and their `musicbrainz` or `manual` source. Reapply `schema.sql` before using the feature on an existing database. The change is additive, so older Workers continue to read the original tables. Archive exports include `releaseDetails`; older version 2 snapshots without it still restore, new version 3 snapshots round-trip it with history, and CSV keeps its existing columns with the chosen favorite in `track`. No paid catalog API, audio download, provider scraping or browser-supplied provider URL is used.
 
 ## Shared track hearts and favorite marks
 
-On a saved tracklist, any member with writing access for that week can heart several tracks and use one star for their favorite. A visible note states that hearts are shared with club members before the controls. Each member's initials appear in a stable color with a small heart or star role marker, and the native buttons explicitly name the heart or single favorite star while keeping keyboard focus and 44 px phone targets. Bar's previous-pick view shows the shared attribution without edit controls. The heart uses a circular control and the favorite a rounded-square control.
+On a saved tracklist, any member with writing access for that week can heart several tracks and use one star for their favorite. Each member's initials appear in a stable color with a small heart or star role marker, and the native buttons explicitly name the heart or single favorite star while keeping keyboard focus and 44 px phone targets. The redundant hearts-and-stars instruction was removed. The heart uses a circular control and the favorite a rounded-square control. Earlier weeks reached through top Previous show the same attribution and controls permitted for that week.
 
-The star remains the existing reaction favorite rather than a second preference system. Choosing a track fills `reactions.track` through the normal reaction save path; choosing another moves the star, and choosing the same star again clears the favorite. A member who has not written a reaction yet gets the normal reaction form with that track preselected. Existing free text remains valid, and legacy blank reaction rows can still clear or move their favorite without creating new blank prose. Direct star changes update Club notes immediately.
+The star remains the existing reaction favorite rather than a second preference system. Choosing a track fills `reactions.track` through the normal reaction save path; choosing another moves the star, and choosing the same star again clears the favorite. A member who has not written a reaction yet gets the normal reaction form with that track preselected. Existing free text remains valid, and legacy blank reaction rows can still clear or move their favorite without creating new blank prose. Direct star changes update Reactions immediately.
 
 Hearts are stored by campaign, week, pick occurrence, member and stable track key. MusicBrainz recording IDs survive multi-disc reorders and edition changes; duplicate appearances of one recording share that key. Provider fallback tracks without recording IDs use a provider-neutral disc, position and title/number identity, so an iTunes-to-Deezer edition change keeps the same track while a different moved or renamed track cannot inherit it. A replacement pick starts without the old occurrence's hearts. If an edition removes a liked track, its labeled heart remains visible under **Not on this edition** and can be removed there instead of becoming hidden or silently lost.
 
@@ -86,13 +86,12 @@ Legacy `/prototype.html`, `/simple.html` and `/?view=simple` links redirect to
 their current pages.
 
 Simple includes Manage, member keys, owner recovery, Archive and exports.
-In the Previous dialog, **Open Week in Simple** takes you to that record.
 Switching either direction keeps the selected club and permitted week,
 including after a save or reload. Both Bar and Simple put one compact matched
 **Previous**, current-week and **Next** row at the top of the album card. It
 browses accessible empty or upcoming weeks without revealing hidden ones.
-Bar's **Previous pick** details action still opens its local dialog, and
-Simple keeps its prior record as an informational card. Save your edits before
+Bar and Simple use the same top Previous control to open earlier permitted
+weeks; Simple also keeps its prior record as an informational card. Save your edits before
 switching or choose Cancel to stay in the form.
 
 ## Wrapped showcase
@@ -127,9 +126,9 @@ The local demo uses the built-in keys **A**, **B** and **C**. Keys in `private/s
 
 The landing fills the viewport with the rainy exterior artwork. Stylized masked pixel-rain falls through the sky, right alley and wet street without cutting across the roofline; puddle rings, flickering exterior lanterns and three separately pinned noren cloth panels add layered motion under static rod tabs. There are no paper cards on this screen. A floating, pixel-bordered game dialogue box starts with **Enter**. Selecting it collapses the current box, raises the bartender's box and unfurls the key choices one after another. **No** returns outside with a message. **Yes, I have a key** opens the key prompt inside the dialogue box: an invalid key stays outside with a correction message, and a valid key enters the bar with the member's name in the welcome. A valid key already kept in this browser opens the bar directly. **Sign out** clears the session and returns outside. A small **Reduce motion** switch appears at the top right of the exterior and as **Motion** in the bar header. It follows the device’s reduced-motion setting and remembers an explicit lower-motion choice in this browser. When either requests less motion, animated rain, puddle rings, lamp flicker, window rain, the noren sway, the cat and the bartender routines stop or hide, floating boxes settle and dialogue choices appear immediately. If the exterior or interior scene painting fails to load, the failed image is hidden behind a legible dark fallback while sign-in, album actions, the motion switch and Full controls keep working.
 
-At the counter, the selector or owner can **Add album** and upload a sleeve. Other listeners see who picks next. The record shows the week, sleeve, title, artist, selector and theme. Open **Selector’s note** for longer introductions. **Listen ↗** opens the supplied link when available. Members with write access can write or edit their own reaction. **Club notes** shows the count and opens attributed reactions and favorite tracks. Choose **Back to bar** or press Escape to return. The first reaction locks album details. The selector or owner can still change the cover.
+At the counter, the selector or owner can **Add album** and upload a sleeve. Other listeners see who picks next. The record shows the week, sleeve, title, artist, selector and theme. Open **Selector’s note** for longer introductions. **Listen ↗** opens a retained legacy link when available. Members with write access can write or edit their own reaction. **Reactions** shows the count and opens attributed reactions and favorite tracks. Official Spotify and Apple Music icons sit in the album art block, and **Change cover** sits directly below the sleeve when permitted. Choose **Back to bar** or press Escape to return. The first reaction locks album details. The selector or owner can still change the cover.
 
-When the preceding visible week has a pick, **Previous pick** opens that record in a local dialog with its sleeve, album details, listening link and attributed notes. **Back to this week** or Escape returns focus to the details action without changing its week or edit targets. Hidden weeks and unavailable covers are never requested; missing covers use the club artwork, and the action is absent on your first visible week or when that earlier week has no pick.
+The shared top **Previous** and **Next** controls browse permitted weeks directly. Opening an earlier week shows its complete card, including cover, legacy listening link, Reactions, track controls, streaming icons and Activity. There is no separate Bar Previous pick button or dialog. Hidden weeks and unavailable covers are never requested or revealed.
 
 Reaction, album and cover editors open as native dialogs in the same midnight-and-amber bar frame. **Write a reaction** goes straight to the focused reaction field. A failed save keeps entered text in place for retry, saving ignores duplicate submits, and Cancel, Escape or a successful re-render restores focus to the relevant bar action.
 
@@ -143,7 +142,7 @@ On a Mac with Node 24.2+ run `node iphone.mjs`. It starts on loopback and lists 
 
 This standalone demo intentionally serves the Simple sample at `/`; the deployed app’s `/` is the listening bar.
 
-On the same Wi-Fi, open the printed URL in iPhone Safari. Choose **Share → Add to Home Screen**, enable **Open as Web App** if offered, and tap **Add**. Close Safari and tap the Album Club icon. Check that Blue Hour opens without browser controls or a key prompt. Try **+ React**, save, then check **Club notes**.
+On the same Wi-Fi, open the printed URL in iPhone Safari. Choose **Share → Add to Home Screen**, enable **Open as Web App** if offered, and tap **Add**. Close Safari and tap the Album Club icon. Check that Blue Hour opens without browser controls or a key prompt. Try **+ React**, save, then check **Reactions**.
 
 Tap **Alex / Demo** to reload and reset edits, even when Safari controls are hidden. Keep the Mac awake and the server running at the same address for relaunches. Stop with Ctrl+C after the demo. The server exposes only the sample page, manifest and icons. For reliable use away from this network, the web app needs a stable HTTPS host.
 

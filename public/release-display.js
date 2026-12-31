@@ -94,36 +94,76 @@
       </section>`).join('')
   }
 
-  function streamingLinksMarkup(details, {canAddLinks = false} = {}) {
-    let hasLink = false
-    const link = (provider, label) => {
-      const item = details?.streaming?.[provider]
-      const url = typeof item === 'string' ? item : item?.url || ''
-      if (url) {
-        hasLink = true
-        return `<div class="streaming-provider" data-streaming-row="${provider}">
-          <span class="streaming-provider-status"><strong>${label}</strong> · available</span>
-          <a class="streaming-link" data-streaming-provider="${provider}" data-history-link="${provider}" data-history-week="${esc(details?.week ?? '')}" href="${esc(url)}" target="_blank" rel="noreferrer" aria-label="Open ${label} album in a new tab">Open ↗</a>
-        </div>`
-      }
-      const reason = details?.status === 'ready'
-        ? 'not linked on MusicBrainz'
-        : details?.status === 'unavailable'
-          ? 'MusicBrainz unavailable'
-          : 'link not added yet'
-      const action = canAddLinks
-        ? `<button type="button" class="streaming-add-button" data-add-streaming-link="${provider}" aria-label="Add ${label} link">Add link</button>`
-        : ''
-      return `<div class="streaming-provider" data-streaming-row="${provider}">
-        <span class="streaming-provider-status streaming-missing" data-streaming-provider="${provider}"><strong>${label}</strong> · ${reason}</span>
-        ${action}
-      </div>`
+  const SERVICES = [
+    {provider: 'spotify', label: 'Spotify', icon: '/brand/spotify-icon.svg'},
+    {provider: 'appleMusic', label: 'Apple Music', icon: '/brand/apple-music-icon.png'}
+  ]
+
+  function streamingUrl(details, provider) {
+    const item = details?.streaming?.[provider]
+    return typeof item === 'string' ? item : item?.url || ''
+  }
+
+  function hasStreamingLinks(details) {
+    return SERVICES.some(service => Boolean(streamingUrl(details, service.provider)))
+  }
+
+  function serviceIcon(service) {
+    return `<img class="album-service-icon" src="${service.icon}" alt="" width="28" height="28" draggable="false">`
+  }
+
+  function previewStreamingStatus(details) {
+    if (details?.status === 'unavailable') return 'Streaming links unavailable from MusicBrainz.'
+    const linked = SERVICES.filter(service => streamingUrl(details, service.provider))
+    const missing = SERVICES.filter(service => !streamingUrl(details, service.provider))
+    if (!linked.length) {
+      return details?.status === 'ready'
+        ? 'Spotify and Apple Music not listed — add them below.'
+        : 'Spotify and Apple Music not linked — add them below.'
     }
-    const providers = link('spotify', 'Spotify') + link('appleMusic', 'Apple Music')
-    return `<div class="streaming-links" role="group" aria-label="Streaming links">
-      <strong>Streaming</strong>
-      ${hasLink ? '<p class="history-click-note">Opening a listening link records a shared click for this album. It is not a play count.</p>' : ''}
-      <div class="streaming-provider-list">${providers}</div>
+    if (!missing.length) return 'Spotify and Apple Music linked.'
+    return linked.map(service => service.label).join(' and ') + ' linked · ' +
+      missing.map(service => service.label).join(' and ') + ' not listed — add it below.'
+  }
+
+  function streamingLinksLoadingMarkup() {
+    const services = SERVICES.map(service =>
+      `<span class="album-service is-loading" data-icon-provider="${service.provider}" data-state="loading" aria-hidden="true">${serviceIcon(service)}</span>`
+    ).join('')
+    return `<div class="album-service-wrap album-service-loading" data-streaming-state="loading" data-streaming-context="preview" aria-busy="true">
+      <div class="album-service-links album-service-preview" role="group" aria-label="Checking streaming links">${services}</div>
+      <p class="album-service-status">Checking streaming links…</p>
+    </div>`
+  }
+
+  function streamingLinksMarkup(details, {canAddLinks = false, context = 'card', week} = {}) {
+    const preview = context === 'preview'
+    const resolvedWeek = Number.isInteger(week) ? week : details?.week
+    const state = details?.status === 'unavailable' ? 'unavailable' : details ? 'ready' : 'missing'
+    const items = SERVICES.map(service => {
+      const {provider, label} = service
+      const url = streamingUrl(details, provider)
+      if (url) {
+        const history = preview ? '' : ` data-history-link="${provider}" data-history-week="${esc(resolvedWeek ?? '')}"`
+        return `<a class="album-service" data-streaming-provider="${provider}" data-streaming-row="${provider}" data-state="linked" href="${esc(url)}" target="_blank" rel="noreferrer"${history} aria-label="Open ${label} album in a new tab" title="Open album in ${label}">${serviceIcon(service)}<span class="album-service-mark" aria-hidden="true">↗</span></a>`
+      }
+      if (preview) {
+        const status = details?.status === 'ready'
+          ? 'not listed — add link below'
+          : details?.status === 'unavailable'
+            ? 'unavailable — add a link below or retry later'
+            : 'not linked — add link below'
+        return `<span class="album-service" data-streaming-provider="${provider}" data-streaming-row="${provider}" data-state="missing" role="img" aria-label="${label} ${status}" title="${label} ${status}">${serviceIcon(service)}<span class="album-service-mark" aria-hidden="true">+</span></span>`
+      }
+      if (canAddLinks) {
+        return `<button type="button" class="album-service" data-streaming-provider="${provider}" data-streaming-row="${provider}" data-state="missing" data-add-streaming-link="${provider}" aria-label="Add ${label} link" title="${label} not linked — add link">${serviceIcon(service)}<span class="album-service-mark" aria-hidden="true">+</span></button>`
+      }
+      return `<span class="album-service" data-streaming-provider="${provider}" data-streaming-row="${provider}" data-state="missing" role="img" aria-label="${label} not linked" title="${label} not linked">${serviceIcon(service)}<span class="album-service-mark" aria-hidden="true">+</span></span>`
+    }).join('')
+    const status = preview ? `<p class="album-service-status">${esc(previewStreamingStatus(details))}</p>` : ''
+    return `<div class="album-service-wrap" data-streaming-state="${state}" data-streaming-context="${preview ? 'preview' : 'card'}">
+      <div class="album-service-links${preview ? ' album-service-preview' : ''}" role="group" aria-label="${preview ? 'Streaming link availability' : 'Streaming service links'}">${items}</div>
+      ${status}
     </div>`
   }
 
@@ -169,7 +209,6 @@
     const tracklist = tracks.length
       ? `<details class="tracklist-panel" open>
           <summary>Tracklist <span>${trackCount(tracks)} · ${discCount(tracks)} ${discCount(tracks) === 1 ? 'disc' : 'discs'}</span></summary>
-          ${marks?.editable ? '<p class="track-mark-hint">Hearts are shared with club members. ♥ likes several tracks · ★ saves one favorite.</p>' : ''}
           <div class="tracklist-scroll">${tracklistMarkup(tracks, { marks })}</div>
         </details>`
       : missingTracklist
@@ -185,9 +224,10 @@
         ? '<p class="tracklist-unavailable">This release has no tracks listed on MusicBrainz. Free-text favorites still work.</p>'
         : ''
     const week = Number.isInteger(details?.week) ? details.week : marks?.week
-    return `<section class="release-extras" aria-label="Tracklist and streaming links"${Number.isInteger(week) ? ` data-release-week="${esc(week)}"` : ''}${marks ? ` data-track-marks-editable="${marks.editable === true}"` : ''}>
-      ${streamingLinksMarkup(details, options)}
-      <div data-track-marks-content>${trackMarksContentMarkup(tracks, {marks, missingTracklist})}</div>
+    const content = trackMarksContentMarkup(tracks, {marks, missingTracklist})
+    if (!content) return ''
+    return `<section class="release-extras" aria-label="Tracklist and favorite tracks"${Number.isInteger(week) ? ` data-release-week="${esc(week)}"` : ''}${marks ? ` data-track-marks-editable="${marks.editable === true}"` : ''}>
+      <div data-track-marks-content>${content}</div>
       ${marks ? '<span class="track-mark-status" data-track-mark-status role="status" aria-live="polite" aria-atomic="true"></span>' : ''}
     </section>`
   }
@@ -269,6 +309,8 @@
     trackMarksContentMarkup,
     orphanLikesMarkup,
     streamingLinksMarkup,
+    streamingLinksLoadingMarkup,
+    hasStreamingLinks,
     releaseExtrasMarkup,
     manualLinksMarkup,
     favoriteTrackMarkup,

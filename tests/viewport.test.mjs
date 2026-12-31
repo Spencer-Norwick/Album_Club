@@ -91,7 +91,7 @@ test('UX-02 long titles and 200% zoom fit a 375px viewport without horizontal sc
 
  await evaluate("document.querySelector('#now').click()")
  await waitFor("Boolean(document.querySelector('.sleeve'))",'home')
- await evaluate("document.querySelector('#pick').click()")
+ await evaluate("document.querySelector('#change-cover').click()")
  await waitFor("Boolean(document.querySelector('dialog[open]'))",'edit dialog')
  await assertFits('dialog at 375px',375)
  await capture('ux-02-dialog-375.png')
@@ -126,7 +126,7 @@ test('UX-02 long titles and 200% zoom fit a 375px viewport without horizontal sc
  await waitFor("Boolean(document.querySelector('.sleeve'))",'text-zoomed home')
  await enlargeText()
  await wait()
- await evaluate("document.querySelector('#pick').click()")
+ await evaluate("document.querySelector('#change-cover').click()")
  await waitFor("Boolean(document.querySelector('dialog[open]'))",'text-zoomed edit dialog')
  await assertFits('dialog at 200% text zoom',375)
 })

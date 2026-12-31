@@ -257,8 +257,8 @@ test('MOBILE-01 provider controls and New club listener choices meet 44px target
       const empty = await app.call('A', 'campaigns', {name:'Preview Targets Club', start, weeks:8, members:[1,2]})
       app.setCampaign(occupied.id)
       await signedInPage(browser, app, '/?club=' + occupied.id)
-      await waitFor("document.querySelector('#app')?.dataset.screen==='bar' && document.querySelectorAll('main .release-extras a.streaming-link').length===2", 'bar provider links')
-      const providers = await evaluate(`[...document.querySelectorAll('main .release-extras a.streaming-link')].map(link => {
+      await waitFor("document.querySelector('#app')?.dataset.screen==='bar' && document.querySelectorAll('main .album-art-block [data-streaming-provider][href]').length===2", 'bar provider links')
+      const providers = await evaluate(`[...document.querySelectorAll('main .album-art-block .album-service[data-streaming-provider]')].map(link => {
         const r=link.getBoundingClientRect()
         return {provider:link.dataset.streamingProvider,width:r.width,height:r.height}
       })`)
@@ -279,9 +279,9 @@ test('MOBILE-01 provider controls and New club listener choices meet 44px target
       })()`)
       await waitFor("document.querySelectorAll('.album-group').length===1 && !document.querySelector('[data-album-search]')?.hasAttribute('aria-busy')", 'fictional album search')
       await evaluate("document.querySelector('.album-result').click()")
-      await waitFor("document.querySelector('#album-release-preview')?.dataset.state==='ready' && Boolean(document.querySelector('#album-release-preview a.streaming-link'))", 'release preview link')
+      await waitFor("document.querySelector('.album-preview-slot .release-preview:not([hidden])')?.dataset.state==='ready' && Boolean(document.querySelector('.album-preview-slot .release-preview:not([hidden]) .album-service[href]'))", 'release preview link')
       const preview = await evaluate(`(() => {
-        const link=document.querySelector('#album-release-preview a.streaming-link'), r=link.getBoundingClientRect()
+        const link=document.querySelector('.album-preview-slot .release-preview:not([hidden]) .album-service[href]'), r=link.getBoundingClientRect()
         return {width:r.width,height:r.height,provider:link.dataset.streamingProvider,overflow:document.querySelector('#form-card').scrollWidth>document.querySelector('#form-card').clientWidth}
       })()`)
       assert.equal(preview.provider, 'spotify')
@@ -343,7 +343,7 @@ test('MOBILE-01 Simple keeps Listen and React within the first 375x812 screen',
         const box=selector=>{const r=document.querySelector(selector).getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,width:r.width,height:r.height}}
         return {
           viewport:{width:innerWidth,height:innerHeight},
-          listen:box('.actions [data-history-link="album"]'), review:box('#review'), pick:box('#pick'),
+          listen:box('.actions [data-history-link="album"]'), review:box('#review'),
           clientWidth:document.documentElement.clientWidth,
           scrollWidth:document.documentElement.scrollWidth
         }
@@ -495,7 +495,7 @@ test('MOBILE-01 successful saves restore focus and Simple errors keep drafts rec
   }
 })
 
-test('MOBILE-01 Previous listening failure feedback stays visible inside its dialog',
+test('MOBILE-01 failed listening click feedback stays visible on the earlier week reached by Previous',
   {skip:skipWithoutChrome}, async () => {
   for (const [width, height] of [[375, 812], [1280, 812]]) {
     const app = await startAlbumClub()
@@ -513,41 +513,41 @@ test('MOBILE-01 Previous listening failure feedback stays visible inside its dia
       await app.call('B', 'review', {week:1, reaction:'The title track stayed with me.', track:'Lantern Street Waltz'})
       await app.call('A', 'pick', {week:2, title:'Blue Hour at the Edge of the City', artist:'The Dusk Ensemble'})
       await signedInPage(browser, app, '/?club=' + club.id, 'B')
-      await waitFor("document.querySelector('#app')?.dataset.screen==='bar' && Boolean(document.querySelector('#previous-pick'))", 'Bar current pick')
-      await evaluate("document.querySelector('#previous-pick').click()")
-      await waitFor("document.querySelector('#previous-record')?.open && Boolean(document.querySelector('#previous-listen'))", 'Previous dialog')
+      await waitFor("document.querySelector('#app')?.dataset.screen==='bar' && document.querySelector('#album-title')?.textContent==='Blue Hour at the Edge of the City'", 'Bar current pick')
+      assert.equal(await evaluate("Boolean(document.querySelector('#previous-pick, #previous-record'))"), false, width + 'px Bar has no duplicate previous-pick dialog')
+      await evaluate("document.querySelector('#week-previous').click()")
+      await waitFor("document.querySelector('article.bar-frame')?.dataset.week==='1' && document.querySelector('#album-title')?.textContent==='Paper Moons Over Lantern Street' && Boolean(document.querySelector('#listen'))", 'earlier week via top Previous')
       await evaluate(`(() => {
         const real=window.fetch.bind(window)
         window.fetch=(input,init={})=>String(typeof input==='string'?input:input.url).includes('/api/interaction')
           ? Promise.resolve(new Response(JSON.stringify({error:'fictional unavailable'}),{status:503,headers:{'Content-Type':'application/json'}}))
           : real(input,init)
-        const link=document.querySelector('#previous-listen')
+        const link=document.querySelector('#listen')
+        link.scrollIntoView({block:'center'})
         link.addEventListener('click',event=>event.preventDefault(),{capture:true})
         link.click()
       })()`)
-      await wait()
-      await wait()
-      await wait()
+      await waitFor("document.querySelector('.history-click-status')?.textContent.includes('coverage is incomplete')", 'earlier click failure feedback')
       const feedback = await evaluate(`(() => {
-        const dialog=document.querySelector('#previous-record')
-        const status=dialog.querySelector('[data-history-click-status]')
+        const card=document.querySelector('article.bar-frame')
+        const status=card.querySelector('[data-history-click-status]')
         if(!status)return {present:false}
-        const sr=status.getBoundingClientRect(), dr=dialog.getBoundingClientRect()
+        const sr=status.getBoundingClientRect(), cr=card.getBoundingClientRect()
         return {
           present:true,
           text:status.textContent.trim(),
           role:status.getAttribute('role'),
           rect:{top:sr.top,bottom:sr.bottom,left:sr.left,right:sr.right},
-          dialog:{top:dr.top,bottom:dr.bottom,left:dr.left,right:dr.right},
-          visible:sr.width>0&&sr.height>0&&sr.top>=dr.top&&sr.bottom<=dr.bottom&&sr.left>=dr.left&&sr.right<=dr.right
+          card:{top:cr.top,bottom:cr.bottom,left:cr.left,right:cr.right},
+          visible:sr.width>0&&sr.height>0&&sr.left>=cr.left&&sr.right<=cr.right&&sr.top>=0&&sr.bottom<=innerHeight
         }
       })()`)
-      assert.equal(feedback.present, true, width + 'px Previous dialog contains an in-dialog link status')
-      assert.match(feedback.text, /coverage.*incomplete/i, width + 'px Previous dialog explains the incomplete click history')
-      assert.equal(feedback.role, 'status', width + 'px Previous link feedback is announced')
-      assert.equal(feedback.visible, true, width + 'px Previous link feedback is visible inside the modal')
-      assert.equal(await evaluate("document.querySelector('#previous-record').open"), true, width + 'px failed feedback keeps Previous dialog open')
-      await capture(browser, 'previous-link-failure-' + width)
+      assert.equal(feedback.present, true, width + 'px earlier card contains a link status')
+      assert.match(feedback.text, /coverage.*incomplete/i, width + 'px earlier card explains the incomplete click activity')
+      assert.equal(feedback.role, 'status', width + 'px earlier link feedback is announced')
+      assert.equal(feedback.visible, true, width + 'px earlier link feedback stays visible in the card')
+      assert.equal(await evaluate("Boolean(document.querySelector('#previous-pick, #previous-record'))"), false, width + 'px failure keeps the single top-navigation path')
+      await capture(browser, 'earlier-link-failure-' + width)
     } finally {
       await browser.close()
       await app.close()
