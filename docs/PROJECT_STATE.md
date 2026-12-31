@@ -21,6 +21,11 @@ links, navigation, and activity. Fresh captures were reviewed for the affected
 layouts; historical device and human timing observations remain historical.
 No physical iPhone clipboard check was performed.
 
+Shared key changes and Exit now lock stale editors in other tabs and clear
+their drafts without replacing the new key. Explicit sign-in clears old drafts.
+Focused fictional browser checks passed for both views, including actual Exit,
+key replacement and fresh sign-in. The guard stores no credentials in drafts.
+
 Next action: after PR #67 merges, fetch main, merge it into this branch, and
 repeat the gates before pushing the reviewed ART-05 / VIS-23 PR.
 

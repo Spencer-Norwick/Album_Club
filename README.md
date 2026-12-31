@@ -85,6 +85,8 @@ artwork available again when an edition is selected.
 **Switch view** can restore album and reaction drafts for the same member,
 club and week for up to 30 minutes in the same tab. The editor warns when
 an attached image or a cover-only search selection needs to be added again.
+If another tab signs out or changes the member key, the open editor locks and
+its drafts are cleared. Reload sign-in to continue with the current key.
 
 ## Switch views
 

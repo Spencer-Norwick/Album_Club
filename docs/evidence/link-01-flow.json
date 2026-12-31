@@ -1,13 +1,14 @@
 {
   "requirement": "LINK-01",
   "criterion": "LINK-01.flow",
-  "revision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "revision": "ace3f90e5cf54c9a97f6e845beb23987d3f878c5",
   "procedure": "Exercise selector album setup and member reactions at 375 and 1280 px with fictional provider fixtures. Check tracklists, favorite-track save/edit/export, streaming-link destinations, permissions and provider-failure fallback. Record results and distinguish mocked providers from any live check.",
   "environment": "Headless Google Chrome on macOS at 375x812 and 1280x800 CSS px in Bar and Simple using fictional in-memory albums and mocked MusicBrainz/Cover Art Archive release fixtures; agent review of fresh screenshots, not physical hardware or live provider calls.",
   "outcome": "pass",
   "date": "2026-12-31",
   "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, ran LINK-01, META-03, metadata preservation and fallback suites on combined code: 30/30 passed. Reviewed fresh captures under /tmp/album-vis22-review: beta-release-links-bar/simple showed the selected Signal Garden result expanding its ordered two-track/one-disc tracklist directly below with linked Spotify, gray missing Apple Music, explicit add-below copy and a loading state first. beta-card-current Bar/Simple showed provider icons in the art block, eligible gray Add link buttons and the compact Activity click disclosure; the earlier card showed both linked providers and legacy Listen. Automated Safari-free checks covered multi-disc import, favorite choice, provider/manual links, permissions, failed-provider fallback, same-album retention and explicit clearing. These manual captures use mocked destinations only; no live provider or production data was used, and physical-device limits remain separate.",
-  "digest": "d83408e3079b763fcb9b00992c46c93cd49b4bfcf52fd526b39635330f9b67ed",
-  "priorRevision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
-  "pasteDraftReview": "2026-12-31: Reviewed fresh Bar and Simple preview, saved card and favorite form captures. The edition import, favorite, streaming and manual fallback browser checks passed. Draft transfer and the new favorite regression also passed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical."
+  "digest": "95aaa5ac016216dca0266a5ce6e28c127b6eed848705f4cecff93b8dfb300604",
+  "priorRevision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "pasteDraftReview": "2026-12-31: Reviewed fresh Bar and Simple preview, saved card and favorite form captures. The edition import, favorite, streaming and manual fallback browser checks passed. Draft transfer and the new favorite regression also passed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical.",
+  "sharedSessionReview": "2026-12-31: Reviewed the shared sign-in guard and its local fictional browser checks in separate tabs in both views. Actual Exit and key replacement locked the other editor, cleared its drafts and preserved the replacement key; explicit sign-in cleared old drafts. Existing layout and scene behavior was reviewed in the preceding paste/draft captures; the guard adds a session lock dialog. No new physical-device, live-provider or human timing result is claimed."
 }

@@ -1,7 +1,7 @@
 {
   "requirement": "VIS-17",
   "criterion": "VIS-17.view",
-  "revision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "revision": "ace3f90e5cf54c9a97f6e845beb23987d3f878c5",
   "procedure": "Reviewed bar-motion captures of full and reduced entry, OS-reduced dialogue, preference failure, reduced bar and missing scene artwork. Repeated motion toggle and simulated visibility return checks.",
   "environment": "Headless Chrome on macOS at 375×812 and 1280×800 with fictional data. Agent visual review. Physical Safari and independent human review remain separate.",
   "outcome": "pass",
@@ -14,9 +14,10 @@
   "topNavigationReview": "2026-12-30 top-navigation review at 2ed1524: reviewed fresh normal, OS-reduced, manual-reduced, failed-preference and failed-art captures. The top week row remains legible and operable inside empty/fallback Bar states, while reduced exteriors and interiors stay static and the existing fallback behavior is preserved.",
   "thirdPrReview": "2026-12-30 combined refresh: Reran normal, OS-reduced, manual-reduced, failed-preference and missing-scene checks at 375 and 1280 px after merging the album-card changes and inspected a fresh reduced 375 px Bar capture under /tmp/album-third-evidence/bar. The matched top navigation stayed readable, rain and characters settled, motion controls remained usable, and no new History/reaction/cover detail animated under reduced motion.",
   "vis22Review": "VIS-22 combined refresh at revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0: the full suite reran normal, OS-reduced, manual-reduced, denied-storage and failed-art checks on merged #65/#66 code and all passed. Fresh VIS-22 Bar captures at 375, 414, 1280 and zoomed sizes showed the Motion control unchanged and all new card controls usable; inline previews add no animation under reduced motion and do not move scroll. Headless Chrome only; prior physical-device limits remain.",
-  "digest": "0167d35a4b3a5bfe895dcc0e2e675576abdc248aec883285ee2e0b85ea4b4234",
+  "digest": "5cd90d54bf2b3539645351194f4641481973813447a020cdbb5830d1b546490c",
   "textZoomReview": "2026-12-30 text-zoom fix at bbda138: CI exposed wider Linux font metrics at simulated 200% text zoom. Direction labels now wrap inside their own controls. Reran tests/viewport.test.mjs and tests/iphone-ux.test.mjs locally and reviewed fresh normal-width iphone captures; all passed with no visual change at 375, 414 and 1280 px.",
   "link02CombinedReview": "2026-12-30: Re-ran the full combined search, navigation, cover-recovery, reaction-history and LINK-02 suite at 9776aeae6d10d3fbca26c4a59f515a0a3163b1bb and reviewed fresh fictional captures under /private/tmp/link02-combined-evidence. Normal and reduced-motion landing/interior states remained stable and usable in the fresh combined captures. Headless Chrome with fictional in-memory data only; prior physical-device, live-provider and independent-human limits remain.",
-  "priorRevision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
-  "pasteDraftReview": "2026-12-31: Reviewed fresh normal, reduced-motion and failed-art captures. The motion preference, failed-write and fallback browser checks passed; no new physical Safari or frame timing trial was performed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical."
+  "priorRevision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "pasteDraftReview": "2026-12-31: Reviewed fresh normal, reduced-motion and failed-art captures. The motion preference, failed-write and fallback browser checks passed; no new physical Safari or frame timing trial was performed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical.",
+  "sharedSessionReview": "2026-12-31: Reviewed the shared sign-in guard and its local fictional browser checks in separate tabs in both views. Actual Exit and key replacement locked the other editor, cleared its drafts and preserved the replacement key; explicit sign-in cleared old drafts. Existing layout and scene behavior was reviewed in the preceding paste/draft captures; the guard adds a session lock dialog. No new physical-device, live-provider or human timing result is claimed."
 }

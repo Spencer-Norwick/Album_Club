@@ -1,13 +1,14 @@
 {
   "requirement": "VIS-03",
   "criterion": "VIS-03.seat",
-  "revision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "revision": "ace3f90e5cf54c9a97f6e845beb23987d3f878c5",
   "procedure": "Inspect the fictional Chrome screenshots at both widths as described in docs/bar-interface.md. Compare the face, counter and controls before and after saving and read the empty prompts, expanded text and end of Reactions.",
   "environment": "Headless Google Chrome on macOS at 375x812, 414x812 and 1280x800 CSS px with fictional in-memory data and a mocked provider destination; agent screenshot and DOM review only.",
   "outcome": "pass",
   "date": "2026-12-31",
   "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, the full Bar room regression passed before and after saving at 375 and 1280 px, including the 375x667 short viewport where the new Change cover layout remains vertically reachable. Reviewed fresh VIS-22 Bar captures under /tmp/album-vis22-review at 375, 414 and 1280 px: the bartender face and counter stayed clear, the record and current actions fit, Change cover aligned under the sleeve, linked/missing provider icons sat in the art block, Reactions opened as an attributed dialog and returned focus, the compact click disclosure remained small, and Activity showed the plain privacy note and feed. No legacy Club notes label or large streaming panel remained. Headless Chrome with fictional data only; no physical iPhone or human timing claim is made.",
-  "digest": "7a6b06150303fa81f9aaea969b714932acdebd181164af3c65be3597379cf495",
-  "priorRevision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
-  "pasteDraftReview": "2026-12-31: Reviewed fresh Bar exterior and interior captures at 375 and 1280 px and the fallback controls. The bar interaction browser checks passed. Card and dialog changes preserve the scene layers. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical."
+  "digest": "c2084f3b709dcdf3b2aed52ea1f901594865004775dd10bc992cd996fad9a416",
+  "priorRevision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "pasteDraftReview": "2026-12-31: Reviewed fresh Bar exterior and interior captures at 375 and 1280 px and the fallback controls. The bar interaction browser checks passed. Card and dialog changes preserve the scene layers. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical.",
+  "sharedSessionReview": "2026-12-31: Reviewed the shared sign-in guard and its local fictional browser checks in separate tabs in both views. Actual Exit and key replacement locked the other editor, cleared its drafts and preserved the replacement key; explicit sign-in cleared old drafts. Existing layout and scene behavior was reviewed in the preceding paste/draft captures; the guard adds a session lock dialog. No new physical-device, live-provider or human timing result is claimed."
 }

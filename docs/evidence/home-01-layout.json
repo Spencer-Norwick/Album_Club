@@ -1,13 +1,14 @@
 {
   "requirement": "HOME-01",
   "criterion": "HOME-01.layout",
-  "revision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "revision": "ace3f90e5cf54c9a97f6e845beb23987d3f878c5",
   "procedure": "Inspect the standalone fictional Simple preview at 375 and 1280 px for the current Blue Hour pick, its theme and the previous High Country pick, including new labels and responsive wrapping.",
   "environment": "Headless Google Chrome on macOS with fictional in-memory data and regenerated Preview.html at 375x812 and 1280x800 CSS px; agent screenshot review only.",
   "outcome": "pass",
   "date": "2026-12-31",
   "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, regenerated Preview.html and passed the HOME-01 layout check at 375 and 1280 px. Fresh Simple captures under /tmp/album-vis22-review (beta-card-current-simple-375/414/1280 and beta-activity-simple-375) showed the current record in the simplified art column with Change cover beneath the sleeve, provider icons in the art block, Reactions and Activity labels, and the static Previous pick memory tile intact below. The regenerated preview retained Blue Hour, its theme and previous High Country without horizontal overflow. Headless Chrome only.",
-  "digest": "bc637c072e27cb8af4213f79bd6c4b646a3d56fe88c7642becbe2ac91206c9ad",
-  "priorRevision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
-  "pasteDraftReview": "2026-12-31: Reviewed fresh 375 and 1280 px Simple home captures: Blue Hour, theme and the previous sleeve remained visible. The home browser check passed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical."
+  "digest": "5c71b23eea49871f1e26649143382ceebc774d91cb1c8a48f95d8def297b1ea3",
+  "priorRevision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "pasteDraftReview": "2026-12-31: Reviewed fresh 375 and 1280 px Simple home captures: Blue Hour, theme and the previous sleeve remained visible. The home browser check passed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical.",
+  "sharedSessionReview": "2026-12-31: Reviewed the shared sign-in guard and its local fictional browser checks in separate tabs in both views. Actual Exit and key replacement locked the other editor, cleared its drafts and preserved the replacement key; explicit sign-in cleared old drafts. Existing layout and scene behavior was reviewed in the preceding paste/draft captures; the guard adds a session lock dialog. No new physical-device, live-provider or human timing result is claimed."
 }

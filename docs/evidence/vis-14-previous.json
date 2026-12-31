@@ -1,13 +1,14 @@
 {
   "requirement": "VIS-14",
   "criterion": "VIS-14.view",
-  "revision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "revision": "ace3f90e5cf54c9a97f6e845beb23987d3f878c5",
   "procedure": "At 375x812, 414x812 and 1280x800 in a fictional Bar, use top Previous to open an earlier record. Confirm the duplicate Previous pick button and dialog are absent, the earlier card shows its cover, links, Reactions, streaming icons and Activity without overflow, and top Next returns to the current week with focus and access intact.",
   "environment": "Headless Google Chrome on macOS at 375x812, 414x812 and 1280x800 CSS px with fictional in-memory data; agent screenshot and DOM review only, not physical touch hardware or a human trial.",
   "outcome": "pass",
   "date": "2026-12-31",
   "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, both replacement VIS-14 browser checks passed at 375, 414 and 1280 px. Reviewed fresh earlier-week Bar captures under /tmp/album-vis22-review: beta-card-earlier-bar-375/414/1280 showed the full permitted earlier record on the real card, with official linked Spotify and Apple Music icons, legacy Listen, attributed Reactions, Activity and Change cover directly under the sleeve; no #previous-pick, #previous-record, #previous-cover or previous-pick dialog existed. Top Previous updated the selected week and URL and moved focus to the album title at the boundary; top Next returned to the current record and writing controls. The gapped-week check confirmed hidden week text never rendered and no local shortcut bypassed access. Headless Chrome only.",
-  "digest": "b16773ce3510bbf9a56c405e13f59d804f07eb0e80d7e2870bba15c97f8b2f3a",
-  "priorRevision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
-  "pasteDraftReview": "2026-12-31: Reviewed fresh earlier-week Bar and Simple cards and top navigation at phone and desktop sizes. The earlier-week navigation and hidden-week browser checks passed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical."
+  "digest": "1e58fa93c7cc4192782c7d8b8347a83b3c66436fe32861fc9d38b1bd26126bc7",
+  "priorRevision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "pasteDraftReview": "2026-12-31: Reviewed fresh earlier-week Bar and Simple cards and top navigation at phone and desktop sizes. The earlier-week navigation and hidden-week browser checks passed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical.",
+  "sharedSessionReview": "2026-12-31: Reviewed the shared sign-in guard and its local fictional browser checks in separate tabs in both views. Actual Exit and key replacement locked the other editor, cleared its drafts and preserved the replacement key; explicit sign-in cleared old drafts. Existing layout and scene behavior was reviewed in the preceding paste/draft captures; the guard adds a session lock dialog. No new physical-device, live-provider or human timing result is claimed."
 }
