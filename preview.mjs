@@ -4,6 +4,7 @@ const historyView=src('history-view.js')
 const trackMarks=src('track-marks.js')
 const releaseDisplay=src('release-display.js')
 const albumSearch=src('album-search.js').replace('return globalThis.localStorage || null','return null')
+const imageInput=src('image-input.js')
 const inline=f=>'data:image/'+(f.endsWith('jpg')?'jpeg':'png')+';base64,'+read(f).toString('base64')
 const mock=`
 const previewTracks=[
@@ -72,6 +73,6 @@ async function api(action,d){
  return club
 }
 `
-const app=src('data.mjs').replaceAll('export ','').replace(/const current=.*$/m,'const current=()=>2')+src('app.mjs').replace(/^import .*$/m,'').replace(/let key=[\s\S]*?function edit/,()=>mock+'function edit').replace(/function login\(\)[\s\S]*?async function fit/,'async function fit').replace('if(key)load(show);else show()','show()').replace("+' / Exit'","+' / Demo'").replace(/localStorage.removeItem.*?reload\(\)/,'location.reload()')
-export const html=src('index.html').replace(/<link .*head>/,'<style>'+src('style.css')+'</style></head>').replace(/<script.*script>/,()=>'<script>'+trackMarks+'\n;\n'+historyView+'\n;\n'+releaseDisplay+'\n;\n'+albumSearch+'\n;\n'+app+'</script>').replace('/club.jpg',inline('public/club.jpg')).replace('/icon180.png',inline('public/icon180.png')).replace('</body>','<p><small>Fictional demo · Reload to reset</small></p></body>')
+const app=src('data.mjs').replaceAll('export ','').replace(/const current=.*$/m,'const current=()=>2')+src('app.mjs').replace(/^import .*$/m,'').replace(/let key=[\s\S]*?function edit/,()=>mock+'let listing,campaignId;let editAfterSuccess=null,editReturnFocus=null,editSucceeded=false,editImageInput=null,activeDraftProvider=null,draftRestorePending=true;function edit').replace(/function login\(\)[\s\S]*?async function fit/,'async function fit').replace('if(key)load(show);else show()','show()').replace("+' / Exit'","+' / Demo'").replace(/localStorage.removeItem.*?reload\(\)/,'location.reload()')
+export const html=src('index.html').replace(/<link .*head>/,'<style>'+src('style.css')+'</style></head>').replace(/<script.*script>/,()=>'<script>'+trackMarks+'\n;\n'+historyView+'\n;\n'+releaseDisplay+'\n;\n'+albumSearch+'\n;\n'+imageInput+'\n;\n'+app+'</script>').replace('/club.jpg',inline('public/club.jpg')).replace('/icon180.png',inline('public/icon180.png')).replace('</body>','<p><small>Fictional demo · Reload to reset</small></p></body>')
 if(import.meta.main)writeFileSync('Preview.html',html)

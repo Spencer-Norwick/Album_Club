@@ -1,11 +1,11 @@
 {
   "requirement": "ART-03",
   "criterion": "ART-03.rendering",
-  "revision": "03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0",
+  "revision": "ed79f5905fb844ff31a127e6f47ffff8563bdcb7",
   "procedure": "Inspect Simple and Bar album artwork at 375, 414 and 1280 px with fictional covers. Confirm the main sleeve remains tilted about three degrees with square corners, smooth edges and no pixelated image-rendering on the art, including the earlier-week sleeve and Previous pick.",
   "environment": "Headless Google Chrome on macOS with fictional in-memory Album Club covers at 375x812, 414x812 and 1280x800 CSS px; agent screenshot review only, not physical iPhone Safari.",
   "outcome": "pass",
   "date": "2026-12-30",
   "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, the ART-03 automated browser check passed at 375, 414 and 1280 px. Fresh VIS-22 captures under /tmp/album-vis22-review review the new art-column layout: Simple kept its −3° tilted square cover inside the new album-art block, Change cover aligned below it, and Bar current and top-Previous earlier covers kept square corners with automatic image rendering while the provider dock stayed upright. The redundant Bar modal cover was removed by VIS-22; earlier covers are checked on the full card reached through top Previous. Headless Chrome only; prior physical-device limits remain.",
-  "digest": "a810a71bf5ac1819a3bfa22256bad4a081b9ee415c9a0885b3ba92f9be2b5ea2"
+  "digest": "b3624f7dd3879e99529f178391ca3a53d343bab1437dab282c47914aa16cdc76"
 }

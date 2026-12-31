@@ -151,6 +151,8 @@
     groupArtwork,
     releaseLookup,
     initialReleaseId = '',
+    initialAlbum = null,
+    restoredSelection = null,
     titleField,
     artistField,
     artField,
@@ -187,8 +189,8 @@
     const norm = value => String(value || '').trim().toLowerCase().replace(/\s+/g, ' ')
     const initial = {
       id: typeof initialReleaseId === 'string' ? initialReleaseId : '',
-      title: norm(title.value),
-      artist: norm(artist.value)
+      title: norm(initialAlbum?.title ?? title.value),
+      artist: norm(initialAlbum?.artist ?? artist.value)
     }
     const stillInitial = () => Boolean(initial.id) &&
       norm(title.value) === initial.title &&
@@ -295,7 +297,7 @@
         if (enriched?.id !== target.id || !enriched.enrichment) throw Error('Album details could not be checked.')
         renderPreview(enriched, target, panel)
         const artworkRef = enriched.provenance?.artwork
-        if (artworkRef && artworkRef.releaseId !== target.id && !art?.files?.length &&
+        if (artworkRef && artworkRef.releaseId !== target.id && !art?.files?.length && art?.dataset.imageSelected !== 'true' &&
             (status.dataset.kind === 'no-art' || status.dataset.kind === 'preview-no-art' ||
               status.dataset.kind === 'art-error' || target.provider === 'itunes')) {
           status.dataset.kind = 'catalog-art'
@@ -673,8 +675,14 @@
         runSearch()
       })
     }
-    art?.addEventListener('change', () => {
-      if (!art.files?.length) return
+    const manualArtStatus = manual => {
+      if (!manual) {
+        if (status.dataset.kind === 'manual-art') {
+          delete status.dataset.kind
+          status.textContent = ''
+        }
+        return
+      }
       selectionRun += 1
       status.dataset.kind = 'manual-art'
       status.textContent = selected
@@ -682,6 +690,12 @@
           ? 'Manual cover selected. It will replace the selected MusicBrainz image when you save.'
           : 'Manual cover selected. It will be used instead of automatic artwork when you save.'
         : 'Manual cover selected. It will be uploaded when you save.'
+    }
+    art?.addEventListener('change', () => {
+      manualArtStatus(Boolean(art.files?.length || art.dataset.imageSelected === 'true'))
+    })
+    art?.addEventListener('album-image-change', event => {
+      manualArtStatus(event.detail?.selected ?? Boolean(art.files?.length || art.dataset.imageSelected === 'true'))
     })
     const dialog = root.closest?.('dialog')
     dialog?.addEventListener('close', () => {
@@ -689,9 +703,37 @@
       revokeThumbnails()
     }, { once: true })
 
+    if (restoredSelection?.id && restoredSelection?.title && restoredSelection?.artist &&
+        stillMatches(norm(restoredSelection.title), norm(restoredSelection.artist), norm(title.value), norm(artist.value))) {
+      selected = {...restoredSelection, groupIndex: 0, editionIndex: 0}
+      groups = [{...restoredSelection, editions: [restoredSelection]}]
+      searchStarted = true
+      status.dataset.kind = 'restored'
+      status.textContent = restoredSelection.title + ' by ' + restoredSelection.artist + ' was restored with this draft.'
+      renderResults(searchRun)
+      setPressed(0, expandable ? 0 : -1)
+      if (expandable) loadPreview(selected)
+    }
+
     return {
       selected: () => selected,
-      releaseId: () => selected?.id || (stillInitial() || (!searchStarted && !manualMismatch) ? initial.id : ''),
+      selection: () => selected ? {
+        id: selected.id,
+        title: selected.title,
+        artist: selected.artist,
+        releaseGroupId: selected.releaseGroupId || '',
+        provider: selected.provider || 'musicbrainz',
+        date: selected.date || '',
+        year: selected.year || '',
+        country: selected.country || '',
+        formats: Array.isArray(selected.formats) ? selected.formats.slice(0, 8) : [],
+        disambiguation: selected.disambiguation || '',
+        primaryType: selected.primaryType || '',
+        trackCount: Number.isInteger(selected.trackCount) ? selected.trackCount : 0,
+        label: selected.label || '',
+        catalogNumber: selected.catalogNumber || ''
+      } : null,
+      releaseId: () => selected?.id || (stillInitial() || (!searchStarted && !manualMismatch && stillMatches(initial.title, initial.artist, norm(title.value), norm(artist.value))) ? initial.id : ''),
       artworkBlob: () => selected && (!selected.provider || selected.provider === 'musicbrainz')
         ? coverFor(selected).then(result => result.blob)
         : Promise.resolve(null)

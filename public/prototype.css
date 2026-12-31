@@ -1832,6 +1832,97 @@ html[data-motion="reduced"] .dialogue-field-row { max-height: none !important; }
 .form-dialog [data-switch] { margin-top: 12px; }
 .simple-link[hidden] { display: none; }
 
+/* Pasted or uploaded cover preview · image input */
+.form-dialog .image-input {
+  margin: 0 0 15px;
+  padding: 12px;
+  border: 1px solid rgba(228, 172, 97, .38);
+  background: rgba(7, 20, 31, .56);
+}
+.form-dialog .image-input label { margin: 0; }
+.form-dialog .image-input-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.form-dialog .image-input-actions button {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  background: var(--oxblood);
+  color: var(--cream);
+  font: 700 12px/1.2 var(--mono);
+  letter-spacing: .03em;
+  cursor: pointer;
+}
+.form-dialog .image-input-actions button:hover { background: #7c2d3e; }
+.form-dialog .image-input-actions .image-clear-button {
+  border-color: var(--bronze);
+  background: transparent;
+  color: var(--cream);
+}
+.form-dialog .image-input-actions .image-clear-button:hover { background: rgba(255, 240, 206, .08); }
+.form-dialog .image-input-actions button[hidden],
+.form-dialog .image-input-preview[hidden] { display: none; }
+.form-dialog .image-input-actions button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.form-dialog .image-input-actions button:disabled { cursor: progress; opacity: .72; }
+.form-dialog .image-input-help {
+  margin: 8px 0 0;
+  color: var(--rain);
+  font: 500 12.5px/1.45 var(--sans);
+  letter-spacing: 0;
+}
+.form-dialog .image-input-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid rgba(228, 172, 97, .42);
+  background: rgba(16, 36, 54, .74);
+}
+.form-dialog .image-input-preview img {
+  flex: 0 0 auto;
+  width: 68px;
+  height: 68px;
+  max-width: none;
+  object-fit: cover;
+  border: 1px solid var(--edge);
+  border-radius: 0;
+  background: #07141f;
+}
+.form-dialog .image-input-preview span {
+  min-width: 0;
+  color: var(--cream);
+  font: 600 12.5px/1.45 var(--sans);
+  overflow-wrap: anywhere;
+}
+.form-dialog .image-input-status {
+  margin: 8px 0 0;
+  color: var(--rain);
+  font: 500 12.5px/1.45 var(--sans);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.form-dialog .image-input-status:empty { display: none; }
+.form-dialog .image-input-status[data-kind="error"] { color: #ffb7a4; }
+.form-dialog .draft-restored-note {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--gold);
+  background: rgba(240, 169, 76, .14);
+  color: #ffe3ab;
+  font: 600 12.5px/1.5 var(--sans);
+  letter-spacing: 0;
+}
+
 /* Tracklists, favorites and streaming links · LINK-01 */
 .release-preview {
   margin-top: 10px;

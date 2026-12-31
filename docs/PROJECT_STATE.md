@@ -2,8 +2,19 @@
 
 Last updated: 2026-12-30 UTC
 Repository: Album Club
-Branch: codex/album-card-beta-3
+Branch: codex/paste-draft-beta
 Last known-good base: 4e1b529 (origin/main; PR #66 META-03 merged)
+
+## Cover paste and view drafts
+
+ART-05 adds native image paste and a validated preview to album and cover editors
+in both views. VIS-23 restores supported album and reaction drafts after an
+explicit view switch, scoped to the current member, club and week. Attached
+images cannot transfer and the app warns before leaving. Physical iPhone
+clipboard behavior still needs a device check.
+
+Next action: verify the integrated card and editor flows and refresh the reviewed
+manual evidence against the resulting implementation.
 
 ## Current Objective
 
@@ -59,7 +70,7 @@ remain inline, and no loading/completion callback scrolls the dialog.
 Keyboard focus stays on the result or edition control, reduced motion adds no
 animation, and long phone tracklists scroll vertically inside the panel.
 
-At code revision `03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0`, the full combined
+At code revision `ed79f5905fb844ff31a127e6f47ffff8563bdcb7`, the full combined
 suite passed all 185 tests on Node 26.9.0, including META-03 provider
 reliability, LINK-02 star/track regressions, LINK-01, ART-04, VIS-21 and all
 six VIS-22 browser checks. Fresh fictional VIS-22 captures are under
@@ -92,6 +103,8 @@ A live metadata-only pass selected the 13-track Currents, 10-track Heavy Metal, 
 Both views use the primary and enriched endpoints. Headless Chrome at 375 and 1280 px covered progressive details, saved links, cover priority and reload. The catalog checks image bytes before reporting a provider cover, falls back after a dead release or group image, and skips artwork-only backup searches when the primary image works. The restore test reapplies the additive schema to a populated fictional restore and checks that provenance survives. A rollback regression confirms that an older Worker’s manual-link edit exports and restores with the manual URL intact and without stale provider attribution.
 
 A limited live Revolver check found that Apple’s plain collection declares 16 items and its lookup returns 14 songs and a video. The catalog now verifies the song program separately from non-song extras and keeps named mixes and deluxe editions separate. The post-change live search returned the 14-song iTunes fallback with its verified Apple Music destination. MusicBrainz remained unavailable after two calls across search and enrichment, leaving Spotify missing. The exact cross-provider match and deadline behavior passed on fictional fixtures.
+
+The isolated catalog branch includes paste checkpoint `c9bd2a3`. Draft transfer reopens the selected edition, rechecks missing catalog fields in the destination view, and retains manual link and note values. The destination loads its own provider response.
 
 Next action: after card simplification and paste land, sync main and review the combined revision. Replay the affected evidence procedures below before generating the ledger and opening the integration PR.
 
