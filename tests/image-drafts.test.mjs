@@ -964,6 +964,8 @@ test('META-04 transferred album drafts recheck pending enrichment and keep manua
         await evaluate("document.querySelector('.album-result').click()")
         const checking = "document.querySelector('.release-preview:not([hidden])')?.dataset.state === 'enriching'"
         await waitFor(checking, 'first view checks the selected edition')
+        for (let attempt = 0; seen.length < 1 && attempt < 80; attempt++) await browser.wait(50)
+        assert.equal(seen.length, 1, 'the old view started its pending provider request before switching')
         await evaluate(`(() => {
           document.querySelector('[name=manualSpotify]').value = ${JSON.stringify(manualSpotify)}
           document.querySelector('[name=note]').value = 'Keep this draft note.'
@@ -972,8 +974,8 @@ test('META-04 transferred album drafts recheck pending enrichment and keep manua
         await waitFor(`location.pathname === '${target}' && ${checking}`, 'transferred edition restarts enrichment')
         assert.equal(await evaluate("document.querySelector('[name=manualSpotify]').value"), manualSpotify)
         assert.equal(await evaluate("document.querySelector('[name=note]').value"), 'Keep this draft note.')
-        for (let attempt = 0; seen.length < 2 && attempt < 40; attempt++) await browser.wait(50)
-        assert.equal(seen.length, 2)
+        for (let attempt = 0; seen.length < 2 && attempt < 100; attempt++) await browser.wait()
+        assert.equal(seen.length, 2, 'the destination view started its own pending provider request')
         seen[0]({...enriched, streaming: {spotify: '', appleMusic: ''}})
         complete = true
         seen[1](enriched)

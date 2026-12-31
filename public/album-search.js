@@ -698,7 +698,10 @@
       manualArtStatus(event.detail?.selected ?? Boolean(art.files?.length || art.dataset.imageSelected === 'true'))
     })
     const dialog = root.closest?.('dialog')
+    const cancelPreview = () => previewRequest?.abort()
+    window.addEventListener('pagehide', cancelPreview, {once: true})
     dialog?.addEventListener('close', () => {
+      window.removeEventListener('pagehide', cancelPreview)
       hidePreviews()
       revokeThumbnails()
     }, { once: true })
