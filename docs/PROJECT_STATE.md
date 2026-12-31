@@ -13,7 +13,7 @@ explicit view switch, scoped to the current member, club and week. Attached
 images cannot transfer and the app warns before leaving. Physical iPhone
 clipboard behavior still needs a device check.
 
-The branch includes the reviewed PR #67 head e978e03 and a correction for
+The branch includes the merged PR #67 at b4f55df and a correction for
 opening a new favorite in Bar. Integrated fictional browser checks passed for
 paste, previews, clearing, automatic artwork, draft scope and recovery at
 375 and 1280 px. The combined suite also exercised inline tracklists, legacy
@@ -26,8 +26,8 @@ their drafts without replacing the new key. Explicit sign-in clears old drafts.
 Focused fictional browser checks passed for both views, including actual Exit,
 key replacement and fresh sign-in. The guard stores no credentials in drafts.
 
-Next action: after PR #67 merges, fetch main, merge it into this branch, and
-repeat the gates before pushing the reviewed ART-05 / VIS-23 PR.
+Next action: finish the integrated gates, review and push the ART-05 / VIS-23
+PR, then merge its reviewed head after checks pass.
 
 ## Previous objective
 

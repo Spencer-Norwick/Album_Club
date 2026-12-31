@@ -15,5 +15,6 @@
     "revision": "1b7a258d45ee44578698012c772ffaa8d0f2ccb0",
     "date": "2026-12-30",
     "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, reviewed fresh fictional captures under /tmp/album-vis22-track: track-marks-bar-375 and track-marks-panel-bar-375, track-marks-simple-375 and track-marks-panel-simple-375, plus 1280 px variants. The saved tracklist retained circular heart, rounded-square star, member initials and stable hues, explicit with-a-heart/single-favorite-star labels and full attribution; the redundant 'Hearts are shared with club members' instruction was absent. Current and earlier cards showed Reactions, and Activity listed track-heart events without private prose. The LINK-02 Bar/Simple browser check passed keyboard Enter, multiple hearts, favorite move/clear, focus retention, 44px targets, no horizontal overflow, orphan removal and restricted access on combined code; final full-suite LINK-02 checks passed. Headless Chrome with fictional data only; physical-device and assistive-technology limits remain. Rechecked the HIST-02 browser paging procedure at this revision with scrolling settled before measuring; the focused browser check passed. Application and visual assets are unchanged from the reviewed captures."
-  }
+  },
+  "upstreamHistoryReview": "PR #67 merged review: Rechecked the HIST-02 browser paging procedure at this revision with scrolling settled before measuring; the focused browser check passed. Application and visual assets are unchanged from the reviewed captures."
 }
