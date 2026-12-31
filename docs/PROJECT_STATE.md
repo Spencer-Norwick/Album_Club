@@ -134,7 +134,11 @@ A limited live Revolver check found that Apple’s plain collection declares 16 
 
 The isolated catalog branch includes paste checkpoint `c9bd2a3`. Draft transfer reopens the selected edition, rechecks missing catalog fields in the destination view, and retains manual link and note values. The destination loads its own provider response.
 
-Next action: after card simplification and paste land, sync main and review the combined revision. Replay the affected evidence procedures below before generating the ledger and opening the integration PR.
+The delivery branch includes merged card head `b4f55df` and complete paste head `854abd6`. The combined PR covers ART-05, VIS-23 and META-04. It keeps the draft session-lock checks and starts a fresh destination preview when an album draft switches views. Earlier-view requests abort on page exit. The test keeps separate assertions that both views reached the provider and that the saved album retained the manual URL.
+
+Fresh checkout review covered both views at 375 and 1280 px, archive cover-byte and CSV comparison, owner recovery, same-edition rollback compatibility, and overlapping-club owner/member export with continued writes after restore. Physical-device and independent human observations remain historical.
+
+Next action: finish the generated ledger bootstrap, run the unfiltered gate and merge the single combined PR once its reviewed head is green.
 
 ## Delivery history · merged ART-04 and LINK-02
 

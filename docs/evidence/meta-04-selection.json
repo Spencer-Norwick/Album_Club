@@ -1,11 +1,13 @@
 {
   "requirement": "META-04",
   "criterion": "META-04.selection",
-  "revision": "63dc891ba330a45d5fe1c1b8fc39a31547582521",
+  "revision": "d0ddea596c7ac041407d4249c3b2917c7e1eb87f",
   "date": "2026-12-31",
   "outcome": "pass",
   "procedure": "Open the album editor in both views at 375 and 1280 CSS px. Hold and resolve the fictional enrichment request, inspect the inline tracklist and destinations, save, and inspect the card. Review companion regressions for early save, stale selection, artwork priority, manual links, and view transfer.",
   "environment": "Headless Chrome with local fictional clubs at 375×812 and 1280×800 CSS px, using fixed mock metadata. No physical-device, independent-human, or live-provider result.",
   "evidence": "Reviewed the twelve fresh album preview and saved-card captures from the combined checkout. Both views showed First Signal while the provider icons were still checking, then showed the two linked icons. After save the same Paper Lantern card showed the provider icons and its tracklist. The fixture omitted cover art and rendered the club sleeve. Separately, the targeted browser regressions exercised verified compatible art, manual upload priority, early saves, stale title changes, view transfer and reload.",
-  "digest": "dd6f7b030736a9d01ac750d68a9ed9ea74922e94dba6e8cea8768767bf9aa5db"
+  "digest": "f1f7c0a7eec9538e0e6d1f40bf8b3c1f154c5822ea3896abdd44fcf6fd313557",
+  "priorRevision": "63dc891ba330a45d5fe1c1b8fc39a31547582521",
+  "meta04FinalReview": "The focused restoration rerun passed in both view directions after explicitly aborting the old preview on page exit and waiting for both requests to start. The new view displayed the same selected release and kept manual text and the manual Spotify link. Local Chrome and fictional data only."
 }
