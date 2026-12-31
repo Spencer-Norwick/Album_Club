@@ -208,7 +208,7 @@ test('VIS-22 Bar and Simple simplify the card, Activity and Reactions at 375, 41
       for (const view of ['bar', 'simple']) {
         const label = view + ' ' + width + 'px'
         await signIn(browser, app, 'A', (view === 'bar' ? '/?' : '/simple?') + 'club=' + campaign.id + '&week=2')
-        await waitFor(cardTitleExpression(view, 'Signal Garden') + ' && Boolean(document.querySelector(".album-service[data-state]"))', label + ' card')
+        await waitFor(cardTitleExpression(view, 'Signal Garden') + ' && document.querySelectorAll(".album-art-block .album-service-icon").length === 2 && [...document.querySelectorAll(".album-art-block .album-service-icon")].every(image => image.complete && image.naturalWidth > 0)', label + ' card icons')
         const layout = await evaluate(`(() => {
           const art = document.querySelector('.album-art-block')
           const cover = art.querySelector(${view === 'bar' ? "'#album-cover'" : "'.print img'"})
