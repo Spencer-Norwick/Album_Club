@@ -2,8 +2,8 @@
 
 Last updated: 2026-12-31 UTC
 Repository: Album Club
-Branch: codex/paste-draft-beta
-Last known-good base: 4e1b529 (origin/main; PR #66 META-03 merged)
+Branch: codex/catalog-enrichment
+Integration base: b4f55df (origin/main; PR #67 merged)
 
 ## Cover paste and view drafts
 
@@ -26,8 +26,7 @@ their drafts without replacing the new key. Explicit sign-in clears old drafts.
 Focused fictional browser checks passed for both views, including actual Exit,
 key replacement and fresh sign-in. The guard stores no credentials in drafts.
 
-Next action: finish the integrated gates, review and push the ART-05 / VIS-23
-PR, then merge its reviewed head after checks pass.
+Combined delivery is tracked in PR #68 for ART-05, VIS-23 and META-04.
 
 ## Previous objective
 
@@ -138,7 +137,9 @@ The delivery branch includes merged card head `b4f55df` and complete paste head 
 
 Fresh checkout review covered both views at 375 and 1280 px, archive cover-byte and CSV comparison, owner recovery, same-edition rollback compatibility, and overlapping-club owner/member export with continued writes after restore. Physical-device and independent human observations remain historical.
 
-Next action: finish the generated ledger bootstrap, run the unfiltered gate and merge the single combined PR once its reviewed head is green.
+The full unfiltered suite passed 210/210 at 2f9d62c after regenerating the ledger. The frozen-clock fallback fixture now allows the second lookup to reach its cancellation deadline. The new pick in the replacement-heart fixture explicitly selects its edition. Production rate limits and link isolation remain unchanged. Fresh screen reviews cover both layouts, including missing and resolved services. The project, registry and evidence checks passed.
+
+Next action: verify native image paste and switching views on iPhone Safari before launch. Existing databases require the additive schema before the Worker update.
 
 ## Delivery history · merged ART-04 and LINK-02
 
@@ -1345,11 +1346,10 @@ external resources.
 ## Active Problems
 Blocked IDs: none
 
-META-04 browser integration follows the card and paste workstreams. The provider
-checkpoint changes Worker, schema and restore inputs that invalidate previous
-manual records for ARCH-02, ART-02, ART-04, HIST-01, HIST-02, JOIN-01, LINK-01,
-LINK-02, VIS-21 and WRAP-01. Review fresh observations on the combined revision
-before replacing those records or regenerating the ledger.
+META-04 adds `release_catalog_provenance`. An existing database needs the
+additive schema applied before switching Workers. The local Archive rehearsal
+covered restore and schema reapplication. Live D1 and physical-device checks
+remain separate from the combined PR's local and CI gates.
 
 META-02 has a bounded follow-up in review for the combined-demo failure.
 Single-field searches now run the high-signal official-album query first, keep

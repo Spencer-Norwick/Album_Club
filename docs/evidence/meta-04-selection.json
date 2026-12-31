@@ -1,13 +1,13 @@
 {
   "requirement": "META-04",
   "criterion": "META-04.selection",
-  "revision": "d0ddea596c7ac041407d4249c3b2917c7e1eb87f",
+  "revision": "2f9d62c6b23616fd7a73fa9936d416fa6d725aed",
   "date": "2026-12-31",
   "outcome": "pass",
   "procedure": "Open the album editor in both views at 375 and 1280 CSS px. Hold and resolve the fictional enrichment request, inspect the inline tracklist and destinations, save, and inspect the card. Review companion regressions for early save, stale selection, artwork priority, manual links, and view transfer.",
   "environment": "Headless Chrome with local fictional clubs at 375×812 and 1280×800 CSS px, using fixed mock metadata. No physical-device, independent-human, or live-provider result.",
-  "evidence": "Reviewed the twelve fresh album preview and saved-card captures from the combined checkout. Both views showed First Signal while the provider icons were still checking, then showed the two linked icons. After save the same Paper Lantern card showed the provider icons and its tracklist. The fixture omitted cover art and rendered the club sleeve. Separately, the targeted browser regressions exercised verified compatible art, manual upload priority, early saves, stale title changes, view transfer and reload.",
-  "digest": "f1f7c0a7eec9538e0e6d1f40bf8b3c1f154c5822ea3896abdd44fcf6fd313557",
-  "priorRevision": "63dc891ba330a45d5fe1c1b8fc39a31547582521",
+  "evidence": "Reviewed fresh fictional Chrome captures in /tmp/ac68shots for Bar and Simple at 375 and 1280 CSS px alongside focused browser tests. Paper Lantern showed First Signal while links were pending, then both linked services under the result and on the saved card. Checks passed for early save, reselection, manual cover priority and reload. No physical-device or human trial was performed.",
+  "digest": "d7155f630b0e31736078c48f19059c42997c1d1d982b45b54c636874ac13e66f",
+  "priorRevision": "d0ddea596c7ac041407d4249c3b2917c7e1eb87f",
   "meta04FinalReview": "The focused restoration rerun passed in both view directions after explicitly aborting the old preview on page exit and waiting for both requests to start. The new view displayed the same selected release and kept manual text and the manual Spotify link. Local Chrome and fictional data only."
 }
