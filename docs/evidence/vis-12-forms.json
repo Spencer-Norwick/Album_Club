@@ -1,14 +1,15 @@
 {
   "requirement": "VIS-12",
   "criterion": "VIS-12.forms",
-  "revision": "ace3f90e5cf54c9a97f6e845beb23987d3f878c5",
+  "revision": "63dc891ba330a45d5fe1c1b8fc39a31547582521",
   "procedure": "Run tests/bar-forms.test.mjs with BAR_FORM_SCREENSHOT_DIR set to a temporary path. Review the fictional screenshots at 375x812, 375x480 and 1280x800 for reaction create, failed edit, album create/edit with cover, the saved locked record and cover replacement. Confirm the bar palette, readable text, visible labels and actions, error feedback, scrolled submit visibility and absence of the generic Listening link field for new albums. Physical iPhone keyboard behavior and the 30-second human UX-01 trial remain separate.",
   "environment": "Headless Google Chrome on macOS with fictional in-memory data at 375x812, 375x480 and 1280x800 CSS px; agent DOM and fresh VIS-22 form screenshot review, not physical iPhone.",
   "outcome": "pass",
   "date": "2026-12-31",
   "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, the VIS-12 Bar form suite passed all reaction, duplicate-submit, failure-retry, focus, Escape, album-field, short-viewport and cover-recovery cases. Reviewed fresh VIS-22 captures under /tmp/album-vis22-review: beta-form-new-bar-375 showed the midnight-and-amber album editor with Artist/Album search, Note, provider-specific Spotify/Apple Music fields and Cover artwork, with no redundant generic Listening link; beta-form-legacy-bar-375 showed a prefilled existing legacy link preserved for an unrelated edit; beta-reactions-bar-375 showed the concise attributed reaction dialog. The full suite also passed 1280 px dialog geometry and 375x480 scrolling to Save/Cancel. Headless Chrome with fictional data only; no new physical-device or human 30-second trial is claimed.",
-  "digest": "f9a6f172284bd60e9c2dcfeff9f8ee0ecf0de052590b0d71bd0758df34a472ad",
-  "priorRevision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "digest": "fcd1000190a0a4ae02882e8941a8399aea3ff1a56088a85f9cf126ace887519a",
+  "priorRevision": "ace3f90e5cf54c9a97f6e845beb23987d3f878c5",
   "pasteDraftReview": "2026-12-31: Reviewed fresh reaction, failed-save, album and cover dialog captures at phone and desktop sizes. The form focus, retry, short viewport and duplicate-submit browser checks passed; paste and draft checks also passed. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical.",
-  "sharedSessionReview": "2026-12-31: Reviewed the shared sign-in guard and its local fictional browser checks in separate tabs in both views. Actual Exit and key replacement locked the other editor, cleared its drafts and preserved the replacement key; explicit sign-in cleared old drafts. Existing layout and scene behavior was reviewed in the preceding paste/draft captures; the guard adds a session lock dialog. No new physical-device, live-provider or human timing result is claimed."
+  "sharedSessionReview": "2026-12-31: Reviewed the shared sign-in guard and its local fictional browser checks in separate tabs in both views. Actual Exit and key replacement locked the other editor, cleared its drafts and preserved the replacement key; explicit sign-in cleared old drafts. Existing layout and scene behavior was reviewed in the preceding paste/draft captures; the guard adds a session lock dialog. No new physical-device, live-provider or human timing result is claimed.",
+  "meta04Review": "Reviewed fresh reaction, failed-retry, album and locked-cover editor captures at 375 and 1280 px. The failed save keeps the typed reaction and error visible, and the short-height album footer and pasted-image controls remain reachable. Review used fictional data and local Chrome. Earlier physical-device and independent human findings remain historical."
 }

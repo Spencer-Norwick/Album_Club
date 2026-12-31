@@ -1,19 +1,20 @@
 {
   "requirement": "VIS-21",
   "criterion": "VIS-21.continuity",
-  "revision": "ace3f90e5cf54c9a97f6e845beb23987d3f878c5",
+  "revision": "63dc891ba330a45d5fe1c1b8fc39a31547582521",
   "procedure": "In Bar and Simple at 375, 414 and 1280 px with fictional data, select a permitted non-current week, save a reaction in each view, open and cancel a draft, switch views, reload, and use the single top-of-card Previous/Next row through empty, upcoming and gapped weeks. Verify matched control geometry, no duplicate arrows, focus, hidden-week denial, Simple’s static previous card, earlier Bar weeks opening directly with Activity, and no duplicate Bar previous-pick dialog.",
   "environment": "Headless Google Chrome on macOS with fictional in-memory Album Club data at 375x812, 414x812 and 1280x800 CSS px; agent screenshot and DOM review only, not physical hardware or a human trial.",
   "outcome": "pass",
   "date": "2026-12-31",
   "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, both VIS-21 browser suites passed at 375, 414 and 1280 px on combined code. Matched top Previous/current/Next controls stayed compact, allowed empty/upcoming and gapped navigation, skipped hidden weeks, kept focus useful, preserved drafts and carried selected club/week across Bar, Simple and reload. Reviewed fresh VIS-22 captures under /tmp/album-vis22-review: Bar selected an earlier week directly with the complete card, links, Reactions, icons and Activity; no separate Previous pick button/dialog existed. Simple retained its static previous-pick memory tile and reached earlier Activity through top Previous. Headless Chrome only.",
-  "digest": "9bfe75927d775a4f5a9b4ee9784a84d641930d8b980d8a6a8d5bffb9ecfe596c",
-  "priorRevision": "c9bd2a3b2202979272ccae12f0cb234a1a4e6ec2",
+  "digest": "2bf16b57035de77e49625c0fde01210fbd54e1205857cb8070c0d3a2216cd35d",
+  "priorRevision": "ace3f90e5cf54c9a97f6e845beb23987d3f878c5",
   "pasteDraftReview": "2026-12-31: Reviewed fresh current and earlier cards and view-switch captures. The selected-week continuity and top navigation browser checks passed; new scoped draft switch and recovery checks passed in both views. Review used local fictional data and headless Chrome where applicable; prior device and human observations remain historical.",
   "sharedSessionReview": "2026-12-31: Reviewed the shared sign-in guard and its local fictional browser checks in separate tabs in both views. Actual Exit and key replacement locked the other editor, cleared its drafts and preserved the replacement key; explicit sign-in cleared old drafts. Existing layout and scene behavior was reviewed in the preceding paste/draft captures; the guard adds a session lock dialog. No new physical-device, live-provider or human timing result is claimed.",
   "cardMergeReview": {
     "revision": "1b7a258d45ee44578698012c772ffaa8d0f2ccb0",
     "date": "2026-12-30",
     "evidence": "At revision 03f1573b48dd8d6e0c9ec9074c08862ffc2d51d0, both VIS-21 browser suites passed at 375, 414 and 1280 px on combined code. Matched top Previous/current/Next controls stayed compact, allowed empty/upcoming and gapped navigation, skipped hidden weeks, kept focus useful, preserved drafts and carried selected club/week across Bar, Simple and reload. Reviewed fresh VIS-22 captures under /tmp/album-vis22-review: Bar selected an earlier week directly with the complete card, links, Reactions, icons and Activity; no separate Previous pick button/dialog existed. Simple retained its static previous-pick memory tile and reached earlier Activity through top Previous. Headless Chrome only. Rechecked the HIST-02 browser paging procedure at this revision with scrolling settled before measuring; the focused browser check passed. Application and visual assets are unchanged from the reviewed captures."
-  }
+  },
+  "meta04Review": "Reviewed fresh 375, 414 and 1280 px gapped-week and earlier-card captures. Both views show the top Previous/current/Next row and disable Next at the last visible week. The browser check also revalidated hidden gaps and restored week selection. Review used fictional data and local Chrome. Earlier physical-device and independent human findings remain historical."
 }
