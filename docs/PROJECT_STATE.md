@@ -141,6 +141,8 @@ The full unfiltered suite passed 210/210 at 2f9d62c after regenerating the ledge
 
 The Simple sign-in test now waits for the new signed-out document and bound account action before opening the key dialog. The full suite passed again (210/210) at 70722e4 and the affected visual review was repeated.
 
+The delayed link fixture at 8a94a54 now retains its signal even if Chrome paints the loading state before the request reaches the test server. Each view has an independent gate. Both provider states and all 210 tests passed locally.
+
 Next action: verify native image paste and switching views on iPhone Safari before launch. Existing databases require the additive schema before the Worker update.
 
 ## Delivery history · merged ART-04 and LINK-02
